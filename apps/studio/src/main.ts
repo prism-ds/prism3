@@ -34,7 +34,7 @@ import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph, unmarked } from './shell/dom';
 import { caret } from './preview/sections/kit';
-import { putStart, setStartAdding, startAgentWorks, startHoldsWork, startSummaryMoved, startHostMessage, startInUse, startChosen, startFileMoved, startHasSteps, startWork, watchStart, type StartLend } from './shell/start-area';
+import { putStart, setStartAdding, startAgentWorks, startHoldsWork, startSummaryMoved, startAgentMoved, startHostMessage, startInUse, startChosen, startFileMoved, startHasSteps, startWork, watchStart, type StartLend } from './shell/start-area';
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
@@ -540,6 +540,7 @@ const startLend = (): StartLend => ({
   open: () => !firstRun(),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
+  ...(PRISM3_HOST === 'figma' ? { agent: { read: () => host.agentSeen, connect: (on) => commit.setAgentLink(on), openList: () => commit.openAgentApps() } } : {}),
   ...(PRISM3_HOST === 'figma' ? { steps: {
     shown: startWaits,
     read: startRead,
@@ -577,7 +578,7 @@ const askFileSets = (theme: boolean): void => commit.requestFileSets(panelBrand(
 /** The same for the update's check, whose answer carries the hash a run sends: an earlier one's is never this one's. */
 let checkSeq = 0;
 const askCheck = (defs: readonly string[], theme: boolean): void => commit.requestUpdateCheck(defs, panelBrand(theme), ++checkSeq);
-if (PRISM3_HOST === 'figma') for (const t of ['host', 'host:run', 'host:update', 'host:components', 'brand', 'identity', 'page'] as const) subscribe(t, () => { startSummaryMoved(); syncSummaryCard(); });
+if (PRISM3_HOST === 'figma') for (const t of ['host', 'host:run', 'host:update', 'host:components', 'brand', 'identity', 'page'] as const) subscribe(t, () => { startAgentMoved(); startSummaryMoved(); syncSummaryCard(); });
 if (PRISM3_HOST === 'figma') onRunsKeptHere(() => startSummaryMoved());
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
   if (raw.kind === 'file-sets' && raw.seq !== undefined && raw.seq !== setsSeq) return;

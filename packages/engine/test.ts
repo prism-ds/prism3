@@ -30,7 +30,7 @@ import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './design-md';
 import { componentSizesErrors, resolveComponentSizes, applySizePlan, narrowSizes, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED } from './component-sizes';
 import { readFailure, writeFailure } from './fs-errors';
-import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
+import { addBrand, addBrandAsModes, type ModeSetting, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { renameClashingModes } from './mode-clash';
 import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIcons } from './icon-map';
 import { componentDescription, figmaPaletteDescription, standaloneComponentDescription } from './figma-description';
@@ -7516,7 +7516,7 @@ arm: {
   const hb = addBrandAsModes(prism3, harbor);
   ok(JSON.stringify(hb.modes) === '[{"name":"harbor-light","appearance":"light"},{"name":"harbor-dark","appearance":"dark"}]',
     `#4472 harbor joins prism3 as harbor-light and harbor-dark (${JSON.stringify(hb.modes)})`);
-  ok(JSON.stringify(hb.input.customModes) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"},{"name":"harbor-light","base":"light","brand":"harbor"},{"name":"harbor-dark","base":"dark","brand":"harbor"}]',
+  ok(JSON.stringify(hb.input.customModes?.map(({ imported: _, ...c }) => c)) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"},{"name":"harbor-light","base":"light","brand":"harbor"},{"name":"harbor-dark","base":"dark","brand":"harbor"}]',
     `#4472 the new modes follow the file's own custom modes, each based on its appearance and marked as harbor's (${JSON.stringify(hb.input.customModes)})`);
   // The brand layer's mode is the brand's slug, the default brand's included (owner 2026-12-09, docs/47 §2.16).
   ok(brandLayerModeName({ slug: 'prism3', isDefault: true }) === 'prism3' && brandLayerModeName({ slug: 'harbor', isDefault: false }) === 'harbor',
@@ -7904,6 +7904,68 @@ arm: {
     ok(JSON.stringify(plain?.stalePalettes) === '["harbor-accent"]' && plain?.input.brandColors?.some((c) => c.name === 'harbor-accent') === true
       && plain?.input.modePalettes?.['harbor-light']?.accent === undefined,
       `#4472 a palette the earlier import took and the re-import doesn't stays in the file, named (${JSON.stringify(plain?.stalePalettes)})`);
+  }
+
+  // (f2) WHAT SOMEBODY SET BY HAND ON THE BRAND'S MODES STAYS when it is added again (#6876), and what nobody touched follows the new
+  // design.md. EXPECTED is typed here. MUTATIONS, each → its arm: `mergeEntry` returning `copy(theirs)` → kept; the record read as
+  // absent → follows; `addBrand` returning `all` at once → doesn't fit; `levers` for `leversNow` in the dark it gains → brand-wide.
+  {
+    const again = (f: BrandInput, b: BrandInput) => addBrand(f, b, (x) => { try { buildTree(brandTheme(x)); return true; } catch { return false; } });
+    const said = (l: readonly ModeSetting[]): string => l.map((k) => `${k.mode ?? 'brand'} ${k.map} ${k.path.join('.')} ${JSON.stringify(k.value) ?? 'off'}`).join('; ');
+    const once = addBrandAsModes(prism3, harbor).input;
+    const byHand = structuredClone(once) as any;
+    byHand.overrides = { 'harbor-light': { 'text.primary': { palette: 'harbor-neutral', step: '800' } } };
+    byHand.surfaces['harbor-light'] = { base: 'white' };
+    byHand.modeAnchors = { 'harbor-dark': { primary: 400 } };
+    delete byHand.modePalettes['harbor-dark'].warning;
+    for (const m of ['harbor-light', 'harbor-dark']) { byHand.modeLevers[m].radius = 0.5; byHand.modeLevers[m].tempo = 'snappy'; }
+    // A new version: its primary, its page's step and a weight change, and it sets a tempo of its own.
+    const v2 = { ...structuredClone(harbor), primary: { l: 0.42, c: 0.11, h: 160 }, surfaces: { light: { base: { palette: 'sand', step: 50 } } },
+      typography: { ...harbor.typography, weightRoles: { ...harbor.typography?.weightRoles, strong: 800 } } } as BrandInput;
+    const r = again(byHand, v2), i = r.input as any;
+    ok(said(r.kept) === 'harbor-light surfaces base "white"; harbor-light overrides text.primary {"palette":"harbor-neutral","step":"800"}; harbor-dark modePalettes warning off; harbor-dark modeAnchors primary 400; brand modeLevers tempo "snappy"; brand modeLevers radius 0.5'
+      && r.notKept.length === 0 && i.surfaces['harbor-light'].base === 'white' && i.overrides['harbor-light']['text.primary'].step === '800' && i.modeAnchors['harbor-dark'].primary === 400
+      && i.modePalettes['harbor-dark'].warning === undefined && i.modePalettes['harbor-light'].warning === 'harbor-warning'
+      && ['harbor-light', 'harbor-dark'].every((m) => i.modeLevers[m].radius === 0.5 && i.modeLevers[m].tempo === 'snappy'),
+      `#6876 kept: each setting changed by hand on a brand's modes stays when it is added again, and is named (${said(r.kept)})`);
+    ok(i.modeLevers['harbor-light'].weights.strong === 800 && i.brandColors.find((c: { name: string }) => c.name === 'harbor-primary').oklch.h === 160 && threw(() => brandTheme(r.input)) === '',
+      `#6876 follows: what nobody changed takes the new design.md's value beside them (strong ${i.modeLevers['harbor-light'].weights?.strong})`);
+    const r2 = again(once, v2);
+    ok(r2.kept.length === 0 && JSON.stringify((r2.input.surfaces as any)['harbor-light'].base) === '{"palette":"harbor-sand","step":50}' && again(r.input, v2).kept.length === r.kept.length,
+      `#6876 follows: with nothing changed by hand a new page lands and none is named, and a third add still keeps what was (${said(r2.kept)})`);
+    const saved = again(parseDesignMd(toDesignMd(byHand)).input, v2);
+    ok(said(saved.kept) === said(r.kept), `#6876 kept: the same after the file is saved as a design.md and opened (${said(saved.kept)})`);
+    // A file with no record of the last add: nothing says who set a value, so each one the file has stays, and is named.
+    const bare = { ...once, customModes: once.customModes!.map(({ imported: _, ...c }) => c) } as BrandInput, r3 = again(bare, v2);
+    ok(said(r3.kept) === 'harbor-light surfaces base {"palette":"harbor-sand","step":25}; brand modeLevers weights.strong 700', `#6876 no record: what the file has stays, and is named (${said(r3.kept)})`);
+    // And what the design.md sets where the file has nothing comes in, named: somebody may have turned it off.
+    const off = structuredClone(bare) as any;
+    delete off.modePalettes['harbor-dark'].warning;
+    for (const m of ['harbor-light', 'harbor-dark']) delete off.modeLevers[m].tempo;
+    const r6 = again(off, harbor);
+    ok(said(r6.brought) === 'harbor-dark modePalettes warning "harbor-warning"; brand modeLevers tempo "relaxed"' && r6.kept.length === 0 && (r6.input.modeLevers as any)['harbor-light'].tempo === 'relaxed'
+      && again(byHand, v2).brought.length === 0 && addBrandAsModes(prism3, harbor).brought.length === 0,
+      `#6876 no record: a setting the file lacks comes back and is named, and a brand with a record names none (${said(r6.brought)})`);
+    // The stored-brand repair renames a resting link's override (#4165) in the record too, so the move never reads as somebody's.
+    const LINK = { 'text.link.default': { palette: 'primary', step: '600' } }, linked = { ...harbor, overrides: { light: LINK } } as unknown as BrandInput;
+    const opened = repairStoredBrand(addBrandAsModes(prism3, linked).input).input as BrandInput, r7 = again(opened, linked);
+    const handless = structuredClone(addBrandAsModes(prism3, linked).input) as any; delete handless.overrides;
+    const quiet = repairStoredBrand(handless);
+    ok(r7.kept.length === 0 && r7.brought.length === 0 && Object.keys((r7.input.overrides as any)['harbor-light']).length === 1
+      && quiet.repairs.length === 0 && !JSON.stringify(quiet.input).includes('text.link.default'),
+      `#6876 repair: an older link name repaired as the file opens is no change somebody made (${said(r7.kept)}; ${JSON.stringify(Object.keys((r7.input.overrides as any)['harbor-light'] ?? {}))})`);
+    // Heading sizes set by hand that the new sizes leave no room for: those follow the design.md, named, and the radius still stays.
+    const sized = structuredClone(once) as any;
+    for (const m of ['harbor-light', 'harbor-dark']) Object.assign(sized.modeLevers[m], { radius: 0.5, typeSizes: { title: { xl: 40, '2xl': 48 } } });
+    const r4 = again(sized, { ...harbor, typography: { ...harbor.typography, sizes: { title: { lg: 40, xl: 48, '2xl': 56 } } } } as unknown as BrandInput);
+    ok(threw(() => brandTheme(sized)) === '' && threw(() => brandTheme(r4.input)) === '' && said(r4.kept) === 'brand modeLevers radius 0.5' && said(r4.notKept) === 'brand modeLevers typeSizes.title.xl 40; brand modeLevers typeSizes.title.2xl 48',
+      `#6876 doesn't fit: a setting the engine refuses beside the new design.md takes its value and is named, and the others stay (kept ${said(r4.kept)}; not kept ${said(r4.notKept)})`);
+    ok(!JSON.stringify(buildTree(brandTheme(once)).tree).includes('imported') && !JSON.stringify(brandTheme(once).customModes).includes('imported'), '#6876 record: nothing the engine builds carries the record of an add');
+    // Dark is turned on after the brand was added: its new dark holds the brand's hand-set radius too, or the file would be refused.
+    const dayOnly = structuredClone(addBrandAsModes({ id: 'day', primary: prism3.primary, neutral: prism3.neutral, modes: ['light'] } as BrandInput, harbor).input) as any;
+    dayOnly.modeLevers['harbor-light'].radius = 0.5;
+    const r5 = again({ ...dayOnly, modes: ['light', 'dark'] }, harbor);
+    ok((r5.input.modeLevers as any)?.['harbor-dark']?.radius === 0.5 && threw(() => brandTheme(r5.input)) === '', `#6876 brand-wide: a dark the brand gains takes the radius set by hand too (${threw(() => brandTheme(r5.input))})`);
   }
 
   // (g) An anchor on an interactive column the file names with an object entry is carried: the engine names that
@@ -8987,9 +9049,35 @@ arm: {
 
   // (d) No density of its own, no change: each other lever leaves both files byte for byte as they were.
   const plain = files(make({}));
-  for (const [what, lever] of Object.entries({ radius: { radius: 2 }, tempo: { tempo: 'relaxed' }, 'the brand\'s own density': { density: 'comfortable' }, 'heading sizes': { typeSizes: { display: { sm: 40 } } }, 'line height': { lineHeights: { normal: 'relaxed' } } })) {
+  for (const [what, lever] of Object.entries({ tempo: { tempo: 'relaxed' }, 'the brand\'s own density': { density: 'comfortable' }, 'heading sizes': { typeSizes: { display: { sm: 40 } } }, 'line height': { lineHeights: { normal: 'relaxed' } } })) {
     const f = files(make({ modeLevers: { dark: lever } }));
     ok(f.get('size.json') === plain.get('size.json') && f.get('control.json') === plain.get('control.json') && !!plain.get('control.json'), `#5279(d) Dark with only ${what}: size and control are byte for byte what they were`);
+  }
+
+  // #6768: a mode's own radius moves the control corner, so that mode is one of `control` too, and never of `size`. EXPECTED is typed
+  // here: 2px is the control corner at the default radius, and 0 is a square one.
+  // MUTATIONS, each → its arm: `radiusModes` left out of `controlModes` → dark, brand, same corner; `wireframe` left out → wireframe.
+  {
+    const corner = (t: Theme, path: string, at = 'control/size/md/radius'): number | undefined => (files(t).has(path) ? rows(t, path).get(at)?.value : undefined);
+    const at = (t: Theme): string => [...files(t).keys()].filter((f) => /^(size|control)\./.test(f)).sort().join();
+    const sharp = make({ modeLevers: { dark: { radius: 0 } } });
+    ok(at(sharp) === 'control.Default.json,control.dark.json,size.json' && corner(sharp, 'control.Default.json') === 2 && corner(sharp, 'control.dark.json') === 0
+      && rows(sharp, 'control.dark.json').get('control/size/md/height')?.value === rows(sharp, 'control.Default.json').get('control/size/md/height')?.value,
+      `#6768 dark: Dark at radius 0 has a square control corner in a dark mode of control, and its heights don't move (${at(sharp)}: ${corner(sharp, 'control.Default.json')}→${corner(sharp, 'control.dark.json')})`);
+    const added = make({ customModes: [{ name: 'harbor', base: 'light' }], modeLevers: { harbor: { radius: 0 } } });
+    ok(at(added) === 'control.json,size.json' && corner(added, 'brand.harbor.json', 'brand/control/size/md/radius') === 0 && corner(added, 'brand.home.json', 'brand/control/size/md/radius') === 2
+      && rows(added, 'control.json').get('control/size/md/radius')?.alias?.name === 'home/brand/control/size/md/radius' && !/harbor/.test(files(added).get('control.json')!),
+      `#6768 brand: an added brand's own radius moves the corner through brand, and its name is in no control description (${at(added)}: ${corner(added, 'brand.harbor.json', 'brand/control/size/md/radius')})`);
+    const wire = make({ modes: [...base.modes, 'wireframe'] });
+    ok(corner(wire, 'control.wireframe.json') === 0 && at(wire).endsWith('size.json'), `#6768 wireframe: it squares the control corner as it does every other (${at(wire)}: ${corner(wire, 'control.wireframe.json')})`);
+    const both = make({ modeLevers: { dark: { radius: 0, density: 'compact' } } });
+    ok(at(both) === 'control.Default.json,control.dark.json,size.Default.json,size.dark.json' && corner(both, 'control.dark.json') === 0, `#6768 both: Dark with its own radius and density is one mode of control (${at(both)})`);
+    const round = make({ modeLevers: { dark: { radius: 1.25 } } });
+    // A radius that leaves the corner at 2px keeps the mode: Theme never writes one its plan leaves out, so the last radius's corner would stay.
+    ok(corner(round, 'control.dark.json') === 2 && files(round).has('radius.dark.json') && !files(round).has('size.dark.json'), `#6768 same corner: control keeps a mode wherever radius has one, so its corner is written each time (${at(round)}: ${corner(round, 'control.dark.json')})`);
+    const says = (t: Theme, path: string): string => rows(t, path).get('control/size/md/radius')!.description;
+    ok(says(sharp, 'control.dark.json') === 'Checkbox/radio corner — 2px, clamped to the 20px box. 0px in dark.' && says(make({}), 'control.json').endsWith('(does not follow the radius scale).'),
+      `#6768 description: a corner a mode moves isn't said not to follow the radius (${says(sharp, 'control.dark.json')})`);
   }
 
   // (e) What stays behind is named: Dark by its own word, an added brand by its name, each with what it sets.
@@ -17670,21 +17758,21 @@ arm: {
       `#5976 page palette (g): an added brand's page and inverse section keep their color, on a second import too, and a custom mode has a page of its own (${built ? rolesOf(both, 'harbor-light')['background.primary']!.path : 'the joined brand is refused'}, ${rolesOf(custom, 'promo')['background.primary']!.path})`);
 
     // (k) Added again once nothing names its page's color: the page was changed in the file, or a version without one was added
-    // between. Both were refused, the brand's own color taken for a stranger's. A color of another value under that name may be a person's, so it is refused still.
+    // between. Both were refused, the brand's own color taken for a stranger's. A page set by hand stays (#6876). A color of another value under that name may be a person's, so it is refused still.
     const addedAgain = (f: BrandInput): BrandInput | string => { try { return addBrandAsModes(f, ex.harbor!).input; } catch (e) { return (e as Error).message; } };
     const whitePage = { ...structuredClone(joined.input), surfaces: { ...joined.input.surfaces, 'harbor-light': { base: 'white' } } } as BrandInput;
     const noPage = structuredClone(ex.harbor!); delete noPage.brandColors; delete noPage.surfaces;
     const between = addBrandAsModes(joined.input, noPage), saved = parseDesignMd(toDesignMd(whitePage)).input;
-    const wrongAgain = ([['its page changed', whitePage], ['its page changed, then saved and opened', saved], ['a version with no page between', between.input]] as [string, BrandInput][])
-      .filter(([, f]) => { const r = addedAgain(f); return typeof r === 'string' || rolesOf(brandTheme(r), 'harbor-light')['background.primary']!.hex !== '#fbf7f4' || r.brandColors!.filter((c) => c.name === 'harbor-sand').length !== 1; }).map(([n]) => n);
-    ok(wrongAgain.length === 0 && JSON.stringify(addedAgain(whitePage)) === JSON.stringify(joined.input) && between.stalePalettes.join() === 'harbor-sand',
-      `#5976 page palette (k): an added brand is added again after its page is changed, or after a version with no page, and gets its page back (refused or wrong: ${wrongAgain.join('; ') || 'none'})`);
+    const wrongAgain = ([['its page changed', whitePage, '#ffffff'], ['its page changed, then saved and opened', saved, '#ffffff'], ['a version with no page between', between.input, '#fbf7f4']] as [string, BrandInput, string][])
+      .filter(([, f, page]) => { const r = addedAgain(f); return typeof r === 'string' || rolesOf(brandTheme(r), 'harbor-light')['background.primary']!.hex !== page || r.brandColors!.filter((c) => c.name === 'harbor-sand').length !== 1; }).map(([n]) => n);
+    ok(wrongAgain.length === 0 && JSON.stringify(addedAgain(whitePage)) === JSON.stringify(whitePage) && between.stalePalettes.join() === 'harbor-sand',
+      `#5976 page palette (k): an added brand is added again after its page is changed, or after a version with no page, and keeps the page set by hand (refused or wrong: ${wrongAgain.join('; ') || 'none'})`);
     const byHand = { name: 'harbor-sand', oklch: { l: 0.6, c: 0.1, h: 20 } }, IN_WORDS = /^the file already has a color named 'harbor-sand'.*so harbor is not added\. Rename or remove that color/;
     const HAND: [string, BrandInput][] = [
       ['made before the brand was added', { ...structuredClone(ex.prism3!), brandColors: [...(ex.prism3!.brandColors ?? []), byHand] }],
       ['the brand\'s exact color, made before it was added', { ...structuredClone(ex.prism3!), brandColors: [...(ex.prism3!.brandColors ?? []), joined.input.brandColors!.find((c) => c.name === 'harbor-sand')!] }],
       ['made beside a version with no page', (() => { const f = addBrandAsModes(ex.prism3!, noPage).input; return { ...f, brandColors: [...f.brandColors!, byHand] }; })()],
-      ['only its pins differ', { ...whitePage, brandColors: whitePage.brandColors!.map((c) => (c.name === 'harbor-sand' ? { name: c.name, oklch: c.oklch } : c)) }]];
+      ['only its pins differ', { ...between.input, brandColors: between.input.brandColors!.map((c) => (c.name === 'harbor-sand' ? { name: c.name, oklch: c.oklch } : c)) }]];
     const takenOver = HAND.filter(([, f]) => { const r = addedAgain(f); return typeof r !== 'string' || !IN_WORDS.test(r); }).map(([n]) => n);
     ok(takenOver.length === 0, `#5976 page palette (l): a color made by hand under the name the brand's page color takes is refused in words, never overwritten (taken over: ${takenOver.join('; ') || 'none'})`);
     // The MCP's route: the file as `brand`, the brand to add in `brands`.
@@ -58592,7 +58680,7 @@ import { resolveHexAnchors } from './hex-anchors';
   // An open-keyed map gets one key: a mode every brand has where the map is by mode, a preset or a pattern slot the engine
   // has where only those are taken (an unknown one is refused for its name, its value unread), else a made-up name.
   const KEYS: Record<string, string> = { modeLevers: 'dark', surfaces: 'dark', overrides: 'dark', 'overrides.dark': 'text.primary', modePalettes: 'dark', outlineHoverFill: 'dark', 'outlineHoverFill.dark.sets': 'neutral', 'motionPersonality.presets': 'fade', 'motionPersonality.patterns': 'dialog/enter',
-    'motionPersonality.patterns.dialog/enter': 'panel.transform' };
+    'motionPersonality.patterns.dialog/enter': 'panel.transform', 'motionPersonality.phonePresets': 'surface' };
   const walk = (raw: Node, path: Path): void => {
     const s = at$(raw);
     // Set, not added to: each branch of a field that takes several shapes fills in its own.
@@ -59581,6 +59669,67 @@ import { resolveHexAnchors } from './hex-anchors';
     '#4571 an exit eased by a spring is compared by its settle time');
 }
 
+// #1756 (Q-MH7 A) — A PRESET ON A PHONE. A brand points a preset at another step or curve below 768px. SUBJECT = the phone
+// overlay, the web themes and the agent file. ORACLE = literals typed here. What a browser computes from the built CSS, in
+// every theme, brand and reduced motion, is `lint-mobile-type.ts`'s and `lint-brand-css.ts`'s. BY-NAME MUTATION: the
+// `phone` extension left off `tree.ts`'s slots → `a phone step reaches the phone file with its reduced twin`.
+{
+  const { buildOverlaySet, mediaOverlayFiles } = await import('./emit-dtcg-overlay');
+  const { tailwindThemeCss } = await import('./web-themes');
+  const of = (mp: Record<string, unknown>): BrandInput => ({ ...MINIMAL_BRAND, motionPersonality: mp }) as BrandInput;
+  const built = (mp: Record<string, unknown>) => { const th = brandTheme(of(mp)); return { th, tree: buildTree(th).tree as Record<string, any> }; };
+  const phoneOf = (mp: Record<string, unknown>): any => {
+    const { th, tree } = built(mp), f = mediaOverlayFiles(tree, buildOverlaySet(tree).base, 'x').find((x) => x.name === 'x.mobile.media.tokens.json')!.tree as Record<string, any>;
+    return f[th.root]?.motion;
+  };
+  const flat = (n: any, p = ''): string[] => (n?.$value !== undefined ? [`${p} ${String(n.$value).replace(/^\{[a-z0-9-]+\.motion\.|\}$/g, '')}`] : Object.entries(n ?? {}).flatMap(([k, v]) => flat(v, p ? `${p}.${k}` : k))).sort();
+  const shows = (what: string, mp: Record<string, unknown>, want: string[]): void => { const got = flat(phoneOf(mp)); ok(JSON.stringify(got) === JSON.stringify([...want].sort()), `#1756 phone: ${what} (${got.join(', ') || 'nothing'})`); };
+  shows('a phone step reaches the phone file with its reduced twin', { phonePresets: { move: { duration: 'duration.fast' } } },
+    ['preset.move.duration duration.fast', 'preset.move.duration-reduced duration-reduced.fast']);
+  shows('a phone curve moves the easing alone', { phonePresets: { press: { easing: 'easing.calm' } } }, ['preset.press.easing easing.calm']);
+  shows('a closing half the brand has not set follows the phone opening', { phonePresets: { surface: { duration: 'duration.slow' } } },
+    ['preset.surface.duration duration.slow', 'preset.surface.duration-reduced duration-reduced.slow', 'preset.surface.exit.duration duration.moderate', 'preset.surface.exit.duration-reduced duration-reduced.moderate']);
+  shows('a closing half the brand set keeps its time', { presets: { surface: { exit: { duration: 'duration.fast' } } }, phonePresets: { surface: { duration: 'duration.slow' } } },
+    ['preset.surface.duration duration.slow', 'preset.surface.duration-reduced duration-reduced.slow']);
+  shows('a closing half can be set for phones alone', { phonePresets: { surface: { exit: { duration: 'duration.instant', easing: 'easing-role.default' } } } },
+    ['preset.surface.exit.duration duration.instant', 'preset.surface.exit.duration-reduced duration-reduced.instant', 'preset.surface.exit.easing easing-role.default']);
+  shows('a phone step on a spring preset leaves the spring for the preset\'s own role', { presets: { move: { easing: 'spring.bouncy' } }, phonePresets: { move: { duration: 'duration.fast' } } },
+    ['preset.move.duration duration.fast', 'preset.move.duration-reduced duration-reduced.fast', 'preset.move.easing easing-role.default']);
+  shows('a phone slot that says what the preset already plays adds nothing', { phonePresets: { move: { duration: 'duration.normal' } } }, []);
+  shows('a brand curve works on a phone', { curves: { landing: [0.3, 0, 0.1, 1] }, phonePresets: { move: { easing: 'easing.landing' } } }, ['preset.move.easing easing.landing']);
+
+  const refused = (mp: Record<string, unknown>): string => { try { brandTheme(of(mp)); return ''; } catch (e) { return (e as Error).message; } };
+  const at = 'motionPersonality.phonePresets';
+  for (const [what, given, says] of [
+    ['a number', { move: { duration: 120 } }, `${at}.move.duration: a phone takes one of duration.instant,`],
+    ['a step that does not exist', { move: { duration: 'duration.quick' } }, `${at}.move.duration: a phone takes one of duration.instant,`],
+    ['a spring', { move: { easing: 'spring.snappy' } }, `${at}.move.easing: a phone takes one of easing-role.default,`],
+    ['a delay', { move: { delay: 'delay.show' } }, `${at}.move: unknown slot 'delay' (have: duration, easing)`],
+    ['a closing half on a preset without one', { move: { exit: { duration: 'duration.fast' } } }, `${at}.move: unknown slot 'exit' (have: duration, easing)`],
+    ['a preset that does not exist', { zoom: { duration: 'duration.fast' } }, `${at}: unknown preset 'zoom' (have: state,`],
+  ] as const) ok(refused({ phonePresets: given }).startsWith(says), `#1756 phone: ${what} is refused by name (${refused({ phonePresets: given }).slice(0, 110) || 'accepted'})`);
+
+  // The whole consumer set, so a brand without the setting, or with an empty one, is the brand it was.
+  const everything = (mp: Record<string, unknown>): string => { const { th, tree } = built(mp), h = webThemeHandoff(tree, 'x'); return JSON.stringify([tree, mediaOverlayFiles(tree, buildOverlaySet(tree).base, 'x'), buildAiMetadata(th, tree as any), tailwindThemeCss(h), shadcnRegistryItem(h)]); };
+  ok(everything({}) === everything({ phonePresets: {} }) && !/phone|767\.98/.test(everything({})), '#1756 phone: a brand that sets none has the same files as before, with no phone rule in its themes');
+  const mp = { phonePresets: { move: { duration: 'duration.instant', easing: 'easing.calm' } } }, { th, tree } = built(mp), h = webThemeHandoff(tree, 'x');
+  const css = tailwindThemeCss(h), item = shadcnRegistryItem(h) as any, queries = [...css.matchAll(/^@media .*(?= \{$)/gm)].map((m) => m[0]);
+  const order = ['@media (max-width: 767.98px)', '@media (prefers-reduced-motion: reduce)', '@media (max-width: 767.98px) and (prefers-reduced-motion: reduce)'];
+  ok(JSON.stringify(queries) === JSON.stringify(order) && JSON.stringify(Object.keys(item.css).filter((k) => k.startsWith('@media'))) === JSON.stringify(order),
+    `#1756 phone: both web themes set a phone first and reduced motion after it (${queries.join(' · ')})`);
+  ok(JSON.stringify(item.css[order[0]!][':root']) === '{"--motion-duration-move":"50ms","--motion-ease-move":"cubic-bezier(0.4, 0, 0.6, 1)"}' && item.cssVars.theme['ease-move'] === 'var(--motion-ease-move)',
+    `#1756 phone: the shadcn theme's ease-move class reads the variable a phone sets (${JSON.stringify(item.css[order[0]!]?.[':root'])})`);
+  const entry = (buildAiMetadata(th, tree as any) as any).motion['motion.preset.move.duration'].when_to_use as string;
+  ok(entry.includes('Below 768px wide it follows `motion.duration.instant` instead'), `#1756 phone: the agent file says what the preset plays on a phone (${entry.slice(-110)})`);
+  const said = (p: string, set: Record<string, unknown>): boolean => { const b = built(set); return (buildAiMetadata(b.th, b.tree as any) as any).motion[`motion.preset.${p}.transition`].when_to_use.includes('Below 768px wide it plays differently'); };
+  const closing = { phonePresets: { surface: { exit: { easing: 'easing.calm' } } } };
+  ok(said('move', mp) && !said('fade', mp) && said('surface.exit', closing) && !said('surface', closing),
+    '#1756 phone: the agent file says it on the transition of the half that switches, and on no other');
+  const back = parseDesignMd(toDesignMd(of(mp))).input as any;
+  ok(JSON.stringify(back.motionPersonality) === JSON.stringify(mp), `#1756 phone: a design.md holds the setting and reads it back (${JSON.stringify(back.motionPersonality)})`);
+  ok(validateBrandInput(of(mp)).length === 0 && validateBrandInput(of({ phonePresets: { move: { easing: 'spring.snappy' } } })).length > 0, '#1756 phone: the published schema takes the setting and refuses a spring there');
+}
+
 // #4571 — THE MOTION-ISOLATION GATE (proposal §4.2's last row, §5 PR 1). A motion-only edit leaves every non-motion
 // part of the emission byte-identical. SUBJECT = the emission for a brand with motion edits. ORACLE = a second,
 // independent emission of the same brand without them: two engine runs, never one run compared with itself. What
@@ -59591,6 +59740,7 @@ import { resolveHexAnchors } from './hex-anchors';
 {
   type Json = Record<string, unknown>;
   const { webThemeHandoff, shadcnFiles, tailwindFiles } = await import('./web-themes') as typeof import('./web-themes');
+  const { mobileMediaFiles } = await import('./emit-dtcg-overlay');
   const stripTree = (tree: unknown): unknown => {
     const t = JSON.parse(JSON.stringify(tree)) as Json;
     for (const [k, v] of Object.entries(t)) if (!k.startsWith('$') && v && typeof v === 'object') delete (v as Json).motion;
@@ -59622,14 +59772,29 @@ import { resolveHexAnchors } from './hex-anchors';
       'ai.json': JSON.stringify(stripAi(ai)),
     };
     for (const o of set.overlays) parts[`${o.mode}.overlay.tokens.json`] = JSON.stringify(stripTree(o.tree));
+    for (const f of mobileMediaFiles(tree, 'x')) parts[f.name] = JSON.stringify(stripTree(f.tree));
     for (const a of figmaArtifacts(th).artifacts) if (!/^motion(\.[^/]+)?\.json$/.test(a.path)) parts[`figma/${a.path}`] = JSON.stringify(a.content);
     // #4628: the web themes carry each preset's duration and easing rows. Those lines are motion; the rest of each file
     // stays a non-motion part, held byte for byte. #4752: so are the duration variables the rows read, full and reduced.
     const MOTION_ROW = /^\s*"?(?:--)?(?:transition-duration|ease|motion-duration|motion-ease)-[a-z0-9-]+"?\s*:/;
+    // #1756: a rule under the phone query is motion too, and only while it holds nothing but those rows: once they are
+    // out it is braces alone. One line of anything else in it keeps the rule, and it reads as a leak.
+    const withoutEmptyPhone = (lines: string[]): string[] => {
+      const out: string[] = [];
+      for (let i = 0; i < lines.length; i++) {
+        let depth = 1, end = i + 1;
+        if (/^\s*"?@media \(max-width: 767\.98px\)/.test(lines[i]!)) while (depth > 0 && end < lines.length && /(\{|^\s*\},?)$/.test(lines[end]!)) depth += lines[end++]!.endsWith('{') ? 1 : -1;
+        if (depth !== 0) { out.push(lines[i]!); continue; }
+        // In JSON, the rule before the last one loses the comma it took for it.
+        if (/^\s*\}/.test(lines[end] ?? '')) out[out.length - 1] = out[out.length - 1]!.replace(/,$/, '');
+        i = end - 1;
+      }
+      return out;
+    };
     const themeMotion: string[] = [];
     for (const f of [...shadcnFiles(h), ...tailwindFiles(h)]) {
       const lines = f.text.split('\n');
-      parts[f.path] = lines.filter((l) => !MOTION_ROW.test(l)).join('\n');
+      parts[f.path] = withoutEmptyPhone(lines.filter((l) => !MOTION_ROW.test(l))).join('\n');
       themeMotion.push(...lines.filter((l) => MOTION_ROW.test(l)));
     }
     const motion = [themeMotion.join('\n'), motionOfTree(tree), ...set.overlays.map((o) => motionOfTree(o.tree)), JSON.stringify(ai.motion_patterns), JSON.stringify(ai.motion_presets),
@@ -59643,6 +59808,7 @@ import { resolveHexAnchors } from './hex-anchors';
   const EDITS: [string, (i: BrandInput) => BrandInput][] = [
     ['tempo', (i) => withMotion(i, { tempo: i.motionPersonality?.tempo === 'relaxed' ? 'snappy' : 'relaxed' })],
     ['easing roles', (i) => withMotion(i, { easingRoles: { enter: 'calm', exit: 'linear' } })],
+    ['phone presets', (i) => withMotion(i, { phonePresets: { surface: { duration: 'duration.fast', easing: 'easing.calm' } } })],
     ['preset slots', (i) => withMotion(i, { presets: { surface: { duration: 'duration.slow', easing: 'easing.calm', delay: 'delay.show', exit: { duration: 'duration.fast' } }, press: { easing: 'spring.snappy' } } })],
     ['track overrides', (i) => withMotion(i, { patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.200', reduced: 'off' } }, 'dialog/enter': { 'panel.transform': { scale: 0.9 } }, 'tooltip/show': { 'tooltip.opacity': { preset: 'preset.fade' } } } })],
     ['per-mode tempo and roles', (i) => withMotion(i, {}, { tempo: i.motionPersonality?.tempo === 'relaxed' ? 'snappy' : 'relaxed', easings: { enter: 'calm' } })],

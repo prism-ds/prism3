@@ -17,8 +17,8 @@
  * WHAT IS NESTED. Every page state (each brand or none, by each mode or none, the old names and names this file doesn't
  * know included) around every section state, each holding two more levels; then random trees up to six deep.
  *
- * MEDIA. A light and a dark system, reduced motion, and a phone. The first reads every name that differs between any two
- * brand and mode pairs. The other two read the names that medium moves, and one name that tells every pair apart.
+ * MEDIA. A light and a dark system, reduced motion, a phone, and a phone under reduced motion. The first reads every name that differs between any two
+ * brand and mode pairs. The others read the names that medium moves, and one name that tells every pair apart.
  *
  * ORDER. The joined file, then its blocks imported one by one with the themes reversed.
  *
@@ -45,6 +45,8 @@
  * `--prism-motion-preset-fade-duration`. For LANGUAGE, in `sd.ship.mjs`: no BACK rule → `<html lang=ar> <div lang=en>`; one
  * `:lang()` in place of three → `<html data-brand=brand-b lang=ar>`; no `scripts.` twin of a mode's overlay → `lang=ar in
  * data-theme=brand-b-light … weight`; ON as strong everywhere as where a brand is set → `an app's own override`; no twin of the phone sizes → `phone …`; `[lang]` left out of ON → `<html> <div lang=ar>`.
+ * In `web-themes.ts`, for a phone (#1756): no brand rule under the phone query → `[THEME] three … phone … duration-fade`;
+ * the phone rule after the reduced one → `[THEME] three … phone reduced motion … duration-surface`.
  * In `web-themes.ts`: `:scope:is(.dark, .dark *), .dark` without its last
  * selector → `[THEME] … <dark> … bg-primary`; `brandThemeKeys` returning none → `[THEME] three … rounded-md`; no brand
  * rule under reduced motion → `[THEME] three … reduced motion … duration-fade`; the file's own hover color for every brand →
@@ -83,7 +85,9 @@ const HARBOR = { tempo: 'relaxed', radius: 2, density: 'spacious', shadow: { sof
 const CASES: Case[] = [
   { id: 'prism3', tree: () => JSON.parse(readFileSync(join(here, 'out/prism3.tokens.json'), 'utf8')) as unknown, pairs: { prism3: all(''), 'brand-b': all('brand-b-') } },
   { id: 'three', pairs: { three: all(''), harbor: all('harbor-'), promo: { ...all('promo-'), light: 'promo' }, night: { ...all('night-'), dark: 'night' } },
+    // Three presets that play differently on a phone (Q-MH7 A, #1756): a step with its own reduced twin, a role and a curve.
     tree: planted({ id: 'three', ...seed, modes: ['light', 'dark', 'hc-light', 'hc-dark'],
+      motionPersonality: { presets: { step: { easing: 'spring.gentle' } }, phonePresets: { fade: { duration: 'duration.instant', easing: 'easing-role.emphasized' }, surface: { duration: 'duration.longer', easing: 'easing.calm' }, step: { duration: 'duration.fast' } } },
       brandColors: [{ name: 'harbor-primary', oklch: color(190) }, { name: 'harbor-danger', oklch: color(350), ramp: 'danger' }, { name: 'promo-primary', oklch: color(25) }, { name: 'night-primary', oklch: color(130) }],
       customModes: [{ name: 'harbor-light', base: 'light', brand: 'harbor' }, { name: 'harbor-dark', base: 'dark', brand: 'harbor' }, { name: 'promo', base: 'light' }, { name: 'night', base: 'dark' }],
       modePalettes: Object.fromEntries([['harbor-light', 'harbor'], ['harbor-dark', 'harbor'], ['promo', 'promo'], ['night', 'night']].map(([m, b]) => [m, { primary: `${b}-primary`, ...(b === 'harbor' ? { danger: 'harbor-danger' } : {}) }])),
@@ -128,7 +132,8 @@ type Medium = { name: string; os: 'light' | 'dark'; reduced: boolean; width: num
 const DESKTOP = 1280, PHONE = 390;
 const BASE: Medium = { name: 'system light', os: 'light', reduced: false, width: DESKTOP };
 const MEDIA: Medium[] = [BASE, { ...BASE, name: 'system dark', os: 'dark' }, { ...BASE, name: 'reduced motion', reduced: true }, { ...BASE, name: 'reduced motion, system dark', os: 'dark', reduced: true },
-  { ...BASE, name: 'phone', width: PHONE }, { ...BASE, name: 'phone, system dark', os: 'dark', width: PHONE }];
+  { ...BASE, name: 'phone', width: PHONE }, { ...BASE, name: 'phone, system dark', os: 'dark', width: PHONE },
+  { ...BASE, name: 'phone, reduced motion', reduced: true, width: PHONE }];
 
 /** Sets the page to each state in turn and reads `names` off the page and every element in it, in tree order. */
 const read = (states: State[], names: string[]): string => `(() => { const h = document.documentElement, names = ${JSON.stringify(names)};
@@ -327,6 +332,12 @@ const TWINS: Array<[cls: string, prop: string, token: string, or?: string]> = [
   ['shadow-md', 'boxShadow', 'box-shadow:var(--R-shadow-md)'],
   ['duration-fade', 'transitionDuration', 'transition-duration:var(--R-motion-preset-fade-duration)'],
   ['ease-fade', 'transitionTimingFunction', 'transition-timing-function:var(--R-motion-preset-fade-easing)'],
+  // The presets `three` plays differently on a phone (#1756): one that gets longer, its closing half, and one on a spring.
+  ['duration-surface', 'transitionDuration', 'transition-duration:var(--R-motion-preset-surface-duration)'],
+  ['duration-surface-exit', 'transitionDuration', 'transition-duration:var(--R-motion-preset-surface-exit-duration)'],
+  ['ease-surface', 'transitionTimingFunction', 'transition-timing-function:var(--R-motion-preset-surface-easing)'],
+  ['duration-step', 'transitionDuration', 'transition-duration:var(--R-motion-preset-step-duration)'],
+  ['ease-step', 'transitionTimingFunction', 'transition-timing-function:var(--R-motion-preset-step-easing)'],
 ];
 const CLASSES = TWINS.map(([c]) => c).join(' ');
 
@@ -357,7 +368,9 @@ const againstThemes = async (withPage: (go: (p: Page) => Promise<void>) => Promi
       // The token CSS in a layer of its own, before Tailwind's: it only sets properties, so order can't decide a value.
       await page.setContent(`<!doctype html><html><head><style>${tokenCss}</style><style>${css}</style></head><body>${els.map(draw).join('')}</body></html>`);
       const all = chains(els, []);
-      for (const reduced of [false, true]) {
+      const drawn = new Map<string, string>();
+      for (const [phone, reduced] of [[false, false], [false, true], [true, false], [true, true]] as const) {
+        await page.setViewportSize({ width: phone ? PHONE : DESKTOP, height: 800 });
         await page.emulateMedia({ colorScheme: 'light', reducedMotion: reduced ? 'reduce' : 'no-preference' });
         const got = JSON.parse(await boundedEvaluate<string>(page, `(() => {
           const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }), seen = new Map();
@@ -375,11 +388,13 @@ const againstThemes = async (withPage: (go: (p: Page) => Promise<void>) => Promi
           reads++;
           const a = clean(mine![k]!, k), b = clean(theirs![k]!, k);
           kinds[k]!.add(b);
-          if (!alike(a, b) && !alike(a, clean(others![k]!, k))) failures.push(`[THEME] ${id} ${kind}${reduced ? ' reduced motion' : ''}: ${all[i]!.map((s) => `<${label({ brand: s.brand, theme: null }).replace('plain', '')}${s.theme ? ' dark' : ''}>`).join(' > ')} ${cls} computes ${a.slice(0, 90)}, the token CSS ${b.slice(0, 90)}`);
+          if (!alike(a, b) && !alike(a, clean(others![k]!, k))) failures.push(`[THEME] ${id} ${kind}${phone ? ' phone' : ''}${reduced ? ' reduced motion' : ''}: ${all[i]!.map((s) => `<${label({ brand: s.brand, theme: null }).replace('plain', '')}${s.theme ? ' dark' : ''}>`).join(' > ')} ${cls} computes ${a.slice(0, 90)}, the token CSS ${b.slice(0, 90)}`);
         }));
+        for (const cls of ['duration-surface', 'ease-surface']) drawn.set(`${cls} ${phone} ${reduced}`, [...kinds[TWINS.findIndex(([c]) => c === cls)]!].sort().join());
         // In `three` every kind differs between brands, so a theme that switched nothing could not pass.
-        if (id === 'three' && !reduced) kinds.forEach((s, k) => { if (s.size < 2 && !(kind === 'shadcn' && TWINS[k]![0] === 'shadow-md') && !(kind === 'tailwind' && TWINS[k]![0].includes('hover'))) failures.push(`[THEME] premise: ${id}: ${TWINS[k]![0]} is the same on every element`); });
+        if (id === 'three' && !reduced && !phone) kinds.forEach((s, k) => { if (s.size < 2 && !/^ease-(surface|step)$|^duration-step$/.test(TWINS[k]![0]) && !(kind === 'shadcn' && TWINS[k]![0] === 'shadow-md') && !(kind === 'tailwind' && TWINS[k]![0].includes('hover'))) failures.push(`[THEME] premise: ${id}: ${TWINS[k]![0]} is the same on every element`); });
       }
+      if (id === 'three') for (const cls of ['duration-surface', 'ease-surface']) if (drawn.get(`${cls} true false`) === drawn.get(`${cls} false false`)) failures.push(`[THEME] premise: three: ${cls} is the same on a phone`);
     });
   }));
 };
