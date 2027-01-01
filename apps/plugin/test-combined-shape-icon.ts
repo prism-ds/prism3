@@ -20,7 +20,8 @@
  *   · a combined shape's fill still read as a layer's own (`takesInk(c)` in `shownInside`) → `icon recolored/nobody's`;
  *   · one in its component's color counted (`untouched`) → `mixed/nobody's`;
  *   · the combined shapes left out of the record, or not compared (`shapesDiffer`) → `mixed/put back`; one in its component's color both times compared (`shapesMoved`) →
- *     `icon recolored/followed`; one put back not told during the run (`unlikeMoved`) → `mixed/put back during the run`; the value a record has held since #6900 changed → every `record as before/…`;
+ *     `icon recolored/followed`; not kept from the earlier record for a layer the update keeps (`finishUpdated`) → `mixed/put back, three updates on`, `mixed/undone`; nor for one
+ *     edited in the run (`asEdited`) → `mixed/put back mid-run, then undone`; one put back not told during the run (`unlikeMoved`) → `mixed/put back during the run`; the value a record has held since #6900 changed → every `record as before/…`;
  *   · one with nothing set not noted (`here.length`) → `by hand/during the run`;
  *   · what an icon is colored left out of a look (`iconInk` in `stand`, `member-baseline.ts`) → every `during/…`; vectors or combined shapes alone read there → the other's `during/…`;
  *   · the paste script back to vectors (`anatomy-paste.ts`) → `pasted/…`;
@@ -224,6 +225,27 @@ for (const shape of ['combined shape', 'vector'] as const) for (const when of ['
   f.members.forEach(f.older);
   await f.update();
   ok(colored === 'color/disabled/on-fill' && !calm.handEdits.length && named.join() === `${m.name} ${s.part}` && colorOf(union(s.inst)) === 'own', `mixed/put back: a combined shape set back to the icon's own color on a disabled variant is named and kept (${colored}; ${named.join() || 'not named'}; ${colorOf(union(s.inst))})`);
+  // And again at each update after: what was kept isn't recorded as built.
+  const listed: number[] = [];
+  for (let k = 0; k < 3; k++) { f.members.forEach(f.older); listed.push((await f.check()).handEdits.length); await f.update(); }
+  ok(listed.join() === '1,1,1' && colorOf(union(s.inst)) === 'own', `mixed/put back, three updates on #7096: each lists it and keeps it (${listed.join()} listed; ${colorOf(union(s.inst))})`);
+  // Another color, kept, and then Prism3's own put back: nothing differs from what Prism3 made.
+  await f.update(undefined, 'overwrite');
+  const ours = JSON.parse(JSON.stringify(union(s.inst).fills));
+  union(s.inst).fills = RED;
+  f.members.forEach(f.older);
+  await f.update();
+  const redKept = colorOf(union(s.inst));
+  union(s.inst).fills = ours;
+  const undone = await f.check();
+  ok(redKept === 'red' && !undone.handEdits.length, `mixed/undone #7096: a color kept, and then Prism3's put back, is no edit (${redKept}; ${undone.handEdits.length} listed)`);
+  // Put back while the run goes on, on the variant it wrote first: the record it leaves still says so.
+  f.members.forEach(f.older);
+  const first = f.members[0], early = f.slots(first)[0]!, before = JSON.parse(JSON.stringify(union(early.inst).fills)), run = await f.update(undefined, 'keep', () => { union(early.inst).fills = BLACK; }), then = await f.check();
+  ok(!!run.meanwhile && then.handEdits.map((h) => h.member).join() === first.name && colorOf(union(early.inst)) === 'own', `mixed/put back mid-run, the check after #7096: it is listed (${JSON.stringify(run.meanwhile?.kept ?? run.meanwhile?.left ?? [])}; ${then.handEdits.length} listed; ${colorOf(union(early.inst))})`);
+  union(early.inst).fills = before;
+  const cleared = await f.check();
+  ok(!cleared.handEdits.length, `mixed/put back mid-run, then undone #7096: with Prism3's color on it again, nothing is listed (${cleared.handEdits.length})`);
   // The icon itself given the disabled color since: nobody touched the variants.
   await f.update(undefined, 'overwrite');
   icon = JSON.parse(JSON.stringify(union(s.inst).fills));
