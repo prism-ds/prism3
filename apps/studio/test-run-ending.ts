@@ -17,7 +17,7 @@
  *   · `cut` not read by `stripVerdict` → `run/stopped adding sets`.
  */
 import { endingOf, type Ending, type Judged } from './src/state/run-ending';
-import { kindOf } from './src/shell/activity';
+import { kindOf, readingKind } from './src/shell/activity';
 import { STRIP_COPY, startStripRun, stripVerdict } from './src/state/status-strip';
 import { startUpdate, stepDone, stepFailed, type StepKey, type UpdateRun } from './src/state/update-file';
 import { cutAfter, record, startRun, stopRun, runVerdict } from './src/state/build-queue';
@@ -56,6 +56,11 @@ ok(ENDINGS.filter((e) => e[2] === 'failed').length === 6, 'ending/failures: six 
 // History's mark for an operation's own result: only a failure is `bad`.
 ok(J([kindOf(true, '✓'), kindOf(false, '⚠ x'), kindOf(false, '✗ x'), kindOf(false, '⚠ x', 1)]) === J(['ok', 'warn', 'bad', 'bad']), 'mark/kinds: a warning, a failure, and a warning with a failed item');
 
+// A run of sets the person stopped, on its own row: no ⚠ in its headline, so only `cut` says it isn't a failure (#6724).
+// Mutation: History's row marked by `kindOf` without `cut` → `mark/stopped sets`.
+const row = (more: object) => readingKind({ state: 'bad', ref: 1, verdict: 'Stopped after 1 of 2 sets', summary: null, phase: null, progress: null, agent: false, ...more });
+ok(J([row({ cut: true }), row({})]) === J(['warn', 'bad']), `mark/stopped sets: a cut run of sets is marked as a stop, not a failure (${J([row({ cut: true }), row({})])})`);
+
 // ── Update file's run ──
 const T = 0;
 const nameOf = (id: string): string => ({ button: 'Button', tag: 'Tag' } as Record<string, string>)[id] ?? id;
@@ -90,5 +95,5 @@ ok(startEnded(NOTHING_DONE, asked.steps.length ? { ...asked, steps: ['setup', 't
 ok(startEnded(NOTHING_DONE, { ...broke, steps: ['setup', 'theme'] }, '0:01', 0).failed !== null, 'start/failed: a failure still does');
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 27) { console.error(`expected 27 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 28) { console.error(`expected 28 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);

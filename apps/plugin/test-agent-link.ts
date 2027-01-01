@@ -2954,6 +2954,20 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   ok(!goVerdicts.some((x) => x?.type === 'run-progress'), `#4656 set-override/not-verdicts: no run-progress among its verdicts (${goVerdicts.map((x) => x?.type).join(', ')})`);
   ok(OP_TITLE.override === 'Color override', `set-override/row: the drawer names the row "Color override" (${OP_TITLE.override})`);
 
+  // #6615: a Theme write that declines before writing (a mode, variable or size cap) declines the override, which the panel
+  // reads as no failed update. EXPECTED, typed. Mutation: `declined` not carried to `override-result` → `#6615 set-override/declined`.
+  {
+    const again = { mode: 'light', role: BORDER, palette: 'neutral', step: '300' };
+    const hashed = dataOf(await run({ changes: [again], confirm: false })).previewHash as string;
+    const real = actions.applyTheme;
+    actions.applyTheme = async (...a: unknown[]) => { (a[2] as { post(m: unknown): void }).post({ type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: 'Too many modes.', lines: ['Too many modes.'] }); };
+    posted.length = 0;
+    const no = await run({ changes: [again], confirm: true, previewHash: hashed });
+    actions.applyTheme = real;
+    const panel = posted.find((m) => m.type === 'override-result');
+    ok(no.ok === false && panel?.declined === true && !('declined' in (verdictOf(no) ?? {})), `#6615 set-override/declined: the panel is told the override was declined, and the agent's verdict is as it was (${panel?.declined}, ${JSON.stringify(verdictOf(no))})`);
+  }
+
   // The designer edits Theme while the agent's write runs: the panel keeps the edit, and is not sent the stored brand.
   await toUi({ type: 'due-request', input: { ...(stored as Record<string, unknown>), overrides: { light: LIGHT } }, seq: 5 });
   const back = { mode: 'light', role: BORDER, palette: 'neutral', step: '600' };

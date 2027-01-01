@@ -4123,7 +4123,8 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
   if (!res || !res.ok) {
     // The Theme write's own words: it refused, failed or missed, and the brand it stores is only stored when it ran.
     const headline = res?.headline ?? APPLY_FAILED_HEADLINE;
-    sink.post({ type: 'override-result', ok: false, preview: false, applied: holdsInput(figma.root, plan.input), headline, summary: res?.summary ?? headline, lines: res?.lines ?? [headline] });
+    // #6615: a Theme write that declined (a mode, variable or size cap, a collision) declines the override too.
+    sink.post({ type: 'override-result', ok: false, ...(res?.declined ? { declined: true as const } : {}), preview: false, applied: holdsInput(figma.root, plan.input), headline, summary: res?.summary ?? headline, lines: res?.lines ?? [headline] });
     return;
   }
   const v = overrideVerdict(plan, true);

@@ -1064,5 +1064,24 @@ const c4 = posted.find((m) => m.type === 'apply-result');
 ok(c4?.brandMoved?.variables === true && things > 500 && hands >= things, `#6009 cost/paced: a hand-back is offered after each of ${things} variables and styles (${hands} taken when each is due)`);
 ok(marks === 0, `#6009 cost/reads: a variable already known is asked for its values alone (${marks} other reads)`);
 
+// #6615: a write that threw after it began is a failure, never "declined": the file may be part-written. Mutation:
+// `declined: true` on `applyTheme`'s "write failed" verdict → `#6615 agent/part-way`.
+{
+  const first = await send({ type: 'apply-theme', input: withHue(60) }, 'apply-result');
+  if (first?.brandMoved) await send({ type: 'apply-theme', input: withHue(60), replace: true }, 'apply-result');
+  await due(withHue(60), false);
+  const real = (file as any).getLocalTextStylesAsync;
+  let threw = false;
+  (file as any).getLocalTextStylesAsync = async (...a: unknown[]) => {
+    if (!threw && file.root.getSharedPluginData(NS, EMISSION_KEY) === '') { threw = true; throw new Error('the host stopped'); }
+    return real.apply(file, a);
+  };
+  const broke = await agent(withHue(75));
+  (file as any).getLocalTextStylesAsync = real;
+  const saw = posted.find((m) => m.type === 'apply-result');
+  ok(threw && broke?.ok === false && saw?.headline === '✗ write failed' && saw.declined === undefined, `#6615 agent/part-way: a write that threw part-way is not marked declined (threw ${threw}, ${saw?.headline}, ${saw?.declined})`);
+}
+
+
 console.log(`\n${executed - failed}/${executed} open-panel brand assertions passed.`);
 process.exit(failed ? 1 : 0);   // the agent link's poll is still scheduled

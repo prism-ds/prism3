@@ -322,6 +322,8 @@ export const kindOf = (ok: boolean, verdict: string | null, failed?: number): Ki
   KIND_OF_ENDING[endingOf({ ok, headline: verdict, failed, warn: (verdict ?? '').startsWith('\u26a0') })];
 /** #6615: the mark each ending draws (`endingOf`). Only a failure is `bad`. */
 const KIND_OF_ENDING: Readonly<Record<Ending, Kind>> = { done: 'ok', warned: 'warn', stopped: 'warn', asked: 'warn', refused: 'ok', failed: 'bad' };
+/** #6615: the mark of an operation's settled reading, by how it ended. */
+export const readingKind = (o: OpReading): Kind => KIND_OF_ENDING[endOf(o)];
 /** #6615: how an operation's settled reading ended. */
 const endOf = (o: OpReading): Ending => endingOf({ ok: o.state === 'ok', headline: o.verdict, failed: o.failed, warn: (o.verdict ?? '').startsWith('\u26a0'), asked: o.asked, declined: o.declined, agent: o.agent, cut: o.cut });
 /** A verdict's words without its leading mark (Q3113.2 A): the glyph says what the mark said. */
@@ -1029,7 +1031,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     const how = endOf(o);
     // #6615: an agent's refused command is History's "Refused", as a declined request is (#1957). #6761: a question is no failure.
     return how === 'refused' ? { ...r, ok: true, verdict: ENDING_COPY.refused, causes: null, refused: true }
-      : how === 'asked' ? { ...r, kind: 'warn', verdict: ENDING_COPY.asked, causes: null } : r;
+      : how === 'asked' ? { ...r, kind: 'warn', verdict: ENDING_COPY.asked, causes: null }
+        // #6724: a run of sets a Stop cut short has no mark in its headline to say it isn't a failure.
+        : how === 'stopped' ? { ...r, kind: 'warn' } : r;
   };
   /** Whether a landed result is reported only where it was asked for, so nothing else marks, counts or notes it; and what is
    *  still said aloud. #6615: an agent's refused command. #6761: a run that asked, whose dialog is on screen. #6729: a docs
@@ -1136,14 +1140,15 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
         rec.result = resultOf(n, rec.t ?? now());
         keep(k, rec.result);
         const there = inPlaceOnly(k, n);
-        if (there !== null) { said.push(there); unseenBy.delete(k); continue; }
+        // It adds no mark, and takes none away: a failure still waiting on this row is still waiting.
+        if (there !== null) { said.push(there); continue; }
         // #5198 slice 5: a result opens nothing, a failure neither (History is a read-only list; its row says it).
         // #5563: Remap's page shows its own result, so the Updates button says nothing of it.
-        if (k !== 'remap') landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
+        if (k !== 'remap') landed.set(k, readingKind(n));
         // #5866: a stop is not a warning: it did what was asked.
-        const halted = isStop(n), say = n.agent || n.quiet ? null : halted ? toastLine('write-stopped', ROW_TITLE[k]) : n.state === 'ok' ? noticeLine(k, 'ok') : null;
-        said.push(say ?? finishLine(k, n));
-        if (!n.agent) pendingEnds.push({ k, say, kind: n.state === 'bad' && !halted ? kindOf(false, n.verdict, n.failed) : 'ok' });
+        const halted = isStop(n) || endOf(n) === 'stopped', say = n.agent || n.quiet ? null : halted ? toastLine('write-stopped', ROW_TITLE[k]) : n.state === 'ok' ? noticeLine(k, 'ok') : null;
+        said.push(say ?? finishLine(k, n, readingKind(n)));
+        if (!n.agent) pendingEnds.push({ k, say, kind: n.state === 'bad' && !halted ? readingKind(n) : 'ok' });
         continue;
       }
       if (n.state === 'idle' || (n.state === p.state && n.ref === p.ref)) continue;
@@ -1154,8 +1159,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       rec.at = ++stamp;
       rec.result = resultOf(n, rec.t ?? now());
       // #6352: the plugin's own clean read as it opens is not a result to look at: nobody ran it. A failed one is.
-      if ((k === 'readback' && n.state !== 'bad') || inPlaceOnly(k, n) !== null) { unseenBy.delete(k); continue; }
-      landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
+      if (k === 'readback' && n.state !== 'bad') { unseenBy.delete(k); continue; }
+      if (inPlaceOnly(k, n) !== null) continue;
+      landed.set(k, readingKind(n));
     }
     // #3326 PR 2 (Q3326.4 A): Update file's run, one row. It starts when a new run is lent (the last result becomes history,
     // the row opens on the run) and settles when the run is done, as an operation's run does: a clean run collapses its row,
@@ -1234,7 +1240,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     else if (!stillRunning && liveRunning) { live.textContent = ''; liveRunning = false; }
     // #4992 S4 (B12): a result that lands while History is not showing is unseen until it shows.
     const was = unseenNow(), wasLook = lookNow();
-    if (!showing) for (const [k, kind] of landed) { const o = cur.ops[k as OpKey]; unseenBy.set(k, { k, kind, agent: o.agent, at: ++landings, stop: isStop(o) }); }
+    if (!showing) for (const [k, kind] of landed) { const o = cur.ops[k as OpKey]; unseenBy.set(k, { k, kind, agent: o.agent, at: ++landings, stop: isStop(o) || endOf(o) === 'stopped' }); }
     if (reveal && recs.has(reveal)) { const at = newestOf(reveal); if (at) openKey = at.key; }
     paint();
     if (unseenNow() !== was || lookNow() !== wasLook || runningNow(cur) !== ran) tell();

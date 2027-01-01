@@ -42756,6 +42756,29 @@ for (const w of [1280, 380]) {
       ok(false, `${where}: #6615 the case stopped at "${step}" — ${stopped(e)}`);
     } finally { await ctx.close(); }
   }
+  // A failure still waiting, then the same command refused: the failure's card and History's mark stay. Mutation: a
+  // reported-in-place ending taking the row's mark away (`unseenBy.delete`, shell/activity.ts) → `#6615 after a failure`.
+  {
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = 'the failed apply';
+    try {
+      const agentApply = async (id, more) => {
+        await postMsg(page, { type: 'agent-started', id, cmd: 'apply-theme', writes: true, apply: true, busy: true });
+        await postMsg(page, { type: 'apply-result', ok: false, summary: 'x', lines: ['x'], ...more });
+        await postMsg(page, { type: 'agent-finished', id, cmd: 'apply-theme' });
+        await settle(page);
+      };
+      await agentApply('ag-1', { headline: '✗ write failed' });
+      const first = await reported(page);
+      step = 'the refusal';
+      await agentApply('ag-2', { headline: '✗ not applied', declined: true });
+      const then = await reported(page);
+      ok(JSON.stringify([first, then]) === '[["write-failed"],["write-failed"]]', `${where}: #6615 after a failure: a refused retry leaves the failure's card standing ([cards before, after]: ${JSON.stringify([first, then])})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6615 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
   {
     const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
     let step = 'Docs';
