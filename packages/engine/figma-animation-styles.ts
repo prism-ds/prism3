@@ -39,6 +39,7 @@
 import type { Theme } from './theme';
 import { at, buildTree, deref } from './tree';
 import { nsName } from './emit-figma-color';
+import { reducedEasingRole } from './theme-motion';
 import { MOTION_PATTERNS, motionPlainWords, reducedKindOf, type MotionPattern, type MotionTrack, type PatternHalf, type SlideFrom } from './motion-patterns';
 
 export const ANIMATION_STYLE_SWITCHES: {
@@ -185,12 +186,19 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     if (ms === undefined) throw new Error(`figma animation styles: preset '${preset}' has no delay in milliseconds`);
     return ms;
   };
+  const springOf = (preset: string): boolean => {
+    const [name, half] = preset.split('.') as [string, string | undefined];
+    const p = theme.motion.presets.find((x) => x.preset === name);
+    return !!p && 'spring' in (half === 'exit' ? p.exit! : p).easing;
+  };
   const entryOf = (tr: MotionTrack, kind: AnimationEntryKind, durationSlot: 'duration' | 'duration-reduced'): AnimationEntryRow => ({
     kind, element: tr.element, preset: tr.preset,
     duration: presetVariable(root, tr.preset, durationSlot),
-    easing: presetVariable(root, tr.preset, 'easing'),
-    delay: presetVariable(root, tr.preset, 'delay'),
-    delayMs: delayMsOf(tr.preset),
+    // A reduced entry keeps no delay and no spring (Q-MH6 A, #1756): a preset eased by a spring takes its default curve
+    // role's variable, and a preset with a delay binds no delay variable and is written 0.
+    easing: durationSlot === 'duration-reduced' && springOf(tr.preset) ? nsName(root, `motion/easing-role/${reducedEasingRole(tr.preset.split('.')[0]!, tr.preset.endsWith('.exit'))}`) : presetVariable(root, tr.preset, 'easing'),
+    delay: durationSlot === 'duration-reduced' && delayMsOf(tr.preset) ? '' : presetVariable(root, tr.preset, 'delay'),
+    delayMs: durationSlot === 'duration-reduced' ? 0 : delayMsOf(tr.preset),
     ...(kind === 'slide' || kind === 'travel' ? { ...(tr.distance ? { distance: distanceOf(tr) } : {}), ...(tr.from ? { from: tr.from } : {}) } : {}),
     ...(kind === 'scale' && tr.scale !== undefined ? { scale: tr.scale } : {}),
   });

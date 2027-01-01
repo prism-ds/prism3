@@ -23,6 +23,7 @@
  *     anchors, because the build refuses an old icon name ahead of them.
  *   - #1756 (Q-MH13 A): `motionPersonality.brandOnly`, a brand's own stored motion numbers, is dropped. Nothing read
  *     them, so no motion changes. Before anything that builds the brand, which refuses the group.
+ *   - #7066: a motion track's typed distance, refused since #6777, becomes the nearest space step.
  *   - #4206 (owner decision A, 2026-11-19): `typography.links: []` (refused since #3707) is dropped, so the default applies.
  *   - #5068: a `typography.links` without bare `body` and `caption` (refused since #4040) gets both back, first, with every
  *     other entry kept in its stored order. A sized one (`body.lg`) goes, since the bare one covers its size.
@@ -41,6 +42,7 @@
  */
 import { brandTheme, type BrandInput } from './theme';
 import { withoutBlanks } from './brand-shape';
+import { nearestSpaceStep } from './motion-patterns';
 import { migrateIconNames, type IconNameMigration } from './icon-map';
 import { raiseMinViewport } from './min-viewport';
 import { resolveAllModes } from './modes';
@@ -55,6 +57,7 @@ export type StoredRepair =
   | { readonly kind: 'icons'; readonly renamed: IconNameMigration['renamed']; readonly dropped: IconNameMigration['dropped'] }
   | { readonly kind: 'radio-dot'; readonly from: unknown; readonly to: number }
   | { readonly kind: 'brand-only'; readonly names: readonly string[] }
+  | { readonly kind: 'distance'; readonly typed: number; readonly step: string; readonly px: number }
   | { readonly kind: 'link-rest' }
   | { readonly kind: 'links-empty' }
   | { readonly kind: 'links-required' }
@@ -134,6 +137,17 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
     repairs.push({ kind: 'brand-only', names: isObj(mp.brandOnly) ? Object.keys(mp.brandOnly) : [] });
     delete mp.brandOnly;
     if (!Object.keys(mp).length) delete b.motionPersonality;
+  }
+
+  const patterns = isObj(b.motionPersonality) ? b.motionPersonality.patterns : undefined;
+  for (const tracks of isObj(patterns) ? Object.values(patterns) : []) {
+    for (const track of isObj(tracks) ? Object.values(tracks) : []) {
+      if (!isObj(track)) continue;
+      const near = nearestSpaceStep(track.distance);
+      if (!near) continue;
+      track.distance = `space.${near.key}`;
+      repairs.push({ kind: 'distance', typed: near.typed, step: `space.${near.key}`, px: near.px });
+    }
   }
 
   const t = b.typography;

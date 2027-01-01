@@ -36,6 +36,7 @@ import {
   motionDurationVar, shadowModeVar, TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_MAP_VERSION, TAILWIND_MOTION,
   TAILWIND_MOTION_DURATION_VARS, TAILWIND_REDUCED_MOTION_MEDIA, TAILWIND_SHADOWS, TAILWIND_TEXT_COLORS,
 } from './projections/tailwind';
+import { reducedEasingRole } from './theme-motion';
 import { buildCssOnly, buildOverlaySet, buildWebBase, treeBrands, type CodeBrand } from './emit-dtcg-overlay';
 
 type Tree = Record<string, unknown>;
@@ -251,7 +252,20 @@ export const motionValue = (h: Handoff, role: string): string => {
 /** #4752: a motion `@theme` row's value. A duration row reads its `:root` variable (`var(--motion-duration-<preset>)`),
  *  which the reduced-motion rule retargets; an easing row is the literal curve. */
 export const motionThemeValue = (h: Handoff, key: string, role: string): string =>
-  motionDurationVar(key) in TAILWIND_MOTION_DURATION_VARS ? `var(--${motionDurationVar(key)})` : motionValue(h, role);
+  motionDurationVar(key) in TAILWIND_MOTION_DURATION_VARS ? `var(--${motionDurationVar(key)})`
+    : key.startsWith('ease-') && springKeys(h).includes(key) ? `var(--${motionEaseVar(key)})` : motionValue(h, role);
+
+/** Q-MH6 A (#1756): an easing row that plays a spring in any brand reads a `:root` variable too, so the reduced-motion
+ *  rule can put a curve in its place. A row on a curve stays a literal. */
+const motionEaseVar = (key: string): string => `motion-${key}`;
+const springKeys = (h: Handoff): string[] => Object.entries(TAILWIND_MOTION)
+  .filter(([k, role]) => k.startsWith('ease-') && [h, ...h.brands.map((b) => b.handoff)].some((of) => resolveRole(of, role, 'light').type === 'linearEasing'))
+  .map(([k]) => k);
+export const motionEaseVars = (h: Handoff, of: Handoff, reduced: boolean): Array<[string, string]> => springKeys(h).map((k): [string, string] => {
+  const preset = k.slice('ease-'.length), exit = preset.endsWith('-exit');
+  const role = `motion.easing-role.${reducedEasingRole(preset.replace(/-exit$/, ''), exit)}`;
+  return [motionEaseVar(k), motionValue(of, reduced ? role : TAILWIND_MOTION[k]!)];
+});
 
 /** #4752: the duration variables the motion rows read, at each preset's full duration, or at its reduced one for the
  *  `@media (prefers-reduced-motion: reduce)` rule. Both web themes write these same rows. */
@@ -259,6 +273,8 @@ export const motionDurationVars = (h: Handoff, reduced: boolean): Array<[string,
   Object.entries(TAILWIND_MOTION_DURATION_VARS).map(([k, [full, low]]): [string, string] => [k, motionValue(h, reduced ? low : full)]);
 
 type Rows = Array<[string, string]>;
+/** The `:root` variables the motion rows read: every duration, and a spring row's easing. */
+const motionVars = (h: Handoff, of: Handoff, reduced: boolean): Rows => [...motionDurationVars(of, reduced), ...motionEaseVars(h, of, reduced)];
 /** The keys whose value isn't the same in every list. */
 const differing = (lists: readonly Rows[]): Set<string> =>
   new Set(lists[0]!.map(([k]) => k).filter((k) => new Set(lists.map((l) => l.find(([x]) => x === k)?.[1])).size > 1));
@@ -289,8 +305,8 @@ const brandRules = (h: Handoff, modeRows: (h: Handoff, mode: ShadcnMode) => Rows
   const modes: ShadcnMode[] = hasDark(h) ? ['light', 'dark'] : ['light'];
   const perMode = differing(h.brands.flatMap((b) => modes.map((m) => modeRows(b.handoff, m))));
   const flat = differing(h.brands.map((b) => flatRows(b.handoff)));
-  const short = (of: Handoff): Rows => motionDurationVars(of, true);
-  const slow = motion ? new Set([...differing(h.brands.map((b) => short(b.handoff))), ...Object.keys(TAILWIND_MOTION_DURATION_VARS).filter((k) => flat.has(k))]) : new Set<string>();
+  const short = (of: Handoff): Rows => motionVars(h, of, true);
+  const slow = motion ? new Set([...differing(h.brands.map((b) => short(b.handoff))), ...[...Object.keys(TAILWIND_MOTION_DURATION_VARS), ...springKeys(h).map(motionEaseVar)].filter((k) => flat.has(k))]) : new Set<string>();
   const only = (rows: Rows, keys: ReadonlySet<string>): Rows => rows.filter(([k]) => keys.has(k));
   const scope = (name: string): string => `@scope ([data-brand="${name}"])`;
   const block = (sel: string, rows: Rows): CssTree => (rows.length ? { [sel]: decls(rows) } : {});
@@ -523,7 +539,7 @@ export const SHADCN_DOCS = 'Focus rings draw at full strength. The theme names t
  *  variables (shadcn writes it to `:root`), and `css` the reduced-motion rule, which shadcn 4.23.0 writes into the
  *  consumer's stylesheet as an unlayered `@media` block after `:root`, so it wins there. */
 export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => {
-  const { [TAILWIND_REDUCED_MOTION_MEDIA]: slow, ...brands } = brandRules(h, (of, mode) => [...colorRows(of, mode), ...textColorVars(of, mode), ...hoverRows(h, of, mode)], (of) => [...radiusRows(of), ...motionDurationVars(of, false), ...brandThemeVars(h, of)], true);
+  const { [TAILWIND_REDUCED_MOTION_MEDIA]: slow, ...brands } = brandRules(h, (of, mode) => [...colorRows(of, mode), ...textColorVars(of, mode), ...hoverRows(h, of, mode)], (of) => [...radiusRows(of), ...motionVars(h, of, false), ...brandThemeVars(h, of)], true);
   return {
   $schema: 'https://ui.shadcn.com/schema/registry-item.json',
   name: h.brand,
@@ -533,13 +549,13 @@ export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => {
   description: `Generated by the Prism3 engine ${ENGINE_VERSION}, shadcn map ${SHADCN_MAP_VERSION}.`,
   cssVars: {
     theme: Object.fromEntries([...shadcnThemeVars(h), ...TEXT_COLOR_ROWS]),
-    light: Object.fromEntries([...shadcnModeVars(h, 'light'), ...textColorVars(h, 'light'), ...hoverRows(h, h, 'light'), ...motionDurationVars(h, false), ...brandThemeVars(h, h)]),
+    light: Object.fromEntries([...shadcnModeVars(h, 'light'), ...textColorVars(h, 'light'), ...hoverRows(h, h, 'light'), ...motionVars(h, h, false), ...brandThemeVars(h, h)]),
     dark: Object.fromEntries(hasDark(h) ? [...shadcnModeVars(h, 'dark'), ...textColorVars(h, 'dark'), ...hoverRows(h, h, 'dark')] : LIGHT_ONLY_DARK),
   },
   css: {
     ...shadcnBaseCss(h),
     ...brands,
-    [TAILWIND_REDUCED_MOTION_MEDIA]: { ':root': Object.fromEntries(motionDurationVars(h, true).map(([k, v]) => [`--${k}`, v])), ...(slow as CssTree | undefined) },
+    [TAILWIND_REDUCED_MOTION_MEDIA]: { ':root': Object.fromEntries(motionVars(h, h, true).map(([k, v]) => [`--${k}`, v])), ...(slow as CssTree | undefined) },
   },
   docs: hasDark(h) ? SHADCN_DOCS : `${SHADCN_DOCS} ${LIGHT_ONLY_THEME}`,
   };
@@ -581,17 +597,17 @@ export const tailwindThemeCss = (h: Handoff): string => {
     ...Object.keys(TAILWIND_SHADOWS).map((k): [string, string] => [k, `var(--${shadowModeVar(k)})`]),
     ...Object.entries(TAILWIND_MOTION).map(([k, role]): [string, string] => [k, themeValue(h, k, role)]),
   ];
-  const reduced = `${TAILWIND_REDUCED_MOTION_MEDIA} {\n  :root {\n${motionDurationVars(h, true).map(([k, v]) => `    --${k}: ${v};`).join('\n')}\n  }\n}\n`;
+  const reduced = `${TAILWIND_REDUCED_MOTION_MEDIA} {\n  :root {\n${motionVars(h, h, true).map(([k, v]) => `    --${k}: ${v};`).join('\n')}\n  }\n}\n`;
   return [
     `/* ${h.brand} — a Tailwind v4 theme generated by the Prism3 engine ${ENGINE_VERSION}, tailwind map ${TAILWIND_MAP_VERSION}. Do not edit: regenerate. */\n`,
     ...(hasDark(h) ? [] : [`/* ${LIGHT_ONLY_THEME} */\n`]),
     `${TAILWIND_DARK_VARIANT}\n`,
-    block(':root', [...shadcnModeVars(h, 'light'), ...textColorVars(h, 'light'), ...shadows('light'), ...motionDurationVars(h, false), ...brandThemeVars(h, h)]),
+    block(':root', [...shadcnModeVars(h, 'light'), ...textColorVars(h, 'light'), ...shadows('light'), ...motionVars(h, h, false), ...brandThemeVars(h, h)]),
     block('.dark', hasDark(h) ? [...shadcnModeVars(h, 'dark'), ...textColorVars(h, 'dark'), ...shadows('dark')] : [...LIGHT_ONLY_DARK]),
     reduced,
     block('@theme inline', theme),
     ...brandCss(brandRules(h, (of, mode) => [...colorRows(of, mode), ...textColorVars(of, mode), ...shadowRows(of, mode)],
-      (of) => [...radiusRows(of), ...motionDurationVars(of, false), ...brandThemeVars(h, of)], true)),
+      (of) => [...radiusRows(of), ...motionVars(h, of, false), ...brandThemeVars(h, of)], true)),
   ].join('\n');
 };
 

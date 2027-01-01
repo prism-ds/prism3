@@ -36,10 +36,16 @@ export type TrackDistance = { token: string } | { self: true };
  *  written as text ("24", "24px"), naming the nearest space step that moves at all; null for anything else. One helper,
  *  because two places refuse it: `brandTheme`, and the brand-input schema that the CLI and the agent tools read first. */
 export const typedDistanceRefusal = (value: unknown): string | null => {
-  const px = typeof value === 'number' ? value : typeof value === 'string' && /^\s*-?\d+(\.\d+)?\s*(px)?\s*$/i.test(value) ? parseFloat(value) : NaN;
-  if (!Number.isFinite(px)) return null;
-  const near = spaceScale().filter((s) => s.px > 0).reduce((a, b) => (Math.abs(b.px - px) < Math.abs(a.px - px) ? b : a));
-  return `a distance is a token path, not a number (got ${JSON.stringify(value)}); write 'space.${near.key}' (${near.px}px), or another space step`;
+  const near = nearestSpaceStep(value);
+  return near ? `a distance is a token path, not a number (got ${JSON.stringify(value)}); write 'space.${near.key}' (${near.px}px), or another space step` : null;
+};
+/** The space step nearest a typed distance that moves at all, and the px typed; null for anything else. The refusal
+ *  above names it, and a stored brand is repaired to it (`stored-brand.ts`, #7066). */
+export const nearestSpaceStep = (value: unknown): { key: string; px: number; typed: number } | null => {
+  const typed = typeof value === 'number' ? value : typeof value === 'string' && /^\s*-?\d+(\.\d+)?\s*(px)?\s*$/i.test(value) ? parseFloat(value) : NaN;
+  if (!Number.isFinite(typed)) return null;
+  const near = spaceScale().filter((s) => s.px > 0).reduce((a, b) => (Math.abs(b.px - typed) < Math.abs(a.px - typed) ? b : a));
+  return { key: near.key, px: near.px, typed };
 };
 /** Where a slide comes from: an edge of the viewport, or upward by its distance. */
 export type SlideFrom = 'bottom' | 'end' | 'below';
