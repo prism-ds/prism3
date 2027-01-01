@@ -1742,6 +1742,17 @@ section('holder — one plugin session holds the file\'s mailbox, and a second o
   const c3 = await send2('hold-3');
   await b.link.poll();
   ok(b.ran.join() === c3 && a.ran.join() === c1, `holder/takeover-runs (#4539): the window that took over runs the next command (b ran [${b.ran.join()}])`);
+  // #6310: stepping down forgets what was heard, so taking the mailbox back is not "connected" from an old request.
+  {
+    const held = b.link.state().heard;
+    const record = store2.get(k(MAILBOX.ns, MAILBOX.link))!;
+    store2.set(k(MAILBOX.ns, MAILBOX.link), JSON.stringify({ ...JSON.parse(record), session: 'win-other' }));
+    await b.link.poll();
+    ok(!!held && b.link.state().standby === true && b.link.state().heard === null, `holder/standby-unheard (#6310): a window that steps down forgets the request it heard (had ${JSON.stringify(held)}, now ${JSON.stringify(b.link.state().heard)})`);
+    store2.set(k(MAILBOX.ns, MAILBOX.link), record);
+    await b.link.poll();
+    ok(b.link.state().standby === false && b.link.state().heard === null, `holder/retaken-unheard (#6310): taking the mailbox back brings no old request with it (standby ${b.link.state().standby}, heard ${JSON.stringify(b.link.state().heard)})`);
+  }
 
   // The old holder comes back (its window was only frozen): it finds the record naming b and steps down before claiming.
   const c4 = await send2('hold-4');
@@ -1860,6 +1871,18 @@ section('read-ack — a full read clears a result at the next poll; a result an 
   await tick();
   ok(mailboxKeys().sort().join() === 'link',
     `ack/cleared (#4747): at the next poll the read result, its id in results, claimed and unread, and each emptied key are gone (keys left: ${mailboxKeys().sort().join()})`);
+  // Only the heard request's own read counts: an earlier one read after a later one arrived says nothing of the later.
+  main.agentLink.setOn(false);
+  main.agentLink.setOn(true);
+  await send('status', {}, 'ack-first');
+  await tick();
+  await send('status', {}, 'ack-second');
+  await tick();
+  await read('ack-first');
+  await tick();
+  ok(main.agentLink.state().heard?.read === false, `ack/heard-own (#6310): an earlier answer's read doesn't mark the request heard last (${JSON.stringify(main.agentLink.state().heard)})`);
+  await read('ack-second');
+  await tick();
   ok(main.agentLink.state().heard?.read === true && (JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)) as { check: string }).check === asked.check,
     `ack/heard-read (#6310): once the answer is read the link says so, under the same check number the file's record carries (${JSON.stringify(main.agentLink.state().heard)})`);
 

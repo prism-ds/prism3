@@ -1034,7 +1034,9 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     const h = s.heard as Record<string, unknown> | null | undefined;
     const heard = h && typeof h.at === 'string' && typeof h.cmd === 'string' && (typeof h.read === 'boolean' || h.read === 'bridge') ? { at: h.at, cmd: h.cmd, read: h.read } : null;
     const read = heard?.read as boolean | 'bridge' | undefined;
-    return { kind: 'agent-link-state', state: { on: s.on, since: typeof s.since === 'string' ? s.since : null, check: typeof s.check === 'string' ? s.check : '', heard: heard ? { ...heard, read: read! } : null } };
+    // Another window holds the mailbox (#4539) and no bridge reaches this one: nothing an agent sends arrives here.
+    const standby = s.standby === true && (s.transports as { bridge?: unknown } | undefined)?.bridge !== true;
+    return { kind: 'agent-link-state', state: { on: s.on, standby, since: typeof s.since === 'string' ? s.since : null, check: typeof s.check === 'string' ? s.check : '', heard: heard ? { ...heard, read: read! } : null } };
   },
   // The desktop bridge's pairing token (#3204): read by the bridge relay alone, never by the shared UI.
   'agent-bridge-token': null,

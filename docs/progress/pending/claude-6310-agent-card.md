@@ -11,3 +11,7 @@ no agent has connected with the message.
 
 Guide: `theme-a-brand` names the card, and its Start picture is taken again. `help.figma.com` joins the hosts the plugin
 names and never requests.
+
+Review fix: a window on standby forgets the request it heard and Start says which window has the link; a link already on
+shows the message with a button to copy it; a copy from the connected card says what happened; focus and the spoken line
+survive the redraws.

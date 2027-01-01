@@ -25,7 +25,7 @@ import { START_COPY, brandPreview, type BrandPreview, nameOfScanFile, scopeLine 
 import { loadReviewView, reviewView } from './start-review-slot';
 import { btn, row } from './start-kit';
 import { STARTER_COPY } from '../state/starter-set';
-import { agentCard, agentDrawn, agentPage, agentSetupOpen, type AgentLend } from './start-agent';
+import { agentCard, agentDrawn, agentFocus, agentPage, agentSaid, agentSetupOpen, type AgentLend } from './start-agent';
 import { STEPS_COPY, startSteps, type StartRead, type StepView } from '../state/start-steps';
 import { EXAMPLE_DESCRIPTIONS } from '@prism3/engine';
 import type { Origin } from '../provenance';
@@ -263,7 +263,10 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     }
   };
   page.addEventListener('click', (e) => { if (held() && (e.target as Element).closest(CHOICES)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-  scroll.append(agent, page);
+  // #6310: the agent card's own spoken line, kept over redraws the same way.
+  const agentLine = hook(h('p', 'p3-sr'), 'start-agent-said');
+  agentLine.setAttribute('role', 'status');
+  scroll.append(agent, agentLine, page);
   const head = pageHead(h('h1'));
   into.append(head, scroll, foot);
   // Q5484.2 A: the review's bar holds its finish. Its three quieter buttons join it where they fit, and end the list where
@@ -293,12 +296,18 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     foot.hidden = state.phase !== 'review';
     if (!foot.hidden) place();
     hold();
+    if (PRISM3_HOST === 'figma') {
+      const said = agentLend ? agentSaid(agentLend) : '';
+      if (agentLine.textContent !== said) agentLine.textContent = said;
+    }
     shown = state.phase;
     for (const d of page.querySelectorAll('details')) if (open.has(nameOf(d))) d.open = true;
     const row = pickRow ? page.querySelector<HTMLElement>(`[data-pick="${pickRow}"]`) : null;
     const to = summary ? [...page.querySelectorAll('details')].find((d) => nameOf(d) === summary)?.querySelector('summary')
       : row ? row.querySelectorAll<HTMLElement>(`[data-p3="${had!.getAttribute('data-p3')}"]`)[within] ?? row.querySelector('summary') : again();
     to?.focus({ preventScroll: true });
+    // A press here often takes its own button away: Connect, Turn on, Back, and the wait ending.
+    if (PRISM3_HOST === 'figma' && agentLend && !into.contains(document.activeElement) && had?.dataset.p3?.startsWith('start-agent')) agentFocus(page);
     if (caret && to instanceof HTMLTextAreaElement) to.setSelectionRange(...caret);
     if (!held || into.contains(document.activeElement) || ![from, shown].some((x) => x === 'scanning' || x === 'opening') || from === shown) return;
     const next = { scanning: 'review-stop', opening: 'review-title', review: 'review-title', error: 'review-scan-again', pick: 'review-from-file', added: 'review-title' }[shown];

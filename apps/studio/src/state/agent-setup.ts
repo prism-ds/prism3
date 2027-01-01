@@ -4,6 +4,8 @@
 /** What the plugin's link last said (`agent-link-state`): the part Start reads. */
 export type AgentSeen = {
   readonly on: boolean;
+  /** Another Prism3 window holds this file's mailbox, and no bridge reaches this one. */
+  readonly standby: boolean;
   /** When the person switched the link on, ISO; null while off. */
   readonly since: string | null;
   readonly check: string;
@@ -11,7 +13,7 @@ export type AgentSeen = {
 };
 
 /** Connected is a request that came in AND its answer read (Q-AG4 A); the bridge reports no read, so its answer counts. */
-export const connected = (a: AgentSeen | null): boolean => !!a?.on && !!a.heard && a.heard.read !== false;
+export const connected = (a: AgentSeen | null): boolean => !!a?.on && !a.standby && !!a.heard && a.heard.read !== false;
 
 const PAGE = 'prism3-ds.vercel.app/docs/agent-connect.md';
 export const AGENT_MESSAGE = `Set up my Figma file with Prism3. Prism3 is open in the file and its agent link is on.
@@ -58,6 +60,10 @@ export const AGENT_COPY = {
   doesList: ['Asks about your brand, then shows you a plan.', 'Waits for your yes before it writes.', 'Writes through Prism3, in this file.'],
   closing: 'Closing Prism3 turns the agent link off.',
   message: 'The message for your agent',
+  copyFirst: 'Copy the message',
+  copiedNow: 'Message copied.',
+  /** The link's own line (`agent-link-ui.ts` `MAILBOX_HELD_LINE`), owner-approved 2026-12-07 (#4539). */
+  standby: 'Another Prism3 window has the agent link on in this file and takes the commands sent through it. This one takes over if that one stops.',
 } as const;
 
 /** "just now", "2 min ago". */

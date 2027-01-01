@@ -1045,7 +1045,7 @@ console.log('\nStart: set up with an AI agent (#6310)');
   await page.evaluate(() => { window.__sent = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'agent-link' || m?.type === 'open-agent-apps') window.__sent.push(m.type === 'agent-link' ? `link ${m.on}` : 'apps'); }); });
   const settle = () => page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 50)));
   const sent = async () => { await settle(); return page.evaluate(() => window.__sent.splice(0).join()); };
-  const link = async (on, heard = null) => { await post(page, { type: 'agent-link-state', state: { v: 1, on, since: on ? new Date().toISOString() : null, engineVersion: '0', build: 'x', pollMs: 1000, transports: { mailbox: on, bridge: false }, lastCommand: null, inboxError: null, fileName: 'Untitled', commands: [], session: 's', beat: null, standby: false, check: '4827', heard } }); await settle(); };
+  const link = async (on, heard = null, standby = false) => { await post(page, { type: 'agent-link-state', state: { v: 1, on, since: on ? new Date().toISOString() : null, engineVersion: '0', build: 'x', pollMs: 1000, transports: { mailbox: on, bridge: false }, lastCommand: null, inboxError: null, fileName: 'Untitled', commands: [], session: 's', beat: null, standby, check: '4827', heard } }); await settle(); };
   const text = (k) => page.evaluate((k) => document.querySelector(`[data-p3="${k}"]`)?.textContent ?? null, k);
   const heard = (read) => ({ at: new Date().toISOString(), cmd: 'status', read });
   await post(page, { type: 'restore-input-empty' });
@@ -1084,6 +1084,51 @@ console.log('\nStart: set up with an AI agent (#6310)');
   ok((await page.locator('[data-p3="start-agent-card"]').count()) === 0, '#6310 a brand chosen: Start is its steps, with no agent card');
   ok(errors.length === 0, `#6310 card: no console errors (${errors[0] ?? 'none'})`);
   await page.close();
+
+  // The review of #7127: two windows, a link already on, a clipboard that refuses, and where focus and the words go.
+  {
+    const p = await openPanel(), q = p.page;
+    const settled = () => q.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 50)));
+    const say = async (on, heard = null, standby = false) => { await post(q, { type: 'agent-link-state', state: { v: 1, on, since: on ? new Date().toISOString() : null, engineVersion: '0', build: 'x', pollMs: 1000, transports: { mailbox: on && !standby, bridge: false }, lastCommand: null, inboxError: null, fileName: 'Untitled', commands: [], session: 's', beat: null, standby, check: '4827', heard } }); await settled(); };
+    const at = (k) => q.evaluate((k) => document.querySelector(`[data-p3="${k}"]`)?.textContent ?? null, k);
+    const focus = () => q.evaluate(() => document.activeElement?.dataset.p3 ?? document.activeElement?.tagName);
+    const press = async (k) => { await q.locator(`[data-p3="${k}"]`).focus(); await q.keyboard.press('Enter'); await settled(); };
+    await q.evaluate(() => { window.__clip = 0; navigator.clipboard.writeText = () => { window.__clip++; return window.__refuse ? Promise.reject(new Error('no')) : Promise.resolve(); }; document.execCommand = () => false; });
+    await post(q, { type: 'restore-input-empty' });
+    await say(true);
+    await waitStart(q, true);
+    await q.evaluate(() => { window.__line = document.querySelector('[data-p3="start-agent-said"]'); });
+    await press('start-agent-connect');
+    ok((await focus()) === 'start-agent-copy', `#6310 focus: Connect an agent leaves focus on the step's action (${await focus()})`);
+    ok((await q.locator('[data-p3="start-agent-message"]').count()) === 1 && (await at('start-agent-copy')) === 'Copy the message' && !(await at('start-agent-steps')).includes('message copied'),
+      '#6310 link already on: the message shows, with a button to copy it, and nothing says it was copied');
+    await press('start-agent-copy');
+    ok((await q.evaluate(() => window.__clip)) === 1 && (await at('start-agent-copy')) === 'Copy again' && (await q.locator('[data-p3="start-agent-message"]').count()) === 0, '#6310 link already on: one press copies it, and the step reads done');
+    await say(true, null, true);
+    ok((await at('start-agent-standby'))?.startsWith('Another Prism3 window has the agent link on') && !(await at('start-agent-steps')).includes('Waiting for your agent'), `#6310 two windows: on standby Start says which window takes the requests, and waits for nothing (${await at('start-agent-standby')})`);
+    ok((await at('start-agent-said'))?.startsWith('Another Prism3 window') && (await q.evaluate(() => window.__line === document.querySelector('[data-p3="start-agent-said"]'))), '#6310 spoken: one line, there from the start, is given the words');
+    await say(true, { at: new Date().toISOString(), cmd: 'status', read: true }, true);
+    ok((await at('start-agent-check')) === null, '#6310 two windows: a window on standby is never connected');
+    await say(false);
+    await press('start-agent-on');
+    await say(true);
+    ok((await focus()) === 'start-agent-copy', `#6310 focus: after Turn on and copy, focus stays in the step (${await focus()})`);
+    await say(true, { at: new Date().toISOString(), cmd: 'status', read: true });
+    await q.locator('[data-p3="start-agent-back"]').focus();
+    await q.keyboard.press('Enter');
+    await settled();
+    ok((await focus()) === 'start-agent-connect', `#6310 focus: Other ways to start leaves focus on the card (${await focus()})`);
+    await q.evaluate(() => { window.__refuse = true; });
+    await press('start-agent-connect');
+    ok((await at('start-agent-connected'))?.includes('Select the message below') && (await q.locator('[data-p3="start-agent-message"]').count()) === 1, `#6310 a copy that fails from the connected card shows the message to select (${await at('start-agent-connected')})`);
+    ok((await at('start-agent-said'))?.includes('Select the message below'), '#6310 spoken: the failed copy is said');
+    await say(true);
+    await q.locator('[data-p3="start-agent-cancel"]').focus();
+    await say(true, { at: new Date().toISOString(), cmd: 'status', read: true });
+    ok((await focus()) === 'start-agent-title' && (await at('start-agent-said'))?.includes('Your agent is connected'), `#6310 focus: when the wait ends, focus goes to what replaced it, and it is said (${await focus()})`);
+    ok(p.errors.length === 0, `#6310 review: no console errors (${p.errors[0] ?? 'none'})`);
+    await q.close();
+  }
 }
 
 // ── §4d, on Start — an agent sets up the file while Start shows (#6009, #6310) ───────────────────────────

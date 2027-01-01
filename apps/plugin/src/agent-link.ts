@@ -349,7 +349,9 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
   const stand = (raw: string, patch: Partial<LinkState> = {}): void => {
     seen = { raw, at: now().getTime() };
     stopBeat();
-    publish({ ...patch, standby: true, inboxError: null, transports: { mailbox: false, bridge: state.transports.bridge } }, false);
+    // #6310 (Q-AG4 A): what was heard was heard while this window held the mailbox, so stepping down forgets it.
+    heardId = null;
+    publish({ ...patch, standby: true, heard: null, inboxError: null, transports: { mailbox: false, bridge: state.transports.bridge } }, false);
   };
   /** #4539: settle who holds the mailbox, from the `link` record as it reads now. A holder steps down when the record
    *  names another session. A standby session takes over when there is no lease, or when the record has not changed for
