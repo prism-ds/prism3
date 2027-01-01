@@ -42779,6 +42779,29 @@ for (const w of [1280, 380]) {
       ok(false, `${where}: #6615 the case stopped at "${step}" — ${stopped(e)}`);
     } finally { await ctx.close(); }
   }
+  // The Specs row's the same: an agent's draw fails, then a sheet the person pressed for isn't drawn.
+  {
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = "the agent's failed draw";
+    try {
+      await postMsg(page, { type: 'agent-started', id: 'ag-s', cmd: 'draw-specs', writes: true, busy: true });
+      await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ draw specs failed', summary: 'x', lines: ['x'], causes: [] });
+      await postMsg(page, { type: 'agent-finished', id: 'ag-s', cmd: 'draw-specs' });
+      await settle(page);
+      const first = await reported(page);
+      step = 'the press';
+      await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
+      await postMsg(page, { type: 'sheet-pick', pick: { sheets: 0, picked: { name: 'Button', ours: true, library: false, drawn: false, lead: 'button' } } });
+      await hooks.click(page.locator('[data-p3="docs-strip-draw"]'), WAIT);
+      await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'x', lines: ['x'], causes: [] });
+      await settle(page);
+      const then = await reported(page);
+      ok(JSON.stringify([first, then]) === '[["write-failed"],["write-failed"]]', `${where}: #6729 after a failure: a sheet not drawn leaves an earlier failure's card standing ([cards before, after]: ${JSON.stringify([first, then])})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6729 after a failure: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
   {
     const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
     let step = 'Docs';
