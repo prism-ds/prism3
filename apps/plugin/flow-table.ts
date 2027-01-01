@@ -105,6 +105,11 @@ export const nextCheck = async (r: Row): Promise<{ due: string[]; fresh: string 
   return { due, fresh };
 };
 
+/** The file without what is only ever Prism3's note of a run: its History, which a preview and a refusal add to, in a step whose place depends on timing, and a newer
+ *  release's stamp, which is that release's write. */
+const bare = (file: string): string => JSON.stringify((JSON.parse(file) as unknown[]).map((part) => (Array.isArray(part)
+  ? part.filter((x) => !(Array.isArray(x) && (x[0] === 'prism3:run-history' || x[0] === 'prism3:prism3:builtBy'))) : part)));
+
 /* ── a row ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
 export type Flow = {
   name: string;
@@ -181,24 +186,23 @@ export const runFlow = async (flow: Flow, only: readonly string[] = process.argv
         if (!now) known++;
         ok(!now, `${name} · ${label}: still fails, as ${issue} says. If it is fixed, take the mark off`);
       }
+      const now = bare(r.read());
       if (e.nothing) {
-        // A run that wrote nothing is still listed in History. The newer release's stamp is that release's write, not this run's.
-        const bare = (file: string): string => JSON.stringify(JSON.parse(file).map((part: unknown) => (Array.isArray(part) ? part.filter((x) => !(Array.isArray(x) && (x[0] === 'prism3:run-history' || x[0] === 'prism3:prism3:builtBy'))) : part)));
-        const was = bare(Array.isArray(steps) ? steps[0] : before), now = bare(r.read());
+        const was = bare(Array.isArray(steps) ? steps[0] : before);
         let i = 0;
         while (i < now.length && was[i] === now[i]) i++;
         ok(now === was, `${name} · 4: nothing was written${now === was ? '' : ` (…${now.slice(i - 100, i + 120)}… was …${was.slice(i - 100, i + 120)}…)`}`);
-      }
-      else if (steps === 'all') {
+      } else if (steps === 'all') {
         // Two windows writing at once share one history, so no step is one window's alone: all of them still come back.
-        ok(Array.from({ length: 12 }, (_, i) => r.undo.after(i + 1)).includes(untouched), `${name} · 4: undoing step by step comes back to the file as it began`);
-      } else if (r.read() === before) ok(true, `${name} · 4: nothing of this run's was written to undo`);
-      else {
+        ok(Array.from({ length: 12 }, (_, i) => bare(r.undo.after(i + 1))).includes(bare(untouched)), `${name} · 4: undoing step by step comes back to the file as it began`);
+      } else if (now === bare(before)) {
+        ok(true, `${name} · 4: nothing of this run's was written to undo`);
+      } else {
         // The person's edit is its own step under the run's: one undo leaves it, the next takes it.
         const want = steps ?? [before, untouched];
-        ok(r.undo.after(1) === want[0], `${name} · 4: one undo takes back the newest write and nothing else`);
+        ok(bare(r.undo.after(1)) === bare(want[0]), `${name} · 4: one undo takes back the newest write and nothing else`);
         // Between the person's edit and the run the panel may have kept something of its own, a step each: the edit's is below them.
-        want.slice(1).forEach((file) => ok(Array.from({ length: 8 }, (_, i) => r.undo.after(i + 2)).includes(file), `${name} · 4: further undos come back to the file before it`));
+        want.slice(1).forEach((file) => ok(Array.from({ length: 8 }, (_, i) => bare(r.undo.after(i + 2))).includes(bare(file)), `${name} · 4: further undos come back to the file before it`));
       }
     } catch (err) {
       ok(false, `${name}: ${String(err).split('\n')[0]}`);
