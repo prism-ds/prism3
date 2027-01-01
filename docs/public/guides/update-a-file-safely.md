@@ -146,7 +146,7 @@ One undo takes back everything that one press of the button wrote: the theme, co
 
 If a run stops partway, the finished sets are current and the rest are still due; running Update file again finishes them. <!-- src: apps/plugin/src/update-apply.ts@"* two axis lists at ".."* it. One undo reverts"#3185a020 -->
 
-To bring variants Prism3 did not build under its updates, an agent can claim them once with `adopt-members`, through the [agent link](agent-link.md). That command writes plugin data only, no design changes, and the panel has no control for it. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS".."] as const" -->
+To bring variants Prism3 did not build under its updates, an agent can claim them once with `adopt-members`, through the [agent link](agent-link.md). That command writes plugin data only, no design changes, and the panel has no control for it. What you drew on one that Prism3 draws differently counts as a hand edit: the command names the layers, and the next update keeps them unless you choose **Use Prism3's**. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS".."] as const" -->
 
 ### Updates off
 
