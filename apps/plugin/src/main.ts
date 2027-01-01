@@ -142,7 +142,7 @@ import { AGENT_COMMANDS, failedResult } from './agent-protocol';
 import { dropFor as dropViewsFor, dropViews, keepView, keptView, notePrint, variablesPrint, viewEpoch, watchViews } from './member-views';
 import { breakingOf, type CheckProgress } from './update-plan';
 import { WHY, type Reason } from './update-reasons';
-import { isRetired, retireNames } from './icon-retire';
+import { isRetired, noteLists, retireNames } from './icon-retire';
 import { bySize, freeSizes, sizeOf, sizesLeftOut, sizesOfferOf, type SizeOff } from './size-removal';
 import { hostPorts, locateSets, markedIn, removable, previewUpdate, OVER, type HostSetView, sentOf, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, unnotedEdits, checkedSetOf, recordLateLinks, hasScriptMode, notPrism3s, WAITS_FOR_THEME } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
@@ -1437,6 +1437,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       // #5930: a set with no record gets one here only where a second slot property of Prism3's own is still there: nothing else says whose it is.
       const leftover = prior ? leftoverSlots(prior, project(target), made) : [];
       const record = (set: unknown): void => { if (recordable || slotsLeft(set, project(target), before, leftover).length) recordMade(set, project(target), before, leftover); };
+      if (target.id === 'icon') noteLists(figma.root as unknown as Parameters<typeof noteLists>[0]);   // #5929: before the file gains any
       const built = await applyComponentPlan(project(target), once, {
         made,   // #5930
         // #1554: the resolved section page, or undefined → `currentPage` (unmapped def / pre-#1554 default).

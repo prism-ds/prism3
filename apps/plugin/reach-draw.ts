@@ -132,10 +132,14 @@ export const unplacedRecord = (s: string): string => {
   if (!s.trimStart().startsWith('{') || !/"(place|settings)":/.test(s)) return s;
   try { const { place: _place, settings: _settings, ...rest } = JSON.parse(s) as Record<string, unknown>; return JSON.stringify(rest); } catch { return s; }
 };
+/** #5929: what an update reads to tell whose a swap's preferred values are, which draws nothing. The
+ *  values themselves aren't compared here: the stand-in keeps a set's definitions out of this read. `test-swap-options.ts` and
+ *  `test-slot-constraints.ts` hold them. */
+export const NOT_DRAWN = 'prism3|madeOptions';
 const isNode = (v: unknown): v is Node => !!v && typeof v === 'object' && typeof (v as Node).type === 'string' && Array.isArray((v as Node).children);
 const value = (v: unknown, seen: Set<unknown>): unknown => {
   if (typeof v === 'string') return v.replace(STAMPED, 'T');
-  if (v instanceof Map) return [...v].map(([k, x]) => [k, typeof x === 'string' ? unplacedRecord(x).replace(STAMPED, 'T').replace(/\|\d+$/, '|R') : value(x, seen)]).sort();
+  if (v instanceof Map) return [...v].filter(([k]) => k !== NOT_DRAWN).map(([k, x]) => [k, typeof x === 'string' ? unplacedRecord(x).replace(STAMPED, 'T').replace(/\|\d+$/, '|R') : value(x, seen)]).sort();
   if (v instanceof Set) return [...v].map((x) => value(x, seen)).sort();
   if (typeof v === 'symbol') return String(v);
   if (isNode(v)) return `@${v.type}:${String(v.name)}`;
