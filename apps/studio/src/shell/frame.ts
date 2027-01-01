@@ -1435,16 +1435,6 @@ const searchControl = (cleanups: (() => void)[]): HTMLElement => {
   // A query left from an earlier frame (the start screen and back) reopens with it, rather than filtering
   // a page behind a closed field.
   if (searchQuery) { input.value = searchQuery; show(true); } else show(false);
-  // #7203: a search belongs to the rail area it was typed in. Carried to another, it filtered a page nobody searched.
-  let area = areaOfPage(page);
-  cleanups.push(subscribe('page', () => {
-    const was = area;
-    area = areaOfPage(page);
-    if (area === was || !searchQuery) return;
-    input.value = '';
-    show(false);
-    setSearch('');
-  }));
   paint();
   return wrap;
 };

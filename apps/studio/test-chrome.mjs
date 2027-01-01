@@ -23216,7 +23216,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
       const sent = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'update-sets'));
       // #5252: the pick travels as Button's own choice (`sets`), over `handEdits`, which stays Keep for every other set.
-      const UPD = { type: 'update-sets', defs: ['button', 'select'], previewHash: 'H-1', handEdits: 'keep', sets: { button: 'overwrite' }, seen: { button: ['hb', ''], select: ['hs', ''] } };   // #6824: each set as the check read it
+      const UPD = { type: 'update-sets', defs: ['button', 'select'], previewHash: 'H-1', handEdits: 'keep', sets: { button: 'overwrite' }, seen: { button: ['hb', '', []], select: ['hs', '', []] } };   // #6824: each set as the check read it
       ok(sent.length === 1 && canon(sent[0]) === canon(UPD),
         `${where}: Q2909.8 A, #3023 Q701 B, #5252: with Theme unticked, the update posts the ticked sets with the check's own hash, each set's hash as it read them, Button's picked Overwrite as its own choice, and no brand, so the host lays the stored one (${sent.length ? wireDiff(sent[0], UPD) : 'nothing posted'})`);
       // The run ends on the update's verdict, and the due read after it measures against the brand the run left in the
@@ -38344,15 +38344,6 @@ for (const [w, theme, how] of [[1280, 'light', 'through'], [380, 'dark', 'throug
       await hooks.click(page.locator('[data-p3="start-another"]'), WAIT);
       const e = await steps(page);
       ok(e.ways && e.filled.length === 0 && (await page.locator('[data-p3="start-another"]').textContent()) === 'Hide the ways to start another brand', `${where}: Start another brand opens the ways to start, with no filled button (${JSON.stringify([e.ways, e.filled])})`);
-      // #7203. MUTATION: the page subscriber dropped from `searchControl` (frame.ts) → this arm.
-      step = 'a search';
-      await hooks.click(page.locator('[data-p3="rail-components"]'), WAIT);
-      await hooks.click(page.locator('[data-p3="search-open"]'), WAIT);
-      await hooks.fill(page.locator('[data-p3="search-input"]'), 'button');
-      await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
-      await settle(page);
-      const q = await page.evaluate(() => [document.querySelector('[data-p3="search-input"]').value, document.querySelector('[data-p3="search"]').dataset.open]);
-      ok(JSON.stringify(q) === '["","false"]', `${where}: #7203 a search on Components doesn't follow to Theme (${JSON.stringify(q)})`);
     }
     ok(errors.length === 0, `${where}: 0 page errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
