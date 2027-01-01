@@ -1679,7 +1679,7 @@
       {
         "name": "style-guide",
         "args": "StyleGuideOptions",
-        "description": "The color style-guide tables (#259) — every field optional, as Docs' options for them. `tables` draws only the tables named, by key; a title is refused (#5404).",
+        "description": "The style-guide tables (#259) — every field optional, as Docs' options for them. It draws only the tables Docs › Style guides keeps in this file: with no `tables`, `collections` or `types`, every one of those. `tables` names them by key; a title is refused (#5404). If any table asked for is one the file doesn't keep, the whole command is refused, nothing is written, and the answer gives the `style-guide-select` request that adds it (#5410).",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.style-guide",
         "writes": "Style guides on the canvas.",
         "refuses": [
