@@ -59480,6 +59480,9 @@ import { resolveHexAnchors } from './hex-anchors';
     `Q-MH6 reduced overlay: both halves of a delayed preset start at once (${at(got.surface?.delay) || 'unchanged'}, ${at(got.surface?.exit?.delay) || 'unchanged'})`);
   const leaving = overlayOf(of({ surface: { exit: { easing: 'spring.gentle' } } }));
   ok(at(leaving.surface?.exit?.easing) === '{motion.easing-role.exit}', `Q-MH6 reduced overlay: an exit half on a spring takes the exit curve role (${at(leaving.surface?.exit?.easing) || 'unchanged'})`);
+  const { reducedEasingRole: roleOf, reducedKeepsDelay: keeps } = await import('./theme-motion');
+  ok(keeps('hold') && !keeps('show') && !keeps('hide') && !keeps('min-show') && !keeps('skip'), 'Q-MH6 reduced output keeps the hold delay and no other');
+  ok(roleOf('expand', true) === 'default' && roleOf('surface', true) === 'exit', `Q-MH6 reduced output: expand closes on its own curve role (${roleOf('expand', true)})`);
   const plain = overlayOf(of({}));
   ok(Object.values(plain).every((p: any) => !p.delay && !p.easing && !p.exit?.delay && !p.exit?.easing),
     'Q-MH6 reduced overlay: a brand with no spring and no delay re-points durations alone');

@@ -64,7 +64,7 @@ slow.
 - every duration takes its twin in `motion.duration-reduced.*`, and a preset takes its own
   `.duration-reduced`, a short fade that always shows;
 - a spring becomes that short fade too: drop the spring and fade on the preset's `.duration-reduced`;
-- a delay drops, so nothing waits to start. The exported reduced motion already drops a preset's
+- a delay drops, so nothing waits to start, except a hold that gives time to read. The exported reduced motion already drops a preset's
   delay and puts a curve in a spring's place;
 - a functional loop slows instead of stopping: the spinner turns on `motion.duration-reduced.spin`,
   the progress sweep on `motion.duration-reduced.sweep`;

@@ -48,7 +48,7 @@
  *
  *  WHAT IT IS HANDED. The style-guide context, each side's resolved motion axis and distance resolver, the mode in view, the view state and the block's copy. Nothing here reads the
  *  session. */
-import { SPIN_ROLE, SWEEP_ROLE, reducedEasingRole, reducedKindOf, springLinearEasing, trackKey, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
+import { SPIN_ROLE, SWEEP_ROLE, reducedEasingRole, reducedKeepsDelay, reducedKindOf, springLinearEasing, trackKey, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
 import { switchEl } from '../../shell/dom';
 import { caret, el, hook, specimen, viewOnly, type SgCtx } from './kit';
 import { curveOfRole } from './motion-curves';
@@ -86,7 +86,7 @@ export const trackTiming = (mo: Motion, mode: string, presetPath: string, reduce
     if (!b) throw new Error(`motion stage: no curve '${curve}'`);
     easing = `cubic-bezier(${b.join(', ')})`;
   }
-  const delayMs = reduced || half.delay === null ? 0 : mo.delay[half.delay];
+  const delayMs = half.delay === null || (reduced && !reducedKeepsDelay(half.delay)) ? 0 : mo.delay[half.delay];
   if (delayMs === undefined) throw new Error(`motion stage: no delay '${half.delay}'`);
   return { ms, delayMs, easing };
 };

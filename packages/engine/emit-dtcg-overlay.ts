@@ -45,7 +45,7 @@
  *
  * PURE — no `node:*`, no I/O. The writer lives in `emit-dtcg.ts`.
  */
-import { reducedEasingRole } from './theme-motion';
+import { reducedEasingRole, reducedKeepsDelay } from './theme-motion';
 import { webFontName } from './font-name';
 
 /** A DTCG node: either a group of children or a leaf carrying `$value`. */
@@ -649,7 +649,8 @@ export const buildReducedMotionMedia = (base: unknown, tree: unknown): unknown =
       const h = (exit ? (p as Node).exit : p) as Node | undefined;
       if (!h) continue;
       const aliasOf = (slot: string): string => String((h[slot] as Node | undefined)?.$value ?? '');
-      if (aliasOf('delay').includes('.motion.delay.')) halfAt(name, exit).delay = { $type: 'duration', $value: ref('duration-ms', '0') };
+      const delayName = /\.motion\.delay\.([a-z-]+)\}$/.exec(aliasOf('delay'))?.[1];
+      if (delayName && !reducedKeepsDelay(delayName)) halfAt(name, exit).delay = { $type: 'duration', $value: ref('duration-ms', '0') };
       if (aliasOf('easing').includes('.motion.spring-easing.')) halfAt(name, exit).easing = { $type: 'cubicBezier', $value: ref('easing-role', reducedEasingRole(name, exit)) };
     }
   }

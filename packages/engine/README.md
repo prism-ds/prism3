@@ -338,7 +338,7 @@ mode unless a brand gives a mode its own tempo or easing roles.
   `motion.duration-reduced` is the shorter of its full value and 100ms, never 0, so
   movement becomes a short fade and code that waits for the end still hears it. The
   two loops slow to 2600ms instead of stopping. Reduced output also drops a preset's
-  delay, and gives a preset on a spring its default curve.
+  delay (all but `hold`), and gives a preset on a spring its default curve.
 
 A brand re-points a preset or a role by name, never by a number. Grounded in KB
 `18-motion-foundations` + a 7-system survey; how to use the tokens is the
