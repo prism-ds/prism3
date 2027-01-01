@@ -17,3 +17,5 @@ Keep mine, the default, and Use Prism3's. Accept as baseline is now "Stop listin
   that squeezed the set's name to 11px, so `.p3-upd-choice` sets its own width.
 - **Beside #7124.** There, a set with no record waits with nothing chosen. Here an edited set always has Keep mine chosen, so the two rows read apart. `segment` can show neither
   choice, which is what a set that waits needs.
+- **A set leaves Kept edits with the last edit that stops being listed,** after an earlier Keep mine run too. `ledgerAfter` carries what that run held back, and it holds a count with no
+  names. So the count is at most the variants still listed: it can say too many for a while, and never lets a set read as current while an edit holds something back.

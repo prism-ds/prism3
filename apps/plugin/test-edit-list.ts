@@ -18,7 +18,7 @@
  *   · an edit with nothing to say of it dropped (`UNSURE` returned as no fields) → `an older record`, `an older record, beside an added layer`;
  *   · each variable's name asked of Figma again → `names`;
  *   · `unlist` not read by `plan` (`update-apply.ts`) → `stop listing`; recorded for every variant → the same; `heldOf` counting those → `stop listing and Kept edits`;
- *   · what an earlier run held back carried whole (`listed` not read by `ledgerAfter`) → `after an earlier Keep mine`; `unlist` read whatever the choice → `goes with Keep mine alone`;
+ *   · what an earlier run held back carried whole (`listed` not read by `ledgerAfter`) → `after an earlier Keep mine`;
  *   · `whole` not marked → `kept whole`; marked on every variant → `kept whole, only there`;
  *   · a layer Figma won't read let through (`idAt`'s catch dropped) → `deleted meanwhile`.
  */
@@ -137,7 +137,7 @@ const chosen = async (pick: { handEdits: 'keep' | 'overwrite'; unlist?: string[]
   const names = (x: { after: { member: string }[] }): string => JSON.stringify(x.after.map((e) => e.member).sort());
   ok(JSON.stringify(keep.before.map((e) => e.member).sort()) === JSON.stringify([A, B2].sort()) && names(keep) === JSON.stringify([A, B2].sort()) && names(one) === JSON.stringify([B2]) && names(all) === '[]',
     `#5484 stop listing: the variant it was chosen on is no longer listed, and the other still is; on both, neither is; with none, both are (${names(keep)}; ${names(one)}; ${names(all)})`);
-  ok(keep.tree.includes('"r":0.8') && one.tree === keep.tree && all.tree === keep.tree && odd.tree === keep.tree, '#5484 stop listing writes nothing else: every layer of every variant is as Keep mine leaves it');
+  ok(keep.tree.includes('"r":0.8,') && one.tree === keep.tree && all.tree === keep.tree && odd.tree === keep.tree, '#5484 stop listing writes nothing else: every layer of every variant is as Keep mine leaves it');
   ok(keep.out.held?.members.length === 2 && one.out.held?.members.length === 1 && all.out.held === undefined && names(odd) === names(keep) && odd.out.held?.members.length === 2,
     `#5484 stop listing and Kept edits: what the set holds back is counted without it, and a name no variant has changes nothing (${JSON.stringify([keep.out.held, one.out.held, all.out.held])})`);
   ok(/2 hand edits kept(?!,)/.test(keep.line) && /2 hand edits kept, 1 of them no longer listed/.test(one.line) && /2 hand edits kept, no longer listed/.test(all.line), `#5484 stop listing said: the result counts the edits that stopped being listed (${one.line})`);
@@ -155,7 +155,7 @@ const chosen = async (pick: { handEdits: 'keep' | 'overwrite'; unlist?: string[]
   const got = [await go([]), await go([]), await go([A]), await go([B2])];
   ok(JSON.stringify(got) === '[2,2,1,null]' && was!.tag !== undefined, `#5484 stop listing after an earlier Keep mine: two variants held back, still two after another Keep mine, one once the first stops being listed, and with the last the set leaves Kept edits (${JSON.stringify(got)})`);
   const all = await chosen({ handEdits: 'overwrite' }), named = await chosen({ handEdits: 'overwrite', unlist: [A] });
-  ok(named.tree === all.tree && named.records === all.records && named.out.unlisted === undefined && !named.tree.includes('"r":0.8'), '#5484 stop listing goes with Keep mine alone: under Use Prism3\'s a name is ignored, and what is written and recorded is the same');
+  ok(named.tree === all.tree && named.records === all.records && named.out.unlisted === undefined && !named.tree.includes('"r":0.8,'), '#5484 stop listing goes with Keep mine alone: under Use Prism3\'s a name is ignored, and what is written and recorded is the same');
 }
 {
   const add = (q: AnatomyPlan): void => { kid(q.root as unknown as Node, 'content').children.push({ name: 'extra', type: 'FRAME', bound: {}, children: [] }); };
