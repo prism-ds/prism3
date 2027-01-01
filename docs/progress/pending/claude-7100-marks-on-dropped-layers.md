@@ -4,7 +4,7 @@
 
 **What changed.** `editsOn`, the one reading of a variant's hand edits, now asks each layer that goes what is on it (`marksGoing`). A marked one is an edit on that layer, so everything that already follows from one applies: the check names it, Keep and Accept leave the variant whole, and Overwrite removes it. The list in Updates says "Annotation", "Export settings" or "Ready for dev" (DRAFT words).
 
-**What isn't counted, so that no untouched variant reads as edited:** a mark on a layer that stays or is moved, since it keeps its node; one an instance only shows because its own component has it; and one Figma won't read, since it won't on any variant.
+**What isn't counted, so that no untouched variant reads as edited:** a mark on a layer that stays or is moved, since it keeps its node; one an instance only shows because its own component has it, which is every dev status on one; and one Figma won't read, since it won't on any variant.
 
 **It costs nothing where nothing is dropped.** The file is asked only about layers that go, so a check of an ordinary update makes no more calls.
 

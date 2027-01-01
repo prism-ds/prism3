@@ -48,7 +48,8 @@
  * A MARK ON A LAYER THE UPDATE TAKES AWAY (#7100): a note, an export setting or "Ready for dev". Mutations, in `update-plan.ts` but for the last two: `marksGoing`
  * not asked → every one but `marks/untouched, …` and `marks/on a layer that …`; asked of layers that stay too → `marks/on a layer that stays`; a moved layer not told
  * apart → `marks/… moves into a new frame`; a part of another kind taken as the same one → `marks/… built as another, …`; the mark left out of `editsPrintOf` → `marks/printed`;
- * an instance's own list not asked (`marksOn`, `by-hand.ts`) → `marks/whose`; the word for it dropped (`edit-list.ts`) → every `marks/…, dropped, …` and `marks/… built as another, …`.
+ * a mark left out on a variant a stopped update left part-way (`marks.includes(p)`, `editsOn`) → `marks/half-written`; a dev status counted on an instance, or
+ * its own list not asked (`marksOn`, `by-hand.ts`) → `marks/whose`; the word for it dropped (`edit-list.ts`) → every `marks/…, dropped, …` and `marks/… built as another, …`.
  *
  * UPDATES OFF (#2956, owner decisions 2026-11-17): `survival/off auto` (an update that cannot apply around a hand edit
  * turns the set's updates off by itself, the rest still written), `/off reopen` (a fresh check reads the mark off the
@@ -279,28 +280,28 @@ for (const e of EXPOSED) {
 // ── A NOTE, AN EXPORT SETTING OR "READY FOR DEV" ON A LAYER THE UPDATE TAKES AWAY (#7100) ── no record holds one, and the layer takes it along. The plans here drop
 // Tag's `leadingVisual`, or build it as another kind of layer. What was set is typed here and read off the node.
 {
-  const plans = plansOf('tag'), LAYER = 'content/leadingVisual', clone = (p: AnatomyPlan): AnatomyPlan => JSON.parse(JSON.stringify(p));
-  const without = plans.map((p) => { const q = clone(p), c = tagNode(q, 'content'); c.children = c.children!.filter((x) => x.name !== 'leadingVisual'); return q; });
-  const another = plans.map((p) => { const q = clone(p), n = tagNode(q, LAYER); const gone = n as unknown as Record<string, unknown>; for (const k of Object.keys(gone)) if (!['name', 'children', 'bound'].includes(k)) delete gone[k]; n.type = 'FRAME'; n.children = []; n.bound = {}; return q; });
+  const plans = plansOf('tag'), ICON = 'leadingVisual', BOX = 'labelCheck', clone = (p: AnatomyPlan): AnatomyPlan => JSON.parse(JSON.stringify(p));
+  const without = (l: string) => plans.map((p) => { const q = clone(p), c = tagNode(q, 'content'); c.children = c.children!.filter((x) => x.name !== l); return q; });
+  const another = (l: string) => plans.map((p) => { const q = clone(p), n = tagNode(q, `content/${l}`), was = n.type; const gone = n as unknown as Record<string, unknown>; for (const k of Object.keys(gone)) if (!['name', 'children', 'bound'].includes(k)) delete gone[k]; n.type = was === 'FRAME' ? 'TEXT' : 'FRAME'; n.children = []; n.bound = {}; return q; });
   const into = plans.map((p) => { const q = clone(p), c = tagNode(q, 'content'), kids = c.children!; c.children = [{ name: 'group', type: 'FRAME', bound: {}, children: [kids.find((x) => x.name === 'labelCheck')!] } as unknown as PlanNode, ...kids.filter((x) => x.name !== 'labelCheck')]; return q; });
   const painted = plans.map((p) => { const q = clone(p); q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed' }; return q; });
-  const MARKS: [string, string, unknown, string][] = [['a note', 'annotations', [{ label: 'Ask first' }], 'Annotation'], ['an export setting', 'exportSettings', [{ format: 'PNG' }], 'Export settings'], ['Ready for dev', 'devStatus', { type: 'READY_FOR_DEV' }, 'Ready for dev']];
+  // The note and the export setting go on the icon, an instance; the dev status on the label's box, since an instance has none of its own.
+  const MARKS: [string, string, unknown, string, string][] = [['a note', 'annotations', [{ label: 'Ask first' }], 'Annotation', ICON], ['an export setting', 'exportSettings', [{ format: 'PNG' }], 'Export settings', ICON], ['Ready for dev', 'devStatus', { type: 'READY_FOR_DEV' }, 'Ready for dev', BOX]];
   const fresh = async (): Promise<{ w: World; at: () => Node }> => { const w = await world('tag', plans, ['color/keep/changed']); return { w, at: () => (w.set().children as Node[]).find((m) => m.name === TAG_MEMBER)! }; };
   const go = async (w: World, to: AnatomyPlan[], handEdits: 'keep' | 'overwrite' | 'accept' = 'keep') => {
     const t = [{ def: 'tag', plans: to }], pre = await previewUpdate(w.host, t, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, true);
     return { pre: pre.sets[0], listed: pre.sets[0].handEdits.map((h) => `${h.member} ${h.path}`), o: (await applyUpdate(w.host, w.api as any, t, previewHashOf(pre), { choices: { handEdits } })).outcomes[0] };
   };
-  const mine = JSON.stringify([`${TAG_MEMBER} ${LAYER}`]);
   for (const [how, to] of [['dropped', without], ['built as another', another]] as const) {
-    for (const [what, field, value, word] of MARKS) for (const choice of ['keep', 'accept', 'overwrite'] as const) {
-      const { w, at } = await fresh(), layer = kid(at(), LAYER);
+    for (const [what, field, value, word, name] of MARKS) for (const choice of ['keep', 'accept', 'overwrite'] as const) {
+      const { w, at } = await fresh(), layer = kid(at(), `content/${name}`), mine = JSON.stringify([`${TAG_MEMBER} content/${name}`]);
       layer[field] = JSON.parse(JSON.stringify(value));
-      const r = await go(w, to, choice), there = !layer.removed && (kid(at(), 'content').children as Node[]).includes(layer) && JSON.stringify(layer[field]) === JSON.stringify(value);
+      const r = await go(w, to(name), choice), there = !layer.removed && (kid(at(), 'content').children as Node[]).includes(layer) && JSON.stringify(layer[field]) === JSON.stringify(value);
       const said = (r.pre.editList ?? []).map((e) => [e.id, e.layer, e.fields.map((f) => f.what)]);
-      ok(JSON.stringify(r.listed) === mine && there === (choice !== 'overwrite') && r.o.updated.length === plans.length - (choice === 'overwrite' ? 0 : 1) && JSON.stringify(said) === JSON.stringify([[layer.id, 'leadingVisual', [word]]]),
+      ok(JSON.stringify(r.listed) === mine && there === (choice !== 'overwrite') && r.o.updated.length === plans.length - (choice === 'overwrite' ? 0 : 1) && JSON.stringify(said) === JSON.stringify([[layer.id, name, [word]]]),
         `marks/${what}, ${how}, ${choice} #7100: the check names that layer alone, and it ${choice === 'overwrite' ? 'goes' : 'stays with it'} (${JSON.stringify(r.listed)}; there ${there}; ${r.o.updated.length} updated; ${JSON.stringify(said)})`);
     }
-    const { w } = await fresh(), r = await go(w, to);
+    const { w } = await fresh(), r = await go(w, to(ICON));
     ok(!r.listed.length && r.o.updated.length === plans.length, `marks/untouched, ${how} #7100: a set nobody marked reads as unedited, and takes the update whole (${r.listed.length}; ${r.o.updated.length})`);
   }
   {
@@ -319,19 +320,29 @@ for (const e of EXPOSED) {
   }
   {
     // What a component has, each of its instances shows: that is nobody's mark on the variant. What Figma lists as set on the instance is.
-    const { w, at } = await fresh(), layer = kid(at(), LAYER), set = (l: unknown): void => { Object.defineProperty(layer, 'overrides', { configurable: true, value: l }); };
+    const { w, at } = await fresh(), layer = kid(at(), `content/${ICON}`), set = (l: unknown): void => { Object.defineProperty(layer, 'overrides', { configurable: true, value: l }); };
     layer.annotations = [{ label: 'On the icon' }];
     set([]);
-    const t = [{ def: 'tag', plans: without }], shown = (await previewUpdate(w.host, t)).sets[0].handEdits.length;
+    const t = [{ def: 'tag', plans: without(ICON) }], shown = (await previewUpdate(w.host, t)).sets[0].handEdits.length;
     set([{ id: layer.id, overriddenFields: ['annotations'] }]);
     const own = (await previewUpdate(w.host, t)).sets[0].handEdits.length;
     Object.defineProperty(layer, 'annotations', { configurable: true, get: () => { throw new Error('in get_annotations: no answer'); } });
     const unsaid = (await previewUpdate(w.host, t)).sets[0].handEdits.length;
-    ok(layer.type === 'INSTANCE' && shown === 0 && own === 1 && unsaid === 0, `marks/whose #7100: a note the icon's own component has isn't listed, one set on the instance is, and one Figma won't read isn't (${shown}, ${own}, ${unsaid})`);
+    layer.devStatus = { type: 'READY_FOR_DEV' };
+    const status = (await previewUpdate(w.host, t)).sets[0].handEdits.length;
+    ok(layer.type === 'INSTANCE' && shown === 0 && own === 1 && unsaid === 0 && status === 0, `marks/whose #7100: a note the icon's own component has isn't listed, one set on the instance is, and neither is one Figma won't read or a dev status, which is its component's (${shown}, ${own}, ${unsaid}, ${status})`);
+  }
+  {
+    // An update that stopped part-way through the variant left its mark there. What differs from the record is then the update's own, and this isn't.
+    const { w, at } = await fresh(), layer = kid(at(), `content/${ICON}`);
+    layer.annotations = [{ label: 'Ask first' }];
+    (at().setSharedPluginData as (a: string, b: string, c: string) => void)('prism3', 'memberUpdating', '[]');
+    const r = await go(w, without(ICON));
+    ok(JSON.stringify(r.listed) === JSON.stringify([`${TAG_MEMBER} content/${ICON}`]) && !layer.removed, `marks/half-written #7100: on a variant a stopped update left part-way, the note is still listed and kept (${JSON.stringify(r.listed)}; ${layer.removed ? 'gone' : 'there'})`);
   }
   {
     // A choice is for the note it was made over. The pass after load prints the same as the check.
-    const { w, at } = await fresh(), t: UpdateTarget = { def: 'tag', plans: without }, layer = kid(at(), LAYER);
+    const { w, at } = await fresh(), t: UpdateTarget = { def: 'tag', plans: without(ICON) }, layer = kid(at(), `content/${ICON}`);
     const read = async () => { const p = await previewUpdate(w.host, [t]); return { edits: checkedSetOf(p.sets[0], 'tag').edits, hash: p.sets[0].previewHash, pass: (await handEditsOf(w.host, t))! }; };
     layer.annotations = [{ label: 'Ask first' }];
     const a = await read();

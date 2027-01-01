@@ -58,14 +58,15 @@ export const layerAt = (live: unknown, path: string): { id?: string } | null => 
 };
 /** #7100: WHAT A PERSON PUTS ON A LAYER THAT GOES WHEN THE LAYER DOES: a note, an export setting, a dev status. Each one set, with what it holds.
  *  A layer that stays keeps them, so only one an update takes away is asked. One Figma won't read is not counted here: it won't on
- *  any variant, and each would read as edited. Nor is what an instance only shows because its component has it. */
+ *  any variant, and each would read as edited. Nor is what an instance only shows because its component has it: its own list says which note or
+ *  export setting is its own, and Figma takes a dev status on nothing nested, so one read on an instance is its component's. */
 export const marksOn = (node: unknown): (readonly [mark: 'annotations' | 'exportSettings' | 'devStatus', holds: string])[] => {
   const n = node as N;
   let own: unknown;
   try { const l = n.type === 'INSTANCE' ? n.overrides : undefined; if (Array.isArray(l)) own = (l as { id?: unknown; overriddenFields?: unknown }[]).find((o) => o?.id === n.id)?.overriddenFields ?? []; } catch { /* not listed: what it holds is taken as its own */ }
   return (['annotations', 'exportSettings', 'devStatus'] as const).flatMap((k) => {
     const v = heldAt(n, k, false);
-    return v && v !== UNREAD && (k === 'devStatus' || !Array.isArray(own) || own.includes(k)) ? [[k, v] as const] : [];
+    return v && v !== UNREAD && (k === 'devStatus' ? n.type !== 'INSTANCE' : !Array.isArray(own) || own.includes(k)) ? [[k, v] as const] : [];
   });
 };
 /** Whether anything here was set by hand on `node` or a layer of it. Reads only, and awaits nothing. */
