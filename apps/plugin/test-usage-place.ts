@@ -25,6 +25,7 @@
  *   read the sample Arabic as somebody's words (`due`, `shown-words.ts`) → `Variants/its component's words change`
  *   read a right-to-left example's words as Prism3's whatever they say → `Variants/words typed on a right-to-left example`
  *   draw over an edited sheet once its right-to-left set is built (`followTurned`) → `Variants/one somebody wrote on is left`
+ *   leave out `partChanged` (`shown-words.ts`)                         → `Variants/a box somebody set`
  *   draw one whose component's updates are off                         → `Variants/a component whose updates are off`
  */
 import { readFileSync } from 'node:fs';
@@ -518,6 +519,20 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
   ok(n > 30 && !wrong.length, `#6887 fresh/none of ${n} components’ new sheets reads as somebody’s (${wrong.join(', ') || 'none'})`);
 }
 // ── Variants (#7135) ──
+{
+  // The part Prism3 set in an example is Prism3's as it set it, and a person's in any other state (Q3 C).
+  const f = await file('checkbox-row'), box = (e: Any): Any => e.findAll((n: Any) => n.componentProperties?.state)[0];
+  await f.draw();
+  const states = (): Any[] => f.sheets().children.find((n: Any) => n.name === 'Variants').findAll((n: Any) => n.name === 'States' && n.type === 'FRAME')[0].findAll((n: Any) => n.name === 'specimen');
+  is([new Set(states().map((e) => box(e).componentProperties.state.value)).size > 1, await panelRead(f.sheets())], [true, 'same'], 'Variants/the boxes Prism3 set read as nobody’s');
+  const again = await f.draw();
+  is([again.replaced, again.kept.length], [1, 0], 'Variants/and the next draw replaces them');
+  for (const [what, at, to] of [['in another state', 0, { state: 'hover' }], ['back as its component has it', 7, { selection: 'unchecked', state: 'rest' }]] as const) {
+    box(states()[at]).setProperties(to);
+    const o = await f.draw();
+    is([o.replaced, o.kept.length], [0, 1], `Variants/a box somebody set ${what}: the sheets are set aside whole`);
+  }
+}
 {
   const plain = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor, brand = { ...plain, id: 'harbor-arabic', typography: { ...plain.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field'] } as unknown as BrandInput, files = arabicFiles(brandTheme(brand as never));
   const rtl = (id: string): boolean => id === 'text-field';

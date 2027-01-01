@@ -16,6 +16,7 @@
  * writes a word on one, so words its component doesn't have are a person's, on a sheet of any age (`examplesRead`). What it shows
  * otherwise, its variant and what is switched on, stays the set's. The one exception is a right-to-left set's example, which says the sample
  * Arabic in place of its component's words (#7135): there the sample is Prism3's, and the component's own word is a person's.
+ * And where Prism3 set the part inside an example, Checkbox's box in a state (`setPart`), that part in any other is a person's.
  */
 import { RTL_SAMPLES } from './rtl-samples';
 import { fnv, type SgNode } from './style-guide';
@@ -58,13 +59,32 @@ export const recordExample = (sheet: unknown, example: unknown): void => {
   const had = ((sheet as Data).getSharedPluginData?.('prism3', EXAMPLES_KEY) ?? '').split(',').filter(Boolean);
   (sheet as Data).setSharedPluginData?.('prism3', EXAMPLES_KEY, [...new Set([...had, ...exampleMarks(example as SgNode)])].join());
 };
-/** Whether somebody typed on an example: `edited`, its words aren't its component's; `unsure`, it can't be laid beside its component,
+/** The part in a copy or a variant that has these properties as its own, the first. */
+export const partWith = (n: unknown, props: readonly string[]): SgNode | undefined =>
+  ((n as SgNode | undefined)?.findAll?.((x) => { const own = (x as SgNode).type === 'INSTANCE' ? get(x as SgNode, 'componentProperties') as Props | undefined : undefined; return !!own && props.every((p) => own[p]?.type === 'VARIANT'); }) as SgNode[] | undefined)?.[0];
+/** On an example: what Prism3 set on the part inside it. */
+const PART_KEY = 'docExamplePart';
+/** Set the part inside an example, and record it with nothing between the two. Throws where there is none or Figma won't. */
+export const setPart = (example: unknown, to: Readonly<Record<string, string>>): void => {
+  const part = partWith(example, Object.keys(to)) as unknown as { setProperties(p: Readonly<Record<string, string>>): void };
+  part.setProperties(to);
+  (example as Data).setSharedPluginData?.('prism3', PART_KEY, JSON.stringify(to));
+};
+/** Whether somebody changed that part. One its component no longer has went with the component. */
+const partChanged = (example: SgNode, main: SgNode | undefined): boolean => {
+  const raw = (example as Data).getSharedPluginData?.('prism3', PART_KEY);
+  if (!raw) return false;
+  const to = JSON.parse(raw) as Record<string, string>, now = get(partWith(example, Object.keys(to)), 'componentProperties') as Props | undefined;
+  return now ? Object.entries(to).some(([k, v]) => now[k].value !== v) : !!partWith(main, Object.keys(to));
+};
+/** Whether somebody typed on an example, or changed the part Prism3 set in it: `edited`, its words aren't its component's; `unsure`, it can't be laid beside its component,
  *  and nothing says its words are the ones drawn. */
 export const examplesRead = (sheet: SgNode, mains: Mains): Reading => {
   const all = examplesOn(sheet), marks = all.length ? exampleMarks(sheet) : [];
   const drawn = new Set(((sheet as Data).getSharedPluginData?.('prism3', EXAMPLES_KEY) ?? '').split(','));
   let out: Reading = 'same';
   for (const [i, n] of all.entries()) {
+    if (partChanged(n, mains.get(String(n.id)))) return 'edited';
     if (drawn.has(marks[i])) continue;
     const own = readCopy(n, i, mains.get(String(n.id)), false, true);
     if (own.some((s) => s.beside)) return 'edited';

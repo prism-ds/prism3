@@ -12,6 +12,7 @@ shorter by the two sections.
 - **States can be on a part inside** (Q3 C, owner, 2027-01-01). Checkbox's, Radio's and Switch's rows have no state property, but the control in them does, and
   the row shows it as its own. So each example is the row with that part set. Only for a component that says it has states: Pagination holds parts with some too, and
   they are its items'. One that nothing in Figma shows would still have its states in words on Overview; no component is like that now.
+  Each example records what was set (`setPart`), because the hand-edit check passes over what an example's parts show: that part in any other state is a person's.
 - **The count is the set's, not the definition's.** Button's values multiply to more than its 576 variants, because inset is for text buttons only.
 - **The sample Arabic is Prism3's words on an example, which the hand-edit check read as somebody's typing.** So a right-to-left example is held to the sample
   its component's word has (`due`, `shown-words.ts`), and the component's own English on one counts as an edit. A mark of the words drawn is

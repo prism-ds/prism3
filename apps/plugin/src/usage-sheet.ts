@@ -35,7 +35,7 @@ import { boundable, tailFinder } from './host-lookups';
 import { USAGE_WORDS, words, type UsageExample, type UsagePlan, type UsageRow, type UsageSection, type UsageSheet, type UsageStage, type UsageTable } from './usage-plan';
 import { drawTable, tableMembers, tableOn, tableShows, type TableOn } from './variant-table';
 import { RTL_SAMPLES } from './rtl-samples';
-import { recordExample } from './shown-words';
+import { partWith, recordExample, setPart } from './shown-words';
 import { withFaces } from './stand-in-faces';
 import { contrast, formatRatio, type RGB } from '@prism3/engine';
 
@@ -112,9 +112,6 @@ const shownOn = (set: Look, g: UsageStage): { found: { e: UsageExample; m: PNode
   const m = !found.length && g.otherwise ? set.member(g.otherwise.where) : undefined;
   return { found: m ? [{ e: g.otherwise!, m }] : found, lost: [...lost] };
 };
-/** The part in a copy or a variant that has these properties as its own, the first. */
-const partWith = (n: PNode | undefined, props: readonly string[]): (PNode & { componentProperties?: Record<string, { type?: string; value?: unknown }>; setProperties?(p: Readonly<Record<string, string>>): void }) | undefined =>
-  (n as unknown as PartNode | undefined)?.findAll?.((x) => { const own = x.type === 'INSTANCE' ? (x as unknown as { componentProperties?: Record<string, { type?: string }> }).componentProperties : undefined; return !!own && props.every((p) => own[p]?.type === 'VARIANT'); })[0] as unknown as ReturnType<typeof partWith>;
 /** A table as `set` has it. */
 const tableOf = (set: Look, t: UsageTable, called?: string): TableOn => {
   const inside = [...t.cols, ...t.rows].filter((a) => a.inside).map((a) => a.prop), part = inside.length ? partWith(set.member({}), inside) : undefined;
@@ -321,7 +318,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
   /** Set the part in an example. One that Figma won't set is taken out, as it would show another state than its name says. */
   const setInside = (i: PNode | undefined, inside: Readonly<Record<string, string>>): void => {
     if (!i || !Object.keys(inside).length) return;
-    try { partWith(i, Object.keys(inside))!.setProperties!(inside); } catch { miss(`the part inside ${plan.def} has no ${Object.entries(inside).map(([p, v]) => `${words(p)} ${words(v)}`).join(', ')}`); drop(i as unknown as PartNode); }
+    try { setPart(i, inside); } catch { miss(`the part inside ${plan.def} has no ${Object.entries(inside).map(([p, v]) => `${words(p)} ${words(v)}`).join(', ')}`); drop(i as unknown as PartNode); }
   };
   /** A table of variants, from the set or its right-to-left set. Whether it holds any. */
   const drawVariants = async (into: PartNode, t: UsageTable, rtl: boolean): Promise<boolean> => {
