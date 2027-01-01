@@ -51,5 +51,6 @@ modes `<brand>-light` and `<brand>-dark`, generates its high contrast, and says 
   brand has one by the same name, or the brand's page is on it. Each one that differs is listed. Read that list to the owner:
   it is where the added brand won't match its own file.
 - **Renaming or removing one** is done in Studio, in Brand › Modes, **Brands in this file**. A rename there keeps the frames
-  set to it. In a `design.md`, a new `name` is the same brand, updated in place. A new `id` is another brand:
-  it is added beside the first, and the old mode stays in the file.
+  set to it. In a `design.md`, a new `name` is the same brand, updated in place. A setting somebody
+  changed by hand on its modes stays where it still works, a name typed in Studio included, and the result lists it. A new
+  `id` is another brand: it is added beside the first, and the old mode stays in the file.

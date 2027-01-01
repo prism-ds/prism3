@@ -102,7 +102,7 @@ After Update file, the file has a `brand` collection with one mode for each bran
 2. In the frame's variable modes, set `brand` to the brand.
 3. Set `color` to `light`, `dark`, `hc-light` or `hc-dark`.
 
-The two are separate, so any brand shows in any color mode. Every component on the frame follows, with no swap. Heading sizes, line height and letter spacing stay the main brand's in Figma: see [Give a mode its own density or type](#give-a-mode-its-own-density-or-type). The `brand` variables themselves are hidden from the variable pickers: a brand is picked by its mode. <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
+The two are separate, so any brand shows in any color mode. Every component on the frame follows, with no swap. Heading sizes, line height and letter spacing stay the main brand's in Figma: see [Give a mode its own density or type](#give-a-mode-its-own-density-or-type). If the main brand's Dark has its own density or corners, the frame needs other modes set too; the same section lists them. The `brand` variables themselves are hidden from the variable pickers: a brand is picked by its mode. <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
 
 In code, a brand is picked with `data-brand`: see [More than one brand](use-tokens-in-an-app.md#more-than-one-brand).
 
