@@ -57,7 +57,7 @@
  */
 import { isSheetNode } from './sheet-place';
 import { takesInk } from './icon-shapes';
-import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, keepsMainsLock, applyInnerOverrides, applyNestOverrides, applyNestItemPrefers, scriptModeMiss, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type ScriptModeRef, type SwapFound } from '@prism3/engine/components';
+import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, keepsMainsLock, applyInnerOverrides, applyNestOverrides, applyNestItemPrefers, scriptModeMiss, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type ScriptModeRef, type SwapFound } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
@@ -68,6 +68,7 @@ import { heldInside, keepShown, notKept, putBack, showingNested, type HeldInside
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
+import { iconOptions, optionsMade, optionsWas, recordOptions } from './swap-options';
 import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, liveSnap, mainOf, propId, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { partsOf, strokesKept } from './strokes-in';
 import { withSettings } from './layer-settings';
@@ -4607,16 +4608,14 @@ const writeComponentSet = async (
     for (const p of iconSwaps) {
       const key = propIds.get(p.name);
       if (!key) continue; // reported as not created, above
-      const prefix = p.swapTarget.slice(0, p.swapTarget.indexOf('/') + 1);
-      const byName = new Map<string, CompRef[]>();
-      for (const c of all) if (c.name.startsWith(prefix)) byName.set(c.name, [...(byName.get(c.name) ?? []), c]);
-      const names = [...byName.keys()].filter((n) => n !== ICON_PLACEHOLDER).sort();
-      const twiceHeld = names.filter((n) => byName.get(n)!.length > 1);
-      const preferredValues: SlotPreferredValue[] = names.filter((n) => byName.get(n)!.length === 1 && byName.get(n)![0].key).map((n) => ({ type: 'COMPONENT', key: byName.get(n)![0].key! }));
+      const prefix = p.swapTarget.slice(0, p.swapTarget.indexOf('/') + 1), { options: preferredValues, twice: twiceHeld, any } = iconOptions(all, p.swapTarget);
+      // #5929: a list somebody set stays, and so does one on a property of theirs under this name (#5895).
+      const on = liveSet(), held = ((on.componentPropertyDefinitions ?? {})[key] as { preferredValues?: readonly { key?: unknown }[] } | undefined)?.preferredValues;
+      if (preexistingProps.has(key) && ((opts.made?.length && !opts.made.some((k) => propId(k) === propId(key))) || optionsWas(key, held, optionsMade(on), () => preferredValues))) continue;
       if (twiceHeld.length) misses.push(`property ${p.name}.preferred -> ${twiceHeld.length} icon name(s) held by more than one component (${twiceHeld.slice(0, 3).join(', ')}; not offered in the swap. Rename or remove the stale copies, then rebuild)`);
       // Icons with no key are a host that cannot name a component by key (Figma always keys one): nothing to write there.
       if (!preferredValues.length) {
-        if (!byName.size) misses.push(`property ${p.name}.preferred -> no ${prefix}* component in this file (build the icons first, then rebuild this one; until then the swap lists no icons first)`);
+        if (!any) misses.push(`property ${p.name}.preferred -> no ${prefix}* component in this file (build the icons first, then rebuild this one; until then the swap lists no icons first)`);
         continue;
       }
       const edit = liveSet().editComponentProperty;
@@ -4628,6 +4627,7 @@ const writeComponentSet = async (
       const gotKeys = (back?.preferredValues ?? []).map((v) => String(v.key));
       if (JSON.stringify(gotKeys) !== JSON.stringify(preferredValues.map((v) => v.key)))
         misses.push(`property ${p.name}.preferred -> NOT KEPT (wrote ${preferredValues.length} icons; the set holds ${gotKeys.length})`);
+      recordOptions(liveSet(), key, back?.preferredValues);   // what Figma kept, so one that took fewer is written again next time
     }
   }
 
