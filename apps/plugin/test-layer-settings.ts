@@ -63,6 +63,7 @@ const update = async (w: World, def: string, plans: AnatomyPlan[], handEdits: Ch
   const t = [{ def, plans }], pre = await previewUpdate(w.host, t), r = await applyUpdate(w.host, w.api, t, previewHashOf(pre), { choices: { handEdits } });
   return { listed: pre.sets[0].handEdits.map((h) => `${h.member} ${h.path}`), updated: r.outcomes[0].updated.length };
 };
+const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const js = (v: unknown): string => JSON.stringify(v);
 
 // ── each setting, on each kind of layer Prism3 draws ──
@@ -119,6 +120,17 @@ for (const from of ['this version', 'older']) for (const [field, by, back] of [[
   const was = look();
   label.paragraphSpacing = 9;
   ok(look() !== was, 'settings/paragraphSpacing while an update runs: one set on a label with no style is still seen');
+}
+
+// And while Prism3 waits on Figma to take a style off: what is set on the label then isn't the write's own. Mutation: the two out of `HELD` (`run-edits.ts`) → these.
+for (const [field, by] of [['paragraphSpacing', 9], ['leadingTrim', 'CAP_HEIGHT']] as const) {
+  const plans = plansOf('tag').slice(0, 2), path = 'content/labelCheck/label', w = await world(plans), label = kid(w.members()[0], path), call = label.setTextStyleIdAsync as (id: string) => Promise<void>;
+  const bare = plans.map((p) => { const q = copy(p), walk = (n: typeof q.root): void => { if (n.name === 'label') delete (n as { textStyle?: string }).textStyle; n.children.forEach(walk); }; walk(q.root); return q; });
+  let fired = false;
+  Object.defineProperty(label, 'setTextStyleIdAsync', { configurable: true, writable: true, enumerable: false, value: async (id: string) => { await call.call(label, id); if (!fired && id === '') { fired = true; label[field] = by; } } });
+  await update(w, 'tag', bare, 'keep');
+  const pre = await check(w, 'tag', bare);
+  ok(fired && label[field] === by && js(pre.handEdits.map((h) => h.path)) === js([path]), `settings/${field} set while Prism3 takes the style off: it stays, and the next check lists it (${fired}; ${js(pre.handEdits)})`);
 }
 
 // ── an icon the update takes away, with a blend mode or a rotation on it ──
