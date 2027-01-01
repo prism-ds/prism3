@@ -17,6 +17,14 @@ changed meanwhile. That old record read as edited because it named the property'
 change itself. With the name forgiven, a change the record can't show was read as nobody's and the size removed
 (`property/edited inside`). The update now marks such a record `asNamed`, and its links are compared as written.
 
+Review then found two ways that mark could be lost, each ending in a person's variant removed. The next change of the
+record's format rebuilt the record without it (`upgradeRecord`). And it was put down one variant at a time after the
+rename, so a run stopped between the two left none. It is now put on every turned-off variant linked to a renamed
+property in the same turn as the rename, and comes off as each is recorded again.
+
+Not closed, because nothing in a file says it: a variant an earlier version left on its old record, after somebody
+changed it during that update, reads as one nobody touched, as it would with a record under today's names.
+
 ### For whoever verifies this
 - The real file's record was not read. The proof is the stand-in giving the same counts.
 - `test-renamed-link.ts` records the variants with the shipped writer while the property has its old name.
