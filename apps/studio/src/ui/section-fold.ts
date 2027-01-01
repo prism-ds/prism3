@@ -49,10 +49,34 @@ export const foldSection = (sec: HTMLElement, key: string, leaves: readonly Leaf
   setOpen(sec, force || opened.has(key));
 };
 
+/** #5484 (Q-CT1 A, Type): a fold that is one line of its own over a lever block, for a text type's card and for Sizes on
+ *  phones. The line is the title, so the block's own legend is drawn only for a screen reader (`chrome.css`). */
+export const foldBox = (box: HTMLElement, key: string, title: string, holds: string): void => {
+  const b = hook(h('button', 'p3-btn p3-btn-ghost p3-secfold p3-boxfold'), 'box-fold');
+  b.type = 'button';
+  b.dataset.key = key;
+  b.setAttribute('aria-label', holds ? `${title}, ${holds}` : title);
+  b.append(h('span', 'p3-boxfold-title', title), h('span', 'p3-secfold-n', holds), glyph('chev'));
+  b.onclick = () => { const open = box.dataset.open !== 'true'; if (open) opened.add(key); else opened.delete(key); setOpen(box, open); };
+  box.classList.add('p3-foldbox');
+  box.dataset.fold = key;
+  box.prepend(b);
+  setOpen(box, opened.has(key));
+};
+
+/** Open what holds a picker or a refused edit, whatever was pressed. Run after a redraw. */
+export const forceFolds = (root: HTMLElement): void => {
+  for (const box of root.querySelectorAll<HTMLElement>('[data-fold]')) {
+    const force = !!box.querySelector('.p3-picker, [data-refused="true"]');
+    box.dataset.forced = String(force);
+    setOpen(box, force || opened.has(box.dataset.fold!));
+  }
+};
+
 /** A search shows what it matches: while a query is in, every group it leaves in view is open, and clearing it puts each
  *  back as it was. */
 export const searchFolds = (root: HTMLElement, query: string): void => {
-  for (const sec of root.querySelectorAll<HTMLElement>('.p3-lsec[data-fold]')) {
+  for (const sec of root.querySelectorAll<HTMLElement>('[data-fold]')) {
     setOpen(sec, query ? !sec.hidden : sec.dataset.forced === 'true' || opened.has(sec.dataset.fold!));
   }
 };
