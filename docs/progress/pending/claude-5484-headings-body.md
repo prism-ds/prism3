@@ -23,3 +23,9 @@ type-to-search name field. The seven menus keep their title and their place in t
   was saved); a name that differs only in case takes Figma's spelling; an emptied field says the brand's font
   again; each field is described by the types it sets and by its warning, which names the font on a Mixed row.
   Not changed: a partial name still commits on Tab or blur, which is the owner's call.
+- **A half-typed name (owner, 2026-01-01: A).** In the plugin, leaving Headings or Body saves only a name Figma
+  has, in its spelling; anything else stays in the field, marked "Not in this Figma", until Enter saves it or
+  Escape drops it. A name picked from the list saves. With no font list yet nothing can be checked, so the
+  field says "Not saved" and does not call the font missing. The web saves what is typed. New words are DRAFT.
+- **CI without JetBrains Mono** needed two more fixes: the title row of the folded menus wraps at 320, and the
+  smoke sweep opens Type's folds as it does Color's.
