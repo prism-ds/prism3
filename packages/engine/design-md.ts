@@ -30,6 +30,7 @@
 import { BrandInput } from './theme';
 import { copyBaseSurfaces, withOwnSurfaces } from './custom-surfaces';
 import { currentRadioDot } from './scale';
+import { repairSavedExits } from './motion-patterns';
 import { currentRtlComponents } from './rtl-components';
 
 export type DesignMd = { input: BrandInput; prose: string };
@@ -339,6 +340,7 @@ export const parseDesignMd = (text: string): DesignMd => {
   const prose = restLines.slice(closeIdx + 1).join('\n').trim();
   const input = copyBaseSurfaces(parseYamlSubset(fm, 1) as unknown as BrandInput);
   const dot = currentRadioDot(input.radioDot);   // #6677: a design.md written while 80 was a choice still opens
+  repairSavedExits(input.motionPersonality);     // #1756 (Q-6866-3): so does one with an exit on `draw` or `expand`
   return { input: dot === null ? input : { ...input, radioDot: dot }, prose };
 };
 

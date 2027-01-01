@@ -90,6 +90,12 @@
           "duration": {
             "$type": "duration",
             "$value": "{ads.motion.preset.draw.duration-reduced}"
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{ads.motion.preset.draw.exit.duration-reduced}"
+            }
           }
         },
         "surface": {

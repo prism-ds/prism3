@@ -983,7 +983,7 @@ for (const c of ['skip', 'rename'] as const) {
   ok(g.ok, `code syntax refused on EASING (#4667): Apply Theme completes${g.ok ? '' : ` — ${'threw' in g ? `threw: ${g.threw}` : conflictSummary(g.conflicts, 3)}`}`);
   const pp = plansFor(brandTheme(PRISM3));
   const motion = pp.motion.flatMap((p) => p.rows);
-  // prism3's literal (#4667 review): 27 EASING variables carry a code syntax; the 4 springs carry none, so are never written.
+  // prism3's literal (#4667 review): 28 EASING variables carry a code syntax; the 4 springs carry none, so are never written.
   const easing = motion.filter((r) => r.resolvedType === 'EASING' && r.codeSyntax?.WEB).map((r) => r.name);
   const missed = g.ok ? [...g.result.r.misses, ...g.result.f.misses, ...g.result.tv.misses, ...g.result.mv.misses].filter((m) => m.startsWith('code syntax ')) : [];
   ok(easing.length === 28 && missed.length === easing.length && easing.every((n) => missed.includes(`code syntax ${n}`)),

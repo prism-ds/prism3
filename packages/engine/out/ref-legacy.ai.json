@@ -1,5 +1,5 @@
 {
-  "$schema": "prism3-ai-metadata/0.12",
+  "$schema": "prism3-ai-metadata/0.13",
   "brand": "ref-legacy",
   "generated": true,
   "note": "Agent-readable metadata, companion to ref-legacy.tokens.json. Every token in that tree has one entry here, keyed by its path below the brand root; color roles drop the leading `color.` segment. Tiers: `color` (semantic color roles), `typography` (type styles and font roles), `layout` (space, size, radius, border-width, background-blur, focus-ring, icon, control and grid roles, and the type line boxes), `motion` (motion roles), `gradient` when the brand has one, and `primitives` (the raw values the roles resolve to). The primitive families are `core.palette`, `core.dimension`, `core.font`, `opacity`, `motion.duration-ms`, `motion.easing`, `motion.spring`, `motion.spring-duration`, `motion.spring-easing`, `shadow`, `breakpoint`, `container`. Not every one sits under `core`: a family outside it is still a primitive, so read the tier, not the path. A primitive carries `aliased_by`, every token that resolves to it directly or through another alias, recomputed on every build. On a color role, `sits_on` names the pages and surfaces an ink or edge is placed on and `carries` the main inks placed on a page or surface, not every one: the rest are the roles whose `sits_on` lists it. Both are measured in every mode. `tracks` names companion roles and implies no contrast. `contrast_with` is the role's contrast contract: `requirement` states it as a check that resolves both roles in every mode, and `ratio` is the light-mode measurement. `usage_limit` marks an ink that is for large text, icons and non-essential text only. `motion_presets` names, for each motion preset, its `motion.preset.<name>` tokens (the transition composite and its duration, easing, delay and reduced duration), and in `resolves_to` the step, role, curve or spring each slot points at for this brand. A preset that brings something in has an `exit` half, its closing timing. Bind the preset tokens. `motion_patterns` names, for each component motion (`dialog/enter`), its tracks: the element, the property it moves, the preset that times it, and what it does under reduced motion. Field definitions: the JSON Schema whose `$id` is this file's `$schema`.",
@@ -10431,6 +10431,40 @@
         "delay": "{refds.motion.preset.draw.delay}"
       }
     },
+    "motion.preset.draw.exit.duration": {
+      "$description": "preset draw exit duration — the moderate step",
+      "meaning": "Motion preset draw, exit — duration",
+      "when_to_use": "How long a draw exit runs, shorter than its entrance by default. Under reduced motion, use `motion.preset.draw.exit.duration-reduced`.",
+      "resolves_to": "{refds.motion.duration.moderate}"
+    },
+    "motion.preset.draw.exit.easing": {
+      "$description": "preset draw exit easing — the exit role (accelerate)",
+      "meaning": "Motion preset draw, exit — easing",
+      "when_to_use": "The easing of a draw exit. Reference the preset, not what it points at.",
+      "resolves_to": "{refds.motion.easing-role.exit}"
+    },
+    "motion.preset.draw.exit.delay": {
+      "$description": "preset draw exit delay — none, it starts at once",
+      "meaning": "Motion preset draw, exit — delay",
+      "when_to_use": "How long a draw exit waits before it starts.",
+      "resolves_to": "{refds.motion.duration-ms.0}"
+    },
+    "motion.preset.draw.exit.duration-reduced": {
+      "$description": "preset draw exit reduced duration — the moderate step's reduced twin, derived from the duration",
+      "meaning": "Motion preset draw, exit — reduced-motion duration",
+      "when_to_use": "The duration of a draw exit when the user prefers reduced motion: a short fade, derived from the exit's duration.",
+      "resolves_to": "{refds.motion.duration-reduced.moderate}"
+    },
+    "motion.preset.draw.exit.transition": {
+      "$description": "preset draw exit — the moderate step on the exit role (accelerate), at once",
+      "meaning": "Motion preset draw, exit — its transition composite",
+      "when_to_use": "A whole draw exit, the change that takes the thing away: its duration, easing and delay together. Apply it whole.",
+      "resolves_to": {
+        "duration": "{refds.motion.preset.draw.exit.duration}",
+        "timingFunction": "{refds.motion.preset.draw.exit.easing}",
+        "delay": "{refds.motion.preset.draw.exit.delay}"
+      }
+    },
     "motion.preset.surface.duration": {
       "$description": "preset surface duration — the moderate step",
       "meaning": "Motion preset surface — duration",
@@ -10887,6 +10921,19 @@
         "easing": "motion.easing-role.default",
         "delay": "motion.duration-ms.0",
         "duration_reduced": "motion.duration-reduced.slow"
+      },
+      "exit": {
+        "token": "motion.preset.draw.exit.transition",
+        "duration": "motion.preset.draw.exit.duration",
+        "easing": "motion.preset.draw.exit.easing",
+        "delay": "motion.preset.draw.exit.delay",
+        "duration_reduced": "motion.preset.draw.exit.duration-reduced",
+        "resolves_to": {
+          "duration": "motion.duration.moderate",
+          "easing": "motion.easing-role.exit",
+          "delay": "motion.duration-ms.0",
+          "duration_reduced": "motion.duration-reduced.moderate"
+        }
       }
     },
     "surface": {
@@ -11428,6 +11475,74 @@
           "property": "color",
           "preset": "motion.preset.move",
           "reduced": "keep"
+        }
+      ]
+    },
+    "step": {
+      "half": "change",
+      "tracks": [
+        {
+          "element": "slide",
+          "property": "transform",
+          "transform": "travel",
+          "preset": "motion.preset.step",
+          "reduced": "fade"
+        }
+      ]
+    },
+    "reveal": {
+      "half": "enter",
+      "tracks": [
+        {
+          "element": "element",
+          "property": "opacity",
+          "preset": "motion.preset.reveal",
+          "reduced": "keep"
+        },
+        {
+          "element": "element",
+          "property": "transform",
+          "transform": "slide",
+          "preset": "motion.preset.reveal",
+          "distance": "motion.distance.nudge",
+          "from": "below",
+          "reduced": "off"
+        }
+      ]
+    },
+    "draw/in": {
+      "half": "enter",
+      "tracks": [
+        {
+          "element": "line",
+          "property": "transform",
+          "transform": "draw",
+          "preset": "motion.preset.draw",
+          "reduced": "fade"
+        }
+      ]
+    },
+    "draw/out": {
+      "half": "exit",
+      "tracks": [
+        {
+          "element": "line",
+          "property": "transform",
+          "transform": "draw",
+          "preset": "motion.preset.draw.exit",
+          "reduced": "fade"
+        }
+      ]
+    },
+    "settle": {
+      "half": "change",
+      "tracks": [
+        {
+          "element": "element",
+          "property": "transform",
+          "transform": "travel",
+          "preset": "motion.preset.settle",
+          "reduced": "fade"
         }
       ]
     }
@@ -14596,6 +14711,8 @@
         "motion.preset.crossfade.delay",
         "motion.preset.crossfade.transition",
         "motion.preset.draw.delay",
+        "motion.preset.draw.exit.delay",
+        "motion.preset.draw.exit.transition",
         "motion.preset.draw.transition",
         "motion.preset.expand.delay",
         "motion.preset.expand.exit.delay",
@@ -14674,6 +14791,7 @@
         "motion.duration.fast",
         "motion.preset.crossfade.duration-reduced",
         "motion.preset.draw.duration-reduced",
+        "motion.preset.draw.exit.duration-reduced",
         "motion.preset.expand.duration-reduced",
         "motion.preset.expand.exit.duration-reduced",
         "motion.preset.fade.duration-reduced",
@@ -14726,6 +14844,8 @@
         "motion.delay.hide",
         "motion.delay.skip",
         "motion.duration.moderate",
+        "motion.preset.draw.exit.duration",
+        "motion.preset.draw.exit.transition",
         "motion.preset.reveal.exit.duration",
         "motion.preset.reveal.exit.transition",
         "motion.preset.settle.exit.duration",
@@ -14892,6 +15012,8 @@
       "consume": "Consumable — easing shapes and springs are used directly where no role fits; transitions compose them.",
       "aliased_by": [
         "motion.easing-role.exit",
+        "motion.preset.draw.exit.easing",
+        "motion.preset.draw.exit.transition",
         "motion.preset.fade.exit.easing",
         "motion.preset.fade.exit.transition",
         "motion.preset.pop.exit.easing",

@@ -138,10 +138,10 @@ const hop = (got, want, vars) => {
   return { value: v };
 };
 
-/** #4760: the presets with an exit half, typed from the owner decision of 2026-12-02 (sorted), and the number of
+/** #4760: the presets with an exit half, typed from the owner decisions of 2026-12-02 and, for `draw`, #1756 Q-MH2 A (sorted), and the number of
  *  `-exit` keys each file carries (two per preset). */
-const EXIT_PRESETS = ['expand', 'fade', 'pop', 'reveal', 'settle', 'surface'];
-const EXIT_KEY_COUNT = 12;
+const EXIT_PRESETS = ['draw', 'expand', 'fade', 'pop', 'reveal', 'settle', 'surface'];
+const EXIT_KEY_COUNT = 14;
 
 /** #4757: the synthetic spring-eased preset. ζ and k typed from the shared spring scale (`bouncy`, the one that
  *  overshoots), and the two edits to the canonical example that make the brand: a new id, and `press` on the spring. */

@@ -52,6 +52,7 @@
   --motion-duration-reveal: 400ms;
   --motion-duration-reveal-exit: 240ms;
   --motion-duration-draw: 400ms;
+  --motion-duration-draw-exit: 240ms;
   --motion-duration-surface: 240ms;
   --motion-duration-surface-exit: 160ms;
   --motion-duration-expand: 160ms;
@@ -117,6 +118,7 @@
     --motion-duration-reveal: 100ms;
     --motion-duration-reveal-exit: 100ms;
     --motion-duration-draw: 100ms;
+    --motion-duration-draw-exit: 100ms;
     --motion-duration-surface: 100ms;
     --motion-duration-surface-exit: 100ms;
     --motion-duration-expand: 100ms;
@@ -197,6 +199,8 @@
   --ease-reveal-exit: cubic-bezier(0.4, 0, 1, 1);
   --transition-duration-draw: var(--motion-duration-draw);
   --ease-draw: cubic-bezier(0.2, 0, 0, 1);
+  --transition-duration-draw-exit: var(--motion-duration-draw-exit);
+  --ease-draw-exit: cubic-bezier(0.4, 0, 1, 1);
   --transition-duration-surface: var(--motion-duration-surface);
   --ease-surface: cubic-bezier(0, 0, 0.2, 1);
   --transition-duration-surface-exit: var(--motion-duration-surface-exit);

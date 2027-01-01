@@ -157,7 +157,8 @@ export const MOTION_DISTANCE_NAMES: readonly string[] = ['nudge'];
  * - move: a change of position within the layout → `normal`, in place (Q-PT5 A: the in-place travels, the tab underline,
  *   the switch thumb, the segmented pill, the accordion indicator, and Studio's eased scroll, Q-PT6 A).
  * - reveal: content arriving on view → `slow`, arriving.
- * - draw: a line drawn on → `slow`, in place. Under reduced motion it fades in (owner decision, 2026-11-20).
+ * - draw: a line drawn on → `slow`, in place; it has an exit half, the line leaving by its other end (Q-MH2 A). Under
+ *   reduced motion it fades (owner decision, 2026-11-20).
  * - surface: a dialog, sheet or drawer arriving → `moderate`, arriving.
  * - expand: a height change → `normal`, in place (owner decision, 2026-11-20). Its exit half is timed the same
  *   until a brand sets it (Q-MH3 A).
@@ -183,7 +184,7 @@ export const MOTION_PRESET_DEFAULTS: readonly { preset: string; step: string; ro
 ];
 /** The presets that bring something in, each with an exit half (#2857, Q-PT3 A). An in-place preset has none: it
  *  plays the same both ways. `expand` has one since Q-MH3 A (#1756): an accordion collapses on it. */
-export const ARRIVING_PRESETS: readonly string[] = ['fade', 'reveal', 'surface', 'settle', QUICK_ARRIVAL_PRESET, 'expand'];
+export const ARRIVING_PRESETS: readonly string[] = ['fade', 'reveal', 'draw', 'surface', 'settle', QUICK_ARRIVAL_PRESET, 'expand'];
 /** The presets whose exit half defaults to the opening's own step and role, not one step shorter on `exit`: a brand
  *  can set the closing apart, and until it does the closing is timed as it was before it had a half of its own. */
 export const EVEN_EXIT_PRESETS: readonly string[] = ['expand'];

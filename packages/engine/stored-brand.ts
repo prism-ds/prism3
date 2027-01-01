@@ -23,8 +23,9 @@
  *     anchors, because the build refuses an old icon name ahead of them.
  *   - #1756 (Q-MH13 A): `motionPersonality.brandOnly`, a brand's own stored motion numbers, is dropped. Nothing read
  *     them, so no motion changes. Before anything that builds the brand, which refuses the group.
- *   - #1756 (Q-MH3 A): an exit track saved on `preset.expand` takes `preset.expand.exit`, its closing half now, timed the
- *     same. The engine refuses an exit on an arriving preset's opening, and Studio offered this pick before.
+ *   - #1756 (Q-MH2 A, Q-MH3 A): an exit track saved on `preset.draw` or `preset.expand` takes that preset's `.exit`, its
+ *     closing half now. The engine refuses an exit on an arriving preset's opening, and Studio offered these picks before.
+ *     `draw`'s closing is shorter, so the load says so; `expand`'s is timed the same. A design.md is read the same way.
  *   - #4206 (owner decision A, 2026-11-19): `typography.links: []` (refused since #3707) is dropped, so the default applies.
  *   - #5068: a `typography.links` without bare `body` and `caption` (refused since #4040) gets both back, first, with every
  *     other entry kept in its stored order. A sized one (`body.lg`) goes, since the bare one covers its size.
@@ -43,7 +44,7 @@
  */
 import { brandTheme, type BrandInput } from './theme';
 import { withoutBlanks } from './brand-shape';
-import { MOTION_PATTERNS } from './motion-patterns';
+import { repairSavedExits } from './motion-patterns';
 import { migrateIconNames, type IconNameMigration } from './icon-map';
 import { raiseMinViewport } from './min-viewport';
 import { resolveAllModes } from './modes';
@@ -60,6 +61,7 @@ export type StoredRepair =
   | { readonly kind: 'brand-only'; readonly names: readonly string[] }
   | { readonly kind: 'link-rest' }
   | { readonly kind: 'expand-exit' }
+  | { readonly kind: 'draw-exit' }
   | { readonly kind: 'links-empty' }
   | { readonly kind: 'links-required' }
   | { readonly kind: 'min-viewport'; readonly from: number; readonly to: number }
@@ -140,15 +142,7 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
     if (!Object.keys(mp).length) delete b.motionPersonality;
   }
 
-  const patterns = isObj(b.motionPersonality) ? b.motionPersonality.patterns : undefined;
-  for (const [name, tracks] of isObj(patterns) ? Object.entries(patterns) : []) {
-    if (MOTION_PATTERNS.find((p) => p.name === name)?.half !== 'exit' || !isObj(tracks)) continue;
-    for (const track of Object.values(tracks)) {
-      if (!isObj(track) || track.preset !== 'preset.expand') continue;
-      track.preset = 'preset.expand.exit';
-      repairs.push({ kind: 'expand-exit' });
-    }
-  }
+  repairs.push(...repairSavedExits(b.motionPersonality));
 
   const t = b.typography;
   if (isObj(t) && Array.isArray(t.links) && t.links.length === 0) {

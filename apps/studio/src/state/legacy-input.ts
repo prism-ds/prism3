@@ -45,6 +45,8 @@ const notesOf = (r: StoredRepair): string[] => {
     // #4165: the same color on the same links, so nothing is said.
     case 'link-rest': return [];
     case 'expand-exit': return []; // The closing is timed the same, so there is nothing to tell (#1756).
+    // DRAFT wording for the owner (#1756).
+    case 'draw-exit': return ['A saved exit on draw now plays the closing half of draw, which is shorter.'];
     case 'links-empty': return ['Link styles use the default text types again.'];
     case 'links-required': return [LINKS_NOTE];
     case 'min-viewport': return [`The minimum viewport moved from ${r.from}px to ${r.to}px, because it must be above 0px.`];
@@ -60,7 +62,7 @@ const notesOf = (r: StoredRepair): string[] => {
   }
 };
 
-const looksDifferent = (r: StoredRepair): boolean => r.kind === 'mode' || r.kind === 'name' || r.kind === 'anchor-column' || (r.kind === 'icons' && r.dropped.length > 0) || (r.kind === 'brand-only' && r.names.length > 0);
+const looksDifferent = (r: StoredRepair): boolean => r.kind === 'draw-exit' || r.kind === 'mode' || r.kind === 'name' || r.kind === 'anchor-column' || (r.kind === 'icons' && r.dropped.length > 0) || (r.kind === 'brand-only' && r.names.length > 0);
 
 /** The stored brand `raw` in the shape the engine takes now, and a line or more per repair (none for a current brand). */
 export const migrateStoredInput = (raw: unknown): Migrated => {
