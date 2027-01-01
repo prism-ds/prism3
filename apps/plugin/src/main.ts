@@ -3059,8 +3059,9 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const say = (p: ApplyProgress, twice: boolean): void => { if (agent) agent(p, twice); else postProgress('update', p, hand.throttled); };
     const progress = (p: ApplyProgress): void => { last = p; say(p, false); };
     again = () => { if (last) say(last, true); };
+    const writing = whileWriting(hand);   // #6595: one pace for a set's reading, marking and writing
     const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress, stop: agentStop.asked };
-    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { ...(sink === uiSink ? { judged } : { issued: (h: string) => issued.sets.has(h) }), descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: whileWriting(hand), furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing });
+    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { ...(sink === uiSink ? { judged } : { issued: (h: string) => issued.sets.has(h) }), descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: writing, marking: writing, furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing });
     ran = r;
     r.refused.push(...refused);
     if (r.cover) noteCover(r.cover); // #4882

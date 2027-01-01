@@ -18,7 +18,9 @@
  *   · `progress/finish`: the last reading says the three are done, before the verdict;
  *   · `progress/inside`: a long set (Tag, 45 members) is heard from again inside it, with its own reading, once about
  *     `WRITE_PACE_MS` (200 ms) of work has run, and `progress/writing` holds the stretch between (#6595; mutation: `main.ts`
- *     giving the update `hand` for `whileWriting(hand)` → it fails). The clock is the test's: `Date.now` steps `STEP_MS` a call while the update runs,
+ *     giving the update `yieldTo: hand` → it fails). `progress/one pace`: reading and marking the variants keep that
+ *     pace too (mutation: `main.ts` giving no `marking` → it fails). `stop/last moment`: a Stop heard in the
+ *     hand-back before a set leaves that set (mutation: the second `opts.stop` of the boundary dropped → it fails). The clock is the test's: `Date.now` steps `STEP_MS` a call while the update runs,
  *     so the count does not hang on this machine's speed. `progress/paced` holds the budget the other way: with a clock
  *     that does not move, no set is heard from inside;
  *   · `progress/agent`, `progress/agent-check`: an agent's update and its check (its own sink) post no reading to the
@@ -307,11 +309,13 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   outOfDate();
   const hash = await hashFor();
   clockOn(STEP_MS);
-  // #6595: when each reading is posted, on the test's clock.
-  const when = new Map<unknown, number>();
+  // #6595: when each reading is posted, and when the thread is handed back, on the test's clock.
+  const when = new Map<unknown, number>(), handed: number[] = [], timer = globalThis.setTimeout;
+  globalThis.setTimeout = ((f: () => void, ms?: number, ...a: unknown[]) => { if (!ms) handed.push(Date.now()); return timer(f, ms, ...a); }) as unknown as typeof setTimeout;
   onPost = (m) => { if (m?.type === 'run-progress') when.set(m, Date.now()); };
   const v = await send({ type: 'update-sets', defs: SETS, previewHash: hash, handEdits: 'keep' }, ['component-update-result']);
   onPost = null;
+  globalThis.setTimeout = timer;
   clockOff();
   const all = [...posted];
   const rs = readings(all);
@@ -332,6 +336,13 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   const gaps = heart.slice(1).map((m, i) => when.get(m)! - when.get(heart[i])!);
   ok(gaps.length >= 2 && Math.min(...gaps) >= 200 && Math.max(...gaps) <= 400,
     `#6595 progress/writing: between two hand-backs inside it run 200 ms of work and at most a variant more, so Stop is heard within that (${Math.min(...gaps)} to ${Math.max(...gaps)} ms, ${gaps.length} times)`);
+  {
+    const from = when.get(tagFirst)!, to = when.get(firsts.find((m) => m.done === tagFirst.done + 1))!, inTag = handed.filter((t) => t > from && t < to), between = inTag.slice(1).map((t, i) => t - inTag[i]);
+    // What runs between two timers of one hand-back is a few clock calls: a stretch of work is longer.
+    const work = between.filter((x) => x > 6 * STEP_MS);
+    ok(work.length >= 8 && Math.min(...work) >= 200 && Math.max(...work) <= 300,
+      `#6595 progress/one pace: reading, marking and writing Tag hand back by one pace, so no stretch is shorter than 200 ms or adds up past 300 (${Math.min(...work)} to ${Math.max(...work)} ms, ${work.length} stretches)`);
+  }
   // A reading inside a set repeats that set's own: never the set before's after the next has started.
   const order = rs.filter((m) => m.phase === 'work').map((m) => m.item);
   ok(order.every((x, i) => i === 0 || x === order[i - 1] || !order.slice(0, i).includes(x)), `progress/inside: each set's readings come together, between its boundary and the next (${J(order.filter((x, i) => x !== order[i - 1]))})`);
@@ -406,6 +417,25 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   ok(checked.some((m) => m?.type === 'component-update-result') && !posted.some((m) => m?.type === 'run-progress') && reads.length >= 3
     && reads.every((m) => m.run === 'update' && m.phase === 'check' && m.total === 3) && reads.at(-1)?.done === 3,
     `progress/agent-check: an agent's update check posts a reading to its own sink as it reads the sets, the last 3 of 3, and none to the panel (${J(reads.map((m) => `${m.done}/${m.total}`))})`);
+}
+
+// ── Stop pressed as the next set comes up (#6595) ──
+{
+  outOfDate();
+  const hash = await hashFor();
+  let second: string | null = null;
+  onPost = (m) => {
+    if (m?.type === 'run-progress' && m.run === 'update' && m.phase === 'work' && m.done === 1 && !second) {
+      second = m.item;
+      (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'update-stop' });
+    }
+  };
+  const before = Object.fromEntries(SETS.map((id) => [id, snapshot(id)]));
+  const v = await send({ type: 'update-sets', defs: SETS, previewHash: hash, handEdits: 'keep' }, ['component-update-result']);
+  onPost = null;
+  const last = readings(posted).at(-1);
+  ok(!!second && snapshot(second) === before[second] && last?.phase === 'finish' && last.done === 1,
+    `#6595 stop/last moment: Stop heard in the hand-back before the second set leaves that set as it was (${second}; ${v?.headline})`);
 }
 
 // ── Stop after the set being written ──

@@ -36,7 +36,7 @@
  *     never read as throttling;
  *   · `pace/writing`, `pace/writing-hidden` (#6595): `whileWriting`, which Update file writes a set by, hands back after 200 ms of
  *     work on a prompt host, and as the rest does on a throttled one. Mutations: `WRITE_PACE_MS` back to 50, or `whileWriting`
- *     waiting by itself instead of asking `hand` → each by name;
+ *     waiting by itself instead of asking `hand` → each by name. `pace/writing-kept`: a wait with a length is always taken (mutation: `!ms &&` dropped there);
  *   · `before`: the `before` hook runs once per hand-back taken, never for an offer skipped;
  *   · `every`: a boundary that hands back at every pass on purpose (a page, a set) still does on a prompt host, and joins
  *     the throttled pace while throttled.
@@ -136,6 +136,9 @@ section('handBack — how often a run hands the thread back, and what it reads a
   const hidden = fakeClock('minute'), h = handBack(hidden), hiddenWriting = whileWriting(h, hidden.now), start = hidden.t, W = 5600 * 50;
   for (let i = 0; i < 5600; i++) { hidden.work(50); await hiddenWriting(); }
   ok(h.throttled && hidden.t - start <= 5 * W + 3 * MIN, `#6595 pace/writing-hidden: on a minute-aligned host it is spaced out as the rest is (${((hidden.t - start) / SEC).toFixed(0)} s for ${W / SEC} s of work)`);
+  const asked = c.waits.length;
+  for (let i = 0; i < 3; i++) await writing(500);
+  ok(c.waits.length === asked + 3 && c.waits.slice(asked).every((w) => w.ms === 500), `#6595 pace/writing-kept: a wait the executor asks for is taken at once, work or none (${c.waits.length - asked} of 3)`);
 }
 {
   const c = fakeClock('minute');
