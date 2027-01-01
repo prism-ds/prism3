@@ -236,8 +236,8 @@ for (const shape of ['combined shape', 'vector'] as const) for (const when of ['
   // RECORDS FROM BEFORE #7096, on files nobody touched: the icon's value is its colors alone, and nothing says which shapes have them. Typed here, not read
   // back from a record this version wrote, so a change to that value fails.
   const plans = plansOf('search-field').filter((p) => p.size !== 'large').slice(0, 24), recolored = plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; for (const n of nodesOf(q.root)) if (n.descendantFills) n.descendantFills = 'color/text/secondary'; return q; }), bare = plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; for (const n of nodesOf(q.root)) delete n.descendantFills; return q; });
-  const old = async () => {
-    const f = await file('search-field', plans, (name) => name.startsWith('icon/'));
+  const old = async (id = 'search-field', built = plans) => {
+    const f = await file(id, built, (name) => name.startsWith('icon/'));
     let icons = 0;
     for (const m of f.members) {
       await writeBaseline(m);
@@ -272,6 +272,16 @@ for (const shape of ['combined shape', 'vector'] as const) for (const when of ['
     const p = await f.check(bare);
     icon = BLACK;
     ok(held > 0 && p.counts.current === 24 && !p.handEdits.length, `icon recolored/followed #7096: a shape that only follows its component is no edit when the component is recolored (${held} recorded; ${p.counts.current} current; ${p.handEdits.length} edits)`);
+  }
+  {
+    // Nav item had a size, and each small variant merges into its medium one. Nobody edited them, so nothing keeps the set from it.
+    const now = plansOf('nav-item').filter((p) => p.coord.orientation === 'horizontal' && p.coord.expansion === 'none' && p.coord.state === 'rest');
+    const sized = now.flatMap((p) => ['medium', 'small'].map((size) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan, c = q.coord as Record<string, string>; for (const k of ['orientation', 'expansion', 'state']) delete c[k]; q.gridAxisOrder = q.gridAxisOrder.filter((x) => !['orientation', 'expansion', 'state'].includes(x)); q.size = size as Any; return q; }));
+    const f = await old('nav-item', sized), p = await f.check(now), o = await f.update(now), g = await old('nav-item', sized), m = g.members.find((x) => /size=small/.test(x.name));
+    union(g.slots(m)[0]!.inst).fills = RED;
+    const held = await g.check(now), stays = await g.update(now);
+    ok(f.icons >= 4 && p.merges?.length === 2 && p.merges.every((x) => !x.own) && !p.handEdits.length && o.merged?.length === 2, `record as before/merged #7096: both small variants merge (${f.icons} icons; ${JSON.stringify(p.merges?.map((x) => !!x.own))}; ${o.merged?.length ?? 0} merged; ${o.refused ?? o.stopped ?? ''})`);
+    ok(!!held.merges?.some((x) => x.own) && !stays.merged?.length && !m.removed && colorOf(union(g.slots(m)[0]!.inst)) === 'red', `record as before/edited, not merged #7096: with its icon colored by hand, the set waits and the color stays (${JSON.stringify(held.merges?.map((x) => !!x.own))}; ${stays.merged?.length ?? 0} merged)`);
   }
   {
     const f = await old(), kept: string[] = [];
