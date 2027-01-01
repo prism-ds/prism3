@@ -13,7 +13,13 @@ The plugin writes to whichever file it is open in. Try a change on a duplicate o
 
 ## What the drawer holds
 
-The **Updates** button shows a count in a circle after its label: everything a run would change right now. Its name spells the count out, such as "Updates, 7 to add, 3 due", with ", theme" added when the brand you hold differs from the file's, and ", style guides" while Style guides is listed. <!-- src: apps/studio/src/state/update-file.ts@"badgeName: (p: BadgeParts".."p.guides ? 'style guides'" -->
+The **Updates** button shows a count in a circle after its label: everything a run would change that Prism3 knows about before it checks the file in full. Its name spells the count out, such as "Updates, 7 to add, 3 due", with ", set up file" added while **Set up file** is listed, ", theme" when the brand you hold differs from the file's, and ", style guides" while Style guides is listed. <!-- src: apps/studio/src/state/update-file.ts@"badgeName: (p: BadgeParts".."p.guides ? 'style guides'" -->
+
+A set left alone because of your hand edits isn't counted, and neither is a removal you haven't checked. Some things the number can't know yet:
+
+- A set built before Prism3 kept a record of it. Only the full check can tell whether it is out of date, so it isn't counted. <!-- src: apps/studio/src/state/update-scope.ts@"/** The sets the file holds that the ledger has no entry for"#3b551493 -->
+- A set counted as out of date that the check then can't update, or finds your edits hold back in full. It stays counted until the drawer, or an update, says so. <!-- src: apps/studio/src/state/update-scope.ts@"/** #3713 (2 of 4): the Due sets the check's answer reads as blocked"#3627eed2 -->
+- Style guides, until the Updates drawer or Docs has listed the file's tables. <!-- src: apps/studio/src/state/update-file.ts@"null before it has listed them (it lists them as Update file or Docs"#733352e2 -->
 
 The drawer has three tabs, **Queue**, **Clean up** and **History**, and opens on **Queue**. Queue and Clean up each show a count. While it reads the file, it says "Checking the file…". <!-- src: apps/studio/src/state/update-file.ts@"tabQueue: 'Queue',".."checking: 'Checking " --> Choose **Hide updates**, the control at its top right, **Cancel** at its foot, or press Escape to close it. <!-- src: apps/studio/src/state/update-file.ts@"collapse: 'Hide updates'," --> <!-- src: apps/studio/src/state/update-file.ts@"cancel: 'Cancel'," -->
 

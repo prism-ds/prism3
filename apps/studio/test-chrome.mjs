@@ -41747,6 +41747,31 @@ for (const what of ['a choice after a collision', 'a refused brand beside the op
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #6562 (owner A, 2026-12-31): the button in the built panel. The file's read says the file isn't set up, then that it is and
+// lacks something, then that it is whole; and an agent's Set up file has the panel read the file again. EXPECTED, typed.
+// Mutations, each failing by name: `setup` left out of `badgeSum` → `#6562 button`; the read after `file-setup-result` dropped
+// (main.ts) → `#6562 read again`.
+{
+  const where = '6646 figma light 1280 #6562';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    await page.evaluate(() => { window.__reads = 0; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'file-sets-request') window.__reads++; }); });
+    const badge = async (file) => { await postMsg(page, { type: 'file-sets', present: [], due: {}, queued: [], ...file }); await settle(page); return page.evaluate(() => { const b = document.querySelector('[data-p3="update-file"]'); return [b.querySelector('.p3-upd-badge, [data-p3="update-badge"]')?.textContent || null, b.getAttribute('aria-label')]; }); };
+    const fresh = await badge({ setUp: false });
+    const lacking = await badge({ setUp: true, setupIncomplete: ['the header template'] });
+    const whole = await badge({ setUp: true });
+    ok(JSON.stringify([fresh, lacking, whole]) === JSON.stringify([['1', 'Updates, set up file'], ['1', 'Updates, set up file'], [null, null]]), `${where}: #6562 button: the count and its name hold Set up file while it is listed (${JSON.stringify([fresh, lacking, whole])})`);
+    step = "the agent's Set up file";
+    const before = await page.evaluate(() => window.__reads);
+    await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'Set up.' });
+    await page.waitForFunction((n) => window.__reads > n, before, { timeout: 5000 }).catch(() => {});
+    ok((await page.evaluate(() => window.__reads)) === before + 1, `${where}: #6562 read again: a Set up file outside Update file's run has the panel read the file once (${(await page.evaluate(() => window.__reads)) - before})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6562 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 6646
 
 // =============================================================================================
