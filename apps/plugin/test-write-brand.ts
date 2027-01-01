@@ -85,7 +85,7 @@ import { modeNamesOf, modesAsideNote, recordAsRenamed, renameModes, resolveModes
 import { detailOf, recordOf } from './src/theme-record';
 import { staleModesOf } from './src/prune-figma';
 import { ownedModeIds } from './src/write-figma';
-import { brandFamilyFaces, brandFontGapLines, modeFamilyFaces } from './src/preload-fonts';
+import { brandFamilyFaces, brandFontGapLines } from './src/preload-fonts';
 import { modeLimitLine, variableLimitLine } from './src/preflight';
 import { brandLayerItem, brandLayerChangeNotes, removeOrphanTwins } from './src/write-brand';
 import { keepUsedByKeptModes, leftoverCoreModesItem, supersededBrandModesItem } from './src/prune-figma';
@@ -759,12 +759,12 @@ const main = async () => {
     ok([...modeNamesOf(e.f.root as any, withModes('sale'), { sale: 'promo' })].length === 0 && J([...modeNamesOf(e.f.root as any, withModes('sale'), { sale: [1, 'promo'] })]) === '[["sale",["promo"]]]' && !modeNamesOf(e.f.root as any, withModes('sale'), null).size, '#5828 O: a malformed record names nothing');
   }
 
-  // ── I  A CUSTOM MODE'S OWN FAMILY, IN THE ONE-COLLECTION LAYOUT (#5376) ─────────────────────────────────────────
-  // The old layout: Brand B a custom mode in `core`, no `brand` layer, its display and title on a face no other brand in
+  // ── I  A CUSTOM MODE'S OWN FAMILY (#5376) ─────────────────────────────────────────
+  // Brand B a custom mode with no record, which is a brand of its own (#5642), its display and title on a face no other brand in
   // the file uses (Urbanist, typed here, so the arm doesn't lean on the example's face, docs/34). The house brand alone is
-  // applied first, so text styles bind the family; then the old layout writes Urbanist into Brand B's mode of that row,
+  // applied first, so text styles bind the family; then Apply Theme writes Urbanist into Brand B's mode of that row's twin,
   // which re-resolves the bound styles. Before #5376 nothing preloaded Urbanist, and Figma refused the write.
-  // Mutation: `modeFamilyFaces` dropped from Apply Theme's preload → `#5376 I: the old layout's apply …`.
+  // Mutation: `brandFamilyFaces` dropped from Apply Theme's preload → `#5376 I: the apply …`.
   console.log('I — a custom mode\'s own family is loaded before the write (#5376)');
   {
     const OLD = oldPrism3() as BrandInput & Record<string, any>;
@@ -773,8 +773,7 @@ const main = async () => {
     const FAM = 'pds3/core/font/family/display';
     // The cut Brand B's display resolves to IN ITS OWN MODE, typed from the input (#5204 × #5385): where Brand B sets display
     // italic (`modeLevers['brand-b'].italicDefault`, the example's since #5204), each style's default-mode cut takes its
-    // italic, `Regular` → `Italic` and `Medium` → `Medium Italic`; otherwise the cut stays. `modeFamilyFaces` reads the
-    // mode's own cut variable since #5385, so the default mode's baked `fontStyle` alone was the wrong oracle here.
+    // italic, `Regular` → `Italic` and `Medium` → `Medium Italic`; otherwise the cut stays.
     const italicThere = ((OLD.modeLevers?.['brand-b']?.italicDefault ?? []) as string[]).includes('display');
     // #5384: Brand B also moves the heading weight (`modeLevers['brand-b'].weights.max`, 400 in the example), and display
     // ships `max` alone, so its cut there is that weight's cut, typed here, before the italic.
@@ -784,9 +783,6 @@ const main = async () => {
     // Both are loaded: the default mode's cut, which Brand B's new mode still holds when the family row is written (the
     // shim re-resolves in the mode written), and the mode's own cut, which follows with the cut row.
     const cuts = [...new Set(p.textPlan.filter((r) => r.fontFamilyVar === FAM).flatMap((r) => [r.fontStyle, own(r.fontStyle)]))];
-    const mine = modeFamilyFaces(p.fontPlan, p.textPlan).filter((x) => x.family === 'Urbanist');
-    ok(cuts.length > 0 && cuts.every((st) => mine.some((x) => x.style === st)),
-      `#5376 I: modeFamilyFaces crosses Brand B's own display family with each display style's cut and its cut in Brand B's mode${italicThere ? ' (italic there, #5204)' : ''} (${J(cuts)}, ${J(mine)})`);
     const f = new FileShim();
     f.faces = facesFor([prism3Alone(), OLD], cuts.map((style) => ({ family: 'Urbanist', style })));
     const r0 = await apply(prism3Alone(), f);
@@ -794,26 +790,7 @@ const main = async () => {
     // The type-variable stage's refusals, the list main.ts reports as "variable writes refused by Figma".
     const refused = r1.guarded.ok ? r1.guarded.result.tv.refused.map((x: { name: string }) => x.name) : ['(the apply was refused)'];
     ok(r0.guarded.ok && r1.guarded.ok && refused.length === 0 && cuts.every((st) => f.loaded.has(`Urbanist|${st}`)),
-      `#5376 I: the old layout's apply over bound styles loads Brand B's own family first, and Figma refuses no write (ok ${r1.guarded.ok}, refused ${J(refused)}, loaded ${J([...f.loaded].filter((k) => k.startsWith('Urbanist|')))})`);
-  }
-
-  // ── J  A CUSTOM MODE'S OWN CUT, NOT THE DEFAULT'S (#5385) ───────────────────────────────────────────────────────
-  // A custom mode that moves a weight holds another cut in the bound cut variable (`core/font/style/…`), but the style's
-  // baked cut is the default mode's. The mode's own family must be crossed with the mode's own cut, or Figma can refuse
-  // the write that re-resolves the bound styles. The default's cut stays crossed too: a mode the apply just added still
-  // holds it when the family row is written (#5204 × #5385, arm I). This reads the plan: Brand B's display family on
-  // Urbanist, its `strong` weight moved to 500 (body/strong is Semi Bold by default).
-  // Mutation: `modeFamilyFaces` back to the style's baked `fontStyle` alone → `#5385 J: …`.
-  console.log('J — a custom mode\'s family is crossed with that mode\'s own cut (#5385)');
-  {
-    const MOVED = oldPrism3() as BrandInput & Record<string, any>;
-    MOVED.modeLevers = { ...MOVED.modeLevers, 'brand-b': { ...MOVED.modeLevers?.['brand-b'], families: { body: 'Urbanist' }, weights: { strong: 500 } } };
-    const p = plansOfTheme(plainTheme(MOVED));
-    const styleRow = p.fontPlan.flatMap((c) => c.rows).find((r) => /\/font\/style\/body\/strong$/.test(r.name))!;
-    const own = new Set(styleRow.valuesByMode.map(String)), baked = p.textPlan.find((r) => r.fontStyleVar === styleRow.name)!.fontStyle;
-    const mine = modeFamilyFaces(p.fontPlan, p.textPlan).filter((x) => x.family === 'Urbanist').map((x) => x.style);
-    ok(own.size === 2 && mine.includes('Medium') && own.has(baked),
-      `#5385 J: Urbanist is crossed with Brand B's own Medium cut, not the default mode's ${baked} alone (cut variable ${J(styleRow.valuesByMode)}, crossed ${J(mine)})`);
+      `#5376 I: the apply over bound styles loads Brand B's own family first, and Figma refuses no write (ok ${r1.guarded.ok}, refused ${J(refused)}, loaded ${J([...f.loaded].filter((k) => k.startsWith('Urbanist|')))})`);
   }
 
   // ── K  A FONT FAMILY IS A TYPEFACE TOKEN (#5642) ─────────────────────────────────────────────────────────────────
@@ -872,11 +849,6 @@ const main = async () => {
         `#5642 K: ${route}, ${what}: its typefaces are hidden from publishing with no scopes (${hidden.length})`);
     }
     // THE FONT PRELOAD AND THE CUTS read a family's font beside its typeface alias, in a one-brand file too.
-    const old = oldPrism3() as BrandInput & Record<string, any>;
-    old.modeLevers = { ...old.modeLevers, 'brand-b': { ...old.modeLevers?.['brand-b'], families: { display: 'Urbanist', title: 'Urbanist' } } };
-    const p = plansOfTheme(plainTheme(old));
-    ok(modeFamilyFaces(p.fontPlan, p.textPlan).some((x) => x.family === 'Urbanist'),
-      `#5642 K: a custom mode's own family is still loaded before the write (${J(modeFamilyFaces(p.fontPlan, p.textPlan).map((x) => x.family))})`);
     const tight = { ...harbor, typography: { ...harbor.typography, weights: { ...harbor.typography?.weights, body: ['default', 'emphasis'] }, weightRoles: { ...harbor.typography?.weightRoles, emphasis: 600 } } } as BrandInput;
     const f6 = new FileShim();
     f6.faces = facesFor([tight]).map((x) => ({ ...x, style: x.style.replace('Semi Bold', 'SemiBold') }));

@@ -75,6 +75,7 @@ each live decision, and a doc marked Done can still own one.
 | [47](47-brands-as-modes.md) | Several brands in one Figma file, as modes. Built in part | Current |
 | [48](48-aem-core-components.md) | Options for Adobe's AEM Core Components | Proposal |
 | [49](49-studio-app-and-repo-sync.md) | Studio as the hub for a brand, Figma and the repo | Proposal |
+| [50](50-brand-words-on-docs-sheets.md) | Where a brand's own words go on a component's docs sheets, and how an update keeps them | Current |
 
 ## Folders
 

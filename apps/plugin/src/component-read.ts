@@ -110,6 +110,9 @@ export const NOT_READ = [
   'Values a nested component has of its own',
 ] as const;
 
+/** The kinds of property each block is told apart by before any value asks for more. */
+export const BASES = { redlines: ['size', 'toggle'], type: ['size'], colors: ['variant', 'state'], effects: [] } as const satisfies Record<string, readonly ReadAxis['kind'][]>;
+
 const DRAWN = new Set(['VECTOR', 'BOOLEAN_OPERATION', 'STAR', 'ELLIPSE', 'POLYGON', 'LINE', 'RECTANGLE']);
 const OUTLINE = new Set(['VECTOR', 'BOOLEAN_OPERATION']);
 const propName = (key: string): string => key.replace(/#[^#]*$/, '');
@@ -324,14 +327,14 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
     return i < 0 || j < 0 ? (i < 0 ? 1 : 0) - (j < 0 ? 1 : 0) || (a < b ? -1 : 1) : i - j;
   }).map(([k, v]) => [k, JSON.parse(v) as ReadValue]));
 
-  const kindIs = (...k: ReadAxis['kind'][]): string[] => axes.filter((a) => k.includes(a.kind)).map((a) => a.name);
+  const kindIs = (k: readonly ReadAxis['kind'][]): string[] => axes.filter((a) => k.includes(a.kind)).map((a) => a.name);
   // The key is kept in the axes' order: the engine adds an axis where it helps most, and a table's columns shouldn't move with that.
   const keyed = (facts: (n: Node) => Map<string, string>, base: string[]): string[] => { const k = keyAxes(members, facts, base, all); return all.filter((a) => k.includes(a)); };
-  const redlineKey = keyed(geometry, kindIs('size', 'toggle'));
-  const typeKey = keyed(type, kindIs('size'));
-  const colorKey = keyed(colors, kindIs('variant', 'state'));
+  const redlineKey = keyed(geometry, kindIs(BASES.redlines));
+  const typeKey = keyed(type, kindIs(BASES.type));
+  const colorKey = keyed(colors, kindIs(BASES.colors));
 
-  const effectKey = keyed(effects, []);
+  const effectKey = keyed(effects, kindIs(BASES.effects));
 
   // WHAT IT'S BUILT FROM.
   const nesting = anatomy.flatMap((p): ReadNest[] => {

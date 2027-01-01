@@ -48,7 +48,7 @@ import { recordOf, recordParts } from './src/theme-record';
 import { preflightPlanOf, bindingCollectionsOf, nameHash } from './src/preflight';
 import type { PreflightPlan } from './src/preflight';
 import { pack, packNames } from './src/mcp-steps';
-import { cutPairsOf, brandFacesByBrand, brandFamilyFaces, modeFamilyFaces, followScripts, scriptTwinFaces, type WeightFallback } from './src/preload-fonts';
+import { cutPairsOf, brandFacesByBrand, brandFamilyFaces, scriptFamilyFaces, followScripts, scriptTwinFaces, type WeightFallback } from './src/preload-fonts';
 import { weightFallbackNote } from './src/apply-summary';
 import { reactionMap } from './src/reactions';
 import type { Ledger, StepReport } from './src/mcp-steps';
@@ -222,13 +222,13 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   const fonts = fontsOf(p.textPlan);
   // #5378: the faces Apply Theme preloads beside the text plan's (`apply-theme.ts`), each carried by the one step that
   // writes the family it names: the brand twins' step gets each `brand` twin's family crossed with its styles' cuts
-  // (#4472), the font step each mode's own family of a bound family row, with that mode's own cut (#5376, #5385). A write
+  // (#4472), the font step each script's own font with its own cut (#5510). A write
   // that re-resolves the bound text styles is refused on an unloaded face (#680). Carried only when there are any, and
-  // only by those steps, so the other scripts keep their size and a one-brand file with no custom mode pastes as before.
+  // only by those steps, so the other scripts keep their size.
   const facesOf = (faces: { family: string; style: string; transient?: true }[]) => (faces.length ? { faces } : {});
   const faced = followScripts(p.textPlan, p.fontPlan);   // #5510, as `apply-theme.ts`
   const brandFaces = facesOf(brandFamilyFaces(p.brandPlan, faced));
-  const fontFaces = facesOf(modeFamilyFaces(p.fontPlan, faced));
+  const fontFaces = facesOf(scriptFamilyFaces(p.fontPlan, faced));
   // #5510: the script cuts a brand moves, for the brand twins' step to spell. Carried only when there are any.
   const twins = scriptTwinFaces(p.brandPlan, faced);
   const scriptTwins = twins.length ? { scriptTwins: twins } : {};
