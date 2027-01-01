@@ -17,6 +17,8 @@
  *   · `zeroOpacity` not read → `shown where Prism3 keeps it invisible`;
  *   · an edit with nothing to say of it dropped (`UNSURE` returned as no fields) → `an older record`, `an older record, beside an added layer`;
  *   · each variable's name asked of Figma again → `names`;
+ *   · `unlist` not read by `plan` (`update-apply.ts`) → `stop listing`; recorded for every variant → the same; `heldOf` counting those → `stop listing and Kept edits`;
+ *   · `whole` not marked → `kept whole`; marked on every variant → `kept whole, only there`;
  *   · a layer Figma won't read let through (`idAt`'s catch dropped) → `deleted meanwhile`.
  */
 import { makeShim, type Node, type Page } from './component-shim';
@@ -26,7 +28,7 @@ import { applyComponentPlan } from './src/write-components';
 import { causeSink, checkedSetOf, previewUpdate, type UpdateTarget } from './src/update-plan';
 import { variantWords } from './src/edit-list';
 import { BASELINE_KEY } from './src/member-baseline';
-import { applyUpdate, previewHashOf, type ApplyHost } from './src/update-apply';
+import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => { executed++; if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); } };
@@ -42,7 +44,7 @@ const world = async (id: string) => {
   const host = { ...api, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? sets() : api.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
   const targets: UpdateTarget[] = [{ def: id, plans }];
   const check = async (lists = true, on: readonly UpdateTarget[] = targets) => previewUpdate(host, on, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, lists);
-  return { api, plans, members: sets()[0]!.children as Node[], check,
+  return { api, host, plans, members: sets()[0]!.children as Node[], check,
     list: async (on?: AnatomyPlan[]) => checkedSetOf((await check(true, on ? [{ def: id, plans: on }] : targets)).sets[0]!, id).list ?? [],
     run: async (handEdits: 'keep' | 'overwrite') => applyUpdate(host, api, targets, previewHashOf(await check(false)), { choices: { handEdits } }) };
 };
@@ -118,6 +120,34 @@ await Promise.all(KINDS.map(async (k) => {
   ok(new Set(l.map((e) => `${e.id}`)).size === 1152 && l.length === 1152 && l.filter((e) => e.did === 'added').length === 576 && l.filter((e) => e.fields[0]?.what === 'Opacity').length === 576, `#5484 never short: two edits on each of Button's 576 variants, all 1,152 in the list (${l.length})`);
   const agents = (await w.check(false)).sets[0]!;
   ok(!('editList' in agents) && !('list' in checkedSetOf(agents, 'button')) && agents.previewHash === r.previewHash, '#5484 only for the panel: a check that doesn\'t ask, an agent\'s or a run\'s own, makes no list, and its hash is the same');
+}
+/** What the two choices do in the file (#5484, Q-HE2 A): a run with `choices` on a new version that recolors every label, beside two recolored by hand. */
+const A = 'type=select, selection=unselected, size=medium, state=rest', B2 = 'type=select, selection=unselected, size=medium, state=hover', BLUE = 'color/interactive/primary/indicator/rest';
+const look = (n: any): unknown => [n.name, n.fills, n.strokes, n.opacity, n.boundVariables, n.primaryAxisAlignItems, n.textStyleId, (n.children ?? []).map(look)]; // eslint-disable-line @typescript-eslint/no-explicit-any
+const chosen = async (pick: { handEdits: 'keep' | 'accept'; unlist?: string[] }, change: (q: AnatomyPlan, w: W) => void = (q) => { const t = kid(q.root as unknown as Node, L); if (t) t.paints = { ...t.paints, fills: BLUE }; }) => {
+  const w = await world('tag'), next = w.plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; change(q, w); return q; }), on = [{ def: 'tag', plans: next }];
+  for (const m of [A, B2]) kid(at(w, m), L).fills = RED;
+  const before = await w.list(next);
+  const res = await applyUpdate(w.host, w.api, on, previewHashOf(await w.check(false, on)), { choices: { sets: { tag: pick } } });
+  return { before, after: await w.list(next), tree: JSON.stringify(w.members.map(look)), out: res.outcomes[0]!, line: applyVerdict(res).lines.join(' / ') };
+};
+{
+  const [keep, one, all, odd] = await Promise.all([chosen({ handEdits: 'keep' }), chosen({ handEdits: 'keep', unlist: [A] }), chosen({ handEdits: 'keep', unlist: [A, B2] }), chosen({ handEdits: 'keep', unlist: ['no such variant'] })]);
+  const names = (x: { after: { member: string }[] }): string => JSON.stringify(x.after.map((e) => e.member).sort());
+  ok(JSON.stringify(keep.before.map((e) => e.member).sort()) === JSON.stringify([A, B2].sort()) && names(keep) === JSON.stringify([A, B2].sort()) && names(one) === JSON.stringify([B2]) && names(all) === '[]',
+    `#5484 stop listing: the variant it was chosen on is no longer listed, and the other still is; on both, neither is; with none, both are (${names(keep)}; ${names(one)}; ${names(all)})`);
+  ok(keep.tree.includes('"r":0.8') && one.tree === keep.tree && all.tree === keep.tree && odd.tree === keep.tree, '#5484 stop listing writes nothing else: every layer of every variant is as Keep mine leaves it');
+  ok(keep.out.held?.members.length === 2 && one.out.held?.members.length === 1 && all.out.held === undefined && names(odd) === names(keep) && odd.out.held?.members.length === 2,
+    `#5484 stop listing and Kept edits: what the set holds back is counted without it, and a name no variant has changes nothing (${JSON.stringify([keep.out.held, one.out.held, all.out.held])})`);
+  ok(/2 hand edits kept(?!,)/.test(keep.line) && /2 hand edits kept, 1 of them no longer listed/.test(one.line) && /2 hand edits kept, no longer listed/.test(all.line), `#5484 stop listing said: the result counts the edits that stopped being listed (${one.line})`);
+}
+{
+  const add = (q: AnatomyPlan): void => { kid(q.root as unknown as Node, 'content').children.push({ name: 'extra', type: 'FRAME', bound: {}, children: [] }); };
+  const keep = await chosen({ handEdits: 'keep' }, add), un = await chosen({ handEdits: 'keep', unlist: [A] }, add);
+  ok(keep.before.length === 2 && keep.before.every((e) => e.whole === true) && un.tree === keep.tree && un.after.some((e) => e.member === A), `#5484 kept whole: where the update adds a layer, each edit says Keep mine leaves its variant whole, and it does, with its edits still listed (${JSON.stringify(keep.before.map((e) => e.whole))})`);
+  const w = await world('tag'); kid(at(w, A), L).fills = RED;
+  const plain = await w.list();
+  ok(plain.length === 1 && !plain[0]!.whole, '#5484 kept whole, only there: where no layer comes or goes, nothing says so');
 }
 /** The record as one from before #5266 left it: no fields. */
 const aged = (m: Node): void => { const n = m as any, b = JSON.parse(n.getSharedPluginData('prism3', BASELINE_KEY)); delete b.fields; delete b.fv; n.setSharedPluginData('prism3', BASELINE_KEY, JSON.stringify(b)); }; // eslint-disable-line @typescript-eslint/no-explicit-any

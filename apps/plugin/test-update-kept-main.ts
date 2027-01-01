@@ -310,6 +310,25 @@ ok(u2?.ok === true && f2?.due?.['radio-control']?.state === 'current' && ringBou
 
   `main/overwrite chosen: Overwrite chosen for the kept set alone replaces its edits: the 12 rings Prism3 binds to the indicator hold it, and the set reads current (${JSON.stringify({ headline: u2?.headline, state: f2?.due?.['radio-control']?.state, ringBound })})`);
 
+// 5b. #5484 (Q-HE2 A) — STOP LISTING, as the panel sends it: Keep, with the variants it was pressed on. Two rings recolored again, one of them named; the
+// 7 is no variant's name. Mutation: `keptChoices` dropping `unlist` → `main/stop listing`; the panel's check not asked for its list → the same.
+{
+  const [one, two] = checked.slice(0, 2) as any[];
+  const RED2 = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 0.8, g: 0.1, b: 0.1 } }];
+  one.strokes = RED2; two.strokes = RED2;
+  const c = await send({ type: 'update-check-request', defs: ['radio-control'] }, ['update-check']);
+  const u5 = await send({ type: 'update-sets', defs: ['radio-control'], previewHash: c?.previewHash, handEdits: 'keep', sets: { 'radio-control': { unlist: [one.name, 7] } } }, ['component-update-result']);
+  const c5 = await send({ type: 'update-check-request', defs: ['radio-control'] }, ['update-check']);
+  const members = (x: any): string => JSON.stringify((x?.sets?.[0]?.list ?? []).map((e: any) => e.member).sort());
+  ok(members(c) === JSON.stringify([one.name, two.name].sort()) && u5?.ok === true && members(c5) === JSON.stringify([two.name]) && [one, two].every((m) => JSON.stringify(m.strokes).includes('"r":0.8')),
+    `#5484 main/stop listing: of two recolored rings, the one named is kept and no longer listed, and the other is kept and still listed (${members(c)}; ${u5?.headline}; ${members(c5)})`);
+  // And back to Prism3's: changed again, the one that stopped being listed is an edit like any other, which Use Prism3's replaces.
+  one.strokes = [{ ...RED2[0], color: { r: 0, g: 1, b: 0 } }];
+  const c6 = await send({ type: 'update-check-request', defs: ['radio-control'] }, ['update-check']);
+  await send({ type: 'update-sets', defs: ['radio-control'], previewHash: c6?.previewHash, handEdits: 'keep', sets: { 'radio-control': 'overwrite' } }, ['component-update-result']);
+  ok(members(c6) === JSON.stringify([one.name, two.name].sort()) && [one, two].every((m) => JSON.stringify(m.strokes).includes('indicator')), `#5484 main/edited again: a ring that stopped being listed is listed once it changes again, and Use Prism3's puts both back (${members(c6)})`);
+}
+
 // 6. #3870 — USAGE PANELS ADDED MID-RUN (#4809: the switch's "on" is now Docs' add): usage panels not added, tag checked
 // and updated, and Docs' add posted while the update runs. #4541 (owner decision 2026-12-17: refuse): that save is refused
 // while the run holds the file, so the record stays not-added and the host says so once; the same save after the run is

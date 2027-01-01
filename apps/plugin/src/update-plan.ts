@@ -1888,9 +1888,11 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const engines = [...new Set(read.members.filter((m) => m.stamp).map((m) => engineHalf(m.stamp)))].sort();
   if (onEdits && handEdits.length) {
     const edited = new Map<string, SetPreview['handEdits']>(), planFor = new Map(matched.map((l) => [l.m.id, planned.get(l.target)] as const));
+    // What Keep does with the variant as a whole (`plan` in `update-apply.ts`): leaves it out of the update for its edits.
+    const moved = new Set([...states.filter((s) => s.restructured), ...handEdits.filter((h) => h.lost), ...replacements.filter((r) => r.path === '.')].map((h) => h.member));
     for (const h of handEdits) edited.set(h.member, [...(edited.get(h.member) ?? []), h]);
     onEdits(read.members.filter((m) => edited.has(m.name)).map((m) => ({
-      name: m.name, id: m.id, snap: m.snap, baseline: m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name)! })), layerMap);
+      name: m.name, id: m.id, snap: m.snap, baseline: m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name)!, whole: moved.has(m.name) })), layerMap);
   }
   return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };
@@ -3432,16 +3434,16 @@ export const waitsFor = (merges: SetPreview['merges']): string => {
   const l = (merges ?? []).filter((x) => x.own);
   if (!l.length) return '';
   const one = l.length === 1, more = l.length - DIFFERENCE_LINES;
-  return `It merges away ${n(l.length, 'variant')} that ${one ? 'was' : 'were'} edited by hand, or that Prism3 can't check for hand edits (${l.slice(0, DIFFERENCE_LINES).map((x) => x.member).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}). To let ${one ? 'it' : 'them'} merge, choose Overwrite for this set. To keep one, move it out of the set first, then check again: the check says if something nested in it would still change`;
+  return `It merges away ${n(l.length, 'variant')} that ${one ? 'was' : 'were'} edited by hand, or that Prism3 can't check for hand edits (${l.slice(0, DIFFERENCE_LINES).map((x) => x.member).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}). To let ${one ? 'it' : 'them'} merge, choose Use Prism3's for this set. To keep one, move it out of the set first, then check again: the check says if something nested in it would still change`;
 };
 /** #5896, DRAFT: why a set waits for the ones that use it, or ''. */
 const HELD: Record<HeldBy['why'], (set: string) => string> = {
-  edited: (x) => `It merges away variants that ${x} still uses, and ${x} waits for a variant that was edited by hand, or that Prism3 can't check for hand edits. Update ${x} first, or in the same run with Overwrite`,
+  edited: (x) => `It merges away variants that ${x} still uses, and ${x} waits for a variant that was edited by hand, or that Prism3 can't check for hand edits. Update ${x} first, or in the same run with Use Prism3's`,
   line: (x) => `It merges away variants that ${x} still uses, and ${x} can't be updated as it is. Its row in Updates says why`,
-  off: (x) => `It merges away variants that ${x} still uses, and Prism3 turned ${x}'s updates off around edits made by hand. Turn them back on and choose Overwrite for ${x}. To let this set go on without it, turn ${x}'s updates on, then off again`,
+  off: (x) => `It merges away variants that ${x} still uses, and Prism3 turned ${x}'s updates off around edits made by hand. Turn them back on and choose Use Prism3's for ${x}. To let this set go on without it, turn ${x}'s updates on, then off again`,
   out: (x) => `It merges away variants that ${x} still uses, and ${x} isn't part of this update. Update both together`,
   name: (x) => `It merges away variants that "${x}" still uses, a set that holds variants Prism3 built and isn't one it knows. If you renamed Prism3's set, give it back its own name. If you made this one, detach what those variants nest first`,
-  layer: (x) => `It merges away variants that ${x} still uses, in a variant with a layer added or removed by hand, which Overwrite keeps too. Undo that, turn ${x}'s updates back on if they're off, and update both together`,
+  layer: (x) => `It merges away variants that ${x} still uses, in a variant with a layer added or removed by hand, which Use Prism3's keeps too. Undo that, turn ${x}'s updates back on if they're off, and update both together`,
   since: (x) => `It merges away a variant that "${x}" uses, and this update's check didn't show that. Check again`,
 };
 /** #6851, DRAFT: why a set waits for placed instances, or ''. Their names go last: Report a problem cuts a line at the first. */
