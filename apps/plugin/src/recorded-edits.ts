@@ -30,7 +30,8 @@
  */
 import { diffAnatomy, planComponentName, type AnatomyPlan, type HostNode, type ReadPorts } from '@prism3/engine/components';
 import type { DrawVar } from './drawn';
-import { BASELINE_KEY, baselineDiff, nodesByPath, readBaseline, type Baseline, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, baselineDiff, heldSignature, nodesByPath, ownProps, readBaseline, type Baseline, type SnapNode } from './member-baseline';
+import { layerAt } from './by-hand';
 import { NS } from './persist-figma';
 
 export const NOT_A_PERSONS: ReadonlySet<string> = new Set([
@@ -41,7 +42,7 @@ export const NOT_A_PERSONS: ReadonlySet<string> = new Set([
 ]);
 
 /** One value a layer holds that its plan doesn't. `plain`: a number or color of its own where the plan binds a variable, which comes to another. */
-type Odd = { path: string; key: string; plain: boolean; /** Another variable or style than the one its plan names. */ other?: boolean; /** #7012: the value itself, where it has no variable. */ own?: string };
+type Odd = { path: string; key: string; field: string; plain: boolean; /** Another variable or style than the one its plan names. */ other?: boolean; /** #7012: the value itself, where it has no variable. */ own?: string };
 /** #7012: whether a value without its variable was one a person set, by variant, layer, value and the variable the plan names, as a check found it. */
 export type Judged = Map<string, boolean>;
 type Ports = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar>; judged?: Judged };
@@ -60,24 +61,25 @@ const comesTo = (name: string, ports: Ports, live: unknown): unknown[] => {
   return out;
 };
 
-const oddOn = (m: Recorded, ports: Ports): Odd[] => {
+const oddOn = (m: Recorded, ports: Ports, adopted = false): Odd[] => {
   const root = m.plan.root.name, name = planComponentName(m.plan);
   const layers = nodesByPath(m.snap), parts = nodesByPath(m.plan.root as unknown as SnapNode) as unknown as Map<string, AnatomyPlan['root']>;
   const names = [...nodesByPath(m.fileSnap).keys()], inFile = new Map([...layers.keys()].map((p, i) => [p, names[i]] as const));
   const out: Odd[] = [];
   for (const d of diffAnatomy([m.plan], [{ ...m.snap, name } as unknown as HostNode], () => name, ports)) {
-    if (NOT_A_PERSONS.has(d.field)) continue;
+    if ((adopted ? NOT_WORK : NOT_A_PERSONS).has(d.field)) continue;
     const at = d.path === root ? '.' : d.path.slice(root.length + 1), n = layers.get(at), part = parts.get(at), path = inFile.get(at);
     if (!n || !part || path === undefined) continue;
-    if (d.field === 'characters' && part.propertyRef?.field === 'characters') continue;   // the set's one default, never a layer's
-    if (d.field !== 'bound' && d.field !== 'paints') { out.push({ path, key: `${at}|${d.field}|${d.actual}`, plain: false, other: /^(textStyle|effectStyle)$/.test(d.field) && !/^NO |resolves to no /.test(d.actual) }); continue; }
+    if (d.field === 'characters' && (adopted ? (n.componentPropertyReferences as Record<string, unknown> | null | undefined)?.characters : part.propertyRef?.field === 'characters')) continue;   // the set's one default, never a layer's
+    if (adopted && OF_NESTED.has(d.field) && !heldSignature(n) && !ownProps(n).length) continue;   // it shows its component's own values
+    if (d.field !== 'bound' && d.field !== 'paints') { out.push({ path, key: `${at}|${d.field}|${d.actual}`, field: d.field, plain: false, other: /^(textStyle|effectStyle)$/.test(d.field) && !/^NO |resolves to no /.test(d.actual) }); continue; }
     const wants = (d.field === 'bound' ? part.bound : part.paints) as Record<string, string | undefined>;
     for (const said of d.actual.split(', ')) {
       const field = said.slice(0, said.indexOf('→')), want = wants[field];
       if (!want) continue;
       const own = !/→(UNBOUND|PAINT NOT BOUND|NO PAINT)$/.test(said) ? undefined
         : d.field === 'bound' ? (field === 'strokeWeight' && typeof n[field] !== 'number' ? SIDES.map((k) => round(n[k])) : round(n[field])) : (n[field] as unknown[] | undefined)?.[0] ?? null;
-      if (own === undefined) { out.push({ path, key: `${at}|${said}`, plain: false, other: !said.includes('resolves to no ') }); continue; }
+      if (own === undefined) { out.push({ path, key: `${at}|${said}`, field, plain: false, other: !said.includes('resolves to no ') }); continue; }
       const paint = own as { color?: unknown; opacity?: number; type?: unknown } | null, to = comesTo(want, ports, m.live);
       const same = (v: unknown): boolean => (d.field === 'bound' ? typeof v === 'number' && [own].flat().every((x) => typeof x === 'number' && Math.abs(x - v) < 0.02)
         : isRGB(v) && isRGB(paint?.color) && (['r', 'g', 'b'] as const).every((k) => Math.abs((paint!.color as { r: number; g: number; b: number })[k] - v[k]) < 1.5 / 255));
@@ -88,7 +90,7 @@ const oddOn = (m: Recorded, ports: Ports): Odd[] => {
       const theirs = ports.judged?.get(asked) ?? !to.some(same);
       if (to.length) ports.judged?.set(asked, theirs);   // with no such variable in the file yet, there was nothing to compare with
       if (!theirs) continue;   // the binding was lost and nothing shows it: no edit
-      out.push({ path, key, plain: to.length > 0 && own !== null, own: value });
+      out.push({ path, key, field, plain: to.length > 0 && own !== null, own: value });
     }
   }
   return out;
@@ -113,6 +115,73 @@ export const recordedEdits = (all: readonly Recorded[], ports: Ports, onValue?: 
     for (const o of of(m)) if (held(o.path) && !out.has(o.path) && ((o.plain && m.samePlan) || upToDate().has(o.key))) out.add(o.path);
     return [...out];
   };
+};
+
+/**
+ * THE WORK ON A VARIANT A PERSON BUILT AND PRISM3 ADOPTED (#7101). Its record was taken as it stood, so nothing differs from it, and the next update put
+ * Prism3's values over whatever the person had drawn. All of it is theirs until an update finishes the variant, so each layer that holds something
+ * Prism3 would write over is an edit: `fields` says which settings, by layer, and `added` the layers the plan has no place for. Asked by the check and by
+ * Adopt itself, which names them. A variant adopted by an earlier version is read the same way, since its stamp says so (`ADOPTED`).
+ *
+ * NOT COUNTED: what loses nothing (a link or a slot setting it lacks, a layer it lacks, a number or a color that is what the plan's variable comes to), and
+ * what Figma gives a new layer by itself (clipped content, a nested component's own values). The drawing of a glyph's shapes can't be read against the plan.
+ */
+export const adoptedWork = (m: Recorded, ports: Ports): { fields: Map<string, string[]>; added: string[] } => {
+  const fields = new Map<string, string[]>(), added: string[] = [];
+  const note = (p: string, f: string): void => { const l = fields.get(p) ?? []; if (!l.includes(f)) fields.set(p, [...l, f]); };
+  for (const o of oddOn(m, ports, true)) note(o.path, o.field);
+  const names = [...nodesByPath(m.fileSnap).keys()], parts = nodesByPath(m.plan.root as unknown as SnapNode) as unknown as Map<string, Part>;
+  const gone: string[] = [];
+  [...nodesByPath(m.snap)].forEach(([at, n], i) => {
+    const part = parts.get(at), path = names[i]!;
+    if (gone.some((g) => at.startsWith(`${g}/`))) return;
+    // A glyph's own shapes are Figma's, drawn from the plan's outline.
+    if (!part) { gone.push(at); if (parts.get(at.slice(0, Math.max(0, at.lastIndexOf('/'))) || '.')?.type !== 'GLYPH') added.push(path); return; }
+    for (const f of unplanned(n, part, m.live ? layerAt(m.live, path) as Record<string, unknown> | null : null, at === '.')) note(path, f);
+  });
+  return { fields, added };
+};
+const NOT_WORK: ReadonlySet<string> = new Set(['member', 'children', 'propertyRef', 'visibleProp', 'slotSettings', 'slotPreferred', 'slotPreferredWhenBuilt', 'slotProp', 'nestExpose', 'aspectLock']);
+const OF_NESTED: ReadonlySet<string> = new Set(['nestOverrides', 'nestTexts', 'nestTextInk', 'nestFill']);
+type Part = AnatomyPlan['root'];
+/** The settings a layer has where its plan says nothing and an update writes a fixed value (`claimDefaults`), which the comparison with the plan passes over. */
+const unplanned = (n: SnapNode, part: Part, live: Record<string, unknown> | null, root: boolean): string[] => {
+  if (n.type === 'INSTANCE' || part.type === 'INSTANCE_SWAP' || part.type === 'NESTED_INSTANCE') return [];
+  const out: string[] = [], text = n.type === 'TEXT', bound = (part.bound ?? {}) as Record<string, unknown>, px = (part.paddingPx ?? {}) as Record<string, unknown>;
+  const say = (f: string, odd: unknown): void => { if (odd) out.push(f); };
+  const at = (f: string): unknown => { try { return live?.[f]; } catch { return undefined; } };
+  const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0, strokes = some(n.strokes);
+  say('opacity', !part.zeroOpacity && n.opacity !== undefined && n.opacity !== 1);
+  say('visible', n.visible === false && part.visible !== false && !(n.componentPropertyReferences as Record<string, unknown> | null | undefined)?.visible);
+  say('effects', !part.effectStyle && (some(n.effects) || n.effectStyleId));
+  say('fills', !text && !part.paints?.fills && !part.literalPaints?.fills && !part.gradientFill && some(n.fills));
+  say('strokes', !part.paints?.strokes && !part.literalPaints?.strokes && strokes);
+  say('strokeAlign', strokes && n.strokeAlign !== undefined && n.strokeAlign !== 'INSIDE');
+  say('blendMode', !['PASS_THROUGH', 'NORMAL', undefined].includes(at('blendMode') as string | undefined));
+  say('rotation', Math.abs(Number(at('rotation') ?? 0)) > 0.001);
+  say('dashPattern', some(at('dashPattern')));
+  const planned = (f: string): boolean => f in bound || (part as unknown as Record<string, unknown>)[f] !== undefined;
+  for (const f of ['minWidth', 'maxWidth', 'minHeight', 'maxHeight']) say(f, typeof n[f] === 'number' && !planned(f) && !(f === 'minHeight' && planned('minLines')));
+  say('layoutWrap', n.layoutWrap === 'WRAP' && !planned('layoutWrap'));
+  if (!root) {
+    say('layoutAlign', n.layoutAlign !== undefined && !['INHERIT', 'MIN'].includes(String(n.layoutAlign)) && !planned('layoutAlign'));
+    say('layoutGrow', n.layoutGrow !== undefined && n.layoutGrow !== (part.layoutGrow ?? 0));
+    say('layoutPositioning', n.layoutPositioning === 'ABSOLUTE' && !['pin', 'absoluteInset', 'absoluteCenter', 'absoluteScale', 'cornerInset', 'cornerEdge', 'footPin', 'atNextStart'].some((k) => (part as unknown as Record<string, unknown>)[k] !== undefined));
+  }
+  if (text) {
+    say('textTruncation', !['DISABLED', undefined].includes(at('textTruncation') as string | undefined));
+    say('textAlignHorizontal', n.textAlignHorizontal !== undefined && n.textAlignHorizontal !== (part.textAlignHorizontal ?? 'LEFT'));
+    say('textAlignVertical', n.textAlignVertical !== undefined && n.textAlignVertical !== (part.textAlignVertical ?? 'TOP'));
+    say('textAutoResize', n.textAutoResize !== undefined && n.textAutoResize !== (part.textAutoResize ?? 'WIDTH_AND_HEIGHT'));
+    return out;
+  }
+  for (const c of ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius']) say(c, !(c in bound) && !('cornerRadius' in bound) && Number(n[c] ?? 0) !== 0);
+  say('overflowDirection', !['NONE', undefined].includes(n.overflowDirection as string | undefined) && n.overflowDirection !== part.overflowDirection);
+  if (part.layoutMode && part.layoutMode !== 'GRID') {
+    for (const f of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'itemSpacing']) say(f, !(f in bound) && px[f] === undefined && Number(n[f] ?? 0) !== 0);
+    say('strokesIncludedInLayout', strokes && typeof n.strokesIncludedInLayout === 'boolean' && n.strokesIncludedInLayout !== (part.strokeInLayout === true));
+  }
+  return out;
 };
 
 /** Writes down, on a variant's own record, that a person made the edits at `paths`: the first proof, which no later version or theme takes away. */

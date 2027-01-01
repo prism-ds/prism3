@@ -27,6 +27,7 @@ type Ports = ReadPorts & { varsNamed?: ReadonlyMap<string, DrawVar> };
 type Value = { text: string; color?: string };
 /** One edited variant, as the check read it. `now` and `baseline` are what the edit was found by. */
 export type EditedVariant = { name: string; id: string; snap: SnapNode; baseline: Baseline | null; now: Baseline; plan?: AnatomyPlan; live?: unknown; whole?: boolean;
+  /** #7101: on a variant Prism3 adopted, the settings of each layer that are its person's. */ adopted?: ReadonlyMap<string, readonly string[]>;
   edits: readonly { path: string; layer?: 'added' | 'removed'; /** The update removes the layer, or builds it again. */ lost?: true }[] };
 
 /** DRAFT words: what a designer calls each setting, by the fields a record holds. The order is the list's. */
@@ -47,6 +48,9 @@ const OTHER = 'Another setting', UNSURE = 'Prism3 can’t tell which setting';
 /** What an update puts back on a layer whose plan says nothing of the setting. */
 const BARE: Record<string, string> = { fills: 'None', strokes: 'None', effects: 'None', opacity: '100%', visible: 'Shown' };
 const CORNERS = ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'];
+
+/** #7101: a plan's word for what a record names by another. */
+const RECORDED: Record<string, string> = { swapTarget: 'main', nestTarget: 'main', nestVariant: 'main', nestOverrides: 'props', nestTexts: 'props', literalPaints: 'fills', gradientFill: 'fills', paddingPx: 'paddingLeft', literalFont: 'textStyle', minLines: 'minHeight', placementWidth: 'width', placementHeight: 'height', aspectRatio: 'targetAspectRatio' };
 
 type RGB = { r: number; g: number; b: number };
 const hex = (c: RGB): string => `#${[c.r, c.g, c.b].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
@@ -135,7 +139,7 @@ const marksAt = (live: unknown, path: string): ListedEdit['fields'] => { const n
 
 const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: ReadonlyMap<string, string>, ports: Ports, brand: string, parts: Map<string, Part>, nodes: Map<string, SnapNode>, causes: ReturnType<typeof handEditCauses>): ListedEdit['fields'] => {
   if (path === REACTIONS_PATH) return [{ what: 'Prototype links' }];
-  const c = causes.find((x) => x.path === path), n = nodes.get(path);
+  const own = v.adopted?.get(path), c = own ? { path, via: 'nodes' as const, fields: own.map((f) => RECORDED[f] ?? f) } : causes.find((x) => x.path === path), n = nodes.get(path);
   if (c?.via === 'ink') return [{ what: 'Color of the words inside' }];
   if (c?.via === 'words') return [{ what: 'Words inside' }];
   if (c?.via === 'held') return [{ what: 'Something set inside it' }];

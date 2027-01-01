@@ -90,8 +90,8 @@ import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from '
 import { layerAt, marksOn, setByHand, setByHandOver, unsaidOn } from './by-hand';
 import { formerInks, settingInks } from './former-inks';
 import { WHY, type Reason } from './update-reasons';
-import { editList, type EditedVariant } from './edit-list';
-import { recordedEdits, type Judged, type Recorded } from './recorded-edits';
+import { editList, variantWords, type EditedVariant } from './edit-list';
+import { adoptedWork, recordedEdits, type Judged, type Recorded } from './recorded-edits';
 import { asRead, changedSince as changedInRun, type AsRead } from './run-edits';
 import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
 
@@ -1294,6 +1294,15 @@ const recordedOf = (def: string, m: HostMember, now: Baseline, edit: { changed: 
   const current = samePlan && !m.updating && !m.drawn?.length && !edit?.changed.length && rev !== '' && !reaches(def, Number(rev), EXECUTOR_REVISION);
   return { id: m.id, baseline: m.baseline, now, plan, snap: renamedSnap(m.snap, layers), fileSnap: m.snap, live: m.live?.(), samePlan, settled: current };
 };
+/** #7101: a variant Prism3 adopted holds its person's own work, which its record has as built. Each such layer, and each layer they added, as edits. */
+const withAdopted = <E extends { changed: string[]; added: string[]; removed: string[] }>(def: string, m: HostMember, now: Baseline, edit: E, plan: AnatomyPlan, layers: ReadonlyMap<string, string>, ports: ReadPorts, plannedRx: () => ReadonlyMap<string, PlannedReaction[]>): { edit: E; fields?: Map<string, string[]> } => {
+  const rec = planHalf(m.stamp) === ADOPTED ? recordedOf(def, m, now, null, plan, layers) : null;
+  if (!rec) return { edit };
+  const { fields, added } = adoptedWork(rec, ports), under = added.filter((p) => !edit.added.includes(p));
+  const rx = m.snap.reactions?.length ? memberReactions(plannedRx(), plan, m) : null;
+  if (rx && reactionVerdict(rx.planned, rx.read).differs) fields.set(REACTIONS_PATH, []);
+  return { fields, edit: { ...edit, changed: [...new Set([...edit.changed, ...fields.keys()])], added: [...edit.added, ...under] } };
+};
 const logRecorded = (set: string, member: string, paths: readonly string[]): void => {
   const line = `[prism3 #6969] ${set} › ${member}: ${paths.join(', ')} holds an edit its record has as built, so the update keeps it`;
   if (causeSink.seen.has(line)) return;
@@ -1473,7 +1482,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const renamedIcons = new Map<string, RenamedIcon>();
   const reads = new Map(matched.filter((l) => l.m.stamp).map((l) => {
     const plan = planned.get(l.target)!, now = baselineOf(l.m.snap);
-    return [l, { now, ...editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger, ports) }] as const;
+    const r = editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger, ports), own = r.edit && withAdopted(defId, r.m, now, r.edit, plan, layerMap, ports, () => plannedRx);
+    return [l, { now, ...r, ...(own?.fields ? { edit: own.edit, all: own.edit, adopted: own.fields } : {}) }] as const;
   }));
   // #6969: the edits a record holds as built, for each variant the update would write.
   const asRecorded = new Map([...reads].flatMap(([l, r]) => { const x = recordedOf(defId, r.m, r.now, r.edit, planned.get(l.target)!, layerMap); return x ? [[l, x] as const] : []; }));
@@ -1891,8 +1901,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // What Keep does with the variant as a whole (`plan` in `update-apply.ts`): leaves it out of the update for its edits.
     const moved = new Set([...states.filter((s) => s.restructured), ...handEdits.filter((h) => h.lost), ...replacements.filter((r) => r.path === '.')].map((h) => h.member));
     for (const h of handEdits) edited.set(h.member, [...(edited.get(h.member) ?? []), h]);
+    const ownOf = new Map([...reads.values()].flatMap((r) => ('adopted' in r && r.adopted ? [[r.m.id, r.adopted as Map<string, string[]>] as const] : [])));
     onEdits(read.members.filter((m) => edited.has(m.name)).map((m) => ({
-      name: m.name, id: m.id, snap: m.snap, baseline: m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name)!, whole: moved.has(m.name) })), layerMap);
+      name: m.name, id: m.id, snap: m.snap, baseline: m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name)!, whole: moved.has(m.name), ...(ownOf.has(m.id) ? { adopted: ownOf.get(m.id)! } : {}) })), layerMap);
   }
   return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };
@@ -2077,6 +2088,8 @@ export const captureSet = async (set: LiveSet, plans: AnatomyPlan[], ports: Read
  *  never `current`: the member is the designer's as they made it, recorded, and the next update brings it to the
  *  plan in place (#2283). */
 export const ADOPTED = 'adopted';
+/** #7101: a variant adopted with work on it that an update would write over, and the layers that hold it. */
+export type AdoptedDiffers = { member: string; layers: string[] };
 
 /**
  * ADOPT (§10 Q4, #2283): the one-time claim of a member Prism3 did not build. An unstamped member on a planned
@@ -2090,7 +2103,7 @@ export const ADOPTED = 'adopted';
  */
 export const adoptSet = async (
   defId: string, set: LiveSet, plans: AnatomyPlan[], ports: ReadPorts, breathe?: () => Promise<void>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES,
-): Promise<{ adopted: number; skipped: { member: string; reason: string }[]; refused?: string }> => {
+): Promise<{ adopted: number; skipped: { member: string; reason: string }[]; differs: AdoptedDiffers[]; refused?: string }> => {
   const view = ownedView(await readSetView(set, breathe, (ports as UpdatePorts).drawVars));
   // THE DRY RUN DECIDES (#2299 review): which members Adopt may claim is the dry run's own matching, renames and axis
   // changes applied, and a set the dry run refuses (two members on one coordinate, two axis lists) is refused here
@@ -2098,10 +2111,12 @@ export const adoptSet = async (
   // one exception is the blocker Adopt itself clears, an axis change over unstamped members (#2603 review).
   const p = dryRunSet(defId, plans, view, ports, ledger);
   const refusing = p.blockers.filter((b) => !p.adoptClears?.includes(b));
-  if (refusing.length) return { adopted: 0, skipped: [], refused: refusing.join('; ') };
+  if (refusing.length) return { adopted: 0, skipped: [], differs: [], refused: refusing.join('; ') };
   const adoptable = new Set(p.adoptable);
   const held = new Map(p.held.map((h) => [h.member, h.byPrism3] as const));
-  const rev = String(EXECUTOR_REVISION);
+  const stamp = `${ENGINE_VERSION}|${ADOPTED}|${EXECUTOR_REVISION}`;
+  const planned = new Map(plans.map((x) => [coordKey(planComponentName(x)), x] as const)), lands = new Map(p.moves.map((x) => [x.from, x.to] as const)), layers = partRenames(defId, ledger);
+  const slotted = withSetSlots(ports, view.definitions), rx = reactionMap(plans.map((x) => planComponentName(x)), plans[0]?.pressState), differs: AdoptedDiffers[] = [];
   let adopted = 0;
   const skipped: { member: string; reason: string }[] = [];
   for (const m of view.members) {
@@ -2115,10 +2130,15 @@ export const adoptSet = async (
     if (!node) { skipped.push({ member: m.name, reason: MOVED }); continue; }
     markUnproven(node); // a person drew it, so its record holds their work as built (#5556)
     await writeBaseline(node);
-    node.setSharedPluginData?.(NS, STAMP_KEY, `${ENGINE_VERSION}|${ADOPTED}|${rev}`);
+    node.setSharedPluginData?.(NS, STAMP_KEY, stamp);
     adopted++;
+    // #7101: what on it an update would write over, so the result can say so.
+    const to = lands.get(m.name) ?? m.name, plan = planned.get(coordKey(to) ?? to);
+    if (!plan) continue;
+    const now = baselineOf(m.snap), d = withAdopted(defId, { ...m, baseline: now, stamp }, now, { changed: [], added: [], removed: [] }, plan, layers, slotted, () => rx).edit;
+    if (d.changed.length + d.added.length) differs.push({ member: m.name, layers: [...new Set([...d.changed, ...d.added])] });
   }
-  return { adopted, skipped };
+  return { adopted, skipped, differs };
 };
 
 // ---- over a file ---------------------------------------------------------------------------------------------
@@ -2460,11 +2480,14 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
   const planOf = new Map(t.plans.map((p) => { const name = planComponentName(p); return [coordKey(name) ?? name, p] as const; }));
   const own = v.view.members.filter((x) => x.stamp && x.baseline);
   // #6969: one with an accepted edit that also draws wrong is written, so the check lists its edit, and this has to print the same.
-  const ports = own.some((x) => x.baseline!.accepted?.length) ? await names().catch(() => null) : null;
+  // #7101: and one Prism3 adopted holds its person's work, which is read against the plan.
+  const adopted = (x: HostMember): boolean => planHalf(x.stamp) === ADOPTED;
+  const ports = own.some((x) => x.baseline!.accepted?.length || adopted(x)) ? await names().catch(() => null) : null;
   const reads = own.map((y) => {
     const x = ports?.drawVars && y.baseline!.accepted?.length && y.live ? { ...y, drawn: drawnFaults(y.live(), ports.drawVars, undefined, y.snap) } : y;
     const now = baselineOf(x.snap), plan = planOf.get(coordKey(x.name) ?? x.name);
-    const m = linkedLate(t.def, x, now, plan, layers), d = editsOn(m, now, plan, layers)!;
+    const m = linkedLate(t.def, x, now, plan, layers), e = editsOn(m, now, plan, layers)!;
+    const d = ports && plan && adopted(m) ? withAdopted(t.def, m, now, e, plan, layers, withSetSlots(ports, v.view.definitions), () => reactionMap(t.plans.map((p) => planComponentName(p)), t.plans[0]?.pressState)).edit : e;
     return { x, now, m, d, rec: plan ? recordedOf(t.def, m, now, d, plan, layers) : null };
   });
   // #6969: and the edits a record holds as built, on each variant an update would write, as the check lists them.
@@ -3216,7 +3239,7 @@ export const captureBaselines = async (file: UpdateHost, targets: readonly Updat
 };
 
 export type AdoptResult = {
-  sets: { def: string; set: string; adopted: number; skipped: { member: string; reason: string }[] }[]; missing: string[]; refused: { def: string; reason: string }[];
+  sets: { def: string; set: string; adopted: number; skipped: { member: string; reason: string }[]; /** #7101. Absent when none. */ differs?: AdoptedDiffers[] }[]; missing: string[]; refused: { def: string; reason: string }[];
   /** #2296, owner decision Q109 B — the single-component defs Adopt is never offered for: a hand-made icon or spinner
    *  is the designer's own. Listed, not refused, so a whole-file Adopt does not read as failed for them. */
   notOffered?: string[];
@@ -3238,7 +3261,7 @@ export const adoptMembers = async (file: UpdateHost, targets: readonly UpdateTar
     if (found.length > 1) { out.refused.push({ def: t.def, reason: `${found.length} sets are named ${name}` }); continue; }
     const r = await adoptSet(t.def, found[0], t.plans, ports, breathe, ledger);
     if (r.refused) { out.refused.push({ def: t.def, reason: r.refused }); continue; }
-    out.sets.push({ def: t.def, set: name, adopted: r.adopted, skipped: r.skipped });
+    out.sets.push({ def: t.def, set: name, adopted: r.adopted, skipped: r.skipped, ...(r.differs.length ? { differs: r.differs } : {}) });
   }
   progress?.({ phase: 'finish', item: null, done: targets.length, total: targets.length });
   return out;
@@ -3837,6 +3860,11 @@ export const captureVerdictText = (r: CaptureResult): { ok: boolean; headline: s
   return { ok: r.refused.length === 0, headline: r.sets.length ? `✓ ${recorded} recorded` : 'No sets to record', summary: lines.join('\n'), lines };
 };
 
+/** Three layers at most, by name, and how many more. */
+const layerWords = (l: readonly AdoptedDiffers[]): string => {
+  const all = [...new Set(l.flatMap((x) => x.layers.map((p) => (p === '.' ? 'the variant itself' : p === REACTIONS_PATH ? 'prototype links' : p.split('/').pop()!))))];
+  return all.length > 3 ? `${all.slice(0, 3).join(', ')} and ${all.length - 3} more` : all.join(', ');
+};
 /** The verdict for Adopt (#2283). `lines`, as for the others: one per set, the list `summary` is joined from. */
 export const adoptVerdictText = (r: AdoptResult): { ok: boolean; headline: string; summary: string; lines: string[] } => {
   const adopted = r.sets.reduce((k, x) => k + x.adopted, 0);
@@ -3847,6 +3875,8 @@ export const adoptVerdictText = (r: AdoptResult): { ok: boolean; headline: strin
         ? `${x.set}: ${n(x.adopted, 'variant')} adopted, ${x.skipped.length} left as ${x.skipped.length === 1 ? 'it is' : 'they are'} (${why.join('; ')}).`
         : `${x.set}: ${n(x.adopted, 'variant')} adopted.`;
     }),
+    // DRAFT (#7101).
+    ...r.sets.flatMap((x) => (x.differs?.length ? [`${x.set}: ${x.differs.length === 1 ? `${variantWords(x.differs[0]!.member)} differs` : `${x.differs.length} of them differ`} from what Prism3 draws (${layerWords(x.differs)}). Those layers count as hand edits: Update file keeps them unless you choose Use Prism3’s.`] : [])),
     ...r.refused.map((x) => `${x.def}: not adopted. ${x.reason}.`),
     r.notOffered?.length ? `Adopt doesn't apply to ${r.notOffered.join(', ')}. Hand-made ones are left as they are.` : '',
     r.missing.length ? `Not in this file: ${r.missing.join(', ')}. Build them first, then run Update file again.` : '',
