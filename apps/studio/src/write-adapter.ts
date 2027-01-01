@@ -166,6 +166,8 @@ export type HostMessage =
   // and the Style guides tab's choices as the panel last saved them (`null` until it has). `error` when a save was refused.
   | { kind: 'docs-state'; seq: number; state: DocsState | null; busy: boolean; error: string | null }
   | { kind: 'layers-gone'; ids: string[] }
+  /** #7131: the layers asked for that are in view now. */
+  | { kind: 'layers-shown'; ids: readonly string[] }
   | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; sheetLeaveOut?: boolean; error: string | null }
   // #4469 — Export manifest's answer: the file's component manifest as JSON to download, `null` when the file holds none;
   // `error` when it could not be read.
@@ -1073,6 +1075,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'docs-leads': (m) => (Array.isArray(m.leads) ? { kind: 'docs-leads', leads: (m.leads as unknown[]).filter(str) } : null),
   // #4882: the layers asked for that the file no longer holds.
   'layers-gone': (m) => (Array.isArray(m.ids) ? { kind: 'layers-gone', ids: (m.ids as unknown[]).filter(str) } : null),
+  'layers-shown': (m) => (Array.isArray(m.ids) ? { kind: 'layers-shown', ids: (m.ids as unknown[]).filter(str) } : null),   // #7131
   // #4882 (PR 11), #7131. A component with no name or no id reads as nothing selected.
   'sheet-pick': (m) => {
     const x = (m.pick ?? {}) as Record<string, unknown>, p = x.picked as Record<string, unknown> | null | undefined, none = x.none;

@@ -299,6 +299,8 @@ export interface HostSession {
   readonly docsState: { readonly seq: number; readonly state: DocsState | null; readonly error: string | null } | null;
   /** #4882: the drawings Show on canvas found deleted, by layer id, until the hand edits are read again. */
   readonly layersGone: readonly string[];
+  /** #7131: the layers last shown on the canvas because somebody asked. */
+  readonly layersShown: readonly string[];
   /** What Update file's checklist read when it opened (#2909): the def ids whose set the file holds, and whether Set up
    *  file has run. `null` until the first answer; `error` is the host's words when it could not read the file. */
   readonly fileSets: { readonly present: readonly string[]; readonly setUp: boolean; readonly error: string | null;
@@ -411,7 +413,7 @@ export const initialHostSession = (): HostSession => ({
   refused: null,
   docSettings: null,
   docsState: null,
-  layersGone: [],
+  layersGone: [], layersShown: [],
   fileSets: null,
   agentSeen: null,
   liveDue: null,
@@ -650,6 +652,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       const state = next && held ? { guides: row('guides'), usage: row('usage'), specs: row('specs'), cover: row('cover') } : next ?? held ?? null;
       return { ...s, docsState: { seq: m.seq, state, error: m.error }, ...(read && s.layersGone.length ? { layersGone: [] } : {}) };
     }
+    case 'layers-shown':
+      return { ...s, layersShown: m.ids };
     case 'layers-gone':
       return { ...s, layersGone: [...new Set([...s.layersGone, ...m.ids])] };
     case 'doc-settings':
@@ -768,6 +772,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'seed-info': return ['host'];
     case 'doc-settings': return ['host:docs'];
     case 'docs-state': return next === prev ? [] : ['host:docstate'];
+    case 'layers-shown': return ['host'];
     case 'layers-gone': return ['host:docstate', 'host:update'];   // #5484: a set's edits show layers too
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
     case 'docs-leads': return next === prev ? [] : ['host'];

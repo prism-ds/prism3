@@ -49,6 +49,7 @@ export const SHEET_COPY = {
   cancel: 'Cancel', draw: 'Draw now', busy: 'Drawing the sheet', done: 'Done', show: 'Show on canvas',
   goOn: 'A large component can take a while. You can close this and carry on: Docs shows the result.',
   held: 'Another run is writing to this file. You can draw when it ends.',
+  heldShow: 'Another run is writing to this file. You can go there when it ends.',
   gone: 'The sheet is no longer in this file.',
 } as const;
 
@@ -103,7 +104,10 @@ export const pickedBlock = (lend: SheetLend, now: () => SpecsNow, canvas: { read
   el.append(top, go);
 
   const dialog = drawDialog(lend, now, canvas, () => go.focus({ preventScroll: true }));
-  show.onclick = () => { const s = lend.read().state, at = s && s !== 'pending' ? s.sheet : undefined; if (at) canvas.show(at); go.focus({ preventScroll: true }); lend.seen(); };
+  /** The sheet that waits to be seen. */
+  const drawnAt = (): string | undefined => { const s = lend.read().state; return s && s !== 'pending' ? s.sheet : undefined; };
+  // The result goes once the sheet is in view (`SheetLend.run`), and not by the press: it may be deleted, or another run may hold the file.
+  show.onclick = () => { const at = drawnAt(); if (at && show.getAttribute('aria-disabled') !== 'true') canvas.show(at); };
   go.onclick = () => {
     const run = lend.run();
     if (run) { dialog.open(run); return; }
@@ -117,10 +121,13 @@ export const pickedBlock = (lend: SheetLend, now: () => SpecsNow, canvas: { read
       sized = longest;
       box.replaceChildren(line, ...everyLine(longest).map((t) => { const x = h('p', 'p3-sub p3-specs-size', t); x.setAttribute('aria-hidden', 'true'); return x; }));
     }
-    const run = lend.run(), { state } = lend.read(), at = !run ? 0 : state === 'pending' ? 1 : 2;
-    const s = run ? runSaid(run, state === 'pending' ? null : !!state?.sheet) : pickSaid(lend.pick(), now());
+    const run = lend.run(), { state, busy } = lend.read(), sheet = drawnAt(), gone = !!sheet && canvas.gone().includes(sheet), at = !run ? 0 : state === 'pending' ? 1 : 2;
+    const s = run ? runSaid(run, state === 'pending' ? null : gone ? 'gone' : !!sheet) : pickSaid(lend.pick(), now());
     words.forEach((w, i) => { if (i === at) w.removeAttribute('aria-hidden'); else w.setAttribute('aria-hidden', 'true'); });
-    show.hidden = at !== 2 || !(state && state !== 'pending' && state.sheet);
+    const had = show === document.activeElement;
+    show.hidden = at !== 2 || !sheet || gone;
+    if (busy) { show.setAttribute('aria-disabled', 'true'); show.title = SHEET_COPY.heldShow; } else { show.removeAttribute('aria-disabled'); show.removeAttribute('title'); }
+    if (had && show.hidden) go.focus({ preventScroll: true });
     if (name.textContent !== s.name) { name.textContent = s.name; name.title = s.name; }
     if (line.textContent !== s.line) line.textContent = s.line;
     if (s.can) go.removeAttribute('aria-disabled'); else go.setAttribute('aria-disabled', 'true');

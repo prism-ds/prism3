@@ -314,6 +314,22 @@ console.log('\nits place\n');
   ok(looked === 0, `#6891 reads/and looks for nothing under a layer (${looked})`);
 }
 
+{
+  // #7131, the second review: read while it held no sheets, and an older plugin's sheet arrived since. (mutation: an earlier read trusted → this)
+  const { badge, tag } = await open('badge', 'tag'); await select(badge, null);
+  store.delete('prism3/prism3:docSettings');
+  await select(tag, null);
+  is(JSON.parse(store.get('prism3/prism3:docSettings') ?? 'null')?.specs, CHOSEN('badge'), '#7131 older/a sheet that arrived after the last read still counts: None is not written over it');
+  // Deleted just after the press. (mutation: Figma's own error shown → this)
+  const of = await asks(tag, null), post = fig.ui.postMessage; posts.length = 0; sheets().forEach((n) => n.remove());
+  fig.ui.postMessage = (m: Any) => { if (m.type === 'sheet-facts') { tag.remove(); Object.defineProperty(tag, 'name', { configurable: true, get: () => { throw new Error('in get_name: The node with id "1:2" does not exist'); } }); } post(m); };
+  fig.ui.onmessage({ type: 'draw-sheet', of });
+  for (let i = 0; i < 9000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((r) => setImmediate(r));
+  fig.ui.postMessage = post;
+  const v = posts.find((p) => p.type === 'component-update-result');
+  is([v?.ok, v?.summary, sheets().length, tag.removed], [false, 'That component is no longer in this file.', 0, true], '#7131 asked/one deleted just after the press is said in plain words, and nothing is drawn');
+}
+
 console.log('\nwhat the panel can tell of the selection (#7131)\n');
 {
   const { tag, badge } = await open('tag', 'badge'), here = (sets: Any[], ...selection: Any[]): Promise<Any> => readPick({ selection, children: page.children }, sets);

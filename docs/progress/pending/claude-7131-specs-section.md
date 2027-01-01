@@ -8,7 +8,7 @@
 
 **What the panel can tell** is read in two steps. The selected layer, its parents and its stamps come first, with no page loaded. Whether the component was edited by hand since its sheet needs every variant, so it follows, in slices, and ends when the selection moves. The sheet keeps a short mark of the component to compare with. Bound numbers are left out of the mark, since a theme moves them and nobody's hand did.
 
-**The dialog can be closed while it draws,** since Button's sheet took about 30 minutes in real Figma (#7202). What was asked for is kept outside the page, so the block still says what is being drawn after a visit to Theme. The result waits there until somebody has seen it, with Show on canvas.
+**The dialog can be closed while it draws,** since Button's sheet took about 30 minutes in real Figma (#7202). What was asked for is kept outside the page, so the block still says what is being drawn after a visit to Theme. The result waits there until somebody has seen it, with Show on canvas. The plugin says when the sheet is in view (`layers-shown`), and only then does the result go.
 
 **One size, without a number.** The block's line has every sentence it can say behind it, unseen, in the same cell, made by asking the same function (`everyLine`). A new sentence is counted by itself.
 

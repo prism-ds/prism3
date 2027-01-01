@@ -47,7 +47,7 @@ const plain = (s: HostSession): unknown => ({ ...s, hostFontStyles: [...s.hostFo
 /** Every kind the UI's handler receives, written out here rather than read from the code under test. */
 const KINDS = [
   'apply-result', 'component-result', 'component-update-result', 'file-setup-result', 'style-guide-result', 'component-progress', 'style-guide-progress',
-  'prune-result', 'seed-info', 'restore-input', 'restore-input-empty', 'restore-input-reading', 'restore-input-library', 'restore-input-error', 'font-list', 'doc-settings', 'component-manifest', 'docs-leads', 'sheet-pick', 'docs-state', 'layers-gone', 'saved-input', 'file-sets',
+  'prune-result', 'seed-info', 'restore-input', 'restore-input-empty', 'restore-input-reading', 'restore-input-library', 'restore-input-error', 'font-list', 'doc-settings', 'component-manifest', 'docs-leads', 'sheet-pick', 'docs-state', 'layers-gone', 'layers-shown', 'saved-input', 'file-sets',
   'hand-edits', 'hand-edits-done', 'update-check', 'update-check-progress', 'file-due', 'add-queue', 'updates-off', 'set-in-file', 'panels-clean-result',
   'agent-link-state', 'agent-started', 'agent-progress', 'agent-finished', 'refused',
   'style-guide-catalog', 'style-guide-tables', 'style-guide-table', 'style-guide-cleanup-result',
@@ -69,7 +69,7 @@ const init = initialHostSession();
 ok(same(plain(init), {
   seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, brandMoved: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, sheetState: null, manifestExport: null, specLeads: [], sheetPick: null, specsClean: { busy: false, count: null, verdict: null }, earlierClean: { busy: false, count: null, verdict: null }, coverClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null, remapState: null, remapProgress: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
-  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, docsState: null, layersGone: [], fileSets: null, agentSeen: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
+  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, docsState: null, layersGone: [], layersShown: [], fileSets: null, agentSeen: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
 }), 'initial session: every slot empty');
 {
@@ -573,6 +573,10 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   const pick = { picked: { layer: '1:1', id: '1:2', name: 'Card', ours: true, library: true, drawn: false } };
   const got = step(init, { kind: 'sheet-pick', pick });
   ok(same(got.next.sheetPick, pick) && same(got.topics, ['host']), `#4882 sheet-pick: what is selected lands, and repaints the page (${JSON.stringify(got.topics)})`);
+}
+{
+  const got = step(init, { kind: 'layers-shown', ids: ['9:9'] });
+  ok(same(got.next.layersShown, ['9:9']) && same(got.topics, ['host']), `#7131 layers-shown: what is in view lands, and repaints the page (${JSON.stringify(got.topics)})`);
 }
 {
   // #5410: the components Docs' lists hold land in their own slot and repaint the page; the same list again moves nothing.

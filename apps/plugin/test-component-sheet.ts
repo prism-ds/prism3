@@ -586,6 +586,7 @@ console.log('\nfrom the selection, through main.ts\n');
     fig.viewport.scrollAndZoomIntoView = (ns: Any[]) => { zoomed.push(ns.map((n) => String(n.id))); };
     const go = async (): Promise<Any[]> => { posts.length = 0; page.selection = []; fig.ui.onmessage({ type: 'select-layers', ids: [String(own.id)] }); for (let i = 0; i < 20; i++) await new Promise((x) => setImmediate(x)); return posts.filter((p) => p.type === 'layers-gone'); };
     is([await go(), page.selection.map((n: Any) => String(n.id)), zoomed], [[], [String(own.id)], [[String(own.id)]]], 'edits/shown: it is selected and in view, and nothing is said to be gone');
+    is(posts.filter((p) => p.type === 'layers-shown').map((p) => p.ids), [[String(own.id)]], '#7131 edits/shown: and the panel is told that it is in view');
     is([JSON.stringify(store) === before, page.findAll(() => true).length === layers], [true, true], 'edits/read only: reading and showing write nothing');
     fig.getNodeByIdAsync = async () => null;
     is([await go(), page.selection.length, zoomed.length], [[{ type: 'layers-gone', ids: [String(own.id)] }], 0, 1], 'edits/deleted: one deleted since is named as gone, and the view stays');

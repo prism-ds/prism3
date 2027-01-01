@@ -49,6 +49,7 @@ export const PICK_COPY = {
   drawing: 'Its sheet is being drawn. You can carry on.',
   drew: 'Its sheet is drawn.',
   failed: 'Its sheet wasn’t finished. See the result.',
+  gone: 'Its sheet was drawn, and is no longer in this file.',
 } as const;
 export const DRAW_COPY = {
   title: (name: string): string => `Draw specs for ${name}`,
@@ -99,14 +100,14 @@ export const pickSaid = (pick: SheetPick | null, now: SpecsNow): PickSaid => {
   return say(it, c.ours, none ? c.none : keeps(now.choice!, p.lead) ? c.due : c.joins);
 };
 
-/** The block while a draw is out, and until its result has been seen. `drew`: null while it goes. */
-export const runSaid = (ask: DrawAsk, drew: boolean | null): PickSaid => ({ name: ask.picked.name, line: drew === null ? PICK_COPY.drawing : drew ? PICK_COPY.drew : PICK_COPY.failed, can: true });
+/** The block while a draw is out, and until its result has been seen. `drew`: null while it goes; `gone`, drawn and deleted since. */
+export const runSaid = (ask: DrawAsk, drew: boolean | 'gone' | null): PickSaid => ({ name: ask.picked.name, line: drew === null ? PICK_COPY.drawing : drew === 'gone' ? PICK_COPY.gone : drew ? PICK_COPY.drew : PICK_COPY.failed, can: true });
 
 const ROW: DocsRow = { drawn: [], toDraw: [], stale: [] };
 /** Every line the block can say, by asking `pickSaid` for each, so the block is always as tall as the longest. `name`: the longest a
  *  Prism3 component has; no line holds anybody else's. */
 export const everyLine = (name: string): readonly string[] => {
-  const out = new Set<string>([PICK_COPY.drawing, PICK_COPY.drew, PICK_COPY.failed]), base: PickedComponent = { layer: '', id: '', name, ours: true, library: false, drawn: false };
+  const out = new Set<string>([PICK_COPY.drawing, PICK_COPY.drew, PICK_COPY.failed, PICK_COPY.gone]), base: PickedComponent = { layer: '', id: '', name, ours: true, library: false, drawn: false };
   for (const none of ['nothing', 'several', 'detached', 'other'] as const) out.add(pickSaid({ picked: null, none }, { choice: null, row: null }).line);
   const nows: SpecsNow[] = [{ choice: null, row: null }, { choice: null, row: null, unread: true }, { choice: { choice: 'all', list: [] }, row: null, unread: true }, { choice: null, row: null, using: true }];
   for (const choice of ['none', 'all', 'chosen'] as const) for (const row of [ROW, { ...ROW, drawn: ['x'] }, { ...ROW, stale: [{ id: 'x', why: [] }] }]) nows.push({ choice: { choice, list: [] }, row });

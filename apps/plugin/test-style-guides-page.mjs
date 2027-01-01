@@ -1276,6 +1276,27 @@ await Promise.all([1280, 380].map(async (width) => {
   ok(canon([held.status, held.buttons, sent, free.status, free.buttons]) === canon(['Another run is writing to this file. You can draw when it ends.', ['Cancel', 'Draw now off'], 2, '', ['Cancel', 'Draw now']]), `#7131 dialog/held (${width}): another run holds it, with the reason, until that run ends (${JSON.stringify([held, sent, free])})`);
   await press(page, 'draw-go'); await posted(page, 'draw-sheet', 3);
   ok(canon(sentOf(await read(page), 'draw-sheet').map((m) => m.of.join ?? null)) === canon([null, 'keep', 'list']), `#7131 dialog/joins (${width}): None stays unless ticked, and on Only some the component joins (${JSON.stringify(sentOf(await read(page), 'draw-sheet').map((m) => m.of.join))})`);
+  // Show on canvas, on the block: the result goes once the sheet is in view, and not before. (mutations: let go by the press → `show/held` and
+  // `show/gone`; `layers-shown` not read → `show/seen`)
+  const ended = async (sheet) => { await close(); await post(page, { type: 'component-update-result', ok: true, completed: true, sheet, headline: '✓ drew 1 sheet', summary: 'x', lines: ['Drew a sheet for the selected component.'] }); await until(page, 'the result on the block', () => document.querySelector('[data-p3="docs-pick-show"]')?.checkVisibility()); };
+  const asked = async () => sentOf(await read(page), 'select-layers').length, were = await asked();
+  await ended('9:10');
+  await post(page, { type: 'agent-started', id: 's2', cmd: 'style-guide', busy: true }); await settle(page);
+  await page.evaluate(() => HTMLElement.prototype.click.call(document.querySelector('[data-p3="docs-pick-show"]'))); await settle(page);
+  const wait = await block();
+  ok(await asked() === were && wait.go === 'See result' && wait.show, `#7131 show/held (${width}): while another run holds the file it asks for nothing, and the result stays (${JSON.stringify(wait)})`);
+  await post(page, { type: 'agent-finished', id: 's2', cmd: 'style-guide' }); await settle(page);
+  await press(page, 'docs-pick-show'); await settle(page);
+  const pressed = await block();
+  await post(page, { type: 'layers-gone', ids: ['9:10'] }); await settle(page);
+  const lost = await block();
+  ok(await asked() === were + 1 && pressed.go === 'See result' && canon([lost.line, lost.go, lost.show]) === canon(['Its sheet was drawn, and is no longer in this file.', 'See result', false]) && lost.size === pressed.size, `#7131 show/gone (${width}): one deleted since is said, and the result stays until it is seen (${JSON.stringify([pressed, lost])})`);
+  await press(page, 'docs-pick-draw'); await press(page, 'draw-done');
+  await press(page, 'docs-pick-draw'); await press(page, 'draw-go'); await posted(page, 'draw-sheet', 4);
+  await ended('9:11');
+  await press(page, 'docs-pick-show'); await post(page, { type: 'layers-shown', ids: ['9:11'] }); await settle(page);
+  const shown = await block();
+  ok(shown.go === 'Draw specs now' && !shown.show && await page.evaluate(() => document.activeElement?.dataset.p3) === 'docs-pick-draw', `#7131 show/seen (${width}): in view, the result goes, and the focus is on the block's button (${JSON.stringify(shown)})`);
   ok(!errors.length, `#7131 dialog (${width}): no console error (${errors.join(' | ')})`);
   await page.close();
 }));

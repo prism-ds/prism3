@@ -2627,7 +2627,8 @@ const documentationLend: DocumentationLend = {
     pick: () => host.sheetPick,
     waiting: () => { const u = updateFileLend.read(); return !!u.liveDue && badgeSum(badgeParts(u.catalog, u.fileSets, u.liveDue, u.queue, u.guides)) > 0; },
     longest: () => (componentCatalog() ?? []).reduce((a, x) => (x.name.length > a.length ? x.name : a), ''),
-    run: () => (host.sheetState === null ? null : sheetAsk),
+    // Shown on the canvas, its result has been seen.
+    run: () => { const s = host.sheetState; return s === null || (s !== 'pending' && s.sheet && host.layersShown.includes(s.sheet)) ? null : sheetAsk; },
     seen: () => { sheetAsk = null; hostChanged(); },
     watch: (on) => { sheetSeen = on; commit.watchSheetPick(on); },
   },

@@ -3431,14 +3431,15 @@ const drawOneSheet = async (of: SheetAsk, outer: ActionSink): Promise<void> => {
     const headline = '✗ sheet not finished', lines = ['Part of the new sheet was deleted or taken out while it was being drawn, so it isn’t finished.', 'It stays on the page, marked “(unfinished)”. An earlier sheet stays too.'];
     postVerdict({ type: 'component-update-result', ok: false, headline, summary: lines.join(' '), lines, causes: [{ ...runCause(headline, ''), reasons: lines }] }, sink);
   };
-  let left = false;
+  let left = false, target: Awaited<ReturnType<typeof askedFor>> = null;
+  const LOST = 'That component is no longer in this file.';
   try {
-    const target = await askedFor(of);
-    if (!target) return no('That component is no longer in this file.');
+    target = await askedFor(of);
+    if (!target) return no(LOST);
     let brand: BrandInput | null | undefined;
     try { brand = restoreInput(figma.root); } catch { brand = undefined; }
     const got = await specSheet(target, specRun(brand), { version: true, left: () => { left = true; }, settle: settleChoice,
-      read: async () => { if (!legacySpecs && !readDocSettings(figma.root).specs) await readSpecs(await readPresent()); } });
+      read: async () => { if (!readDocSettings(figma.root).specs) await readSpecs(await readPresent()); } });
     if (typeof got === 'string') return no(got);
     const { drew: o, parts, both, kept, late, lead } = got;
     if (lead && !o.cut) pickDrawn(lead, of.join);
@@ -3457,6 +3458,8 @@ const drawOneSheet = async (of: SheetAsk, outer: ActionSink): Promise<void> => {
     postVerdict({ type: 'component-update-result', ok: !items.length, completed: true, sheet: String((o.sheet as unknown as PNode).id), headline, summary: [said, ...carried, ...items].join(' '), lines: [said, ...carried, ...items], causes: items.length ? [{ ...runCause(headline, ''), reasons: items }] : [] }, sink);
   } catch (e) {
     if (e instanceof SheetStopped) return e.how === 'deleted' ? no(gone) : notWhole();
+    // Deleted while it was read or drawn: Figma's own error says nothing a person can use.
+    if (!left && (target?.target as { removed?: boolean } | undefined)?.removed) return no(LOST);
     const why = failureDetail(e), lines = [why, ...(left ? ['Somebody changed the unfinished sheet, so it stays on the page.'] : [])];
     postVerdict({ type: 'component-update-result', ok: false, headline: '✗ sheet failed', summary: lines.join(' '), lines, causes: [runCause('✗ sheet failed', why)] }, sink);
   }
@@ -3748,6 +3751,7 @@ const selectLayers = async (ids: readonly string[]): Promise<void> => {
   const here = nodes.filter((n) => pageOf(n) === page);
   page.selection = here;
   figma.viewport.scrollAndZoomIntoView(here);
+  postToUi({ type: 'layers-shown', ids: here.map((n) => n.id) });
 };
 /** #5563: the matches earlier Remap runs kept in the file (`remap-saved.ts`), read afresh: a teammate may have added some. */
 const sendSaved = (): void => {
