@@ -111,6 +111,7 @@ Open **Updates** again to check afresh. <!-- src: apps/studio/src/state/update-f
 | A label you typed or recolored on a placed Nav item, in a file where its label was still a nested Link | The words, the color and a prototype link go to the new label, inside your own components too. Anything that can't, such as a text size, is named in the check and the result. |
 | A set that uses one the update leaves as it is, such as Page nav when Nav item waits | It waits too when it needs something the other doesn't have yet, and its line names that one. |
 | A hand edit on a variant, such as a recolor, when the update adds, removes or retypes a layer in that variant | Skipped whole, and the set's updates turn off. <!-- src: apps/plugin/src/update-apply.ts@"if (s.restructured &"#04ebeceb --> The **Overwrite** choice writes it instead. <!-- src: apps/studio/src/state/update-file.ts@"handChoice: { keep: " --> |
+| An annotation, an export setting or "Ready for dev" on a layer the update removes, or builds again as another kind of layer | Counted as a hand edit on that layer: the check names it, and the variant is skipped whole. <!-- src: apps/plugin/src/edit-list.ts@"const marksAt" --> On a layer that stays, it stays too, and isn't listed. |
 | A set that would collapse when an option is removed | Refused, because those variants could not stay in the set, and deleting them is never the default. <!-- src: apps/plugin/src/update-apply.ts@"*   structural edit ".."*   collapse        "#db53431a --> |
 
 ### Flush icon button: three components are now one
