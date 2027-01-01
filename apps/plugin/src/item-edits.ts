@@ -14,7 +14,8 @@
  * how most people would. Everywhere else a duplicate is the designer's and its tag reads as none (`tagIsOwn`).
  */
 import { componentDefs } from '@prism3/engine/components';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, findDocBlock, panelUnedited, UNPRINTED, type PanelApi, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, findDocBlock, UNPRINTED, type PanelApi, type PNode } from './doc-panel';
+import { usageUnedited } from './usage-read';
 import { instancesInFile } from './live-instances';
 import { SPEC_PANEL_KEY, SPEC_PANEL_NS, tagIsOwn } from './spec-tag';
 import { WHY, type Reason } from './update-reasons';
@@ -168,7 +169,7 @@ export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: 
   await breathe?.();
   for (const n of framesOf(api, SPEC_PANEL_NS, SPEC_PANEL_KEY)) await look(n, SPEC_PANEL_NS, SPEC_PANEL_KEY, () => itemEdited(n, own));
   for (const n of framesOf(api, DOC_PANEL_NS, DOC_PANEL_KEY)) {
-    await look(n, DOC_PANEL_NS, DOC_PANEL_KEY, async (tag) => (instances(n).some((i) => /^item\d+$/.test(String(i.name)) && (ownText(i) || ownTexts(i).length)) && (tag.state === 'kept' || !(await panelUnedited(api, n))))
+    await look(n, DOC_PANEL_NS, DOC_PANEL_KEY, async (tag) => (instances(n).some((i) => /^item\d+$/.test(String(i.name)) && (ownText(i) || ownTexts(i).length)) && (tag.state === 'kept' || !(await usageUnedited(api, n))))
       // #6701: the panel's record leaves out what is inside its examples, and Prism3 types nothing there.
       || itemEdited({ children: instances(n).filter((i) => i.name === 'specimen').map((i) => ({ children: [i] })) } as unknown as PNode, own));
     await breathe?.();

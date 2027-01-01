@@ -45,7 +45,8 @@ import type { BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
-import { DOC_PANEL_LINKS, PANEL_FORMAT, panelUnedited, readPanelTag } from './src/doc-panel';
+import { DOC_PANEL_LINKS, PANEL_FORMAT, readPanelTag } from './src/doc-panel';
+import { usageUnedited } from './src/usage-read';
 
 let failed = 0;
 let executed = 0;
@@ -304,7 +305,7 @@ for (const id of ['link', 'icon'])
   await send({ type: 'add-queue', ids: ['breadcrumbs'], on: true }, ['add-queue']);
   const last = await build('breadcrumbs');
   ok(last?.completed === true && links().breadcrumbs === idOf('breadcrumbs') && links()['step-item'] === idOf('step-item'), `#7135 links/with the last one built, Link's sheets link it (${JSON.stringify(links())}; ${said(last)})`);
-  ok(sheets() === was && await panelUnedited(null, was), '#7135 links/the sheets are the ones that were there, and read as nobody’s');
+  ok(sheets() === was && await usageUnedited(null, was), '#7135 links/the sheets are the ones that were there, and read as nobody’s');
 
   // A set under its component's earlier name has no link, and the update that gives it today's name owes it one.
   const made = await build('tabs'), tabs = onPage().find((n) => { const t = n.type === 'FRAME' && readPanelTag(n); return t && t.state === 'live' && t.def === 'tabs'; });
