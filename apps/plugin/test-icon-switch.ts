@@ -27,7 +27,8 @@
  *   · only the variants the run writes asked for an icon of somebody's → `chosen/a layer …`;
  *   · a library's icon swapped for the file's of the same name (`libraryStays` false) → `library/one variant`, `library/a part's own icon, keep`; the default moved over one → `library/untouched,
  *     Keep mine`; over one no variant shows → `library/start alone`; kept under Use Prism3's as well (`keepsLibrary` true) → `library/no record, Use Prism3's`, `library/a part's own icon, overwrite`, and the default alone → `library/start alone, Use Prism3's`;
- *     any component of the name taken for a library's → `library/not a library's`; not said in the result → `library/…, named`.
+ *     any component of the name taken for a library's → `library/not a library's`; not said in the result → `library/…, named`; known by the plan's name alone
+ *     → `library/Prism3's renamed, …`; somebody's own swap said to be Prism3's renamed (`picked`, `pickedStart` empty) → `library/swapped in, …`; a default Figma can't find not said → `library/start not found, …`.
  */
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
@@ -299,8 +300,8 @@ console.log("A library's icon, where the file holds one of the same name (#7061,
 {
   // The library's `icon/search` and the file's have one name. What tells them apart is the component each variant shows, read here by its id.
   const LINE = (on: string): string => `search-field: your library's "${SEARCH}" stays ${on}. This file has a component of the same name, which wasn't put in.`, START = 'as the icon the set starts with';
-  const libWorld = async (on: 'all' | 'one' | 'start') => {
-    const w = await world(), lib = { id: 'LIB:search', key: 'library key', name: SEARCH, type: 'COMPONENT', remote: true, parent: null, children: [], getSharedPluginData: () => '' } as unknown as Comp;
+  const libWorld = async (on: 'all' | 'one' | 'start', name = SEARCH) => {
+    const w = await world(), lib = { id: 'LIB:search', key: 'library key', name, type: 'COMPONENT', remote: true, parent: null, children: [], getSharedPluginData: () => '' } as unknown as Comp;
     (w.host as unknown as { getNodeByIdAsync(id: string): Promise<unknown> }).getNodeByIdAsync = async (id) => (id === lib.id ? lib : null);
     if (on !== 'one') w.set.editComponentProperty(w.key, { defaultValue: lib.id });
     for (const [k, m] of w.set.children.entries()) w.show(m, on === 'all' || (on === 'one' && k === 0) ? lib : w.comp(SEARCH));
@@ -358,11 +359,51 @@ console.log("A library's icon, where the file holds one of the same name (#7061,
     ok(x.starts() === own && x.ids() === own && !r.lines.includes('library'), `library/start alone, Use Prism3's: the set starts with the file's (${String(x.starts())})`);
   }
   {
-    // A library's icon under another name is an edit, as before, and a local one of this name is the file's.
     const x = await libWorld('all');
     (x.lib as { remote?: boolean }).remote = false;
     await x.w.run();
     ok(x.ids() === x.comp(SEARCH).id, `library/not a library's: a second component that isn't from a library is replaced, as before (${x.ids()})`);
+  }
+  // Prism3 has renamed its own icon since: the record and the library hold the old name, and the plan the new one.
+  const NOW = (name: string, on: string): string => `search-field: your library's "${name}" stays ${on}. Prism3's is now called "${SEARCH}", and wasn't put in.`, FIND = 'icon/find';
+  for (const how of ['untouched', 'one faded'] as const) {
+    const x = await libWorld('all', FIND), said: string[] = [], kept: boolean[] = [];
+    if (how === 'one faded') x.icon(x.set.children[0]).opacity = 0.4;
+    for (const turn of [0, 1]) {
+      if (turn) x.again();
+      const r = await x.w.run({ handEdits: 'keep' });
+      said.push(r.lines); kept.push(x.ids() === x.lib.id && x.starts() === x.lib.id && r.updated === 6);
+    }
+    ok(kept.every(Boolean) && said.every((l) => l.includes(NOW(FIND, `on 6 variants and ${START}`))), `library/Prism3's renamed, ${how} #7061: the library's stays on every variant and as the start, and is named by its own name, twice (${kept.join()}; ${said.map((l) => l.split('\n').find((z) => z.includes('library')) ?? 'not named').join(' | ')})`);
+  }
+  {
+    const x = await libWorld('all', FIND), r = await x.w.run({ handEdits: 'overwrite' }), own = x.comp(SEARCH).id;
+    ok(x.ids() === own && x.starts() === own && !r.lines.includes('library'), `library/Prism3's renamed, Use Prism3's: the file's goes in (${x.ids()}; ${String(x.starts())})`);
+  }
+  {
+    const x = await libWorld('start', FIND), r = await x.w.run();
+    ok(x.starts() === x.lib.id && r.lines.includes(NOW(FIND, START)), `library/Prism3's renamed, start alone: it stays, and is named (${String(x.starts())})`);
+  }
+  for (const how of ['edited', 'accepted', 'no record'] as const) {
+    // One somebody swapped in, listed as their edit or kept by their own choice: Prism3 renamed nothing.
+    const x = await libWorld('start', FIND);
+    x.set.editComponentProperty(x.key, { defaultValue: x.comp(SEARCH).id });
+    await x.w.record();
+    x.set.editComponentProperty(x.key, { defaultValue: x.lib.id });
+    for (const m of x.set.children) {
+      x.show(m, x.lib);
+      if (how === 'no record') (m as unknown as { setSharedPluginData(a: string, b: string, c: string): void }).setSharedPluginData('prism3', 'memberAsBuilt', '');
+    }
+    if (how === 'accepted') { await x.w.run({ handEdits: 'accept' }); x.again(); }
+    const r = await x.w.run(how === 'no record' ? { noBaseline: 'accept' } : { handEdits: 'keep' });
+    ok(x.ids() === x.lib.id && x.starts() === x.lib.id && !r.lines.includes('is now called'), `library/swapped in, ${how}: it stays, and the result doesn't say Prism3 renamed its own (${x.ids()}; ${String(x.starts())})`);
+  }
+  for (const how of ['gone', 'throws', 'shown'] as const) {
+    const x = await libWorld('start'), own = x.comp(SEARCH).id;
+    (x.w.host as unknown as { getNodeByIdAsync(id: string): Promise<unknown> }).getNodeByIdAsync = async () => { if (how === 'throws') throw new Error('no such node'); return null; };
+    if (how === 'shown') { const old = x.comp(OLD); x.set.editComponentProperty(x.key, { defaultValue: old.id }); await x.w.record(); }
+    const r = await x.w.run(), says = r.lines.includes(`search-field: the icon this set started with couldn't be found, and no variant shows it. The set now starts with Prism3's "${SEARCH}".`);
+    ok(x.starts() === own && says === (how !== 'shown'), `library/start not found, ${how}: the set starts with the file's, ${how === 'shown' ? "and nothing is said of one a variant shows" : 'and the result says so'} (${String(x.starts())}, ${says})`);
   }
 }
 console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);

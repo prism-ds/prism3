@@ -727,10 +727,10 @@ export type ComponentUpdate = {
     /** #2595 — every path the dry run read as edited by hand, whatever the choice: a node at or above one is never
      *  moved into a new frame (`adoptions`), so the dry run, which runs before the choice, says what the apply does. */
     edited?: ReadonlySet<string>;
-    /** #7061: an icon from a library stays where the plan names one of the same name that this file holds. */
+    /** #7061: an icon from a library stays on a layer where the plan puts one this file holds. */
     library?: true }>;
-  /** #7061: told each icon of a library's that stayed so, and on which member. */
-  libraryKept?: (member: string, icon: string) => void;
+  /** #7061: told each icon of a library's that stayed so: on which member and layer, the plan's name for it, and the library's. */
+  libraryKept?: (member: string, path: string, icon: string, called: string) => void;
   /** Members the plan no longer has, kept in the set and marked deprecated (Q2). The layout pass leaves them
    *  where they are, as it leaves any child it has no cell for, and does not report them as strays. */
   retained?: ReadonlySet<string>;
@@ -2334,10 +2334,12 @@ const writeComponentSet = async (
     ...(n.pin || n.absoluteCenter || n.glyphInset || n.footPin || [n.absoluteInset, n.cornerInset].some((v) => v && byName.has(v)) ? ['constraints'] : [])]);
   /** #7061: the member being written, where a library's icon on it stays. */
   let keepsLibrary: string | null = null;
-  /** #7061 (owner decision, 2027-01-01, A): does this instance show a library's icon of the name the plan asks for? It stays, and is told. */
-  const libraryStays = async (ex: Wr, name: string | undefined): Promise<boolean> => {
-    if (keepsLibrary === null || !name || !isLibraryIcon(await asked(() => liveMainOf(ex as unknown as Parameters<typeof liveMainOf>[0])), name)) return false;
-    opts.update?.libraryKept?.(keepsLibrary, name);
+  /** #7061 (owner decision, 2027-01-01, A): does this instance show a library's icon where the plan puts one of its own? It stays, and is told. */
+  const libraryStays = async (ex: Wr, name: string | undefined, path: string): Promise<boolean> => {
+    if (keepsLibrary === null || !name) return false;
+    const main = await asked(() => liveMainOf(ex as unknown as Parameters<typeof liveMainOf>[0]));
+    if (!isLibraryIcon(main, name)) return false;
+    opts.update?.libraryKept?.(keepsLibrary, path, name, String(main!.name ?? ''));
     return true;
   };
   const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void; attach: (frame: Wr) => void }): Promise<Wr | null> => {
@@ -2379,7 +2381,7 @@ const writeComponentSet = async (
         // target for never reaches here: `fitsHost` sends it down the replace path, as a type change.
         node = ex;
         // Whichever it points at, somebody may have changed it during the wait (#5890).
-        const right = !target || await libraryStays(ex, n.swapTarget) || kept || await asked(() => mainIs(ex, target));
+        const right = !target || await libraryStays(ex, n.swapTarget, path) || kept || await asked(() => mainIs(ex, target));
         if (!changed() && !right) ex.swapComponent?.(target!);
       } else node = wr(target ? target.createInstance() : api.createFrame());
     } else if (n.type === 'NESTED_INSTANCE') {
@@ -2425,7 +2427,7 @@ const writeComponentSet = async (
         // IN PLACE: the nested instance stays and is swapped to the member the plan now resolves to. A target the
         // file cannot resolve is reported below, as on a build, and the instance is left pointing where it did.
         const to = res ? res.member : nested;
-        const right = !to || (!res && await libraryStays(ex, n.nestTarget)) || kept || await asked(() => mainIs(ex, to));
+        const right = !to || (!res && await libraryStays(ex, n.nestTarget, path)) || kept || await asked(() => mainIs(ex, to));
         // #3038: a swap to ANOTHER SET (Banner's action, from Button.Neutral to Button) is where Figma may drop what was typed or
         // colored on the placed copies. So that is read first, and put back in the same turn as the swap, with no wait between.
         const held = opts.update?.nested && !changed() && !right ? await asked(() => heldInside(component, ex as KeepNode, to as KeepNode, loadFace)) : null;

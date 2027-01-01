@@ -255,8 +255,11 @@ export type SetOutcome = {
   renamedIcons?: RenamedIcon[];
   /** #6953 — the icons this set's swaps start on that more than one component in the file is called, so none was put in. */
   iconsTwice?: string[];
-  /** #7061 — the library icons this run left where the file holds one of the same name: the variants that show each, and whether the set starts on it. */
-  libraryIcons?: { icon: string; members: string[]; starts?: true }[];
+  /** #7061 — the library icons this run left where it would have put the file's `icon`: what the library calls each where that differs, the variants that
+   *  show it, and whether the set starts on it. */
+  libraryIcons?: { icon: string; called?: string; members: string[]; starts?: true }[];
+  /** #7061 — the icons this run put as a set's start in place of one Figma couldn't find, which no variant showed. */
+  lostStarts?: string[];
   renamed: number;
   deprecated: string[];
   /** #5556 — how many members the brand's Sizes setting removed, and the ones it kept, each with what keeps it. `sizesLeft`:
@@ -1207,10 +1210,16 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const others: [LiveNode, SnapNode][] = [];
   const theirs = new Set([...(p.keptProperties ?? []), ...(p.renamedProperties ?? []).map((x) => x.name)]);
   /** #7061: a library's icon that stays, told by the executor as it meets each, and by the default below. */
-  const libraryKept = (icon: string, member?: string): void => {
-    const all = (out.libraryIcons ??= []), x = all.find((y) => y.icon === icon) ?? (all.push({ icon, members: [] }), all[all.length - 1]!);
+  const libraryKept = (icon: string, name: string, member?: string): void => {
+    const called = name === icon ? undefined : name, all = (out.libraryIcons ??= []);
+    const x = all.find((y) => y.icon === icon && y.called === called) ?? (all.push({ icon, ...(called === undefined ? {} : { called }), members: [] }), all[all.length - 1]!);
     if (member === undefined) x.starts = true; else if (!x.members.includes(member)) x.members.push(member);
   };
+  /** The layers whose icon somebody swapped or accepted, by variant, and the swap properties that hold one. Under another name, such an icon is listed as
+   *  their edit, and Prism3 hasn't renamed its own. */
+  const picked = new Set<string>(), pickedStart = new Set<string>();
+  /** The swap properties whose default no variant shows and Figma couldn't find. */
+  const lost = new Set<string>();
   /** Use Prism3's puts the file's in: for every variant, or for the ones with no record alone. */
   const keepsLibrary = (name: string): boolean => opts.handEdits !== 'overwrite' && !work.unrecorded.includes(name);
   for (const [name, e] of work.members) if (keepsLibrary(name)) e.library = true;
@@ -1235,6 +1244,12 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     // One accepted whole before keeps every layer again (`recorded-edits.ts`), so the result doesn't call it updated.
     const theirs = opts.handEdits === 'overwrite' ? [] : mine.filter(([name, c, was]) => { const got = new Set(whole.has(name) ? [] : readBaseline(c)?.accepted); return got.size > 0 && Object.keys(was.base.nodes).every((x) => got.has(x)); }).map(([name]) => name);
     if (theirs.length) out.stillTheirs = theirs;
+    for (const [name, c, was] of mine) {
+      const stored = readBaseline(c), at = (x: string): string => `${name}|${renamedPath(x.replace(/#\d+$/, ''), renames)}`;
+      if (!stored) continue;
+      for (const h of handEditCauses(stored, was.base)) if (!h.fields || h.fields.includes('main')) picked.add(at(h.path));
+      for (const x of stored.accepted ?? []) picked.add(at(x));
+    }
     for (const [name, , was] of mine) if (whole.has(name)) for (const x of [...Object.keys(was.base.nodes), REACTIONS_PATH]) for (const l of [work.members.get(name)!.keep, work.members.get(name)!.edited!]) l.add(x.replace(/#\d+$/, ''));
     for (const name of [...work.members.keys()]) if (!here.has(name)) { edits.report(name, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); work.members.delete(name); }
     if (setWrites) {
@@ -1258,7 +1273,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
         const left = ours.has(c) ? undefined : unknown.has(toCoord(String(c.name ?? ''))) ? { has: () => true, size: 1 } : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')).concat(readBaseline(c)?.accepted ?? []));
         if (left?.size) { for (const k of ownSwaps(c, await snapshotMember(c), left)) chosen.add(k); await tick?.(); }
       }
-      // #7061: a default that is a library's icon of the same name stays, as the icon it puts on each variant does, and so does one on any variant.
+      for (const k of chosen) pickedStart.add(k);
+      // #7061: a default that is a library's icon stays, as the icon it puts on each variant does, and so does one on any variant.
       if (swaps.length && opts.handEdits !== 'overwrite') {
         const nameIn = new Map(mine.map(([name, c]) => [c, name] as const));
         for (const c of kidsOf(live)) {
@@ -1275,7 +1291,11 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
         for (const [k, d] of Object.entries(live.componentPropertyDefinitions ?? {})) {
           const s = swaps.find((x) => x.name === k.replace(/#[^#]*$/, ''));
           if (!s || startsOn.has(k)) continue;
-          try { startsOn.set(k, await (host as { getNodeByIdAsync?(id: string): Promise<unknown> }).getNodeByIdAsync?.(String(d.defaultValue))); } catch { continue; }
+          const find = (host as { getNodeByIdAsync?(id: string): Promise<unknown> }).getNodeByIdAsync;
+          if (!find) continue;
+          const main = await find.call(host, String(d.defaultValue)).catch(() => null);
+          if (!main) { lost.add(k); continue; }
+          startsOn.set(k, main);
           if (isLibraryIcon(startsOn.get(k), s.icon)) chosen.add(k);
         }
       }
@@ -1463,10 +1483,13 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   }
   for (const { name, to, icon } of swaps) {
     const k = keyByBare.get(name);
-    if (k && chosen.has(k) && isLibraryIcon(startsOn.get(k), icon)) libraryKept(icon);
+    if (k && chosen.has(k) && isLibraryIcon(startsOn.get(k), icon)) {
+      const called = String((startsOn.get(k) as { name?: unknown }).name ?? '');
+      if (called === icon || !pickedStart.has(k)) libraryKept(icon, called);
+    }
     // Moving it switches the icon in every variant, so one somebody chose, and this run keeps, holds it (#6953).
     if (k && chosen.has(k)) continue;
-    if (k && defs[k]?.type === 'INSTANCE_SWAP' && defs[k].defaultValue !== to && asChecked(k)) { live.editComponentProperty?.(k, { defaultValue: to }); swapped.set(k, to); }
+    if (k && defs[k]?.type === 'INSTANCE_SWAP' && defs[k].defaultValue !== to && asChecked(k)) { live.editComponentProperty?.(k, { defaultValue: to }); swapped.set(k, to); if (lost.has(k)) (out.lostStarts ??= []).push(icon); }
   }
 
   // Read in the same turn as the last write above. From here only the build writes to these variants: it wires the
@@ -1551,7 +1574,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       // A single-component def is built and updated as the build makes it: separate components, no set (#2296).
       ...(t.single ? { emitAsComponents: true } : {}),
       ...(t.scriptMode ? { scriptMode: t.scriptMode } : {}),   // #5510
-      update: { members: work.members, libraryKept: (member, icon) => libraryKept(icon, member), retained: new Set(retained), nested: { kept, missed, drawn: (n) => isLivePanel(n as PNode) || isLiveSpecPanel(n) }, // With no member to write and none to add, there is nothing a person's edit could meet.
+      update: { members: work.members, libraryKept: (member, path, icon, called) => { if (called === icon || !(work.whole.includes(member) || picked.has(`${member}|${path}`))) libraryKept(icon, called, member); }, retained: new Set(retained), nested: { kept, missed, drawn: (n) => isLivePanel(n as PNode) || isLiveSpecPanel(n) }, // With no member to write and none to add, there is nothing a person's edit could meet.
         ...(work.members.size || p.adds.length || edits.told() ? { during: { edits, adds: new Set(p.adds), ...(t.single ? {} : { set: live }) } } : {}) },
       made: madeBefore,
     });
@@ -2532,11 +2555,14 @@ export const updateLog = (r: ApplyResult): { set: string; lines: string[]; notKe
 /** #6953, DRAFT: an icon left as it was, as the name Prism3 looks for isn't one component's alone. */
 export const iconTwiceLine = (name: string): string => `an icon was left as it was. This file has more than one component called "${name}", and Prism3 can't tell which to use. Rename the one it shouldn't use, then run Update file again.`;
 
-/** #7061, DRAFT: a library's icon left where the file holds one of the same name. */
-export const libraryIconLine = (x: { icon: string; members: readonly string[]; starts?: true }): string => {
+/** #7061, DRAFT: a library's icon left where the update would have put the file's: of the same name, or of the name Prism3 gives its own now. */
+export const libraryIconLine = (x: { icon: string; called?: string; members: readonly string[]; starts?: true }): string => {
   const on = [x.members.length ? `on ${n(x.members.length, 'variant')}` : '', x.starts ? 'as the icon the set starts with' : ''].filter(Boolean).join(' and ');
-  return `your library's "${x.icon}" stays ${on}. This file has a component of the same name, which wasn't put in. To use that one, swap it in the set.`;
+  const other = x.called === undefined ? "This file has a component of the same name, which wasn't put in" : `Prism3's is now called "${x.icon}", and wasn't put in`;
+  return `your library's "${x.called ?? x.icon}" stays ${on}. ${other}. To use that one, swap it in the set.`;
 };
+/** #7061, DRAFT: the icon a set starts with, replaced because Figma couldn't find it. */
+export const lostStartLine = (icon: string): string => `the icon this set started with couldn't be found, and no variant shows it. The set now starts with Prism3's "${icon}".`;
 
 /** #4068 (DRAFT wording for the owner): a part written in the fallback face its component declares. */
 export const fallbackLine = (set: string, f: FontFallback): string =>
@@ -2781,6 +2807,7 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
     if (o.carried) lines.push(`${o.set}: ${n(o.carried.instances, 'instance')} carried into the slot, ${n(o.carried.items, 'item')} in all.${o.carried.limits.length ? ` Outside the slot's limits: ${o.carried.limits.join('; ')}.` : ''}`);
     for (const k of o.keptDefaults ?? []) lines.push(keptDefaultLine(o.set, k));
     for (const x of o.libraryIcons ?? []) lines.push(`${o.set}: ${libraryIconLine(x)}`);
+    for (const x of o.lostStarts ?? []) lines.push(`${o.set}: ${lostStartLine(x)}`);
     for (const x of o.iconsTwice ?? []) lines.push(`${o.set}: ${iconTwiceLine(x)}`);
     // #4068 (DRAFT wording for the owner): a declared font fallback, one line per part and face, never ⚠.
     for (const f of o.fallbacks ?? []) lines.push(fallbackLine(o.set, f));
