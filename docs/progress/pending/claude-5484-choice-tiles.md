@@ -10,3 +10,7 @@ a small picture of what it does, over the same name.
 - **The scrim's two alphas are typed in Studio**, matching the engine's `SCRIM_STEPS`, which the engine
   does not export.
 - **The two palette choices** (Dark sections, Main button) are still selects: they are their own change.
+- **After review:** the pictures are the brand in view's, drawn from its Light, as the mode line's button finds
+  it; they read the main brand's Light before. Brand B shares the main brand's grays, so its case tells the two
+  apart by the hovered solid fill. A tile has the same room under its name as above its picture, and a
+  read-only choice's picture dims as its name does. The heights at 380 are unchanged.
