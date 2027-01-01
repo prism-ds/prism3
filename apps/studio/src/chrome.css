@@ -2329,9 +2329,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-docs-card > p { margin: 0; }
 .p3-docs-card > [hidden] { display: none; }
 .p3-docs-card > .p3-btn { justify-self: start; }
-/* The selected component's own name, however long, stays in the card: its title and its button wrap. */
-.p3-docs-strip { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
-.p3-docs-strip > .p3-btn { max-width: 100%; padding-block: var(--p3-space-050); white-space: normal; text-align: start; }
 .p3-docs > [hidden], .p3-docs-cardrow > [hidden] { display: none; }
 .p3-docs-cardrow > .p3-btn-ghost[aria-expanded="true"] > .p3-ico { transform: rotate(180deg); }
 /* #4882: a row's state in this file, a line for each thing it says: a mark in the tone's color, then the words. */
@@ -2361,6 +2358,63 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
   max-height: calc(8 * var(--p3-ctl-h)); overflow: auto; padding: var(--p3-space-050);
   border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg);
 }
+/* Specs (#7131): two parts, side by side where there is room, and the line for the notes under both. The card's own width decides (`fitSpecs`), since a
+   file that only uses the library draws it in a narrower column. Nothing here moves as the selection does. */
+.p3-specs-parts { display: grid; gap: var(--p3-space-200); min-width: 0; }
+.p3-specs-part { display: grid; align-content: start; gap: var(--p3-space-100); min-width: 0; padding-top: var(--p3-space-200); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-specs-part > p { margin: 0; }
+.p3-specs-title { margin: 0; font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-normal); }
+.p3-specs-parts { margin-top: var(--p3-space-100); }
+.p3-pickline { display: grid; gap: 0; min-width: 0; }
+.p3-pickline-row { display: flex; align-items: center; gap: var(--p3-space-150); min-height: var(--p3-ctl-h); }
+.p3-btn.p3-pickline-one { display: flex; flex: 1 1 0; justify-content: flex-start; gap: var(--p3-space-150); min-width: 0; padding: var(--p3-space-050) 0; border-color: transparent; background-color: transparent; font-weight: var(--p3-fw-default); text-align: start; white-space: normal; }
+.p3-btn.p3-pickline-one:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: transparent; background-color: transparent; }
+.p3-pickline-words { min-width: 0; overflow-wrap: anywhere; }
+.p3-pickline-row > .p3-btn:not(.p3-pickline-one) { flex: none; }
+.p3-pickline-row > [hidden] { display: none; }
+.p3-pickline-dot { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--p3-space-200); height: var(--p3-space-200); border: var(--p3-bw-hairline) solid var(--p3-field-edge); border-radius: var(--p3-radius-pill); background: var(--p3-bg-page); }
+.p3-pickline-one[aria-checked="true"] > .p3-pickline-dot { border-color: var(--p3-text); }
+.p3-pickline-one[aria-checked="true"] > .p3-pickline-dot::after { content: ""; width: var(--p3-space-100); height: var(--p3-space-100); border-radius: var(--p3-radius-pill); background: var(--p3-text); }
+.p3-pickline-one:where(:not(:disabled, [aria-disabled="true"])):not([aria-checked="true"]):hover > .p3-pickline-dot { border-color: var(--p3-field-edge-hover); }
+.p3-pickline-one:disabled > .p3-pickline-dot { border-color: var(--p3-disabled-edge); background: var(--p3-disabled-fill); }
+.p3-pickline-one:disabled[aria-checked="true"] > .p3-pickline-dot::after { background: var(--p3-disabled-ink); }
+.p3-specs-pick { display: grid; gap: var(--p3-space-150); min-width: 0; padding: var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); background: var(--p3-fill-1); }
+.p3-specs-pick > .p3-btn { justify-self: start; }
+.p3-specs-top { position: relative; min-width: 0; }
+/* On the name's line, over its end: it comes and goes, and takes no height. */
+.p3-specs-top > .p3-btn { position: absolute; inset: calc(-1 * var(--p3-space-100)) 0 auto auto; }
+.p3-specs-top > [hidden] { display: none; }
+.p3-specs-top:has(> .p3-btn:not([hidden])) .p3-specs-name { padding-inline-end: calc(4 * var(--p3-ctl-h) + var(--p3-space-150)); }
+.p3-specs-go { display: inline-grid; }
+.p3-specs-go > span { grid-area: 1 / 1; }
+.p3-specs-go > [aria-hidden="true"] { visibility: hidden; }
+.p3-specs-said { min-width: 0; }
+.p3-specs-said p { margin: 0; }
+.p3-specs-name { overflow: hidden; font-weight: var(--p3-fw-strong); text-overflow: ellipsis; white-space: nowrap; }
+/* Every line it can say, unseen, in one cell: the tallest gives the block its height (`everyLine`). */
+.p3-specs-lines { display: grid; }
+.p3-specs-lines > p { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
+.p3-specs-size { visibility: hidden; }
+.p3-specs-notes { display: flex; align-items: center; justify-content: space-between; gap: var(--p3-space-200); margin-top: var(--p3-space-100); padding-top: var(--p3-space-200); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-specs-notes p { margin: 0; }
+.p3-specs[data-fit="row"] .p3-specs-pick { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--p3-space-300); }
+.p3-specs[data-fit="columns"] .p3-specs-parts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; }
+.p3-specs[data-fit="columns"] .p3-specs-part { padding-top: 0; border-top: 0; }
+.p3-specs[data-fit="columns"] .p3-specs-part:first-child { padding-inline-end: var(--p3-space-200); }
+.p3-specs[data-fit="columns"] .p3-specs-part + .p3-specs-part { padding-inline-start: var(--p3-space-400); border-inline-start: var(--p3-bw-hairline) solid var(--p3-line-1); }
+/* Its dialog: small, and as wide as a few lines of text. */
+.p3-drawdlg { max-width: calc(var(--p3-l-col) * 6); }
+.p3-drawdlg .p3-bardlg-title { overflow-wrap: anywhere; }
+.p3-draw-facts { display: grid; gap: var(--p3-space-150); margin: 0; }
+.p3-draw-facts dt { color: var(--p3-text-2); }
+.p3-draw-facts dd { margin: 0; overflow-wrap: anywhere; }
+.p3-drawdlg [hidden] { display: none; }
+.p3-drawdlg .p3-check { width: auto; padding-inline: 0; }
+.p3-draw-keepdesc { margin: 0; padding-inline-start: calc(var(--p3-space-200) + var(--p3-space-150)); }
+.p3-draw-status { display: grid; gap: var(--p3-space-100); }
+/* Empty it takes no room, and stays in the page, so what it comes to say is announced. */
+.p3-draw-status:empty { margin-top: calc(-1 * var(--p3-space-150)); }
+.p3-draw-status > p { margin: 0; overflow-wrap: anywhere; }
 /* #4882 (Q-DX2 A): the foot, the page's one button and what it draws, as Start's review has its own (`.p3-review-foot`): the
    rows scroll above it, so none that takes focus is ever under it (#6330). */
 .p3-review-foot.p3-docs-foot { display: flex; flex: none; align-items: center; gap: var(--p3-space-200); color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); line-height: var(--p3-lh-normal); }
@@ -3163,6 +3217,9 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
      in HighlightText too, or the chrome's own ink would sit on the Highlight fill. */
   :is(.p3-step, .p3-vpick)[aria-pressed="true"] :is(.p3-vpick-sample, .p3-radius-sample) { color: HighlightText; border-color: HighlightText; }
   .p3-ico.p3-picked { background: transparent; }
+  .p3-pickline-one[aria-checked="true"] > .p3-pickline-dot { border-color: Highlight; }
+  .p3-pickline-one[aria-checked="true"] > .p3-pickline-dot::after { background-color: Highlight; }
+  .p3-pickline-one:disabled > .p3-pickline-dot { border-color: GrayText; }
   .p3-check:is([aria-checked="true"], [aria-checked="mixed"]) .p3-check-box { background-color: Highlight; border-color: Highlight; }
   .p3-check:is([aria-checked="true"], [aria-checked="mixed"]) .p3-check-box > .p3-ico { color: HighlightText; }
   .p3-switch-knob { background-color: CanvasText; }

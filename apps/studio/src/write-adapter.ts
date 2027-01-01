@@ -18,7 +18,7 @@
  */
 import type { AgentSeen } from './state/agent-setup';
 import { outputChoiceOf, type OutputChoice } from '../../plugin/src/output-choice';
-import type { SheetPick } from '../../plugin/src/component-sheet-model';
+import type { SheetAsk, SheetPick } from '../../plugin/src/component-sheet-model';
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold, SetResult, DocsRow, DocsState, DocsWhy } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 import type { ScanScope, ScopeRead } from './state/scan-scope';
@@ -62,7 +62,7 @@ export type HostMessage =
       alsoBuilt?: readonly string[]; /** #6615 */ declined?: true }
   // #2265 — the in-place update's dry run, or a baseline capture: what an update WOULD change, which is not
   // whether a build landed, so it has its own kind and never overwrites the build's verdict.
-  | { kind: 'component-update-result'; /** #6615 */ declined?: true; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; publish: string | null; causes: readonly Cause[] | null;
+  | { kind: 'component-update-result'; /** #6615 */ declined?: true; /** #7131: the sheet Draw specs now drew. */ sheet?: string; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; publish: string | null; causes: readonly Cause[] | null;
       /** #3711 (Q-UF3 A): the applied update went through every set, some left to check; false when the host did not say. */
       completed: boolean;
       /** #5866: it wrote what it was asked and left something to look at: hand edits kept over changes, or changes that
@@ -166,6 +166,8 @@ export type HostMessage =
   // and the Style guides tab's choices as the panel last saved them (`null` until it has). `error` when a save was refused.
   | { kind: 'docs-state'; seq: number; state: DocsState | null; busy: boolean; error: string | null }
   | { kind: 'layers-gone'; ids: string[] }
+  /** #7131: the layers asked for that are in view now. */
+  | { kind: 'layers-shown'; ids: readonly string[] }
   | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; sheetLeaveOut?: boolean; error: string | null }
   // #4469 — Export manifest's answer: the file's component manifest as JSON to download, `null` when the file holds none;
   // `error` when it could not be read.
@@ -359,9 +361,9 @@ export interface HostCommit {
   postPrune(input: unknown, confirm: boolean, previewHash?: string, hold?: PruneHold): void;
   /** #4876: Update file's Specs step (`draw-specs`). Figma only; inert on the web. */
   postDrawSpecs(): void;
-  /** #4365 PR 3: Docs › Specs' Draw sheet, for the component selected in Figma (`draw-sheet`). Figma only; inert on the web. */
-  postDrawSheet(): void;
-  /** #4882 (PR 11): Docs' strip came on screen, or left it (`sheet-watch`). Figma only; inert on the web. */
+  /** #4365 PR 3, #7131: Docs › Specs' Draw specs now, for the component its dialog names (`draw-sheet`). Figma only; inert on the web. */
+  postDrawSheet(of: SheetAsk): void;
+  /** #4882 (PR 11): Docs › Specs came on screen, or left it (`sheet-watch`). Figma only; inert on the web. */
   watchSheetPick(on: boolean): void;
   /** #4469: Docs › Spec drawings' Export manifest, a read of the file's component manifest (`manifest-export`). Figma
    *  only; inert on the web. */
@@ -823,6 +825,7 @@ const docsStateOf = (v: unknown): DocsState | null => {
       ...(r.choice === 'none' || r.choice === 'all' || r.choice === 'chosen' ? { choice: r.choice } : {}), drawn: ids(r.drawn), toDraw: ids(r.toDraw),
       stale: rows(r.stale).flatMap((y) => (str(y.id) ? [{ id: y.id, why: (Array.isArray(y.why) ? y.why : []).filter((w): w is DocsWhy => DOCS_WHY.has(w)) }] : [])),
       ...(r.unknown ? { unknown: ids(r.unknown) } : {}), ...(r.off ? { off: ids(r.off) } : {}), ...(r.waits ? { waits: ids(r.waits) } : {}),
+      ...(r.behind ? { behind: ids(r.behind) } : {}), ...(typeof r.of === 'number' && r.of > 0 ? { of: r.of } : {}),   // #7131
       ...(r.failed ? { failed: rows(r.failed).flatMap((y) => (str(y.reason) ? [{ ...(str(y.id) ? { id: y.id } : {}), reason: y.reason }] : [])) } : {}),
       ...(Array.isArray(r.edited) ? { edited: rows(r.edited).flatMap((y) => (str(y.layer) && str(y.id) ? [{ layer: y.layer, name: str(y.name) ? y.name : '', id: y.id, ...(y.aside === true ? { aside: true as const } : {}), ...(y.unsure === true ? { unsure: true as const } : {}),
         ...(y.written === true ? { written: true as const } : {}), ...(y.elsewhere === true ? { elsewhere: true as const } : {}) }] : [])) } : {}),
@@ -856,7 +859,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // panel on "Building…", #870); it reads as a build that did not finish, the claim that needs no evidence.
   'component-result': (m) => ({ ...verdict('component-result', m, '✓ built', '✗ build failed'), completed: m.completed === true, lines: linesOf(m.lines), causes: causesOf(m.causes), ...(linesOf(m.alsoBuilt) ? { alsoBuilt: linesOf(m.alsoBuilt)! } : {}), ...declinedOf(m) }),
   'component-update-result': (m) => ({ ...verdict('component-update-result', m, '✓ checked', '✗ check failed'), lines: linesOf(m.lines),   // #2265
-    publish: typeof m.publish === 'string' && m.publish ? m.publish : null, causes: causesOf(m.causes), completed: m.completed === true, ...(m.look === true ? { look: true as const } : {}),
+    publish: typeof m.publish === 'string' && m.publish ? m.publish : null, causes: causesOf(m.causes), completed: m.completed === true, ...(str(m.sheet) && m.sheet ? { sheet: m.sheet } : {}), ...(m.look === true ? { look: true as const } : {}),
     ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}), ...(typeof m.usage === 'number' && Number.isInteger(m.usage) && m.usage >= 0 ? { usage: m.usage } : {}), ...(Array.isArray(m.missed) && m.missed.length ? { missed: m.missed.filter((x): x is 'usage' | 'cover' => x === 'usage' || x === 'cover') } : {}), ...(typeof m.canvas === 'number' && Number.isInteger(m.canvas) && m.canvas > 0 ? { canvas: m.canvas } : {}), ...(Array.isArray(m.results) ? { results: resultsOf(m.results) } : {}), ...declinedOf(m) }),   // #2858, #3326, #3711, #4067
   'version-saved': (m) => (typeof m.title === 'string' && m.title ? { kind: 'version-saved', title: m.title } : null),   // #6419
   'file-first-seen': () => ({ kind: 'file-first-seen' }),
@@ -1072,10 +1075,13 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'docs-leads': (m) => (Array.isArray(m.leads) ? { kind: 'docs-leads', leads: (m.leads as unknown[]).filter(str) } : null),
   // #4882: the layers asked for that the file no longer holds.
   'layers-gone': (m) => (Array.isArray(m.ids) ? { kind: 'layers-gone', ids: (m.ids as unknown[]).filter(str) } : null),
-  // #4882 (PR 11). A selection with no name to say reads as nothing selected.
+  'layers-shown': (m) => (Array.isArray(m.ids) ? { kind: 'layers-shown', ids: (m.ids as unknown[]).filter(str) } : null),   // #7131
+  // #4882 (PR 11), #7131. A component with no name or no id reads as nothing selected.
   'sheet-pick': (m) => {
-    const x = (m.pick ?? {}) as Record<string, unknown>, p = x.picked as Record<string, unknown> | null | undefined;
-    return { kind: 'sheet-pick', pick: { sheets: typeof x.sheets === 'number' ? x.sheets : 0, picked: p && str(p.name) && p.name ? { name: p.name, ours: p.ours === true, library: p.library === true, drawn: p.drawn === true, ...(str(p.lead) && p.lead ? { lead: p.lead } : {}) } : null } };
+    const x = (m.pick ?? {}) as Record<string, unknown>, p = x.picked as Record<string, unknown> | null | undefined, none = x.none;
+    if (!p || !str(p.name) || !p.name || !str(p.id) || !p.id) return { kind: 'sheet-pick', pick: { picked: null, none: none === 'several' || none === 'detached' || none === 'other' ? none : 'nothing' } };
+    return { kind: 'sheet-pick', pick: { picked: { layer: str(p.layer) ? p.layer : p.id, id: p.id, name: p.name, ours: p.ours === true, library: p.library === true, drawn: p.drawn === true, ...(p.copy === true ? { copy: true as const } : {}), ...(p.turned === true ? { turned: true as const } : {}), ...(p.edited === true ? { edited: true as const } : {}),
+      ...(str(p.lead) && p.lead ? { lead: p.lead } : {}), ...(str(p.page) ? { page: p.page } : {}), ...(typeof p.twins === 'number' && p.twins > 1 ? { twins: p.twins } : {}) } } };
   },
   // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
   'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null, ...sentOf(m.sent) }),
@@ -1286,8 +1292,8 @@ const figmaCommit = (): HostCommit => ({
   postDrawSpecs() {
     post({ type: 'draw-specs' });
   },
-  postDrawSheet() {
-    post({ type: 'draw-sheet' });
+  postDrawSheet(of) {
+    post({ type: 'draw-sheet', of });
   },
   watchSheetPick(on) {
     post({ type: 'sheet-watch', on });

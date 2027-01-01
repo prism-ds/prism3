@@ -100,7 +100,7 @@ const two = examples.prism3!, twoMoved = withBody(two);
   } };
   let threw = '';
   try {
-    await fillKeptModes({ had: new Set(), modeIds: ['gone'], house: 'house' }, [{ rows: [{ name: v.name }] }] as any, { getLocalVariablesAsync: async () => [v] } as any, undefined, async (x) => { loaded.push(`${x.family}|${x.style}`); });
+    await fillKeptModes({ had: new Set(), modeIds: ['gone'], house: 'house' }, [{ rows: [{ name: v.name }] }] as any, { getLocalVariablesAsync: async () => [v], getLocalVariableCollectionsAsync: async () => [] } as any, undefined, async (x) => { loaded.push(`${x.family}|${x.style}`); });
   } catch (e) { threw = (e as Error).message; }
   ok(!threw && J(wrote) === '["gone=Work Sans"]', `#6937 kept mode: a mode kept from an earlier brand takes the value too (${threw || J(wrote)})`);
 }
