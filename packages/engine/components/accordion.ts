@@ -306,7 +306,7 @@ export const accordion: ComponentDef = {
         class: 'motion',
         disposition: 'refused',
         description:
-          'the height animation — the `accordion/expand` and `accordion/collapse` patterns: the panel eases open and closed on motion.preset.expand, both ways; under prefers-reduced-motion the height changes at once and the panel fades, on motion.preset.expand.duration-reduced to open and to close. Figma variants carry no motion.',
+          'the height animation — the `accordion/expand` and `accordion/collapse` patterns: the panel eases open on motion.preset.expand and closed on motion.preset.expand.exit, timed the same until the brand sets it; under prefers-reduced-motion the height changes at once and the panel fades, on motion.preset.expand.duration-reduced to open and motion.preset.expand.exit.duration-reduced to close. Figma variants carry no motion.',
       },
       {
         class: 'right-to-left',

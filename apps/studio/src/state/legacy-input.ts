@@ -44,6 +44,7 @@ const notesOf = (r: StoredRepair): string[] => {
     case 'brand-only': return r.names.length ? [`Stored motion values are gone: ${r.names.map((n) => `'${n}'`).join(', ')}. A brand holds no spring, distance or gesture numbers of its own, and no motion changes.`] : [];
     // #4165: the same color on the same links, so nothing is said.
     case 'link-rest': return [];
+    case 'expand-exit': return []; // The closing is timed the same, so there is nothing to tell (#1756).
     case 'links-empty': return ['Link styles use the default text types again.'];
     case 'links-required': return [LINKS_NOTE];
     case 'min-viewport': return [`The minimum viewport moved from ${r.from}px to ${r.to}px, because it must be above 0px.`];

@@ -5517,7 +5517,7 @@
         "hold": {
           "$type": "duration",
           "$value": "{pds3.motion.duration-ms.2000}",
-          "$description": "delay hold — 2000ms"
+          "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every tempo"
         }
       },
       "easing": {

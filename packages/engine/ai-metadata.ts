@@ -16,6 +16,7 @@
  * backticked and resolvable, facts in structured fields as well as prose, and a versioned JSON Schema
  * (`schema/ai-metadata.schema.json`, `$id` === `AI_METADATA_SCHEMA`) documenting every field.
  */
+import { EVEN_EXIT_PRESETS } from './theme-motion';
 import { brandIconNames, iconCoverage, withIconFallbacks } from './icon-map';
 import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
@@ -794,7 +795,8 @@ const DURATION_USE: Record<string, string> = {
   slower: 'A whole-screen change that needs longer than `motion.duration.slow`.',
   long: 'A whole-screen change that needs longer than `motion.duration.slower`.',
   longer: 'A whole-screen change that needs longer than `motion.duration.long`.',
-  longest: 'A whole-screen change that needs longer than `motion.duration.longer`, the longest step.',
+  longest: 'A whole-screen change that needs longer than `motion.duration.longer`.',
+  slowest: 'A whole-screen change that needs longer than `motion.duration.longest`, the longest step.',
 };
 /** #689 (Option A): which corner, stroke, ring part, curve or shadow to pick. One sentence per token, from the components
  *  that bind it. A component is named only where its def binds the token (or binds it under the brand setting the sentence
@@ -899,7 +901,7 @@ const thinRole = (path: string): { tier: 'layout' | 'motion' | 'typography'; mea
     // An arriving preset's exit half (#2857, Q-PT3 A): the same slots, for the change that takes the thing away.
     if (s[1] === 'preset' && s[3] === 'exit' && s.length === 4) return undefined;
     if (s[1] === 'preset' && s[3] === 'exit' && last === 'transition') return { tier: 'motion', meaning: `Motion preset ${s[2]}, exit — its transition composite`, when: `A whole ${s[2]} exit, the change that takes the thing away: its duration, easing and delay together. Apply it whole.` };
-    if (s[1] === 'preset' && s[3] === 'exit' && last === 'duration') return { tier: 'motion', meaning: `Motion preset ${s[2]}, exit — duration`, when: `How long a ${s[2]} exit runs, shorter than its entrance by default. Under reduced motion, use \`motion.preset.${s[2]}.exit.duration-reduced\`.` };
+    if (s[1] === 'preset' && s[3] === 'exit' && last === 'duration') return { tier: 'motion', meaning: `Motion preset ${s[2]}, exit — duration`, when: `How long a ${s[2]} exit runs, ${EVEN_EXIT_PRESETS.includes(s[2]!) ? 'the same as its entrance' : 'shorter than its entrance'} by default. Under reduced motion, use \`motion.preset.${s[2]}.exit.duration-reduced\`.` };
     if (s[1] === 'preset' && s[3] === 'exit' && last === 'duration-reduced') return { tier: 'motion', meaning: `Motion preset ${s[2]}, exit — reduced-motion duration`, when: `The duration of a ${s[2]} exit when the user prefers reduced motion: a short fade, derived from the exit's duration.` };
     if (s[1] === 'preset' && s[3] === 'exit' && last === 'easing') return { tier: 'motion', meaning: `Motion preset ${s[2]}, exit — easing`, when: `The easing of a ${s[2]} exit. Reference the preset, not what it points at.` };
     if (s[1] === 'preset' && s[3] === 'exit' && last === 'delay') return { tier: 'motion', meaning: `Motion preset ${s[2]}, exit — delay`, when: `How long a ${s[2]} exit waits before it starts.` };

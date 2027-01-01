@@ -680,7 +680,7 @@
       "scopes": [
         "ALL_SCOPES"
       ],
-      "description": "2000ms — hold delay",
+      "description": "2000ms — a swapped label stays this long before the first returns",
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",

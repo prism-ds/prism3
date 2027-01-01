@@ -56082,7 +56082,7 @@ arm: {
     const accordion = /\n### Accordion\n([\s\S]*?)(?=\n### )/.exec(motionSkill)?.[1] ?? '';
     const panelRow = accordion.split('\n').find((l) => l.startsWith('| Panel height')) ?? '';
     const cells = panelRow.split('|').slice(2, 4).map((c) => c.trim());
-    const rowOk = cells.length === 2 && cells[0] === 'the `expand` preset' && cells[1] === "the `expand` preset's exit half";
+    const rowOk = cells.length === 2 && cells[0] === 'the `expand` preset' && cells[1] === '`motion.preset.expand.exit`';
     const cited = [...motionSkill.matchAll(/`([a-z][a-z-]*)` preset\b/g)].map((m) => m[1]);
     const unknown = cited.filter((n) => !(n in stockPresets));
     const exp = stockPresets.expand ?? {};
@@ -59453,6 +59453,21 @@ import { resolveHexAnchors } from './hex-anchors';
     return !skill.includes(roles) || (f.move !== null && !skill.includes(`${roles} with \`presets: { move: { easing: ${f.move} } }\``));
   });
   ok(unsaid.length === 0, `#5484 the prism3-theme skill writes each feel as the table does (off: ${unsaid.map((f) => f.feel).join(', ') || 'none'})`);
+}
+
+// Q-MH3 A (#1756): `expand`'s closing follows the opening as a brand sets it, and no pick on either half is refused.
+// ORACLE = the opening's own emitted aliases, and the two orders a person can pick a spring and a step in.
+{
+  const tree = (expand: Record<string, unknown>): any => buildTree(brandTheme({ ...MINIMAL_BRAND, motionPersonality: { presets: { expand } } } as BrandInput)).tree.prism.motion.preset.expand;
+  const slots = (h: any): string => [h.duration, h.easing, h.delay].map((t) => t.$value).join();
+  const moved = tree({ duration: 'duration.slow', easing: 'easing.calm', delay: 'delay.show' });
+  ok(slots(moved.exit) === slots(moved) && slots(moved) !== slots(tree({})), `#1756 expand: a closing not set follows a re-pointed opening, duration, easing and delay (${slots(moved.exit)})`);
+  const tried = (expand: Record<string, unknown>): string => { try { return slots(tree(expand).exit); } catch (e) { return `refused: ${(e as Error).message}`; } };
+  const a = tried({ duration: 'duration.slow', exit: { easing: 'spring.gentle' } });
+  const b = tried({ easing: 'spring.gentle', exit: { duration: 'duration.fast' } });
+  const c = tried({ easing: 'spring.gentle', duration: 'spring-duration.gentle', exit: { easing: 'easing.calm' } });
+  ok(a.includes('spring-duration.gentle') && b.includes('duration.fast') && !b.includes('spring') && c.includes('motion.easing.calm') && !c.includes('spring'),
+    `#1756 expand: a spring on one half and a step on the other is taken in either order (${a} | ${b} | ${c})`);
 }
 
 // #4571 (PR 2) — THE PRESET ADVISORIES (Q-ME1 A: warn, never block). SUBJECT = `presetAdvisories`. ORACLE = brands

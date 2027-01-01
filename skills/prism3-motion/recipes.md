@@ -34,7 +34,7 @@ Patterns `accordion/expand` and `accordion/collapse`.
 
 | Track | Open | Close |
 |---|---|---|
-| Panel height (the R5 exception) and opacity | the `expand` preset | the `expand` preset's exit half |
+| Panel height (the R5 exception) and opacity | the `expand` preset | `motion.preset.expand.exit` |
 | Indicator glyph turn | `motion.preset.move` | `motion.preset.move` |
 
 The panel grows and shrinks where it already is, so it opens on `expand` and closes on `expand`'s exit

@@ -10622,13 +10622,13 @@
     "motion.duration.longest": {
       "$description": "motion duration longest — 1300ms (tempo: standard)",
       "meaning": "Motion duration role — longest",
-      "when_to_use": "A whole-screen change that needs longer than `motion.duration.longer`, the longest step. Under reduced motion, use `motion.duration-reduced.longest`.",
+      "when_to_use": "A whole-screen change that needs longer than `motion.duration.longer`. Under reduced motion, use `motion.duration-reduced.longest`.",
       "resolves_to": "{pds3.motion.duration-ms.1300}"
     },
     "motion.duration.slowest": {
       "$description": "motion duration slowest — 1500ms (tempo: standard)",
       "meaning": "Motion duration role — slowest",
-      "when_to_use": "How long a transition runs. Under reduced motion, use `motion.duration-reduced.slowest`.",
+      "when_to_use": "A whole-screen change that needs longer than `motion.duration.longest`, the longest step. Under reduced motion, use `motion.duration-reduced.slowest`.",
       "resolves_to": "{pds3.motion.duration-ms.1500}"
     },
     "motion.duration.spin": {
@@ -10740,7 +10740,7 @@
       "resolves_to": "{pds3.motion.duration-ms.300}"
     },
     "motion.delay.hold": {
-      "$description": "delay hold — 2000ms",
+      "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every tempo",
       "meaning": "Motion delay — hold",
       "when_to_use": "How long a swapped label, such as a confirmation, stays before the first one returns. The same at every tempo.",
       "resolves_to": "{pds3.motion.duration-ms.2000}"
@@ -11146,7 +11146,7 @@
     "motion.preset.expand.exit.duration": {
       "$description": "preset expand exit duration — the normal step",
       "meaning": "Motion preset expand, exit — duration",
-      "when_to_use": "How long a expand exit runs, shorter than its entrance by default. Under reduced motion, use `motion.preset.expand.exit.duration-reduced`.",
+      "when_to_use": "How long a expand exit runs, the same as its entrance by default. Under reduced motion, use `motion.preset.expand.exit.duration-reduced`.",
       "resolves_to": "{pds3.motion.duration.normal}"
     },
     "motion.preset.expand.exit.easing": {

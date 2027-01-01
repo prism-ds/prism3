@@ -345,7 +345,11 @@ const resolvePreset = (d: { preset: string; step: string; role: string }, given:
   // spring's settle time goes with its spring (the spring rule), so a re-pointed exit easing drops the opening's.
   const inherited = { ...g, exit: undefined } as Record<string, unknown>;
   delete inherited.exit;
-  if (gx.easing !== undefined && typeof inherited.duration === 'string' && inherited.duration.startsWith('spring-duration.')) delete inherited.duration;
+  // Both ways, so no pick the editor offers is refused: an exit easing set here brings its own duration (a spring's
+  // settle time, or a step in place of an inherited one), and an exit step set here drops an inherited spring.
+  const isSpring = (v: unknown, prefix: string): boolean => typeof v === 'string' && v.startsWith(prefix);
+  if (gx.easing !== undefined && (isSpring(gx.easing, 'spring.') || isSpring(inherited.duration, 'spring-duration.'))) delete inherited.duration;
+  if (gx.easing === undefined && isSpring(gx.duration, 'duration.') && isSpring(inherited.easing, 'spring.')) delete inherited.easing;
   return { preset: d.preset, ...own, exit: resolveHalf(`${at}.exit`, { step: opening, role: d.role }, { ...inherited, ...gx }, easing, springs, roles) };
 };
 

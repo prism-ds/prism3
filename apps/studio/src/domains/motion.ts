@@ -86,6 +86,7 @@ export const MOTION_COPY = {
     advisory: {
       // Rendered after the half's name ("Exit: plays as long as…"), so it does not name the exit again (owner, 2026-11-27).
       'exit-not-shorter': 'plays as long as its entrance or longer. Leaving usually runs one step shorter.',
+      'exit-longer': 'plays longer than its entrance.', // DRAFT (#1756): an exit timed like its opening by default.
       delay: 'Every motion on this preset waits before it starts.',
     } as Record<string, string>,
   },
@@ -540,7 +541,9 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       sample: (e: HTMLElement) => { e.dataset.path = t.path; e.append(h('span', 'p3-preset-resolved', resolved(t.path))); const b = bezierOf(t.path); if (b) e.append(curveSvg(b)); },
     }));
     // "No delay" is the slot unset: v 0 resets it.
-    if (slot === 'delay') values.unshift({ v: 0, label: P.noDelay, group: P.groups.delay, sample: (e) => { e.dataset.path = ''; e.append(h('span', 'p3-preset-resolved', P.noDelayNote)); } });
+    // An even exit follows the opening's delay, and unsetting the slot would leave it there, so "None" isn't offered then.
+    const followsDelay = half === 'exit' && EVEN_EXIT_PRESETS.includes(preset) && (theme.motion.presets.find((x) => x.preset === preset)?.delay ?? null) !== null;
+    if (slot === 'delay' && !followsDelay) values.unshift({ v: 0, label: P.noDelay, group: P.groups.delay, sample: (e) => { e.dataset.path = ''; e.append(h('span', 'p3-preset-resolved', P.noDelayNote)); } });
     const cur = now === null ? 0 : targets.findIndex((t) => t.path === now) + 1;
     const pk = valuePicker({
       name: P.title(preset, half, P.slot[slot].toLowerCase() as PresetSlot), token, modeLabel: modeLabel(currentMode), hint: P.hint[slot],
@@ -589,7 +592,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       const paths = slotPathsOf(p);
       for (const slot of ['duration', 'easing', 'delay'] as const) slotControl(p.preset, 'own', slot, paths[slot], paths.easing, readOnly, slots);
       row.append(slots);
-      for (const a of advisories.filter((x) => x.preset === p.preset && x.half === 'own')) row.append(hook(stateLine(P.advisory[a.code] ?? a.code, 'warn'), 'preset-advisory'));
+      for (const a of advisories.filter((x) => x.preset === p.preset && x.half === 'own')) row.append(hook(stateLine(advisoryWords(p.preset, a.code), 'warn'), 'preset-advisory'));
       if (p.exit) {
         const open = exitsOpen.has(p.preset);
         const toggle = hook(h('button', 'p3-btn p3-btn-page p3-preset-exit-toggle'), 'preset-exit-toggle');
@@ -611,7 +614,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
           row.append(body);
         }
         // An exit's advisory shows with its disclosure closed too, so an objection is never hidden.
-        for (const a of exitAdv) row.append(hook(stateLine(`${P.exit}: ${P.advisory[a.code] ?? a.code}`, 'warn'), 'preset-advisory'));
+        for (const a of exitAdv) row.append(hook(stateLine(`${P.exit}: ${advisoryWords(p.preset, a.code)}`, 'warn'), 'preset-advisory'));
       }
       list.append(row);
       said.push(p.preset);
@@ -636,6 +639,10 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
   const shape = (): string => JSON.stringify([currentMode, details, !!searchQuery.trim(), openPick, [...exitsOpen], lastError && lastEdited,
     getPath(brandState, 'motionPersonality'), light() ? null : [tempoOverride(currentMode), getPath(brandState, `modeLevers.${currentMode}.easings`)]]);
 
+  /** A preset advisory's words. An exit timed like its opening by default (`expand`) is only objected to when longer. */
+  const advisoryWords = (preset: string, code: string): string =>
+    P.advisory[code === 'exit-not-shorter' && EVEN_EXIT_PRESETS.includes(preset) ? 'exit-longer' : code] ?? code;
+
   /** The first view: Speed and Feel, the presets, and the way to the details. */
   const front = (): HTMLElement[] => {
     const mot = section('Motion');
@@ -644,7 +651,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     const fl = feel();
     wall = motionWall({
       editable: light(),
-      advisory: (half, code) => `${half === 'exit' ? `${P.exit}: ` : ''}${P.advisory[code] ?? code}`,
+      advisory: (half, code, preset) => `${half === 'exit' ? `${P.exit}: ` : ''}${advisoryWords(preset, code)}`,
       onStep: (preset, half, path) => editPreset(preset, half, () => setPresetSlot(preset, half, 'duration', path)),
       onReset: (preset) => editPreset(preset, 'own', () => resetPreset(preset)),
       onDetails: (preset) => showDetails(true, preset),
