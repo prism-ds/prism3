@@ -10,3 +10,4 @@ five.
 - **The sample draws as the picker's samples do:** the face of the type that uses the name, the nearest
   weight it has, synthesis off.
 - **Type has one fewer name-and-value row pair**, so the #3337 rhythm sweep's floor for it is 3.
+- **Size:** Studio's script grows 217 B gzip and the chrome CSS 568 B; the row rules the tiles replace are gone.
