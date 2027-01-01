@@ -21,9 +21,9 @@ import type { MotionTrackInput } from './theme-motion';
 
 /** The property groups a track moves (Q-MS7 A). */
 export type TrackProperty = 'opacity' | 'transform' | 'size' | 'color';
-/** What a transform track does: grow from its start scale, slide in from an edge or by a distance, turn in place, or
- *  travel to a new place in the layout (the in-place travels, Q-PT5 A). */
-export type TransformKind = 'scale' | 'slide' | 'turn' | 'travel';
+/** What a transform track does: grow from its start scale, slide in from an edge or by a distance, turn in place,
+ *  travel to a new place in the layout (the in-place travels, Q-PT5 A), or draw a line on or off (#1756). */
+export type TransformKind = 'scale' | 'slide' | 'turn' | 'travel' | 'draw';
 /** What a track does under reduced motion (Q-PT11 A): `keep` plays on its preset's reduced duration, `off` jumps to its
  *  end, and `fade` swaps its movement for a fade of the element, on the reduced duration. */
 export type ReducedKind = 'fade' | 'keep' | 'off';
@@ -112,7 +112,20 @@ export const MOTION_PATTERNS: readonly MotionPattern[] = [
   { name: 'tabs/select', half: 'change', tracks: [t('underline', 'transform', 'move', { transform: 'travel', reduced: 'off' }), t('panel', 'opacity', 'crossfade')] },
   { name: 'switch/toggle', half: 'change', tracks: [t('thumb', 'transform', 'move', { transform: 'travel', reduced: 'off' }), t('track', 'color', 'move')] },
   { name: 'segmented/select', half: 'change', tracks: [t('pill', 'transform', 'move', { transform: 'travel', reduced: 'off' }), t('label', 'color', 'move')] },
+  // THE GENERAL PATTERNS (Q-MH2 A, #1756; names approved by the owner). No component plays them yet, as `fade/in` was
+  // shared before one did: a carousel advancing a slide, content arriving on view, a line drawn on and then off, and a
+  // moved thing coming to rest.
+  { name: 'step', half: 'change', tracks: [t('slide', 'transform', 'step', { transform: 'travel' })] },
+  { name: 'reveal', half: 'enter', tracks: [
+    t('element', 'opacity', 'reveal'), t('element', 'transform', 'reveal', { transform: 'slide', from: 'below', distance: { token: 'distance.nudge' } })] },
+  { name: 'draw/in', half: 'enter', tracks: [t('line', 'transform', 'draw', { transform: 'draw' })] },
+  { name: 'draw/out', half: 'exit', tracks: [t('line', 'transform', 'draw.exit', { transform: 'draw' })] },
+  { name: 'settle', half: 'change', tracks: [t('element', 'transform', 'settle', { transform: 'travel' })] },
 ];
+
+/** The general patterns no component plays yet. A preset only they name is still one no component uses, which is what
+ *  Studio's settings say of it (Q-MO6 A). */
+export const PATTERNS_WITHOUT_COMPONENT: readonly string[] = ['step', 'reveal', 'draw/in', 'draw/out', 'settle'];
 
 /** A track's key, the name a brand override uses: `<element>.<property>`. Unique within a pattern. */
 export const trackKey = (tr: MotionTrack): string => `${tr.element}.${tr.property}`;
@@ -150,7 +163,7 @@ export const patternProblems = (patterns: readonly MotionPattern[], presets?: re
       if (tr.distance && !(tr.property === 'transform' && tr.transform === 'slide')) out.push(`${at}: a distance belongs to a slide`);
       if (tr.scale !== undefined && !(tr.property === 'transform' && tr.transform === 'scale')) out.push(`${at}: a start scale belongs to a scale`);
       if (tr.scale !== undefined && !(Number.isFinite(tr.scale) && tr.scale > 0 && tr.scale <= 1)) out.push(`${at}: a start scale is above 0 and at most 1 (got ${tr.scale})`);
-      if (tr.property === 'transform' && !tr.transform) out.push(`${at}: a transform track says what it does (scale, slide, turn or travel)`);
+      if (tr.property === 'transform' && !tr.transform) out.push(`${at}: a transform track says what it does (scale, slide, turn, travel or draw)`);
       if (p.half === 'enter' && tr.preset.endsWith('.exit'))
         out.push(`${at}: an entrance plays on an entering half, not '${tr.preset}' (to retime the entrance, use another entering preset)`);
       if (p.half === 'exit' && ARRIVING_PRESETS.includes(tr.preset))
@@ -247,6 +260,7 @@ const verbOf = (tr: MotionTrack, half: PatternHalf, plain = false): string => {
     return half === 'exit' ? `slides back down${by}` : `slides up${by}`;
   }
   if (tr.transform === 'turn') return half === 'exit' ? 'turns back' : 'turns to its open position';
+  if (tr.transform === 'draw') return half === 'exit' ? 'draws off by its other end' : 'draws on';
   return 'travels to its new place';
 };
 const list = (xs: string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
@@ -274,7 +288,7 @@ const patternSays = (p: MotionPattern, named: boolean): string => {
 };
 /** What one element does under reduced motion, its tracks together: what still plays, on which reduced duration, and
  *  what doesn't ("the panel fades in on motion.preset.surface.duration-reduced, with no scale"). */
-const OFF_SAYS: Record<TransformKind, string> = { scale: 'scale', slide: 'slide', turn: 'turn', travel: 'travel' };
+const OFF_SAYS: Record<TransformKind, string> = { scale: 'scale', slide: 'slide', turn: 'turn', travel: 'travel', draw: 'drawing' };
 const reducedOfElement = (element: string, tracks: readonly MotionTrack[], p: MotionPattern, plain = false): string => {
   const plays: string[] = [];
   const stills: string[] = [];
@@ -284,7 +298,7 @@ const reducedOfElement = (element: string, tracks: readonly MotionTrack[], p: Mo
     // `plain` (a Figma style's description, Q-PT21 A): "quickly" stands for the reduced duration it binds.
     const on = plain ? 'quickly' : `on ${presetToken(tr.preset)}.duration-reduced`;
     if (kind === 'keep') plays.push(tr.property === 'color' ? `fades to its new color ${on}` : `${verbOf(tr, p.half, plain)} ${on}`);
-    else if (kind === 'fade') plays.push(`fades ${p.half === 'exit' ? 'out' : 'in'} ${on}, instead of ${tr.transform === 'slide' ? 'sliding' : tr.transform === 'scale' ? 'scaling' : 'moving'}`);
+    else if (kind === 'fade') plays.push(`fades ${p.half === 'exit' ? 'out' : 'in'} ${on}, instead of ${tr.transform === 'slide' ? 'sliding' : tr.transform === 'scale' ? 'scaling' : tr.transform === 'draw' ? 'drawing' : 'moving'}`);
     else if (tr.property === 'size') sized = true;
     else if (tr.transform === 'travel') travels = true;
     else stills.push(OFF_SAYS[tr.transform ?? 'travel']);

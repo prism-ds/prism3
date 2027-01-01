@@ -829,14 +829,14 @@ for (const [id, input] of ALL_BRANDS) { await section(`size/${id}`, async () => 
 // whole ledger again → `headroom/prism3.design.md (ledger)`, where the font script goes over the ceiling.
 const PASTE_CEILING: number = 45_000;   // `use_figma` takes 50,000 characters; 5,000 stay back for what a count cannot see
 const HEADROOM_MARGIN: number = 2_000;
-const PACKED_PASSES: readonly string[] = ['pre-flight', 'float create', 'float aliases', 'palette', 'color create', 'color aliases', 'effect + paint styles', 'grid styles', 'text styles'];
+const PACKED_PASSES: readonly string[] = ['pre-flight', 'float create', 'float aliases', 'palette', 'color create', 'color aliases', 'effect + paint styles', 'grid styles', 'text styles', 'motion presets'];
 const PACKED_KINDS: readonly string[] = ['component-chunk', 'component-emit'];
 /** The brand layer's two packed passes (#4472): emitted only for a brand with a layer, so not held to "every packed pass is
  *  emitted" on a one-brand file; prism3 emits both, and the arm below says so. */
 const PACKED_LAYER_PASSES: readonly string[] = ['brand twins', 'brand aliases'];
 const isPacked = (s: { kind: string; label: string }): boolean =>
   PACKED_KINDS.includes(s.kind) || [...PACKED_PASSES, ...PACKED_LAYER_PASSES].some((p) => s.label.startsWith(`${p} `) && /^\d+\/\d+$/.test(s.label.slice(p.length + 1)));
-const HELD_THEME: readonly string[] = ['font variables', 'motion variables', 'motion presets', 'persist brand', 'clean up theme'];
+const HELD_THEME: readonly string[] = ['font variables', 'motion variables', 'persist brand', 'clean up theme'];
 await section('headroom', async () => {
   ok(SCRIPT_CEILING <= PASTE_CEILING, `headroom: the generator's ceiling (${SCRIPT_CEILING}) is at most the ${PASTE_CEILING} this gate states`);
   const seen = new Map<string, { label: string; room: number }[]>();

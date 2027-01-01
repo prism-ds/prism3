@@ -12829,7 +12829,7 @@ for (const host of ['web', 'figma']) {
 // 4571. The motion editor's presets (#4571 PR 2, owner decisions Q-ME1 A, Q-ME3 A): Motion › Presets
 //
 //     One row per preset, in the engine's order, each with a duration, easing and delay picker showing its token and
-//     the value it resolves to; an Exit disclosure under the five arriving presets; "follows ‹role›" or "fixed"; a
+//     the value it resolves to; an Exit disclosure under the six arriving presets; "follows ‹role›" or "fixed"; a
 //     reset once a slot is set; an advisory, never a block, where a motion rule objects. Brand-wide: previewing Dark,
 //     every preset picker is disabled under one line.
 //
@@ -12842,9 +12842,9 @@ for (const host of ['web', 'figma']) {
 //     clears the duration …`; the Dark rows left editable → `#4571 previewing Dark, every preset picker is disabled …`.
 // =============================================================================================
 if (runs('4571')) console.log(`\nMotion › Presets (#4571)\n${'='.repeat(78)}`);
-/** The presets, in the engine's order (Q-MP2 A, with pop and press from Q-PT4 A and Q-PT7 A), and the five that arrive. */
+/** The presets, in the engine's order (Q-MP2 A, with pop and press from Q-PT4 A and Q-PT7 A), and the six that arrive. */
 const PRESETS_4571 = ['state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press'];
-const ARRIVING_4571 = ['fade', 'reveal', 'surface', 'settle', 'pop'];
+const ARRIVING_4571 = ['fade', 'reveal', 'draw', 'surface', 'settle', 'pop'];
 const presetPick = (preset, half, slot) => `[data-p3="preset-pick"][data-preset="${preset}"][data-half="${half}"][data-slot="${slot}"]`;
 /** The values the open picker lists: each value's label (its path) and the group it sits under. */
 const pickerValues = (page) => page.evaluate(() => {
@@ -12878,7 +12878,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       shown: [...r.querySelectorAll(':scope > .p3-preset-slots [data-p3="preset-pick"]')].map((b) => b.textContent.trim()) })));
     ok(JSON.stringify(rows.map((r) => r.preset)) === JSON.stringify(PRESETS_4571), `${where}: one row per preset, in the engine's order (${rows.map((r) => r.preset).join(', ')})`);
     ok(rows.every((r) => JSON.stringify(r.slots) === '["duration","easing","delay"]'), `${where}: every row has a duration, an easing and a delay picker`);
-    ok(JSON.stringify(rows.filter((r) => r.exit).map((r) => r.preset)) === JSON.stringify(ARRIVING_4571), `${where}: the five arriving presets, and only they, have an Exit disclosure (${rows.filter((r) => r.exit).map((r) => r.preset).join(', ')})`);
+    ok(JSON.stringify(rows.filter((r) => r.exit).map((r) => r.preset)) === JSON.stringify(ARRIVING_4571), `${where}: the six arriving presets, and only they, have an Exit disclosure (${rows.filter((r) => r.exit).map((r) => r.preset).join(', ')})`);
     const surf = rows.find((r) => r.preset === 'surface');
     ok(surf?.source === 'follows enter' && surf.shown[0] === 'duration.moderate · 300ms' && surf.shown[2] === 'None',
       `${where}: surface follows enter, and its duration shows its token and the ms it resolves to (${JSON.stringify(surf)})`);
@@ -13541,7 +13541,7 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [860, 3
 // never plays`; the stepper's write at the other half → `#5484 web: Longer on Leaving writes …`; the default step written rather
 // than reset → `#5484 web: shorter then longer again leaves the brand as it was`.
 const WALL_5484 = [['Touch', ['press', 'state', 'move']], ['Change in place', ['crossfade', 'expand']], ['Arrive and leave', ['pop', 'fade', 'surface']]];
-const IDLE_5484 = ['draw', 'step', 'reveal', 'settle'];
+const IDLE_5484 = ['step', 'reveal', 'settle', 'draw'];
 /** Each tile's time at Standard, which is prism3's tempo: the scale's steps, typed. */
 const TIMES_5484 = { press: 50, state: 100, move: 200, crossfade: 200, expand: 200, pop: 100, fade: 200, surface: 300 };
 const wallNow = (page) => page.evaluate(() => [...document.querySelectorAll('.p3-mo-group')].map((g) => [g.querySelector('h3').textContent, [...g.querySelectorAll('[data-p3="motion-tile"]')].map((t) => t.dataset.preset)]));

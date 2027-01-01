@@ -86,6 +86,12 @@
           "duration": {
             "$type": "duration",
             "$value": "{refds.motion.preset.draw.duration-reduced}"
+          },
+          "exit": {
+            "duration": {
+              "$type": "duration",
+              "$value": "{refds.motion.preset.draw.exit.duration-reduced}"
+            }
           }
         },
         "surface": {

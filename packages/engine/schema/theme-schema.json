@@ -466,7 +466,7 @@
               "exit": {
                 "type": "object",
                 "additionalProperties": false,
-                "description": "The closing half of an arriving preset (fade, reveal, surface, settle, pop), motion.preset.<name>.exit: the same three slots, by default one step shorter on the exit role. Refused on an in-place preset.",
+                "description": "The closing half of an arriving preset (fade, reveal, draw, surface, settle, pop), motion.preset.<name>.exit: the same three slots, by default one step shorter on the exit role. Refused on an in-place preset.",
                 "properties": {
                   "duration": { "type": "string", "pattern": "^(duration|spring-duration)\\.[a-z0-9-]+$", "description": "duration.<step>, or spring-duration.<spring> when the easing is that spring." },
                   "easing": { "type": "string", "pattern": "^(easing-role|easing|spring)\\.[a-z0-9-]+$", "description": "easing-role.<role> (the default kind), easing.<curve> (a brand curve included), or spring.<spring>." },
