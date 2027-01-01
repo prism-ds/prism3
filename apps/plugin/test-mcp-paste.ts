@@ -1144,7 +1144,7 @@ await section('font preload', async () => {
   // first, so text styles bind the family; then the old layout's paste writes Urbanist into Brand B's mode of that row,
   // which re-resolves the bound styles. The shim refuses a write over a style whose font this script never loaded, and
   // `runScript` empties the loaded set per script, as a fresh plugin run does. THE ORACLE is the host's refusal, not
-  // `modeFamilyFaces`. Mutation: `faces` dropped from the write steps' data in `mcp-paste.ts`, or `d.faces` from
+  // `brandFamilyFaces`. Mutation: `faces` dropped from the write steps' data in `mcp-paste.ts`, or `d.faces` from
   // `writeStep`'s preload → `font preload/custom mode's own family`.
   const { customModes: _c, modePalettes: _p, modeLevers: _l, ...rest } = structuredClone((exampleBrands as Record<string, BrandInput>).prism3) as BrandInput & Record<string, any>;
   const drop = (o: Record<string, unknown> | undefined) => o && Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('brand-b')));

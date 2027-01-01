@@ -37,7 +37,8 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
-import { DOC_PANEL_NS, panelPrint, printV5, panelUnedited, readPanelTag } from './src/doc-panel';
+import { DOC_PANEL_NS, panelPrint, printV5, readPanelTag } from './src/doc-panel';
+import { usageUnedited } from './src/usage-read';
 import { drawDocPanel } from './src/usage-draw';
 import { isEarlierDocs, settleSheets } from './src/sheet-place';
 import { earlierIn } from './src/earlier-docs';
@@ -402,7 +403,7 @@ console.log('\nits tab, and Clean up\n');
   await select(divider);
   const s = sheets()[0], own = s.children[0].findAll((x: Any) => /^Tab \d+$/.test(x.name) && x.visible !== false).map((x: Any) => x.findAll((y: Any) => y.type === 'TEXT')[0].characters);
   is([tabs(u), own], [['Overview Guidance Specs', 'Overview Guidance Specs'], ['Overview', 'Guidance', 'Specs']], 'tabs/with one, each sheet names all three');
-  ok(await panelUnedited(fig, u), 'tabs/and that is no edit of the usage sheets');
+  ok(await usageUnedited(fig, u), 'tabs/and that is no edit of the usage sheets');
   is(tabs(await usage(divider)), ['Overview Guidance Specs', 'Overview Guidance Specs'], 'tabs/usage drawn again keeps it');
   // Writing in the sheet: a frame people write in, as a component of somebody else's has.
   const f = host.node('FRAME'), t = host.node('TEXT'); Object.assign(f._own, { name: 'Write here: Purpose' }); Object.assign(t._own, { characters: 'Ours to say.' }); f._kids.push(t); t._setParent(f);
@@ -415,7 +416,7 @@ console.log('\nits tab, and Clean up\n');
   f.remove();
   await act((sink) => ACTIONS.panelsClean(true, [], 'specs', undefined, sink));
   const left = page.children.find((n: Any) => readPanelTag(n)?.state === 'live');
-  is([sheets().length, tabs(left), await panelUnedited(fig, left)], [0, ['Overview Guidance', 'Overview Guidance'], true], 'clean up/one with nothing of anybody’s goes, and its tab with it');
+  is([sheets().length, tabs(left), await usageUnedited(fig, left)], [0, ['Overview Guidance', 'Overview Guidance'], true], 'clean up/one with nothing of anybody’s goes, and its tab with it');
 }
 {
   // A sheet that is Prism3's by every mark, with a layer of somebody's in it.
