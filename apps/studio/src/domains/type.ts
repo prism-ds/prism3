@@ -1710,11 +1710,13 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const st = code ? faceStatus(code, fonts()) : null;
     const line = el.querySelector<HTMLElement>('.p3-secfold');
     if (st && !st.ok && line) {
+      // The warning icon alone, so the title row stays one line at 320; its words are the tooltip and the spoken name.
+      const words = st.label.replace(/^[✓⚠✗]\s*/u, '');
       const bad = hook(h('span', 'p3-secfold-bad'), 'fold-missing');
-      bad.append(...marked(st.label));
+      bad.append(glyph('warn'), h('span', 'p3-sr', words));
       bad.title = st.title;
       line.prepend(bad);
-      line.setAttribute('aria-label', `${line.getAttribute('aria-label')}, ${bad.textContent!.trim()}`);
+      line.setAttribute('aria-label', `${line.getAttribute('aria-label')}, ${words}`);
     }
     return { el, items: out };
   };

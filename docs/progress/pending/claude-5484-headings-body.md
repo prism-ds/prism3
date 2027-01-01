@@ -27,5 +27,5 @@ type-to-search name field. The seven menus keep their title and their place in t
   has, in its spelling; anything else stays in the field, marked "Not in this Figma", until Enter saves it or
   Escape drops it. A name picked from the list saves. With no font list yet nothing can be checked, so the
   field says "Not saved" and does not call the font missing. The web saves what is typed. New words are DRAFT.
-- **CI without JetBrains Mono** needed two more fixes: the title row of the folded menus wraps at 320, and the
+- **CI without JetBrains Mono** needed two more fixes: the closed line's mark is the warning icon alone, so the title row stays one line from 320 up, and the
   smoke sweep opens Type's folds as it does Color's.
