@@ -43,6 +43,7 @@ import { badgeParts, badgeSum } from './state/update-file';
 import { activitySteps, fileHistory, onRunsKeptHere, runsKeptHere, kindOf, ENDING_COPY, OP_TITLE, ROW_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { startSaid, startEnded, startStepOf, NOTHING_DONE, stepsShown, type StartDone, type StartRead } from './state/start-steps';
 import { starterToAdd } from './state/starter-set';
+import { agentOpensUpdates } from './shell/start-agent';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
@@ -599,6 +600,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   const prev = host;
   host = reduce(prev, m);
   if (PRISM3_HOST === 'figma') startAgentWorks(!!host.agentWrite && SETS_UP.has(host.agentWrite.cmd));   // #6310 (Q-ST2 A)
+  // #6310 (Q-AG3 B): the one time Updates opens by itself, for a person who began from Start's card.
+  if (PRISM3_HOST === 'figma' && m.kind === 'agent-started' && m.writes && SETS_UP.has(m.cmd) && agentOpensUpdates()) openUpdateFile();
   // #2879: any answer to the restore ends "Reading this file"; the library answer opens its home below.
   if (home?.kind === 'reading' && (m.kind === 'restore-input' || m.kind === 'restore-input-error' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-library')) home = null;
   // #4469: Export manifest's answer, downloaded as it lands. DRAFT file name, for owner approval.
@@ -711,6 +714,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
     const carry = byAgent && agentNote?.keep && agentNote.keep === undoLoad ? agentNote.keep : null;
     const keep = pickedOnStart ? stashForLoad(shownName(brandState), true) : carry;
     loadBrand(storedInput(m.input), { kind: 'file' }, !sameBrand);
+    if (byAgent && !lastError) agentBrandAt = provenance;
     if (!lastError && (offStart || keep)) {
       // Reset's Undo takes it back, so nothing an earlier reset left goes with it: not the right-to-left sets it took out of
       // the queue (#6776), nor a file brand that didn't open before this one arrived.
@@ -2402,6 +2406,10 @@ let heldMigrated: Message | null = null;
 /** #6009: the held brand's number, which the host is told once it loads; 0 for the boot read. */
 let heldSent = 0;
 let migratedNote: Message | null = null;
+/** #6310 (Q-AG7 A): the load that put an agent's brand on screen; it names the brand in Updates until another load or an edit. */
+let agentBrandAt: typeof provenance | null = null;
+const agentBrand = (): { readonly name: string; readonly color: string } | null => (agentBrandAt === provenance && !isDirty(brandState, provenance)
+  ? { name: shownName(brandState), color: hex(oklchToRgb(fitSrgb(brandState.primary))) } : null);
 /** #6310: the held brand waits for what was typed on Start, not for an edit. */
 let heldForStart = false;
 /** #6310: what the card says of the agent's brand on screen; `keep` is the pick it replaced, or null when it replaced none. */
@@ -3101,7 +3109,7 @@ let updatesOffTheme = false;
 const goToStart = (): void => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), moves: dueCovers, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, waits: runWaits || loadAsked, off: writeOff(), noBrand: noBrand(), brandLoads, savedBrand: lastApplied,
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), moves: dueCovers, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, waits: runWaits || loadAsked, off: writeOff(), noBrand: noBrand(), brandLoads, savedBrand: lastApplied, agentBrand: agentBrand(),
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     layersGone: host.layersGone, handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,

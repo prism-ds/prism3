@@ -1257,6 +1257,55 @@ console.log('\n4d, on Start. Your own write, then Undo reset to a picked brand (
   }
 }
 
+// ── Updates opens for an agent a person began from Start's card (#6310; Q-AG3 B, Q-AG7 A) ─────────────────
+// EXPECTED: typed words. The agent's messages are the host's, so they are posted here.
+console.log('\nStart: Updates opens for your own agent (#6310)');
+{
+  const AGENT = { type: 'restore-input', input: { ...REF_LEGACY_BRAND, id: 'agent-brand' }, sent: 1 };
+  const run = async (fromCard) => {
+    const { page, errors } = await openPanel();
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.resolve(); });
+    const settle = () => page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 80)));
+    const send = async (...ms) => { for (const m of ms) await post(page, m); await settle(); };
+    const drawer = () => page.locator('[data-p3="update-drawer"]').isVisible();
+    const wrote = (cmd, id, writes = true) => [{ type: 'agent-started', id, cmd, busy: true, writes }, { type: 'agent-finished', id, cmd }];
+    await send({ type: 'restore-input-empty' });
+    await waitStart(page, true);
+    if (fromCard) {
+      await hooks.click(page.locator('[data-p3="start-agent-connect"]'));
+      await hooks.click(page.locator('[data-p3="start-agent-on"]'));
+      await send();
+    }
+    await send(...wrote('status', 'a0', false), ...wrote('add-queue', 'a1'));
+    const early = await drawer();
+    await send({ type: 'agent-started', id: 'a2', cmd: 'file-setup', busy: true, writes: true });
+    return { page, errors, send, drawer, wrote, early, opened: await drawer() };
+  };
+  {
+    const p = await run(true), { page } = p;
+    ok(!p.early && p.opened, `#6310 your own agent: Updates opens at its first write, not at its questions or its list (${JSON.stringify([p.early, p.opened])})`);
+    await p.send({ type: 'agent-finished', id: 'a2', cmd: 'file-setup' }, { type: 'agent-started', id: 'a3', cmd: 'apply-theme', busy: true, writes: true }, AGENT,
+      { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'] }, { type: 'agent-finished', id: 'a3', cmd: 'apply-theme' },
+      { type: 'file-sets', present: [], setUp: true, due: {}, queued: [] });
+    ok((await p.drawer()) && (await page.locator('[data-p3="brand-switcher"]').textContent()).includes('agent-brand'), '#6310 your own agent: Updates stays open as the brand lands');
+    const line = await page.locator('[data-p3="update-theme-agent"]').textContent().catch(() => null);
+    ok(line === 'agent-brand, from your agent' && (await page.locator('[data-p3="update-theme-agent"] .p3-upd-agentdot').count()) === 1, `#6310 Q-AG7: the Theme row names the brand with its color (${line})`);
+    await hooks.click(page.locator('[data-p3="update-collapse"]').first());
+    await p.send();
+    const folded = await p.drawer();
+    await p.send(...p.wrote('build-components', 'a4'));
+    ok(!folded && !(await p.drawer()), `#6310 your own agent: folded away, it stays folded for the rest (${JSON.stringify([folded, await p.drawer()])})`);
+    ok(p.errors.length === 0, `#6310 Updates: no console errors (${p.errors[0] ?? 'none'})`);
+    await page.close();
+  }
+  {
+    const p = await run(false);
+    ok(!p.opened, '#6310 any other agent: Updates stays as it was');
+    ok(p.errors.length === 0, `#6310 any other agent: no console errors (${p.errors[0] ?? 'none'})`);
+    await p.page.close();
+  }
+}
+
 // ── §4d, on Start — an agent sets up the file while Start shows (#6009, #6310) ───────────────────────────
 // The owner's answers: Q-ST1 A (2026-12-23), the agent's brand opens by itself on Theme and a card says so, unless the person
 // has typed on Start: then they stay, and the card has Open it. Q-ST2 A, while the agent's command runs Start says so and its

@@ -95,6 +95,7 @@ import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf,
 import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, notesAfter, choicesOf, chosenOf, replaceOnly, waitsUnchecked, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, editsByVariant, EDITS_INLINE, unlistOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
+import { fromAgent } from '../state/agent-setup';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
 import type { CheckedSetView, IconOfferView, MovesView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
@@ -137,6 +138,8 @@ export type UpdateFileLend = {
     readonly brandLoads: number;
     /** The file's saved brand, where the panel holds it: a brand Update file stops writing is named from it (Q-AM2 A). */
     readonly savedBrand?: BrandInput | null;
+    /** #6310 (Q-AG7 A): the brand on screen, when an agent put it there. */
+    readonly agentBrand?: { readonly name: string; readonly color: string } | null;
     readonly prune: {
       readonly busy: false | 'preview' | 'delete';
       readonly preview: { readonly count: number; readonly summary: string; readonly groups?: PruneGroups } | null;
@@ -806,6 +809,17 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     return row;
   };
   const line = (role: string, text: string): HTMLElement => hook(h('p', 'p3-sub p3-upd-setline', text), role);
+  const agentBrandLine = (): HTMLElement[] => {
+    const b = lend.read().agentBrand;
+    if (!b) return [];
+    const dot = h('span', 'p3-dot p3-upd-agentdot');
+    dot.setAttribute('data-content', '');
+    dot.setAttribute('aria-hidden', 'true');
+    dot.style.background = b.color;
+    const p = line('update-theme-agent', '');
+    p.append(dot, fromAgent(b.name));
+    return [p];
+  };
 
   /** #3712 (the owner's Q-UD2 change to the foot): the foot looks the same in every state. Each message (why the action
    *  is off, the library changes) takes a full-width row above the buttons, and the buttons keep one row, never stacked. `lead` is a control that sits before the buttons (the hand-edits choice). */
@@ -1602,7 +1616,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const brandLines = themeChanges && !countOut && !liveAtOpen?.error ? brandChangeLines(liveAtOpen?.brands ?? null, shownName(), undefined, undefined, lend.read().savedBrand).map((l) => line('update-theme-brand', l)) : [];
       const row = pickRow({ role: 'update-row-theme', id: 'theme', tile: { row: 'theme' }, name: UPDATE_COPY.themeRow,
         line: themeState !== null && themeState !== UPDATE_COPY.themeCurrent ? hook(h('p', 'p3-sub p3-upd-setline', themeState), 'update-theme-state') : null,
-        word: state, held: !on && !!themeChanges, end: chev, extra: brandLines,
+        word: state, held: !on && !!themeChanges, end: chev, extra: [...agentBrandLine(), ...brandLines],
         box: pick('update-pick', on ? 'remove-item=theme' : 'add-item=theme', UPDATE_COPY.groupTheme, on, toggleTheme, on ? 'add-item=theme' : 'remove-item=theme') });
       // #678 (Q-HE4 A): said wherever the file holds a theme, "Up to date" included, since that word can't cover an edit.
       // After the row is recorded for the run, whose own row doesn't carry it; the checkbox is described by it.
