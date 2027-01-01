@@ -132,6 +132,8 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'brand-taken', 'agent-comma
   'update-run',
   // #2069: Report a problem's link, opened in the browser like `open-docs`; the report itself is panel chrome.
   'open-issue',
+  // #6310: Start's agent steps' link to Figma's list of apps, opened in the browser the same way.
+  'open-agent-apps',
   // #5563: Remap's scan and its run. Only a development build has the page that sends it, so no feature lists it yet: the PR that ships
   // Remap adds the feature and moves this to its figma lane.
   'layer-scan', 'select-layers', 'remap-apply', 'remap-stop', 'remap-saved-read', 'remap-keep'];
