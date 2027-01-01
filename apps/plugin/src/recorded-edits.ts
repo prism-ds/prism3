@@ -31,7 +31,7 @@
 import { coordPairs } from '@prism3/engine';
 import { diffAnatomy, planComponentName, type AnatomyPlan, type HostNode, type ReadPorts } from '@prism3/engine/components';
 import type { DrawVar } from './drawn';
-import { BASELINE_KEY, baselineDiff, heldFields, heldSignature, nodesByPath, ownProps, readBaseline, type Baseline, type SnapNode, type Unlike } from './member-baseline';
+import { BASELINE_KEY, baselineDiff, heldFields, heldSignature, nodesByPath, ownProps, readBaseline, sameSpot, spotOf, type Baseline, type SnapNode, type Unlike } from './member-baseline';
 import { layerAt } from './by-hand';
 import { NS } from './persist-figma';
 
@@ -148,10 +148,11 @@ export const adoptedWork = (m: Recorded, ports: Ports, inside: (n: SnapNode, par
     if (gone.some((g) => at.startsWith(`${g}/`))) return;
     if (!part) {
       const over = parts.get(up);
-      if (over?.type === 'GLYPH' && isShape(over, at, layers.get(up)!)) { if (shapeOdd(n, over, ports, m.live)) note(names[[...layers.keys()].indexOf(up)]!, 'inside'); return; }   // on the icon, which is what Keep holds (#7139)
+      if (over?.type === 'GLYPH' && isShape(over, at, layers.get(up)!)) { if (shapeOdd(n, over, ports, m.live) || shapeSet(n, over, nthShape(layers.get(up)!, at), m.live ? layerAt(m.live, path) as Record<string, unknown> | null : null, ports)) note(names[[...layers.keys()].indexOf(up)]!, 'inside'); return; }   // on the icon, which is what Keep holds (#7139)
       gone.push(at); added.push(path); return;
     }
     for (const f of theirsOn({ n, part, bound: (part.bound ?? {}) as Record<string, unknown>, live: m.live ? layerAt(m.live, path) as Record<string, unknown> | null : null, root: at === '.', inFlow: at !== '.' && !!parts.get(up)?.layoutMode, ports, variant: m.live })) if (f !== 'paddingTop' || pads(at)) note(path, f);
+    for (const f of displaced(n, part, up, layers, parts, ports, m.live)) note(path, f);
     if (n.type === 'INSTANCE' && (inside(n, part) || iconOdd(n, part, ports, m.live))) note(path, 'inside');
     // The order of the layers the plan has too: one it lacks moves none of the others.
     const here = [...layers.keys()].filter((p) => p !== '.' && upOf(p) === at && parts.has(p)), there = [...parts.keys()].filter((p) => p !== '.' && upOf(p) === at && layers.has(p));
@@ -172,11 +173,19 @@ const layered = (v: unknown, want: string | undefined, ports: Ports, live: unkno
   const to = comesTo(want, ports, live).filter(isRGB) as { a?: number }[];
   return to.length > 0 && !to.some((c) => near(p.opacity ?? 1, c.a ?? 1, 0.01));
 };
+/** Which of its glyph's shapes a layer is, from 0, or -1 where it is none. */
+const nthShape = (glyph: SnapNode, at: string): number => {
+  const own = [...nodesByPath({ ...glyph, children: glyph.children ?? [] }).keys()].filter((p) => p !== '.' && !p.includes('/')), i = own.indexOf(at.slice(at.lastIndexOf('/') + 1));
+  return (glyph.children ?? []).map((c, k) => ({ c, k })).filter(({ c }) => SHAPES.has(c.type)).findIndex((x) => x.k === i);
+};
+const drawnIn = (glyph: Part): string[] => glyph.glyphSvg?.match(/<(path|rect|circle|ellipse|line|polyline|polygon)\b[^>]*>/g) ?? [];
 /** Is this one of the shapes Figma draws from the plan's outline? As many as it has; one more is a person's, and so is anything that isn't a shape. */
-const isShape = (glyph: Part, at: string, n: SnapNode): boolean => {
-  const all = (n.children ?? []).map((c, i) => ({ c, i })).filter(({ c }) => SHAPES.has(c.type)), drawn = (glyph.glyphSvg?.match(/<(path|rect|circle|ellipse|line|polyline|polygon)\b/g) ?? []).length;
-  const own = [...nodesByPath({ ...n, children: n.children ?? [] }).keys()].filter((p) => p !== '.' && !p.includes('/')), i = own.indexOf(at.slice(at.lastIndexOf('/') + 1)), nth = all.findIndex((x) => x.i === i);
-  return nth >= 0 && nth < Math.max(1, drawn);
+const isShape = (glyph: Part, at: string, n: SnapNode): boolean => { const nth = nthShape(n, at); return nth >= 0 && nth < Math.max(1, drawnIn(glyph).length); };
+/** Something set on a shape besides its color: an update leaves each at Figma's default, or as the outline has it. */
+const shapeSet = (n: SnapNode, glyph: Part, nth: number, live: Record<string, unknown> | null, ports: Ports): boolean => {
+  const el = drawnIn(glyph)[nth] ?? '', opacity = Number(/\sopacity="([0-9.]+)"/.exec(el)?.[1] ?? 1), bare = { name: n.name, type: 'FRAME', bound: {}, children: [] } as unknown as Part;
+  const byOutline = new Set(['fills', 'constraints', ...(/\sstroke(-width)?="/.test(glyph.glyphSvg ?? '') ? ['strokes', 'strokeWeight', 'strokeAlign'] : []), ...(near(n.opacity, opacity, 0.005) ? ['opacity'] : [])]);
+  return theirsOn({ n, part: bare, bound: {}, live, root: false, inFlow: false, ports, variant: null }).some((f) => !byOutline.has(f)) || (opacity !== 1 && !near(n.opacity ?? 1, opacity, 0.005));
 };
 const SHAPES: ReadonlySet<string> = new Set(['VECTOR', 'BOOLEAN_OPERATION', 'GROUP']);
 /** Another color than the variable `want` gives: another variable, a plain color that isn't what it comes to, or more than that one paint. */
@@ -225,6 +234,7 @@ type Held = { n: SnapNode; part: Part; bound: Record<string, unknown>; live: Rec
 type Rule = (h: Held, v: unknown) => boolean;
 const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
 const says = (h: Held, ...fields: string[]): boolean => fields.some((f) => f in h.bound || (h.part as unknown as Record<string, unknown>)[f] !== undefined || (h.part.paddingPx as Record<string, unknown> | undefined)?.[f] !== undefined);
+const drives = (p: Part): string | undefined => (p as { visibleProp?: string }).visibleProp ?? (p.propertyRef?.field === 'visible' ? p.propertyRef.prop : undefined);
 const LIFTED = ['pin', 'absoluteInset', 'absoluteCenter', 'absoluteScale', 'cornerInset', 'cornerEdge', 'footPin', 'atNextStart'];
 /** The plan names it, and the comparison with the plan has asked; else only one of these. */
 const planned = (also: string[], ...bare: unknown[]): Rule => (h, v) => says(h, ...also) || bare.includes(v);
@@ -244,7 +254,8 @@ const said: Rule = () => true;
 /** WHAT AN UPDATE LEAVES IN EACH FIELD A LAYER CAN HOLD. */
 const LEFT: Readonly<Record<string, Rule>> = {
   type: said, kids: said,   // the comparison with the plan, and `adoptedWork`
-  visible: (h, v) => v !== false || h.part.visible === false || refOf(h.n, 'visible') !== undefined,
+  // Hidden by Prism3's own property, which is the set's. Hidden by one of their own, an update shows it again.
+  visible: (h, v) => v !== false || h.part.visible === false || (!!drives(h.part) && refOf(h.n, 'visible') === drives(h.part)),
   opacity: (h, v) => says(h, 'opacity', 'zeroOpacity') || v === 1,
   blendMode: planned([], 'PASS_THROUGH', 'NORMAL', undefined), rotation: (_h, v) => Math.abs(Number(v ?? 0)) <= 0.001, dashPattern: (_h, v) => !some(v),
   fills: paint('fills'), strokes: paint('strokes'), strokeAlign: (h, v) => !some(h.n.strokes) || v === 'INSIDE',
@@ -274,8 +285,47 @@ const LEFT: Readonly<Record<string, Rule>> = {
 };
 /** Written by an update and held by no snapshot, so read off the node; and two a snapshot holds and no record does. */
 const UNHELD = ['blendMode', 'rotation', 'dashPattern', 'textTruncation', 'overflowDirection', 'strokesIncludedInLayout'];
-/** Every field with a rule. */
-export const ASKED: ReadonlySet<string> = new Set(Object.keys(LEFT));
+/** Every field with a rule: a place's is `displaced`. */
+export const ASKED: ReadonlySet<string> = new Set([...Object.keys(LEFT), 'x', 'y']);
+/**
+ * WHERE THE PLAN PUTS A LAYER IT TAKES OUT OF THE FLOW: a ring around its box, a bar along the foot, an icon in a corner, at an edge or over the middle, a caret at the next layer's start. The
+ * comparison with the plan reads how such a layer is pinned, never where it sits. This is the writer's own arithmetic, and "the same place" is what it is for a variant Prism3 built (`sameSpot`), what
+ * Figma rounds or moves by itself included. A box Figma gives no size for says nothing. A layer in the flow has no place of its own.
+ */
+const displaced = (n: SnapNode, part: Part, up: string, layers: ReadonlyMap<string, SnapNode>, parts: ReadonlyMap<string, Part>, ports: Ports, live: unknown): string[] => {
+  const spot = spotOf({ ...n, layoutPositioning: n.layoutPositioning }, n.parent as Record<string, unknown> | undefined, n.main as Record<string, unknown> | undefined), box = layers.get(up);
+  if (!spot || n.layoutPositioning !== 'ABSOLUTE' || !box) return [];
+  const num = (name: string | undefined): number | undefined => (name === undefined ? 0 : comesTo(name, ports, live).find((v): v is number => typeof v === 'number'));
+  const [W, H] = spot.map((s) => s.box) as [number, number], [w, h] = spot.map((s) => s.size) as [number, number], beside = (p: string): SnapNode | undefined => layers.get(up === '.' ? p : `${up}/${p}`);
+  type Due = [at: number, pin: string, size?: number];
+  const due = ((): [Due, Due] | null => {
+    if (part.absoluteInset) { const a = num(part.absoluteInset), b = num(part.absoluteStrokeInset); return a === undefined || b === undefined ? null : [[-a - b, 'STRETCH', W + 2 * (a + b)], [-a - b, 'STRETCH', H + 2 * (a + b)]]; }
+    if (part.footPin) { const across = part.footShare === undefined ? W : Math.round(W * part.footShare); return [[(W - across) / 2, part.footShare === undefined ? 'STRETCH' : 'SCALE', across], [H - h, 'MAX']]; }
+    if (part.cornerInset) { const a = num(part.cornerInset); return a === undefined ? null : [[part.cornerEdge === 'MIN' ? a : W - w - a, part.cornerEdge ?? 'MAX'], [H - h - a, 'MAX']]; }
+    if (part.pin) return [[part.pin.edge === 'MIN' ? part.pin.inset : W - part.pin.inset - w, part.pin.edge], [(H - h) / 2, 'CENTER']];
+    if (part.absoluteCenter) {
+      const on = part.absoluteCenterOn ? beside(part.absoluteCenterOn) : undefined;
+      return on ? [[Number(on.x) + (Number(on.width) - w) / 2, 'CENTER'], [Number(on.y) + (Number(on.height) - h) / 2, 'CENTER']] : [[(W - w) / 2, 'CENTER'], [(H - h) / 2, 'CENTER']];
+    }
+    if (part.atNextStart) {
+      const sibs = (parts.get(up)?.children ?? []) as Part[], next = sibs.slice(sibs.findIndex((c) => c.name === part.name) + 1).find((c) => beside(c.name) && !LIFTED.some((k) => (c as unknown as Record<string, unknown>)[k] !== undefined)), to = next && beside(next.name);
+      return to ? [[Number(to.x), 'MIN'], [Number(to.y) + (box.layoutMode === 'HORIZONTAL' && box.counterAxisAlignItems === 'CENTER' ? (Number(to.height) - h) / 2 : 0), 'MIN']] : null;
+    }
+    return null;
+  })();
+  if (!due) return [];
+  const out = due.flatMap(([at, pin, size], i) => {
+    const s = spot[i]!;
+    if (![at, s.at, s.size, s.box].every(Number.isFinite)) return [];
+    return [...(sameSpot([{ at, size: s.size, box: s.box, pin, own: false }], [{ ...s, own: false }], true) ? [] : [i ? 'y' : 'x']), ...(size === undefined || sameSpot([{ at: 0, size, box: s.box, pin, own: true }], [{ ...s, at: 0, own: true }], true) ? [] : [i ? 'height' : 'width'])];
+  });
+  // A ring's corners are its box's, grown by as much. One its own component gives is nobody's.
+  if (part.absoluteInset) for (const c of ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius']) {
+    const host = box[c], its = (n.main as Record<string, unknown> | undefined)?.[c];
+    if (typeof host === 'number' && typeof n[c] === 'number' && n[c] !== its && !near(n[c], host - due[0][0], 1.02)) out.push(c);
+  }
+  return out;
+};
 /** AN UPDATE WRITES THESE ON A NESTED COMPONENT, and what the plan names there. Everything else on one is its component's or its person's, and is left. */
 const ON_NESTED: ReadonlySet<string> = new Set(['visible', 'main']);
 /** The component a nested part is of, where no property of Prism3's picks it: the icon, or the very variant, the plan names. */

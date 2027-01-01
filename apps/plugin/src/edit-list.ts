@@ -40,7 +40,7 @@ const WORDS: readonly (readonly [string, readonly string[]])[] = [
   ['Size', ['width', 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'targetAspectRatio']],
   ['Resizing', ['primaryAxisSizingMode', 'counterAxisSizingMode', 'layoutSizingHorizontal', 'layoutSizingVertical', 'layoutGrow', 'layoutAlign', 'textAutoResize']],
   ['Alignment', ['primaryAxisAlignItems', 'counterAxisAlignItems', 'textAlignHorizontal', 'textAlignVertical']], ['Direction', ['layoutMode', 'layoutWrap', 'grid']],
-  ['Position', ['layoutPositioning', 'constraints']], ['Clip content', ['clipsContent']], ['Layer order', ['kids']],
+  ['Position', ['layoutPositioning', 'constraints', 'x', 'y']], ['Clip content', ['clipsContent']], ['Layer order', ['kids']],
   ['Component properties', ['props', 'refs', 'isExposedInstance']],
 ];
 /** DRAFT: a setting no word above covers; and a layer whose record can't say what differs. */
