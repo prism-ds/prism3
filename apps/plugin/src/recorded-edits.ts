@@ -28,9 +28,10 @@
  *
  * Not executor code: it only reads.
  */
+import { coordPairs } from '@prism3/engine';
 import { diffAnatomy, planComponentName, type AnatomyPlan, type HostNode, type ReadPorts } from '@prism3/engine/components';
 import type { DrawVar } from './drawn';
-import { BASELINE_KEY, baselineDiff, heldSignature, nodesByPath, ownProps, readBaseline, type Baseline, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, baselineDiff, heldFields, heldSignature, nodesByPath, ownProps, readBaseline, type Baseline, type SnapNode, type Unlike } from './member-baseline';
 import { layerAt } from './by-hand';
 import { NS } from './persist-figma';
 
@@ -61,16 +62,19 @@ const comesTo = (name: string, ports: Ports, live: unknown): unknown[] => {
   return out;
 };
 
+/** The name of the set property that drives a field of the layer, without the id Figma adds. */
+const refOf = (n: SnapNode, field: string): string | undefined => { const id = (n.componentPropertyReferences as Record<string, unknown> | null | undefined)?.[field]; return typeof id === 'string' ? id.split('#')[0] : undefined; };
+
 const oddOn = (m: Recorded, ports: Ports, adopted = false): Odd[] => {
   const root = m.plan.root.name, name = planComponentName(m.plan);
   const layers = nodesByPath(m.snap), parts = nodesByPath(m.plan.root as unknown as SnapNode) as unknown as Map<string, AnatomyPlan['root']>;
   const names = [...nodesByPath(m.fileSnap).keys()], inFile = new Map([...layers.keys()].map((p, i) => [p, names[i]] as const));
   const out: Odd[] = [];
   for (const d of diffAnatomy([m.plan], [{ ...m.snap, name } as unknown as HostNode], () => name, ports)) {
-    if ((adopted ? NOT_WORK : NOT_A_PERSONS).has(d.field)) continue;
+    if (adopted ? ELSEWHERE.has(d.field) || lacking(d.field, d.actual) : NOT_A_PERSONS.has(d.field)) continue;
     const at = d.path === root ? '.' : d.path.slice(root.length + 1), n = layers.get(at), part = parts.get(at), path = inFile.get(at);
     if (!n || !part || path === undefined) continue;
-    if (d.field === 'characters' && (adopted ? (n.componentPropertyReferences as Record<string, unknown> | null | undefined)?.characters : part.propertyRef?.field === 'characters')) continue;   // the set's one default, never a layer's
+    if (d.field === 'characters' && (adopted ? refOf(n, 'characters') !== undefined : part.propertyRef?.field === 'characters')) continue;   // the set's one default, never a layer's; words on another property are `relinked`
     if (adopted && OF_NESTED.has(d.field) && !heldSignature(n) && !ownProps(n).length) continue;   // it shows its component's own values
     if (d.field !== 'bound' && d.field !== 'paints') { out.push({ path, key: `${at}|${d.field}|${d.actual}`, field: d.field, plain: false, other: /^(textStyle|effectStyle)$/.test(d.field) && !/^NO |resolves to no /.test(d.actual) }); continue; }
     const wants = (d.field === 'bound' ? part.bound : part.paints) as Record<string, string | undefined>;
@@ -123,65 +127,171 @@ export const recordedEdits = (all: readonly Recorded[], ports: Ports, onValue?: 
  * Prism3 would write over is an edit: `fields` says which settings, by layer, and `added` the layers the plan has no place for. Asked by the check and by
  * Adopt itself, which names them. A variant adopted by an earlier version is read the same way, since its stamp says so (`ADOPTED`).
  *
- * NOT COUNTED: what loses nothing (a link or a slot setting it lacks, a layer it lacks, a number or a color that is what the plan's variable comes to), and
- * what Figma gives a new layer by itself (clipped content, a nested component's own values). The drawing of a glyph's shapes can't be read against the plan.
+ * COUNTED UNLESS IT IS SHOWN TO BE PRISM3'S OR FIGMA'S (review of #7147). Two questions between them cover a layer. Where the plan names a value, the comparison with the plan
+ * says whether it is there. Then EVERY FIELD THE LAYER HOLDS (`heldFields`, and the few no record holds, `UNHELD`) is asked whether it holds just what an update leaves: `LEFT`
+ * has the rule for each. A field with no rule there is the person's, so one nobody thought of is listed, not lost.
+ *
+ * THE EXCEPTIONS, each with an arm in `test-adopted-work.ts` that fails without it, are what a person loses nothing by: what they lack (`lacking`: a layer, named by Adopt, a link, an
+ * exposure, a ratio lock), a plain value that is what the plan's variable comes to, the set's own slot settings, and what Figma gives a new layer by itself (clipped content, a
+ * nested component's own values). LIMIT: the OUTLINE of a glyph's shapes can't be read against the plan; their colors, and how many there are, can.
+ *
+ * `inside`: whether something set inside a nested component is what an update would write over (`update-plan.ts` knows, as it does for an earlier record).
  */
-export const adoptedWork = (m: Recorded, ports: Ports): { fields: Map<string, string[]>; added: string[] } => {
+export const adoptedWork = (m: Recorded, ports: Ports, inside: (n: SnapNode, part: Part) => boolean): { fields: Map<string, string[]>; added: string[]; lacks: string[] } => {
   const fields = new Map<string, string[]>(), added: string[] = [];
   const note = (p: string, f: string): void => { const l = fields.get(p) ?? []; if (!l.includes(f)) fields.set(p, [...l, f]); };
   for (const o of oddOn(m, ports, true)) note(o.path, o.field);
-  const names = [...nodesByPath(m.fileSnap).keys()], parts = nodesByPath(m.plan.root as unknown as SnapNode) as unknown as Map<string, Part>;
-  const gone: string[] = [];
-  [...nodesByPath(m.snap)].forEach(([at, n], i) => {
-    const part = parts.get(at), path = names[i]!;
+  const names = [...nodesByPath(m.fileSnap).keys()], parts = nodesByPath(m.plan.root as unknown as SnapNode) as unknown as Map<string, Part>, layers = nodesByPath(m.snap);
+  const pads = padsOf(m, ports, parts), gone: string[] = [];
+  [...layers].forEach(([at, n], i) => {
+    const part = parts.get(at), path = names[i]!, up = upOf(at);
     if (gone.some((g) => at.startsWith(`${g}/`))) return;
-    // A glyph's own shapes are Figma's, drawn from the plan's outline.
-    if (!part) { gone.push(at); if (parts.get(at.slice(0, Math.max(0, at.lastIndexOf('/'))) || '.')?.type !== 'GLYPH') added.push(path); return; }
-    for (const f of unplanned(n, part, m.live ? layerAt(m.live, path) as Record<string, unknown> | null : null, at === '.')) note(path, f);
+    if (!part) {
+      const over = parts.get(up);
+      if (over?.type === 'GLYPH' && isShape(over, at, layers.get(up)!)) { if (shapeOdd(n, over, ports, m.live)) note(names[[...layers.keys()].indexOf(up)]!, 'inside'); return; }   // on the icon, which is what Keep holds (#7139)
+      gone.push(at); added.push(path); return;
+    }
+    for (const f of theirsOn({ n, part, bound: (part.bound ?? {}) as Record<string, unknown>, live: m.live ? layerAt(m.live, path) as Record<string, unknown> | null : null, root: at === '.', inFlow: at !== '.' && !!parts.get(up)?.layoutMode, ports, variant: m.live })) if (f !== 'paddingTop' || pads(at)) note(path, f);
+    if (n.type === 'INSTANCE' && (inside(n, part) || iconOdd(n, part, ports, m.live))) note(path, 'inside');
+    // The order of the layers the plan has too: one it lacks moves none of the others.
+    const here = [...layers.keys()].filter((p) => p !== '.' && upOf(p) === at && parts.has(p)), there = [...parts.keys()].filter((p) => p !== '.' && upOf(p) === at && layers.has(p));
+    if (here.join('|') !== there.join('|')) note(path, 'kids');
   });
-  return { fields, added };
+  return { fields, added, lacks: [...parts.keys()].filter((p) => !layers.has(p) && (p === '.' || layers.has(upOf(p)))) };
 };
-const NOT_WORK: ReadonlySet<string> = new Set(['member', 'children', 'propertyRef', 'visibleProp', 'slotSettings', 'slotPreferred', 'slotPreferredWhenBuilt', 'slotProp', 'nestExpose', 'aspectLock']);
+const upOf = (at: string): string => (at.includes('/') ? at.slice(0, at.lastIndexOf('/')) : '.');
+type Paint = { type?: unknown; visible?: unknown; blendMode?: unknown; opacity?: unknown; color?: unknown; boundVariables?: { color?: { id?: unknown } } };
+const near = (a: unknown, b: unknown, by = 1.5 / 255): boolean => typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) < by;
+/** More than the one paint an update writes there, or that one hidden, blended or, with no variable, fainter than `want` comes to. A bound paint's
+ *  opacity is Figma's (#3527), so it says nothing. */
+const layered = (v: unknown, want: string | undefined, ports: Ports, live: unknown): boolean => {
+  if (!Array.isArray(v) || !v.length) return false;
+  const p = v[0] as Paint;
+  if (v.length > 1 || p.visible === false || !['NORMAL', 'PASS_THROUGH', undefined].includes(p.blendMode as string | undefined)) return true;
+  if (!want || p.boundVariables?.color) return false;
+  const to = comesTo(want, ports, live).filter(isRGB) as { a?: number }[];
+  return to.length > 0 && !to.some((c) => near(p.opacity ?? 1, c.a ?? 1, 0.01));
+};
+/** Is this one of the shapes Figma draws from the plan's outline? As many as it has; one more is a person's, and so is anything that isn't a shape. */
+const isShape = (glyph: Part, at: string, n: SnapNode): boolean => {
+  const all = (n.children ?? []).map((c, i) => ({ c, i })).filter(({ c }) => SHAPES.has(c.type)), drawn = (glyph.glyphSvg?.match(/<(path|rect|circle|ellipse|line|polyline|polygon)\b/g) ?? []).length;
+  const own = [...nodesByPath({ ...n, children: n.children ?? [] }).keys()].filter((p) => p !== '.' && !p.includes('/')), i = own.indexOf(at.slice(at.lastIndexOf('/') + 1)), nth = all.findIndex((x) => x.i === i);
+  return nth >= 0 && nth < Math.max(1, drawn);
+};
+const SHAPES: ReadonlySet<string> = new Set(['VECTOR', 'BOOLEAN_OPERATION', 'GROUP']);
+/** Another color than the variable `want` gives: another variable, a plain color that isn't what it comes to, or more than that one paint. */
+const inkOdd = (fills: unknown, want: string, ports: Ports, live: unknown): boolean => {
+  if (!Array.isArray(fills) || !fills.length) return false;
+  const p = fills[0] as Paint, id = p.boundVariables?.color?.id, name = typeof id === 'string' ? ports.varName(id) : undefined;
+  return layered(fills, want, ports, live) || (name !== undefined ? name !== want && !name?.endsWith(`/${want}`) : !comesTo(want, ports, live).some((v) => alike(v, p.color)));
+};
+const alike = (a: unknown, b: unknown): boolean => isRGB(a) && isRGB(b) && (['r', 'g', 'b'] as const).every((k) => near(a[k], b[k]));
+/** A color set on an icon, where an update inks it. Only one its own component doesn't show is a person's; where that can't be read, each is asked. */
+const iconOdd = (n: SnapNode, part: Part, ports: Ports, live: unknown): boolean => {
+  const want = part.descendantFills, own = n.unlike as Unlike | null | undefined;
+  if (!want) return false;
+  const inks = own ? own.inside.filter((e) => e.k === 'icon').flatMap((e) => (e.raw ?? []) as unknown[]) : ((n as { findAll?(f: (x: SnapNode) => boolean): SnapNode[] }).findAll?.((x) => x.type === 'VECTOR') ?? []).map((x) => x.fills);
+  return inks.some((f) => inkOdd(f, want, ports, live));
+};
+/** The same for a shape of a glyph, which shows the part's color, or, where the part gives none, the outline's own. */
+const shapeOdd = (n: SnapNode, glyph: Part, ports: Ports, live: unknown): boolean => {
+  const fills = n.fills as Paint[] | undefined;
+  if (n.type === 'GROUP' || !Array.isArray(fills) || !fills.length) return false;
+  if (glyph.descendantFills) return inkOdd(fills, glyph.descendantFills, ports, live);
+  const own = [...(glyph.glyphSvg ?? '').matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi)].map(([, h]) => (h!.length === 3 ? [...h!].map((c) => c + c).join('') : h!)).map((h) => ({ r: parseInt(h.slice(0, 2), 16) / 255, g: parseInt(h.slice(2, 4), 16) / 255, b: parseInt(h.slice(4, 6), 16) / 255 }));
+  return own.length > 0 && (layered(fills, undefined, ports, live) || !!fills[0]!.boundVariables?.color || !own.some((c) => alike(c, fills[0]!.color)));
+};
+/** PRISM3 PADS THE TOP of one of two cells so an icon sits on a text's first line (`firstLine`), which no plan gives a number for. That padding is a person's only
+ *  where the pair isn't lined up. */
+const padsOf = (m: Recorded, ports: Ports, parts: Map<string, Part>): ((at: string) => boolean) => {
+  const cells = new Map<string, string>();
+  for (const [at, p] of parts) if (p.firstLine) for (const c of [...parts.keys()].filter((x) => x.startsWith(at === '.' ? '' : `${at}/`))) {
+    const last = c.slice(c.lastIndexOf('/') + 1);
+    if ((last === p.firstLine.glyphCell && upOf(c) === at) || (last === p.firstLine.textCell && (upOf(c) === at || upOf(upOf(c)) === at))) cells.set(c, at);
+  }
+  if (!cells.size) return () => true;
+  const name = planComponentName(m.plan), root = m.plan.root.name;
+  const off = new Set(diffAnatomy([m.plan], [{ ...m.snap, name } as unknown as HostNode], () => name, ports).filter((d) => d.field === 'firstLine').map((d) => (d.path === root ? '.' : d.path.slice(root.length + 1))));
+  return (at) => !cells.has(at) || off.has(cells.get(at)!);
+};
+/** The set's, not one variant's (`slot…`), or asked another way here: the pair `padsOf` reads. */
+const ELSEWHERE: ReadonlySet<string> = new Set(['slotSettings', 'slotPreferred', 'slotPreferredWhenBuilt', 'firstLine']);
+/** Something the plan has and the layer has none of. An update adds it over nothing. */
+const lacking = (field: string, actual: string): boolean => (/^(propertyRef|visibleProp)$/.test(field) ? actual.includes('DISCARDED') : field === 'nestExpose' || (field === 'aspectLock' && actual.startsWith('NOT LOCKED')));
 const OF_NESTED: ReadonlySet<string> = new Set(['nestOverrides', 'nestTexts', 'nestTextInk', 'nestFill']);
 type Part = AnatomyPlan['root'];
-/** The settings a layer has where its plan says nothing and an update writes a fixed value (`claimDefaults`), which the comparison with the plan passes over. */
-const unplanned = (n: SnapNode, part: Part, live: Record<string, unknown> | null, root: boolean): string[] => {
-  if (n.type === 'INSTANCE' || part.type === 'INSTANCE_SWAP' || part.type === 'NESTED_INSTANCE') return [];
-  const out: string[] = [], text = n.type === 'TEXT', bound = (part.bound ?? {}) as Record<string, unknown>, px = (part.paddingPx ?? {}) as Record<string, unknown>;
-  const say = (f: string, odd: unknown): void => { if (odd) out.push(f); };
-  const at = (f: string): unknown => { try { return live?.[f]; } catch { return undefined; } };
-  const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0, strokes = some(n.strokes);
-  say('opacity', !part.zeroOpacity && n.opacity !== undefined && n.opacity !== 1);
-  say('visible', n.visible === false && part.visible !== false && !(n.componentPropertyReferences as Record<string, unknown> | null | undefined)?.visible);
-  say('effects', !part.effectStyle && (some(n.effects) || n.effectStyleId));
-  say('fills', !text && !part.paints?.fills && !part.literalPaints?.fills && !part.gradientFill && some(n.fills));
-  say('strokes', !part.paints?.strokes && !part.literalPaints?.strokes && strokes);
-  say('strokeAlign', strokes && n.strokeAlign !== undefined && n.strokeAlign !== 'INSIDE');
-  say('blendMode', !['PASS_THROUGH', 'NORMAL', undefined].includes(at('blendMode') as string | undefined));
-  say('rotation', Math.abs(Number(at('rotation') ?? 0)) > 0.001);
-  say('dashPattern', some(at('dashPattern')));
-  const planned = (f: string): boolean => f in bound || (part as unknown as Record<string, unknown>)[f] !== undefined;
-  for (const f of ['minWidth', 'maxWidth', 'minHeight', 'maxHeight']) say(f, typeof n[f] === 'number' && !planned(f) && !(f === 'minHeight' && planned('minLines')));
-  say('layoutWrap', n.layoutWrap === 'WRAP' && !planned('layoutWrap'));
-  if (!root) {
-    say('layoutAlign', n.layoutAlign !== undefined && !['INHERIT', 'MIN'].includes(String(n.layoutAlign)) && !planned('layoutAlign'));
-    say('layoutGrow', n.layoutGrow !== undefined && n.layoutGrow !== (part.layoutGrow ?? 0));
-    say('layoutPositioning', n.layoutPositioning === 'ABSOLUTE' && !['pin', 'absoluteInset', 'absoluteCenter', 'absoluteScale', 'cornerInset', 'cornerEdge', 'footPin', 'atNextStart'].some((k) => (part as unknown as Record<string, unknown>)[k] !== undefined));
-  }
-  if (text) {
-    say('textTruncation', !['DISABLED', undefined].includes(at('textTruncation') as string | undefined));
-    say('textAlignHorizontal', n.textAlignHorizontal !== undefined && n.textAlignHorizontal !== (part.textAlignHorizontal ?? 'LEFT'));
-    say('textAlignVertical', n.textAlignVertical !== undefined && n.textAlignVertical !== (part.textAlignVertical ?? 'TOP'));
-    say('textAutoResize', n.textAutoResize !== undefined && n.textAutoResize !== (part.textAutoResize ?? 'WIDTH_AND_HEIGHT'));
-    return out;
-  }
-  for (const c of ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius']) say(c, !(c in bound) && !('cornerRadius' in bound) && Number(n[c] ?? 0) !== 0);
-  say('overflowDirection', !['NONE', undefined].includes(n.overflowDirection as string | undefined) && n.overflowDirection !== part.overflowDirection);
-  if (part.layoutMode && part.layoutMode !== 'GRID') {
-    for (const f of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'itemSpacing']) say(f, !(f in bound) && px[f] === undefined && Number(n[f] ?? 0) !== 0);
-    say('strokesIncludedInLayout', strokes && typeof n.strokesIncludedInLayout === 'boolean' && n.strokesIncludedInLayout !== (part.strokeInLayout === true));
-  }
-  return out;
+/** One layer, with its part. `live`: the node, for what no snapshot holds. `inFlow`: in a box with auto layout, where a pin does nothing. */
+type Held = { n: SnapNode; part: Part; bound: Record<string, unknown>; live: Record<string, unknown> | null; root: boolean; inFlow: boolean; ports: Ports; variant: unknown };
+type Rule = (h: Held, v: unknown) => boolean;
+const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
+const says = (h: Held, ...fields: string[]): boolean => fields.some((f) => f in h.bound || (h.part as unknown as Record<string, unknown>)[f] !== undefined || (h.part.paddingPx as Record<string, unknown> | undefined)?.[f] !== undefined);
+const LIFTED = ['pin', 'absoluteInset', 'absoluteCenter', 'absoluteScale', 'cornerInset', 'cornerEdge', 'footPin', 'atNextStart'];
+/** The plan names it, and the comparison with the plan has asked; else only one of these. */
+const planned = (also: string[], ...bare: unknown[]): Rule => (h, v) => says(h, ...also) || bare.includes(v);
+const paint = (f: 'fills' | 'strokes'): Rule => (h, v) => {
+  const own = h.part.literalPaints?.[f], held = h.n[f];
+  if (own) return !(Array.isArray(held) ? held : []).some((p) => layered([p], undefined, h.ports, h.variant));
+  return h.part.paints?.[f] || (f === 'fills' && h.part.gradientFill) ? !layered(held, h.part.paints?.[f], h.ports, h.variant) : !some(v) && v !== 'MIXED';
+};
+const weight: Rule = (h, v) => !some(h.n.strokes) || says(h, 'strokeWeight', 'strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight') || v === 1;
+const corner = (f: string): Rule => (h, v) => says(h, 'cornerRadius', f) || v === 0;
+/** No auto layout, where these do nothing. */
+const still: Rule = (h) => (h.n.layoutMode ?? 'NONE') === 'NONE';
+const either = (...l: Rule[]): Rule => (h, v) => l.some((r) => r(h, v));
+/** Said by another rule here, or by the comparison with the plan. */
+const said: Rule = () => true;
+
+/** WHAT AN UPDATE LEAVES IN EACH FIELD A LAYER CAN HOLD. */
+const LEFT: Readonly<Record<string, Rule>> = {
+  type: said, kids: said,   // the comparison with the plan, and `adoptedWork`
+  visible: (h, v) => v !== false || h.part.visible === false || refOf(h.n, 'visible') !== undefined,
+  opacity: (h, v) => says(h, 'opacity', 'zeroOpacity') || v === 1,
+  blendMode: planned([], 'PASS_THROUGH', 'NORMAL', undefined), rotation: (_h, v) => Math.abs(Number(v ?? 0)) <= 0.001, dashPattern: (_h, v) => !some(v),
+  fills: paint('fills'), strokes: paint('strokes'), strokeAlign: (h, v) => !some(h.n.strokes) || v === 'INSIDE',
+  strokeWeight: weight, strokeTopWeight: weight, strokeRightWeight: weight, strokeBottomWeight: weight, strokeLeftWeight: weight,
+  effects: planned(['effectStyle']), effectStyle: planned(['effectStyle']),
+  cornerRadius: (h, v) => says(h, 'cornerRadius', 'topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius') || v === 0 || typeof v !== 'number',
+  topLeftRadius: corner('topLeftRadius'), topRightRadius: corner('topRightRadius'), bottomRightRadius: corner('bottomRightRadius'), bottomLeftRadius: corner('bottomLeftRadius'),
+  layoutMode: planned(['layoutMode'], 'NONE'), layoutWrap: planned(['layoutWrap'], 'NO_WRAP'), grid: planned(['gridColumns']),
+  primaryAxisSizingMode: either(still, planned(['primaryAxisSizingMode'])), counterAxisSizingMode: either(still, planned(['counterAxisSizingMode'])),
+  primaryAxisAlignItems: either(still, planned(['primaryAxisAlignItems'])), counterAxisAlignItems: either(still, planned(['counterAxisAlignItems'])),
+  itemSpacing: either(still, planned(['itemSpacing'], 0)), counterAxisSpacing: either(still, (h) => h.n.layoutWrap !== 'WRAP', planned(['counterAxisSpacing'], 0, null)),
+  paddingTop: either(still, planned(['paddingTop'], 0)), paddingRight: either(still, planned(['paddingRight'], 0)), paddingBottom: either(still, planned(['paddingBottom'], 0)), paddingLeft: either(still, planned(['paddingLeft'], 0)),
+  // A variant's own place is its set's. `layoutSizing…` is what the modes, the grow and the align come to, each asked itself.
+  layoutGrow: (h, v) => h.root || v === (h.part.layoutGrow ?? 0), layoutAlign: (h, v) => h.root || says(h, 'layoutAlign') || v === 'INHERIT' || v === 'MIN', layoutSizingHorizontal: said, layoutSizingVertical: said,
+  layoutPositioning: (h, v) => v !== 'ABSOLUTE' || says(h, ...LIFTED),
+  constraints: (h, v) => h.root || h.inFlow || says(h, ...LIFTED) || h.part.type === 'GLYPH' || JSON.stringify(v) === '{"horizontal":"MIN","vertical":"MIN"}',
+  clipsContent: said,   // Figma clips a new frame by itself, so a person's choice of it can't be told from none
+  overflowDirection: planned(['overflowDirection'], 'NONE', undefined), strokesIncludedInLayout: (h, v) => still(h, v) || !some(h.n.strokes) || typeof v !== 'boolean' || v === (h.part.strokeInLayout === true),
+  minWidth: planned(['minWidth'], null), maxWidth: planned(['maxWidth'], null), minHeight: planned(['minHeight', 'minLines'], null), maxHeight: planned(['maxHeight'], null),
+  width: planned(['width']), height: planned(['height']), targetAspectRatio: planned(['aspectRatio', 'aspectLock', 'absoluteScale'], null),
+  textStyle: planned(['textStyle', 'literalFont']), fontSize: planned(['textStyle', 'literalFont']), lineHeight: planned(['textStyle', 'literalFont']), fontName: planned(['textStyle', 'literalFont']), letterSpacing: planned(['textStyle', 'literalFont']),
+  characters: (h, v) => h.n.type !== 'TEXT' || says(h, 'characters') || v === '', isExposedInstance: (_h, v) => v !== true, textTruncation: planned([], 'DISABLED', undefined), textAutoResize: (h, v) => v === (h.part.textAutoResize ?? 'WIDTH_AND_HEIGHT'),
+  textAlignHorizontal: (h, v) => v === (h.part.textAlignHorizontal ?? 'LEFT'), textAlignVertical: (h, v) => v === (h.part.textAlignVertical ?? 'TOP'),
+  // A link to a property of Prism3's, asked by the comparison; or one on a field the plan links to none, which an update leaves.
+  refs: said,
+  main: (h) => mainLeft(h),
+};
+/** Written by an update and held by no snapshot, so read off the node; and two a snapshot holds and no record does. */
+const UNHELD = ['blendMode', 'rotation', 'dashPattern', 'textTruncation', 'overflowDirection', 'strokesIncludedInLayout'];
+/** Every field with a rule. */
+export const ASKED: ReadonlySet<string> = new Set(Object.keys(LEFT));
+/** AN UPDATE WRITES THESE ON A NESTED COMPONENT, and what the plan names there. Everything else on one is its component's or its person's, and is left. */
+const ON_NESTED: ReadonlySet<string> = new Set(['visible', 'main']);
+/** The component a nested part is of, where no property of Prism3's picks it: the icon, or the very variant, the plan names. */
+const mainLeft = ({ n, part }: Held): boolean => {
+  const main = n.mainComponent as { name?: string; parent?: { name?: string; type?: string } | null } | undefined, set = main?.parent?.type === 'COMPONENT_SET' ? main.parent.name : undefined;
+  if (!main?.name || refOf(n, 'mainComponent') !== undefined) return true;
+  if (part.swapTarget) return main.name === part.swapTarget || set === part.swapTarget;
+  if (!part.nestVariant || set !== part.nestTarget) return true;   // another component altogether is the comparison's (`nestTarget`)
+  const is = new Map(coordPairs(main.name));
+  return Object.entries(part.nestVariant).every(([a, v]) => !is.has(a) || is.get(a) === v);
+};
+/** The fields of a layer that hold something an update wouldn't leave, past what the comparison with the plan asks. One with no rule is the person's. */
+const theirsOn = (h: Held): string[] => {
+  const nested = h.n.type === 'INSTANCE' || h.part.type === 'INSTANCE_SWAP' || h.part.type === 'NESTED_INSTANCE', at = (f: string): unknown => { try { return f in h.n ? h.n[f] : h.live?.[f]; } catch { return undefined; } };
+  const held: [string, unknown][] = [...Object.entries(heldFields(h.n)), ...UNHELD.filter((f) => !(f === 'textTruncation' && h.n.type !== 'TEXT')).map((f): [string, unknown] => [f, at(f)])];
+  return held.filter(([f, v]) => (!nested || ON_NESTED.has(f)) && !LEFT[f]?.(h, v)).map(([f]) => f);
 };
 
 /** Writes down, on a variant's own record, that a person made the edits at `paths`: the first proof, which no later version or theme takes away. */

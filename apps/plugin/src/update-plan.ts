@@ -1295,13 +1295,13 @@ const recordedOf = (def: string, m: HostMember, now: Baseline, edit: { changed: 
   return { id: m.id, baseline: m.baseline, now, plan, snap: renamedSnap(m.snap, layers), fileSnap: m.snap, live: m.live?.(), samePlan, settled: current };
 };
 /** #7101: a variant Prism3 adopted holds its person's own work, which its record has as built. Each such layer, and each layer they added, as edits. */
-const withAdopted = <E extends { changed: string[]; added: string[]; removed: string[] }>(def: string, m: HostMember, now: Baseline, edit: E, plan: AnatomyPlan, layers: ReadonlyMap<string, string>, ports: ReadPorts, plannedRx: () => ReadonlyMap<string, PlannedReaction[]>): { edit: E; fields?: Map<string, string[]> } => {
+const withAdopted = <E extends { changed: string[]; added: string[]; removed: string[] }>(def: string, m: HostMember, now: Baseline, edit: E, plan: AnatomyPlan, layers: ReadonlyMap<string, string>, ports: ReadPorts, plannedRx: () => ReadonlyMap<string, PlannedReaction[]>): { edit: E; fields?: Map<string, string[]>; lacks?: string[] } => {
   const rec = planHalf(m.stamp) === ADOPTED ? recordedOf(def, m, now, null, plan, layers) : null;
   if (!rec) return { edit };
-  const { fields, added } = adoptedWork(rec, ports), under = added.filter((p) => !edit.added.includes(p));
+  const names = ports as Names, { fields, added, lacks } = adoptedWork(rec, ports, (n, part) => !!(n.unlike as Unlike | null | undefined)?.inside.some((e) => !(e.k === 'icon' && part.descendantFills) && writesInside(e, part) && !insideAsPlanned(e, part, names))), under = added.filter((p) => !edit.added.includes(p));
   const rx = m.snap.reactions?.length ? memberReactions(plannedRx(), plan, m) : null;
   if (rx && reactionVerdict(rx.planned, rx.read).differs) fields.set(REACTIONS_PATH, []);
-  return { fields, edit: { ...edit, changed: [...new Set([...edit.changed, ...fields.keys()])], added: [...edit.added, ...under] } };
+  return { fields, lacks, edit: { ...edit, changed: [...new Set([...edit.changed, ...fields.keys()])], added: [...edit.added, ...under] } };
 };
 const logRecorded = (set: string, member: string, paths: readonly string[]): void => {
   const line = `[prism3 #6969] ${set} › ${member}: ${paths.join(', ')} holds an edit its record has as built, so the update keeps it`;
@@ -2089,7 +2089,7 @@ export const captureSet = async (set: LiveSet, plans: AnatomyPlan[], ports: Read
  *  plan in place (#2283). */
 export const ADOPTED = 'adopted';
 /** #7101: a variant adopted with work on it that an update would write over, and the layers that hold it. */
-export type AdoptedDiffers = { member: string; layers: string[] };
+export type AdoptedDiffers = { member: string; layers: string[]; /** Layers Prism3 draws that it has none of, which the next update adds. Absent when none. */ lacks?: string[] };
 
 /**
  * ADOPT (§10 Q4, #2283): the one-time claim of a member Prism3 did not build. An unstamped member on a planned
@@ -2135,8 +2135,8 @@ export const adoptSet = async (
     // #7101: what on it an update would write over, so the result can say so.
     const to = lands.get(m.name) ?? m.name, plan = planned.get(coordKey(to) ?? to);
     if (!plan) continue;
-    const now = baselineOf(m.snap), d = withAdopted(defId, { ...m, baseline: now, stamp }, now, { changed: [], added: [], removed: [] }, plan, layers, slotted, () => rx).edit;
-    if (d.changed.length + d.added.length) differs.push({ member: m.name, layers: [...new Set([...d.changed, ...d.added])] });
+    const now = baselineOf(m.snap), { edit: d, lacks = [] } = withAdopted(defId, { ...m, baseline: now, stamp }, now, { changed: [], added: [], removed: [] }, plan, layers, slotted, () => rx);
+    if (d.changed.length + d.added.length + lacks.length) differs.push({ member: m.name, layers: [...new Set([...d.changed, ...d.added])], ...(lacks.length ? { lacks } : {}) });
   }
   return { adopted, skipped, differs };
 };
@@ -2236,9 +2236,9 @@ export const renamedSnap = <T extends { name?: unknown; type?: unknown; children
   const walk = (n: T, root: boolean): T => {
     const name = String(n.name ?? '');
     const out = { ...n, ...(root || !map.has(name) ? {} : { name: map.get(name) }) } as T;
-    // The snapshot's `parent` (its parent's size) is not enumerable, so a spread drops it; the diff reads it.
-    const parent = Object.getOwnPropertyDescriptor(n, 'parent');
-    if (parent) Object.defineProperty(out, 'parent', parent);
+    // What a record doesn't hold is not enumerable, so a spread drops it, and the diff reads it: a parent's size, and what is inside a nested component
+    // (#7101: without it every set with a renamed layer read as having no text there).
+    for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(n))) if (!d.enumerable) Object.defineProperty(out, k, d);
     if (n.type !== 'INSTANCE' && n.children) out.children = n.children.map((c) => walk(c, false));
     return out;
   };
@@ -3861,9 +3861,18 @@ export const captureVerdictText = (r: CaptureResult): { ok: boolean; headline: s
 };
 
 /** Three layers at most, by name, and how many more. */
-const layerWords = (l: readonly AdoptedDiffers[]): string => {
-  const all = [...new Set(l.flatMap((x) => x.layers.map((p) => (p === '.' ? 'the variant itself' : p === REACTIONS_PATH ? 'prototype links' : p.split('/').pop()!))))];
+const layerWords = (l: readonly string[]): string => {
+  const all = [...new Set(l.map((p) => (p === '.' ? 'the variant itself' : p === REACTIONS_PATH ? 'prototype links' : p.split('/').pop()!)))];
   return all.length > 3 ? `${all.slice(0, 3).join(', ')} and ${all.length - 3} more` : all.join(', ');
+};
+/** What an adopted variant holds that Prism3 doesn't draw, and what it lacks: an update keeps the one and adds the other (#7101). DRAFT. */
+const adoptedLines = (set: string, l: readonly AdoptedDiffers[]): string[] => {
+  const who = (x: readonly AdoptedDiffers[], one: string, many: string): string => (x.length === 1 ? `${variantWords(x[0]!.member)} ${one}` : `${x.length} of them ${many}`);
+  const own = l.filter((x) => x.layers.length), bare = l.filter((x) => x.lacks?.length), gone = [...new Set(bare.flatMap((x) => x.lacks!))];
+  return [
+    ...(own.length ? [`${set}: ${who(own, 'differs', 'differ')} from what Prism3 draws (${layerWords(own.flatMap((x) => x.layers))}). Those layers count as hand edits: Update file keeps them unless you choose Use Prism3’s.`] : []),
+    ...(bare.length ? [`${set}: ${who(bare, 'has', 'have')} no ${layerWords(gone)}. Update file adds ${gone.length === 1 ? 'it' : 'them'}.`] : []),
+  ];
 };
 /** The verdict for Adopt (#2283). `lines`, as for the others: one per set, the list `summary` is joined from. */
 export const adoptVerdictText = (r: AdoptResult): { ok: boolean; headline: string; summary: string; lines: string[] } => {
@@ -3876,7 +3885,7 @@ export const adoptVerdictText = (r: AdoptResult): { ok: boolean; headline: strin
         : `${x.set}: ${n(x.adopted, 'variant')} adopted.`;
     }),
     // DRAFT (#7101).
-    ...r.sets.flatMap((x) => (x.differs?.length ? [`${x.set}: ${x.differs.length === 1 ? `${variantWords(x.differs[0]!.member)} differs` : `${x.differs.length} of them differ`} from what Prism3 draws (${layerWords(x.differs)}). Those layers count as hand edits: Update file keeps them unless you choose Use Prism3’s.`] : [])),
+    ...r.sets.flatMap((x) => adoptedLines(x.set, x.differs ?? [])),
     ...r.refused.map((x) => `${x.def}: not adopted. ${x.reason}.`),
     r.notOffered?.length ? `Adopt doesn't apply to ${r.notOffered.join(', ')}. Hand-made ones are left as they are.` : '',
     r.missing.length ? `Not in this file: ${r.missing.join(', ')}. Build them first, then run Update file again.` : '',

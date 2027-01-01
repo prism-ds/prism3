@@ -938,6 +938,8 @@ const signatureOf = (n: SnapNode, lean = false): Record<string, unknown> => {
   return sig;
 };
 
+/** #7101: every field a layer's record can hold, at the value it has: what `recorded-edits.ts` asks of a variant Prism3 adopted, one by one. */
+export const heldFields = (n: SnapNode): Record<string, unknown> => signatureOf(n);
 /** What a parent goes on writing on a child after it is built, and what only a placed layer has. */
 const PLACE = ['layoutAlign', 'layoutGrow', 'layoutPositioning', 'constraints', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'layoutSizingHorizontal',
   'layoutSizingVertical', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'width', 'height', 'isExposedInstance', 'targetAspectRatio'];

@@ -44,13 +44,13 @@ const WORDS: readonly (readonly [string, readonly string[]])[] = [
   ['Component properties', ['props', 'refs', 'isExposedInstance']],
 ];
 /** DRAFT: a setting no word above covers; and a layer whose record can't say what differs. */
-const OTHER = 'Another setting', UNSURE = 'Prism3 can’t tell which setting';
+const INSIDE = 'Something set inside it', OTHER = 'Another setting', UNSURE = 'Prism3 can’t tell which setting';
 /** What an update puts back on a layer whose plan says nothing of the setting. */
 const BARE: Record<string, string> = { fills: 'None', strokes: 'None', effects: 'None', opacity: '100%', visible: 'Shown' };
 const CORNERS = ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'];
 
 /** #7101: a plan's word for what a record names by another. */
-const RECORDED: Record<string, string> = { swapTarget: 'main', nestTarget: 'main', nestVariant: 'main', nestOverrides: 'props', nestTexts: 'props', literalPaints: 'fills', gradientFill: 'fills', paddingPx: 'paddingLeft', literalFont: 'textStyle', minLines: 'minHeight', placementWidth: 'width', placementHeight: 'height', aspectRatio: 'targetAspectRatio' };
+const RECORDED: Record<string, string> = { propertyRef: 'refs', visibleProp: 'refs', slotProp: 'refs', swapTarget: 'main', nestTarget: 'main', nestVariant: 'main', nestOverrides: 'props', nestTexts: 'props', literalPaints: 'fills', gradientFill: 'fills', paddingPx: 'paddingLeft', literalFont: 'textStyle', minLines: 'minHeight', placementWidth: 'width', placementHeight: 'height', aspectRatio: 'targetAspectRatio' };
 
 type RGB = { r: number; g: number; b: number };
 const hex = (c: RGB): string => `#${[c.r, c.g, c.b].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
@@ -142,13 +142,13 @@ const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: Read
   const own = v.adopted?.get(path), c = own ? { path, via: 'nodes' as const, fields: own.map((f) => RECORDED[f] ?? f) } : causes.find((x) => x.path === path), n = nodes.get(path);
   if (c?.via === 'ink') return [{ what: 'Color of the words inside' }];
   if (c?.via === 'words') return [{ what: 'Words inside' }];
-  if (c?.via === 'held') return [{ what: 'Something set inside it' }];
+  if (c?.via === 'held') return [{ what: INSIDE }];
   const part = parts.get(path === '.' ? '.' : renamedPath(path.replace(/#\d+$/, ''), layers));
   if (c?.via === 'art' && !c.fields?.length) return [{ what: 'Artwork' }];
   // A record that holds no fields (from before #5266), or that holds the edit as built (#6969), can't say what moved. What differs from today's plan
   // would be a guess: some of it is Prism3's own, from an earlier version, and some of what a person did isn't in a plan at all.
   if (!c?.fields?.length) return [{ what: UNSURE }];
-  const moved = c.fields.filter((f) => f !== 'kids' || !kidsToo);
+  const moved = c.fields.filter((f) => f !== 'inside' && (f !== 'kids' || !kidsToo));
   const out: { what: string; yours?: string; prism3?: string; yoursColor?: string; prism3Color?: string }[] = [];
   for (const [what, fields] of WORDS) {
     const hit = fields.filter((f) => moved.includes(f));
@@ -162,6 +162,7 @@ const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: Read
     out.push({ what, ...(a && !same ? { yours: a.text, ...(a.color ? { yoursColor: a.color } : {}) } : {}), ...(b && !same ? { prism3: b.text, ...(b.color ? { prism3Color: b.color } : {}) } : {}) });
   }
   if (moved.some((f) => !WORDS.some(([, l]) => l.includes(f)))) out.push({ what: OTHER });
+  if (own?.includes('inside')) out.push({ what: INSIDE });
   return out;
 };
 
