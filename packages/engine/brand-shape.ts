@@ -81,7 +81,7 @@ const BRAND = o({
   interactivePalettes: [o({ name: T, 'palette*': T, anchorStep: N })],
   actionAnchorStep: N, destructiveAnchorStep: N, linkStateRungs: o(each('hover pressed visited', COUNT)),
   motionPersonality: o({
-    tempo: ANY, easingRoles: EASINGS, curves: every([ANY]), presets: OPEN, patterns: every(every(OPEN)),
+    tempo: ANY, easingRoles: EASINGS, curves: every([ANY]), presets: OPEN, phonePresets: OPEN, patterns: every(every(OPEN)),
   }),
   typography: o({
     families: o({ ...FAMILIES, code: or(T, [T], 'null'), variable: or(B, byGroup(B)) }),

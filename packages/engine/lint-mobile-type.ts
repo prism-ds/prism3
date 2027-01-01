@@ -30,11 +30,18 @@
  * rule in the joined CSS, beside the media block (#5791). It has a theme named `base` too, the name of the light
  * defaults' file: the theme must have its rule, and the defaults theirs once (#5806).
  *
+ * MOTION ON A PHONE (Q-MH7 A, #1756). `planted-motion` points four presets elsewhere on phones. Its token CSS and its Tailwind
+ * theme's variables are read at 767 and 768px, with and without reduced motion, as the computed `transition` of an element
+ * that binds a preset, in every theme. EXPECTED is typed here (`MOTION`), in milliseconds and curves, from the steps' own
+ * definitions, so neither stylesheet is its own oracle.
+ *
  * MUTATIONS, each failing by name: `767.98px` written `767px` in `sd.ship.mjs` → `at 767.27px … font-size`; `768px` →
  * `at 768px … font-size`; `buildMobileMedia` returning no modes → `prism3 … data-theme=brand-b-light … font-style`;
  * mobile joined before the themes → `at 767px … data-theme=dark … font-size`; `mediaFile` returning the plain name →
  * `planted-names: the joined CSS has 0 [data-theme="mobile"] theme rules`, and the same for `reduced-motion`; `DEFAULTS`
  * written `'base'` → `planted-names: the joined CSS has 0 [data-theme="base"] theme rules` and `… 2 light default rules`;
+ * `phone` left off `tree.ts`'s slots → `planted-motion … at 767px … surface computes 300ms`; `duration-reduced` left off them →
+ * `… reduced motion … move computes 100ms`; the Tailwind theme's phone rule after its reduced one → `… reduced motion … surface computes 900ms`;
  * `fileOf` returning `base` for that theme → `planted-names: the joined CSS has 0 light default rules`.
  */
 import { spawnSync } from 'node:child_process';
@@ -42,7 +49,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brandCssInputs } from './brand-css';
+import { brandCssInputs, buildBrandCss } from './brand-css';
+import { tailwindThemeCss, webThemeHandoff } from './web-themes';
 import { buildTree } from './tree';
 import { brandTheme, type BrandInput } from './theme';
 import { boundedEvaluate, EVAL_MS } from '@prism3/engine/shadcn-browser';
@@ -78,6 +86,25 @@ const PLANTED: Array<{ id: string; input: BrandInput; mobile: boolean }> = [
     modeLevers: Object.fromEntries([...MEDIA_NAMES, 'base'].map((name) => [name, { typeSizes: { title: { '2xl': 36 } } }])),
   } as unknown as BrandInput },
 ];
+
+/** The planted phone presets (#1756), and what each binds to: `[preset, [ms, curve] from 768px, on a phone, then each one's
+ *  reduced ms]`. `dark` runs at 0.8 times the pace, so its times are its own. Typed, never derived. */
+const PHONE_MOTION = { presets: { step: { easing: 'spring.gentle' }, pop: { exit: { duration: 'duration.slow' } } },
+  phonePresets: { surface: { duration: 'duration.long', easing: 'easing.calm' }, move: { duration: 'duration.instant' }, step: { duration: 'duration.fast', easing: 'easing.linear' }, pop: { duration: 'duration.slow' } } };
+const CALM = 'cubic-bezier(0.4, 0, 0.6, 1)', STANDARD = 'cubic-bezier(0.2, 0, 0, 1)', ENTER = 'cubic-bezier(0, 0, 0.2, 1)', EXIT = 'cubic-bezier(0.4, 0, 1, 1)';
+type Play = { wide: [number, string]; phone: [number, string]; reduced: [number, number] };
+const MOTION = (pace: number): Record<string, Play> => {
+  const low = (ms: number): number => Math.min(ms * pace, 100);
+  return {
+    surface: { wide: [300 * pace, ENTER], phone: [900 * pace, CALM], reduced: [low(300), low(900)] },
+    // Its closing half isn't set, so it stays one step shorter than the opening: `slower`, then `normal`.
+    'surface-exit': { wide: [200 * pace, EXIT], phone: [800 * pace, EXIT], reduced: [low(200), low(800)] },
+    move: { wide: [200 * pace, STANDARD], phone: [50 * pace, STANDARD], reduced: [low(200), low(50)] },
+    // This closing half is the brand's own, so a phone keeps it.
+    'pop-exit': { wide: [500 * pace, EXIT], phone: [500 * pace, EXIT], reduced: [low(500), low(500)] },
+    fade: { wide: [200 * pace, ENTER], phone: [200 * pace, ENTER], reduced: [low(200), low(200)] },
+  };
+};
 
 type Node = Record<string, any>;
 type Read = { size: number; line: number; track: number; slant: string; weight: number };
@@ -124,7 +151,7 @@ const stylesOf = (tree: Node): { styles: Style[]; modes: string[]; root: string 
 };
 
 const failures: string[] = [];
-let reads = 0, moved = 0;
+let reads = 0, moved = 0, plays = 0;
 
 /** The page: every style once with no theme of its own, then once in a section per theme. */
 const pageOf = (css: string, styles: Style[], themes: string[]): string => {
@@ -208,6 +235,37 @@ try {
 
   // ---- MEASURE ----
   const { chromium } = await import('playwright');
+  const phoneMotion = async (): Promise<void> => {
+    const tree = JSON.parse(JSON.stringify(buildTree(brandTheme({ id: 'planted-motion', ...seed, modes: ['light', 'dark'], motionPersonality: PHONE_MOTION, modeLevers: { dark: { tempo: 'snappy' } } } as unknown as BrandInput)).tree)) as Node;
+    const root = Object.keys(tree).find((k) => !k.startsWith('$'))!, presets = Object.keys(MOTION(1));
+    const token = (p: string): string => `--${root}-motion-preset-${p}`;
+    // The Tailwind theme's motion doesn't vary by mode, and a browser skips its `@theme` block: an element binds the variable.
+    const sheets: Array<[string, string, string[], (p: string) => string]> = [
+      ['the token CSS', buildBrandCss(tree), ['light', 'dark'], (p) => `transition:opacity var(${token(p)}-duration) var(${token(p)}-easing)`],
+      ['the token CSS composite', buildBrandCss(tree), ['light', 'dark'], (p) => `transition:var(${token(p)}-transition)`],
+      ['the Tailwind theme', tailwindThemeCss(webThemeHandoff(tree, 'planted-motion')), ['light'], (p) => `transition-duration:var(--motion-duration-${p})`],
+    ];
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      for (const [sheet, css, themes, style] of sheets) {
+        await page.setContent(`<!doctype html><html><head><style>${css}</style></head><body>${themes.map((t) => `<section data-theme="${t}">${presets.map((p) => `<p style="${style(p)}">x</p>`).join('')}</section>`).join('')}</body></html>`);
+        for (const width of [767, 768]) for (const reduced of [false, true]) {
+          await page.setViewportSize({ width, height: 800 });
+          await page.emulateMedia({ colorScheme: 'light', reducedMotion: reduced ? 'reduce' : 'no-preference' });
+          const got = JSON.parse(await boundedEvaluate<string>(page, `JSON.stringify([...document.querySelectorAll('section')].map((s) => [...s.children].map((e) => { const c = getComputedStyle(e); return [parseFloat(c.transitionDuration) * 1000, c.transitionTimingFunction]; })))`, `${sheet} motion`)) as Array<Array<[number, string]>>;
+          themes.forEach((theme, t) => presets.forEach((p, i) => {
+            const play = MOTION(theme === 'dark' ? 0.8 : 1)[p]!, phone = width < SWITCH;
+            const want = reduced ? play.reduced[phone ? 1 : 0] : (phone ? play.phone : play.wide)[0], curve = (phone ? play.phone : play.wide)[1];
+            const [ms, ease] = got[t]![i]!, at = `planted-motion ${sheet} at ${width}px${reduced ? ', reduced motion' : ''}, ${theme},`;
+            plays++;
+            if (Math.abs(ms - want) > 0.5) failures.push(`${at} ${p} computes ${Math.round(ms)}ms, expected ${want}ms`);
+            if (sheet !== 'the Tailwind theme' && ease !== curve) failures.push(`${at} ${p} computes ${ease}, expected ${curve}`);
+          }));
+        }
+      }
+    } finally { await browser.close(); }
+  };
   const main = await chromium.launch();
   const zoomed = await chromium.launch({ args: ['--force-device-scale-factor=1.1'] });
   try {
@@ -264,6 +322,7 @@ try {
     const closed = Promise.all([main.close(), zoomed.close()]).catch(() => {});
     await Promise.race([closed, new Promise((r) => { setTimeout(r, EVAL_MS).unref(); })]);
   }
+  await phoneMotion();
   if (brands.length !== BRANDS.length + PLANTED.length) failures.push(`measured ${brands.length} brands, expected ${BRANDS.length + PLANTED.length}`);
   if (!moved) failures.push('no style measured has a phone size that differs from its desktop size, so nothing was proved');
 
@@ -276,6 +335,6 @@ try {
     process.exitCode = 1;
   } else {
     console.log(`✓ mobile type — ${reads} computed type styles over ${brands.length} brands (${PLANTED.length} planted), at 767, 767.27, 767.98, 768, 768.18 and 1280px, ` +
-      `each the canonical tree's phone size, line height and letter spacing below ${SWITCH}px and its desktop ones from ${SWITCH}px, in every theme and import order.`);
+      `each the canonical tree's phone size, line height and letter spacing below ${SWITCH}px and its desktop ones from ${SWITCH}px, in every theme and import order; ${plays} presets' motion on a phone, from 768px and under reduced motion.`);
   }
 } finally { rmSync(tmp, { recursive: true, force: true }); }

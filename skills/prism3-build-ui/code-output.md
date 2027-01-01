@@ -22,7 +22,7 @@ The light values sit on `:root` and on `[data-theme="light"]`, each other mode o
 no `data-theme`. Under `prefers-reduced-motion`, each duration except `spin` and `sweep` takes its
 reduced value. Below 768px wide, each heading style that has a phone size (`display`, and the larger
 `title` and `eyebrow` styles) takes it, so set `font: var(--<root>-type-…)` once and add no media query
-for the size. It is the stock Style Dictionary build `@prism3/tokens` ships for Prism3's own brand,
+for the size. A motion preset the brand times differently on phones switches there too. It is the stock Style Dictionary build `@prism3/tokens` ships for Prism3's own brand,
 run for yours, so there is no config to write. It needs the repo's dependencies, installed with
 `npm ci`.
 

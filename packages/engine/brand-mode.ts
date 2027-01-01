@@ -180,7 +180,7 @@ const TYPOGRAPHY_FATE = {
 } as const satisfies Record<keyof TypographyInput, Exclude<Fate, 'identity'>>;
 
 const MOTION_FATE = {
-  tempo: 'mode', easingRoles: 'mode', curves: 'dropped', presets: 'dropped', patterns: 'dropped',
+  tempo: 'mode', easingRoles: 'mode', curves: 'dropped', presets: 'dropped', phonePresets: 'dropped', patterns: 'dropped',
 } as const satisfies Record<keyof MotionPersonality, Exclude<Fate, 'identity'>>;
 
 // What an unset field means, for the fields compared below: the schema's `default` (`theme-schema.json`; `test.ts`
@@ -199,7 +199,7 @@ export const TYPOGRAPHY_UNSET_AS: Partial<Record<keyof TypographyInput, unknown>
 // The motion fields a mode doesn't hold are all maps a brand adds to (its own curves, presets and
 // patterns), so an empty map adds nothing and reads as unset: `curves: {}` on one side and no `curves` on the other loses
 // nothing and is not named. (`theme-schema.json` states no default for them.)
-const MOTION_UNSET_AS: Partial<Record<keyof MotionPersonality, unknown>> = { curves: {}, presets: {}, patterns: {} };
+const MOTION_UNSET_AS: Partial<Record<keyof MotionPersonality, unknown>> = { curves: {}, presets: {}, phonePresets: {}, patterns: {} };
 // The fields keyed by the brand's own modes. The file's value belongs to the file's own modes, which a new mode never
 // reads (#1946), so the file setting one and the design.md not loses the brand nothing: only the design.md's is compared.
 const OWN_MODES_FIELDS = new Set<string>(['modes', 'customModes', 'modeLevers', 'modePalettes']);

@@ -676,7 +676,11 @@ export const buildReducedMotionMedia = (base: unknown, tree: unknown): unknown =
  * itself (the house brand's Brand B is italic where the base is upright). A mode's file holds only the styles whose
  * phone value differs from the base's; most modes have none, and then there is no file.
  *
- * The base's tree is `{}` when the brand's type is static (`responsive.fluid: false`).
+ * MOTION ON A PHONE (Q-MH7 A, #1756). A preset the brand points elsewhere on phones is here too, in the base's file: its
+ * `duration`, `duration-reduced` and `easing`, each an alias. An alias follows the theme it is read in, so no mode needs
+ * its own. It restates the reduced twin because the reduced-motion overlay reads it.
+ *
+ * The base's tree is `{}` when the brand's type is static (`responsive.fluid: false`) and its motion is the same on a phone.
  * PURE — no I/O. The writers are `emit-dtcg.ts` and `brand-css.ts`.
  */
 export const buildMobileMedia = (tree: unknown): { base: unknown; modes: Array<{ mode: string; tree: unknown }> } => {
@@ -707,10 +711,12 @@ export const buildMobileMedia = (tree: unknown): { base: unknown; modes: Array<{
   shrink(copy);
   const phone = trackingInPx(copy);
 
-  const pick = (valueOf: (n: Node) => unknown): unknown => {
+  const pick = (valueOf: (n: Node) => unknown, withMotion = false): unknown => {
     const walk = (n: unknown): unknown => {
       if (!n || typeof n !== 'object') return undefined;
       if (isLeaf(n)) {
+        const motion = withMotion ? (prism3(n).phone as { $type: string; aliasOf: string } | undefined) : undefined;
+        if (motion) return { $type: motion.$type, $value: `{${motion.aliasOf}}` };
         const $value = isType(n) ? valueOf(n) : undefined;
         return $value === undefined ? undefined : { $type: 'typography', $value };
       }
@@ -724,7 +730,7 @@ export const buildMobileMedia = (tree: unknown): { base: unknown; modes: Array<{
     return walk(phone);
   };
   return {
-    base: pick((n) => (responsive(n).fluid ? n.$value : undefined)) ?? {},
+    base: pick((n) => (responsive(n).fluid ? n.$value : undefined), true) ?? {},
     modes: modes.flatMap((mode) => {
       const own = pick((n) => {
         const entry = entryOf(n, mode);
@@ -760,9 +766,10 @@ export const treeBrands = (tree: unknown): CodeBrand[] =>
  * inherits it, and the brand rules can leave it out.
  *
  * AN ALIAS COUNTS. A CSS custom property resolves its `var()` where it is declared, so a name that never varies itself but
- * points at one that does has to be declared again beside it. So the set is closed over aliases, in every mode.
+ * points at one that does has to be declared again beside it. So the set is closed over aliases, in every mode, and over
+ * the ones a phone takes instead (`phone`, #1756): a preset can hold one time in every brand and another on a phone.
  */
-export const buildBrandScope = (webBase: unknown, overlays: ReadonlyArray<{ tree: unknown }>): unknown => {
+export const buildBrandScope = (webBase: unknown, overlays: ReadonlyArray<{ tree: unknown }>, phone: unknown = {}): unknown => {
   const varies = new Set<string>();
   const refs = new Map<string, Set<string>>();
   const read = (n: unknown, path: string, overlay: boolean): void => {
@@ -777,6 +784,7 @@ export const buildBrandScope = (webBase: unknown, overlays: ReadonlyArray<{ tree
     for (const [k, v] of Object.entries(n as Node)) if (!k.startsWith('$')) read(v, path ? `${path}.${k}` : k, overlay);
   };
   read(webBase, '', false);
+  read(phone, '', false);
   for (const o of overlays) read(o.tree, '', true);
   for (let grew = true; grew;) {
     grew = false;
@@ -801,7 +809,7 @@ export const brandFiles = (tree: unknown, id: string): Array<{ name: string; tre
   const brands = treeBrands(tree);
   return brands.length ? [
     { name: `${id}.brands.json`, tree: brands },
-    { name: `${id}.brand-scope.json`, tree: buildBrandScope(buildWebBase(tree), buildOverlaySet(tree).overlays) },
+    { name: `${id}.brand-scope.json`, tree: buildBrandScope(buildWebBase(tree), buildOverlaySet(tree).overlays, buildMobileMedia(tree).base) },
   ] : [];
 };
 
