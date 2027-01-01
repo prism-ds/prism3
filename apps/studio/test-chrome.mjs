@@ -38644,14 +38644,16 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
 // that choice gives`; `bandPic` drawing the palette's middle step → `draws the band that choice gives`.
 for (const [host, theme, w, brand] of [['web', 'light', 1280, null], ['figma', 'dark', 380, null], ['web', 'light', 1280, 'Brand B']]) {
   const where = `5484-tiles palettes ${host} ${theme} ${w}${brand ? `, ${brand}` : ''}`;
-  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900, query: host === 'web' ? '?p3-test-hooks' : '' });
   let step = 'opening';
   try {
+    const settled = () => page.waitForFunction(() => !document.querySelector('.p3-tilepic[data-pending]'), null, { timeout: 15000 });
     const held = async (role, tileSel, rowSel) => {
       const values = await page.evaluate((s) => [...document.querySelectorAll(`[data-p3="levers-pane"] [data-p3="${s}"] [role="radio"]`)].map((b) => b.dataset.value), role);
       const out = [];
       for (const v of values) {
         const one = `[data-p3="levers-pane"] [data-p3="${role}"] [data-value="${v}"]`;
+        await settled();
         const tile = await page.evaluate(([o, t]) => getComputedStyle(document.querySelector(`${o} ${t}`)).backgroundColor, [one, tileSel]);
         await hooks.click(page.locator(one));
         await openFolds(page);
@@ -38673,6 +38675,41 @@ for (const [host, theme, w, brand] of [['web', 'light', 1280, null], ['figma', '
     const band = await held('surface-band-palette', '.p3-tilepic', '[data-p3="levers-pane"] [data-p3="surface-band-step-pick"]');
     ok(band.length >= 4 && band.every((o) => o.tile === o.row) && new Set(band.map((o) => o.tile)).size >= 3,
       `${where}: #5484 each Inverse fill tile draws the band that choice gives (${JSON.stringify(band)})`);
+    // The checked tile is the band the brand has, whatever step was picked for it. MUTATION → by name: `bandPic` resolving
+    // the checked palette too → `the checked tile draws the step picked`.
+    step = 'another step';
+    const BAND = '[data-p3="levers-pane"] [data-p3="surface-band-palette"]';
+    await hooks.click(page.locator(`${BAND} [data-value="primary"]`));
+    await openFolds(page);
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="surface-band-step-pick"]'));
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="600"]'));
+    await page.waitForTimeout(200);
+    await openFolds(page);
+    await settled();
+    const picked = await page.evaluate((s0) => ({ tile: getComputedStyle(document.querySelector(`${s0} [aria-checked="true"] .p3-tilepic`)).backgroundColor,
+      row: getComputedStyle(document.querySelector('[data-p3="levers-pane"] [data-p3="surface-band-step-pick"]').closest('.p3-fillrow').querySelector('.p3-fill-sw')).backgroundColor }), BAND);
+    ok(picked.tile === picked.row && picked.row !== band.find((o) => o.v === 'primary').row, `${where}: #5484 the checked tile draws the step picked for it (${JSON.stringify(picked)})`);
+    // The other tiles are worked out after the page has painted, and again when the brand changes. MUTATIONS → by name:
+    // `afterPaint` running the job at once → `after the page has painted`; `drawn` never compared with the brand → `redraws`.
+    if (host === 'web' && !brand) {
+      step = 'a brand change';
+      await goPlace(page, 'color-interactive');
+      await openFolds(page);
+      await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="action-palette-choice"] [data-value="neutral"]'));
+      await page.waitForTimeout(200);
+      await settled();
+      const tileOf = () => page.evaluate(() => getComputedStyle(document.querySelector('[data-p3="levers-pane"] [data-p3="action-palette-choice"] [data-value="primary"] .p3-tilepic-btn')).backgroundColor);
+      const before = await tileOf();
+      const waiting = await page.evaluate(() => { window.__prism3TestEdit('primary', { l: 0.55, c: 0.18, h: 145 });
+        return document.querySelectorAll('[data-p3="levers-pane"] [data-p3="action-palette-choice"] .p3-tilepic[data-pending]').length; });
+      ok(waiting >= 3, `${where}: #5484 a tile is worked out again after the page has painted, not inside the edit (${waiting} waiting as the edit returns)`);
+      await settled();
+      const after = await tileOf();
+      await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="action-palette-choice"] [data-value="primary"]'));
+      await openFolds(page);
+      const row = await page.evaluate(() => getComputedStyle(document.querySelector('[data-p3="levers-pane"] [data-p3="int-pick"][data-role="interactive.primary.fill.rest"]').closest('.p3-fillrow').querySelector('.p3-fill-sw')).backgroundColor);
+      ok(after !== before && after === row, `${where}: #5484 an unchecked tile redraws when the brand changes (${JSON.stringify({ before, after, row })})`);
+    }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);

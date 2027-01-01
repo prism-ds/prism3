@@ -291,7 +291,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // ── Inverse (BG1 A, approved copy) ──
     const inv = hook(h('div', 'p3-fillrows'), 'surface-inverse-rows');
     inv.append(h('h3', 'p3-rows-sub', 'Inverse'));
-    // The inverse fill's palette first (#898; Q55: it stays a select). Choosing one is its own write: it seeds the
+    // The inverse fill's palette first (#898). Choosing one is its own write: it seeds the
     // darkest step (`setBandPalette`).
     const band = bandOf(m);
     const pf = h('div', 'p3-field');
