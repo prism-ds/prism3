@@ -279,6 +279,8 @@ section('agent stop — a person stops an agent\'s style guide from the Updates 
   const AsyncFn = Object.getPrototypeOf(async () => undefined).constructor as new (...a: string[]) => (f: unknown) => Promise<any>;
   g.PRISM3_DEV = false; // the release build's define (#2530): the dispatcher reads it
   await toMain({ type: 'agent-link', on: true });
+  // #5410: an agent draws only what the file keeps, so this one keeps every table.
+  await toMain({ type: 'doc-settings-save', settings: { styleGuide: { tables: null, view: null, opt: {}, added: [], choice: 'all', list: [] } } });
   const realNow = Date.now;
   /** The agent's style guide, run with one poll; `stopFor` is the id the drawer's Stop names, sent between tables 2 and 3. */
   const viaLink = async (id: string, stopFor: string | null): Promise<any> => {

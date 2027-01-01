@@ -404,7 +404,8 @@ shared page.
 components, by family lead (`src/output-choice.ts`, kept in the Docs record, `src/doc-settings.ts`). The panel, an agent's
 `docs-select` and every draw read it. A record from before the choice reads as Chosen with the specs the file holds, settled by
 the file's next in-place update or specs draw. A spec with no usage sheets under its set takes their place (#5412); a draw the choice leaves out is
-refused (#5416). `test-docs-choices.ts` holds it.
+refused (#5416). `test-docs-choices.ts` holds it. Style guides have the same choice, by table key, and an agent's `style-guide`
+is refused whole if it asks for a table left out (`agentStyleGuide` in `src/main.ts`; `test-panel-actions-command.ts`).
 
 **Specs sheets (#4365, #4488 PR 7, #6803).** One sheet for each set, 2200 wide, from the shared Docs parts, and one way to draw it:
 `specSheet` in `src/main.ts` reads the component (`src/component-facts.ts`, `src/component-records.ts`), the panel plans the sheet
