@@ -60112,7 +60112,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const steps = names(motion.duration).filter((n) => !LOOPS.includes(n));
   const cap = Math.max(...steps.map((n) => ms('duration-reduced', n))), loops = [...new Set(LOOPS.map((n) => ms('duration-reduced', n)))];
   const reduced = bullet('Reduced motion');
-  ok(steps.length === 9 && motionText.includes('nine steps') && steps.every((n) => ms('duration-reduced', n) === Math.min(ms('duration', n), cap))
+  ok(steps.length === 10 && motionText.includes('ten steps') && steps.every((n) => ms('duration-reduced', n) === Math.min(ms('duration', n), cap))
     && reduced.includes(`the shorter of its full value and ${cap}ms, never 0`) && loops.length === 1 && reduced.includes(`two loops slow to ${loops[0]}ms`),
   `#5744 the README's reduced motion is the engine's: the shorter of the full value and ${cap}ms, never 0, and the loops at ${loops.join(' / ')}ms (README: "${reduced.slice(0, 160)}…")`);
   const claimed = [...motionText.matchAll(/`((?:motion|transition)\.[\w.<>*-]+)`/g)].map((m) => m[1]!);
