@@ -80,7 +80,7 @@ properties. Bind every color and text style to the brand's. Nothing else on the 
 | Words in one or more places | Moves each place to the new sheet, the very same layers, and draws the rest again |
 | The definition's words for that place changed | Keeps the brand's words, puts the new ones in `brandWordsOurs`, and says so once |
 | The words under a heading were cleared, or everything in a place was deleted | Draws the definition's words again, and says so. This is how to take a brand's words back |
-| A heading was retyped, or something else was put in a place, like a picture | Keeps it, as the brand's. Only a place with nothing of anybody's in it is drawn again |
+| A heading was retyped, something else was put in a place, like a picture, or a place has a note, a ready-for-dev mark or an export setting on it | Keeps it, as the brand's. Only a place with nothing of anybody's in it is drawn again |
 | The sheet was moved, or its component was | The words go with it |
 | Something else on the sheet was edited | The whole sheet goes to Earlier docs, as any edited sheet does, with its words. The new sheet has a copy of them |
 | A place was deleted or copied | That is an edit of the sheet, so the row above |

@@ -17,6 +17,7 @@
  *   take the drawn words for the brand's where somebody typed meanwhile → `while/…`
  *   forget that a place was taken away                                → `taken away/…`
  *   take a place for empty by its words alone (`isBlank`)             → `not empty/…`
+ *   clear a place without looking for marks on it (`marked`)          → `marked/…`
  *   load one font for a text in two, in the guide                     → `guide/…`
  *   ask a new place for the definition's words, not what its part shows → `part/…`
  */
@@ -142,6 +143,17 @@ console.log('\nkept when the definition’s words change\n');
     ['a copy of a component in place of our text', (p, f) => { p.children[0].remove(); const c = f.set.children[0].createInstance(); p.appendChild(c); return c; }],
     ['a picture behind our text', (p) => { p.fills = picture; return p; }],
   ];
+  const marks: [string, object][] = [['a note', { annotations: [{ label: 'Ask legal' }] }], ['a ready-for-dev mark', { devStatus: { type: 'READY_FOR_DEV' } }], ['an export setting', { exportSettings: [{ format: 'PNG' }] }]];
+  for (const [what, mark] of marks) {
+    const lost: string[] = [], [key, want] = Object.entries(mark)[0];
+    for (const id of ALL) for (const on of ['the place', 'the text part', 'its heading'] as const) {
+      if (id === 'examples' && on !== 'the place') continue;
+      const f = await file(); await f.draw(); const p = id === 'examples' ? f.place(id) : write(f, id, ''), n = on === 'the place' ? p : on === 'the text part' ? p.children[0] : named(p, 'Title');
+      Object.assign(n, mark);
+      for (let i = 0; i < 2; i++) { const o = await f.draw(); if (n.removed || !within(n, f.sheets()) || !JSON.stringify(n[key]).startsWith(JSON.stringify(want).slice(0, -2)) || panelItems(o).length || placesOn(f.sheets()).length !== 4) lost.push(`${id}, on ${on}, draw ${i + 1}`); }
+    }
+    is(lost, [], `marked/${what} on a place with no words, on its text part or on its heading is kept, each redraw`);
+  }
   const lost: string[] = [];
   for (const id of ['about', 'use', 'avoid'] as const) for (const [what, act] of acts) {
     const f = await file(); await f.draw(); const p = write(f, id, ''), thing = act(p, f), o = await f.draw();
