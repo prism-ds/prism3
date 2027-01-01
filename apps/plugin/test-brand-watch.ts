@@ -44,11 +44,12 @@ for (const r of themePlans(base).textPlan) faces.set(`${r.fontFamilyPrimary}|${r
 file.faces = [...faces.values()];
 
 const posted: any[] = [];
-let onVersion: (() => void) | null = null;
+let onSaved: (() => void) | null = null;
 /** What a look reads of the file, counted. */
 let reads = { brand: 0, other: 0 };
 const own = file.root;
 const root = { ...own, name: 'shared file', type: 'DOCUMENT', children: [] as unknown[], findAllWithCriteria: () => [], findAll: () => [], getPluginData: () => '', setPluginData: () => undefined,
+  setSharedPluginData: (ns: string, k: string, v: string): void => { own.setSharedPluginData(ns, k, v); if (k === 'brandInput') { const f = onSaved; onSaved = null; f?.(); } },
   getSharedPluginData: (ns: string, k: string): string => { if (k === 'brandInput') reads.brand++; else reads.other++; return own.getSharedPluginData(ns, k); } };
 Object.defineProperty(file, 'root', { value: root });
 Object.assign(file, {
@@ -59,7 +60,7 @@ Object.assign(file, {
   notify: () => ({ cancel: () => undefined }),
   getNodeByIdAsync: async () => null,
   loadAllPagesAsync: async () => undefined,
-  saveVersionHistoryAsync: async () => { const f = onVersion; onVersion = null; f?.(); return { id: 'v' }; },
+  saveVersionHistoryAsync: async () => ({ id: 'v' }),
 });
 const g = globalThis as Record<string, unknown>;
 g.PRISM3_DEV = false;
@@ -117,9 +118,9 @@ said('#6739 own write: this window\'s own write is no change', []);
 
 // In flight: the brand lands while this window's write is still running, and nothing is said of it.
 let during: unknown[] = [];
-onVersion = () => { during = look(); };
+onSaved = () => { during = look(); };
 await send({ type: 'apply-theme', input: withHue(41) }, 'apply-result');
-ok(J(during) === J([]), `#6739 own write in flight: nothing is said while this window writes (${J(during)})`);
+ok(onSaved === null && J(during) === J([]), `#6739 own write in flight: nothing is said between the brand being saved and the write ending (${J(during)})`);
 said('#6739 own write in flight, after it: nothing either', []);
 
 // An agent in this window, with the panel holding no edits of its own, and then with an edit made while it writes.
