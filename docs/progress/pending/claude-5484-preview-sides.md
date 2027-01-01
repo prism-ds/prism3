@@ -10,6 +10,7 @@ sample.
   (`set-preview-lists`, `preview-lists`) in the plugin. Never in the brand.
 - **Arriving from the count of what fails** shows All checks for that visit, and isn't kept.
 - **An edit never changes the side.** While the sample shows, an edit whose section is on the other side scrolls nothing.
+  It isn't remembered as shown either, so editing the same setting after a switch does scroll to it (found in review).
 - **A color below contrast is ringed on the sample,** dashed.
 - **The browser suites start with the lists chosen** (`test-web-fonts-stub.mjs`), through what each host really keeps, so they
   go on reading the lists. A section that reads the sample opens with `samples: true`; `5484-switch` holds the default.

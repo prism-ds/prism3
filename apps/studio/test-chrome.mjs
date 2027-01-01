@@ -41460,6 +41460,26 @@ for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900
     ok(errors.length === 0, `${where}: 0 console errors while editing${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
 }
+// An edit made while its section was on the other side showed nothing, so the next edit of that setting still does.
+// Mutation: `revealEdit` keeping the setting before it looks at whether the section shows → this, by name.
+{
+  const where = 'web light 1280 / #5484 switch';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, samples: true });
+  try {
+    await goPlace(page, 'type');
+    await hooks.click(page.locator('[data-p3="type-scale-compact"]'));
+    await settle(page);
+    const before = await read(page, PAGES[4]);
+    await hooks.click(page.locator(LIST));
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="type-scale-expressive"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="preview-body"]').scrollTop > 0, null, { timeout: 5000 }).catch(() => {});
+    await settle(page);
+    const at = await page.evaluate(() => { const b = document.querySelector('[data-p3="preview-body"]'); return { top: Math.round(b.scrollTop), scale: Math.round(b.querySelector('[data-sg-section="type-scale"]').getBoundingClientRect().top - b.getBoundingClientRect().top) }; });
+    ok(before.top === 0 && at.top > 0 && at.scale >= 0 && at.scale < 200, `${where}: editing the same setting again, after switching to All sizes, brings Scale into view (scrolled ${before.top}, then ${at.top}, with Scale ${at.scale}px from the top)`);
+    ok(errors.length === 0, `${where}: 0 console errors when a setting is edited on both sides${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) { ok(false, `${where}: the case stopped — ${stopped(e)}`); } finally { await ctx.close(); }
+}
 } // 5484-switch
 // =============================================================================================
 // #5484 — COLOR'S SAMPLE PAGE (owner decisions Q-CT2 A, Q-CT10 B; round three)

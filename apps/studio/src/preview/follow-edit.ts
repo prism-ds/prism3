@@ -263,9 +263,10 @@ const roleCard = (sec: HTMLElement, role: string): HTMLElement | null => {
 export const revealEdit = (body: HTMLElement, note: SectionEdit): boolean => {
   const sec = previewSection(body, note.section);
   const sameLever = note.lever !== null && note.lever === lastLever && Math.abs(body.scrollTop - lastRest) < 2;
+  if (sec && !drawnIn(sec)) return false;   // nothing was shown, so the next edit of this setting still is
   lastLever = note.lever;
   lastRest = body.scrollTop;
-  if (!sec || !drawnIn(sec)) return false;
+  if (!sec) return false;
   if (sameLever) return true;
   const carried = cancelEasedScroll(body);
   easedScrollTo(body, revealTop(body, sec, note.role) ?? body.scrollTop, carried);
