@@ -745,6 +745,28 @@ export const buildMobileMedia = (tree: unknown): { base: unknown; modes: Array<{
   };
 };
 
+/**
+ * A PHONE UNDER REDUCED MOTION (Q-MH7 A, #1756): the one thing neither overlay can say alone. The reduced-motion overlay takes
+ * a preset off its spring and onto its default curve, at every width. Where the brand gave that preset a curve of its own on
+ * phones, a phone keeps it: this overlay, composed last and applied where both queries match, points `easing` back at it.
+ * Undefined, and no file, for a brand with no such preset.
+ */
+export const buildPhoneReducedMedia = (tree: unknown): unknown => {
+  const motion = findMotion(tree);
+  if (!motion) return undefined;
+  const out: Node = {};
+  for (const [name, p] of Object.entries((motion.node.preset ?? {}) as Node)) for (const exit of [false, true]) {
+    const easing = ((exit ? (p as Node).exit : p) as Node | undefined)?.easing as Node | undefined;
+    const phone = ((easing?.$extensions as Node | undefined)?.prism3 as Node | undefined)?.phone as { aliasOf: string } | undefined;
+    if (easing?.$type !== 'linearEasing' || !phone || phone.aliasOf === [...motion.path, 'easing-role', reducedEasingRole(name, exit)].join('.')) continue;
+    const at = (out[name] ??= {}) as Node;
+    (exit ? ((at.exit ??= {}) as Node) : at).easing = { $type: 'cubicBezier', $value: `{${phone.aliasOf}}` };
+  }
+  return Object.keys(out).length ? [...motion.path, 'preset'].reduceRight<Node>((acc, k) => ({ [k]: acc }), out) : undefined;
+};
+/** That overlay's file. Not `<id>.mobile.reduced-motion…`, which is the phone file of a theme named `reduced-motion`. */
+export const phoneReducedFile = (id: string): string => `${id}.reduced-motion.mobile.media.tokens.json`;
+
 /** Every mobile media overlay of a brand, by file name: the base's always, then each mode's that has one (#4152). */
 export const mobileMediaFiles = (tree: unknown, id: string): Array<{ name: string; tree: unknown }> => {
   const { base, modes } = buildMobileMedia(tree);
@@ -897,7 +919,7 @@ export const isScriptFile = (name: string, id: string): boolean => name.startsWi
 const SCRIPT_FILE = ((s: string, mode: string) => new RegExp(`^(?:(?:mobile\\.)?(?:${s})(?:\\.${mode})?\\.script\\.tokens\\.json|scripts\\.(?:json|brand-scope\\.json|web\\.base\\.tokens\\.json|(?:latin|${s})\\.tokens\\.json|${mode}\\.overlay\\.tokens\\.json|mobile(?:\\.${mode})?\\.media\\.tokens\\.json))$`))(Object.keys(SCRIPT_LANG).join('|'), '[\\w-]+');
 
 /**
- * Every overlay a media query applies, by file name: reduced motion, then the mobile type sizes (#5790),
+ * Every overlay a media query applies, by file name: reduced motion, then the phone's (#5790), then both at once where a brand needs it (#1756),
  * then the type in each of the brand's scripts (#5510). THE ONE LIST:
  * the CLI, `export_theme`, the Studio and plugin download and the token CSS build all write it, so an overlay added here
  * reaches each of them. `base` is `buildOverlaySet(tree).base`, which every caller already holds.
@@ -905,5 +927,6 @@ const SCRIPT_FILE = ((s: string, mode: string) => new RegExp(`^(?:(?:mobile\\.)?
 export const mediaOverlayFiles = (tree: unknown, base: unknown, id: string): Array<{ name: string; tree: unknown }> => [
   { name: `${id}.reduced-motion.media.tokens.json`, tree: buildReducedMotionMedia(base, tree) },
   ...mobileMediaFiles(tree, id),
+  ...[buildPhoneReducedMedia(tree)].flatMap((t) => (t ? [{ name: phoneReducedFile(id), tree: t }] : [])),
   ...scriptOverlayFiles(tree, id),
 ];

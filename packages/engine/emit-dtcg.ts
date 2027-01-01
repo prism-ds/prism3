@@ -26,7 +26,7 @@ import { contrast, formatRatio } from './color';
 import { Theme, brandTheme, BrandInput } from './theme';
 import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, ModeResult } from './modes';
-import { buildOverlaySet, buildWebBase, buildCssOnly, mediaOverlayFiles, brandFiles, scriptWebFiles, isScriptFile } from './emit-dtcg-overlay';
+import { buildOverlaySet, buildWebBase, buildCssOnly, mediaOverlayFiles, phoneReducedFile, brandFiles, scriptWebFiles, isScriptFile } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { parseDesignMd } from './design-md';
 import { nearest } from './nearest';
@@ -109,6 +109,7 @@ export const emitTheme = (theme: Theme, outDir: string, opts: { build?: string }
     const name = `${theme.id}.mobile.${mode}.media.tokens.json`;
     if (!media.some((f) => f.name === name)) rmSync(fileIn(name), { force: true });
   }
+  if (!media.some((f) => f.name === phoneReducedFile(theme.id))) rmSync(fileIn(phoneReducedFile(theme.id)), { force: true });   // #1756, the same
   // #5510: the CSS build's twins of these files for a brand with `scripts`, and any script file an earlier run left here.
   const scripts = scriptWebFiles(built.tree, theme.id), written = new Set([...media, ...scripts].map((f) => f.name));
   for (const name of readdirSync(dir)) if (isScriptFile(name, theme.id) && !written.has(name)) rmSync(fileIn(name), { force: true });

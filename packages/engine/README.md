@@ -343,7 +343,8 @@ mode unless a brand gives a mode its own tempo or easing roles.
 - **On a phone** a preset can play another step or curve (`motionPersonality.phonePresets`, #1756). Below
   768px wide the token CSS, the Tailwind theme and the shadcn/ui theme point the same names at it, so a
   component changes nothing. The values are in `out/<brand>.mobile.media.tokens.json`, and reduced motion
-  still wins. Figma has no phone motion yet: its motion modes already serve the color modes.
+  still wins. A phone keeps a curve the brand gave it there: where the preset is on a spring elsewhere,
+  `out/<brand>.reduced-motion.mobile.media.tokens.json` says so, for both queries at once. Figma has no phone motion yet: its motion modes already serve the color modes.
 
 A brand re-points a preset or a role by name, never by a number. Grounded in KB
 `18-motion-foundations` + a 7-system survey; how to use the tokens is the

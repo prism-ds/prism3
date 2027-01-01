@@ -59627,12 +59627,25 @@ import { resolveHexAnchors } from './hex-anchors';
   shows('a phone curve moves the easing alone', { phonePresets: { press: { easing: 'easing.calm' } } }, ['preset.press.easing easing.calm']);
   shows('a closing half the brand has not set follows the phone opening', { phonePresets: { surface: { duration: 'duration.slow' } } },
     ['preset.surface.duration duration.slow', 'preset.surface.duration-reduced duration-reduced.slow', 'preset.surface.exit.duration duration.moderate', 'preset.surface.exit.duration-reduced duration-reduced.moderate']);
+  shows("expand's closing half plays as long as its phone opening", { phonePresets: { expand: { duration: 'duration.fast' } } },
+    ['preset.expand.duration duration.fast', 'preset.expand.duration-reduced duration-reduced.fast', 'preset.expand.exit.duration duration.fast', 'preset.expand.exit.duration-reduced duration-reduced.fast']);
   shows('a closing half the brand set keeps its time', { presets: { surface: { exit: { duration: 'duration.fast' } } }, phonePresets: { surface: { duration: 'duration.slow' } } },
     ['preset.surface.duration duration.slow', 'preset.surface.duration-reduced duration-reduced.slow']);
   shows('a closing half can be set for phones alone', { phonePresets: { surface: { exit: { duration: 'duration.instant', easing: 'easing-role.default' } } } },
     ['preset.surface.exit.duration duration.instant', 'preset.surface.exit.duration-reduced duration-reduced.instant', 'preset.surface.exit.easing easing-role.default']);
   shows('a phone step on a spring preset leaves the spring for the preset\'s own role', { presets: { move: { easing: 'spring.bouncy' } }, phonePresets: { move: { duration: 'duration.fast' } } },
     ['preset.move.duration duration.fast', 'preset.move.duration-reduced duration-reduced.fast', 'preset.move.easing easing-role.default']);
+  // Reduced motion takes a preset off its spring and onto its default curve. A phone's own curve isn't a spring, so a phone keeps it.
+  {
+    const both = (mp: Record<string, unknown>): string[] => { const { th, tree } = built(mp); return flat((mediaOverlayFiles(tree, buildOverlaySet(tree).base, 'x').find((f) => f.name === 'x.reduced-motion.mobile.media.tokens.json')?.tree as any)?.[th.root]?.motion); };
+    const springs = { surface: { easing: 'spring.gentle', exit: { easing: 'spring.snappy' } } };
+    const kept = both({ presets: springs, phonePresets: { surface: { easing: 'easing.calm', exit: { easing: 'easing.linear' } } } });
+    ok(JSON.stringify(kept) === '["preset.surface.easing easing.calm","preset.surface.exit.easing easing.linear"]', `#1756 phone: under reduced motion a phone keeps its own curve on a preset that is on a spring elsewhere (${kept.join(', ') || 'nothing'})`);
+    const none = [both({ presets: springs, phonePresets: { surface: { duration: 'duration.fast' } } }), both({ phonePresets: { surface: { easing: 'easing.calm' } } }), both({ presets: springs })];
+    ok(none.every((n) => n.length === 0), `#1756 phone: with no such curve there is no file for it (${none.map((n) => n.length).join()})`);
+    const css = tailwindThemeCss(webThemeHandoff(built({ presets: springs, phonePresets: { surface: { easing: 'easing.calm' } } }).tree, 'x')), last = css.slice(css.indexOf('@media (max-width: 767.98px) and (prefers-reduced-motion: reduce)'));
+    ok(last.slice(0, 200).includes('--motion-ease-surface: cubic-bezier(0.4, 0, 0.6, 1);'), `#1756 phone: the web themes put the phone's curve back last, under both queries (${last.slice(66, 140).trim()})`);
+  }
   shows('a phone slot that says what the preset already plays adds nothing', { phonePresets: { move: { duration: 'duration.normal' } } }, []);
   shows('a brand curve works on a phone', { curves: { landing: [0.3, 0, 0.1, 1] }, phonePresets: { move: { easing: 'easing.landing' } } }, ['preset.move.easing easing.landing']);
 

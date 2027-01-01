@@ -53,7 +53,7 @@ import { dirname, join, resolve } from 'node:path';
 import { brandTheme, BrandInput, type Theme } from './theme';
 import { buildTree, FAILS_SCHEMA, validateBrandInput, windowsInvalidName } from './emit-dtcg';
 import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
-import { buildOverlaySet, isScriptFile, mediaOverlayFiles, treeBrands } from './emit-dtcg-overlay';
+import { buildOverlaySet, isScriptFile, mediaOverlayFiles, phoneReducedFile, treeBrands } from './emit-dtcg-overlay';
 import { addBrandAsModes, brandModeSlug, type BrandModes } from './brand-mode';
 import type { BrandInputAuthored } from './theme-types';
 import { buildAiMetadata } from './ai-metadata';
@@ -1115,7 +1115,8 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       // #5790: the overlays a media query applies, from the list the CLI writes.
       const media = mediaOverlayFiles(tree, projected.base, id);
       for (const f of media) files.push({ path: f.name, content: json(f.tree) });
-      phone.push(...media.map((f) => f.name).filter((n) => n.startsWith(`${id}.mobile.`) || isScriptFile(n, id)));
+      phone.push(...media.map((f) => f.name).filter((n) => n.startsWith(`${id}.mobile.`) || n === phoneReducedFile(id) || isScriptFile(n, id)));
+      if (!media.some((f) => f.name === phoneReducedFile(id))) stale.push(phoneReducedFile(id));
       // A mode has its own phone-size file only while its phone values differ from the base's, as in `emitTheme`.
       for (const o of projected.overlays) {
         const name = `${id}.mobile.${o.mode}.media.tokens.json`;

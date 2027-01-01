@@ -62,6 +62,8 @@
  * rather than any `[data-theme]`, so an unknown name inside a brand keeps that brand's type (#5953). It is joined after every theme block, because it ties
  * with them too, and before reduced motion. A brand that points a motion preset elsewhere on phones (#1756) has that in
  * the same file. Reduced motion still wins in either order: it re-points the steps themselves, which the phone's alias reads.
+ * It also takes a preset off its spring, and where phones have a curve of their own for that preset the engine writes
+ * `<brand>.reduced-motion.mobile.media.tokens.json`, a last rule in `reduced-motion.css` under both queries.
  *
  * A BRAND WITH A THEME OF THE SAME NAME. A theme called `mobile` or `reduced-motion` keeps `<mode>.css`, and the media
  * block ships beside it as `mobile.media.css` or `reduced-motion.media.css` (`mediaFile`). The joined file holds both.
@@ -333,6 +335,13 @@ const buildReduced = async (at, partsDir) => {
     const roots = brands.map(isBrand).join(', ');
     const selector = [REDUCED_SELECTOR[0], `@scope (${roots})`, `:scope:scope:scope, :scope:scope [data-theme]`];
     appendFileSync(file, '\n' + readFileSync(await runMedia(at, [overlay], partsDir, selector, false, REDUCED_FILE), 'utf8'));
+  }
+  // A phone under reduced motion (#1756), in a brand that needs it: the same rules again, under both queries.
+  const both = `${REDUCED_FILE}.${MOBILE_FILE}.media.tokens.json`;
+  if (existsSync(resolve(at[1], `${at[0]}.${both}`))) {
+    const query = `${MOBILE_QUERY} and ${REDUCED_SELECTOR[0].slice('@media '.length)}`;
+    for (const rest of [[EVERY_BLOCK], ...(brands.length ? [[`@scope (${brands.map(isBrand).join(', ')})`, `:scope:scope:scope, :scope:scope [data-theme]`]] : [])])
+      appendFileSync(file, '\n' + readFileSync(await runMedia(at, [both], partsDir, [query, ...rest], false, REDUCED_FILE), 'utf8'));
   }
   return file;
 };

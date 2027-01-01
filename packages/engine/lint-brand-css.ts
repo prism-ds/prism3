@@ -87,7 +87,7 @@ const CASES: Case[] = [
   { id: 'three', pairs: { three: all(''), harbor: all('harbor-'), promo: { ...all('promo-'), light: 'promo' }, night: { ...all('night-'), dark: 'night' } },
     // Three presets that play differently on a phone (Q-MH7 A, #1756): a step with its own reduced twin, a role and a curve.
     tree: planted({ id: 'three', ...seed, modes: ['light', 'dark', 'hc-light', 'hc-dark'],
-      motionPersonality: { presets: { step: { easing: 'spring.gentle' } }, phonePresets: { fade: { duration: 'duration.instant', easing: 'easing-role.emphasized' }, surface: { duration: 'duration.longer', easing: 'easing.calm' }, step: { duration: 'duration.fast' } } },
+      motionPersonality: { presets: { step: { easing: 'spring.gentle' } }, phonePresets: { fade: { duration: 'duration.instant', easing: 'easing-role.emphasized' }, surface: { duration: 'duration.longer', easing: 'easing.calm' }, step: { duration: 'duration.fast', easing: 'easing.linear' } } },
       brandColors: [{ name: 'harbor-primary', oklch: color(190) }, { name: 'harbor-danger', oklch: color(350), ramp: 'danger' }, { name: 'promo-primary', oklch: color(25) }, { name: 'night-primary', oklch: color(130) }],
       customModes: [{ name: 'harbor-light', base: 'light', brand: 'harbor' }, { name: 'harbor-dark', base: 'dark', brand: 'harbor' }, { name: 'promo', base: 'light' }, { name: 'night', base: 'dark' }],
       modePalettes: Object.fromEntries([['harbor-light', 'harbor'], ['harbor-dark', 'harbor'], ['promo', 'promo'], ['night', 'night']].map(([m, b]) => [m, { primary: `${b}-primary`, ...(b === 'harbor' ? { danger: 'harbor-danger' } : {}) }])),

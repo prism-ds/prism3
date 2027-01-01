@@ -42,6 +42,7 @@
  * written `'base'` → `planted-names: the joined CSS has 0 [data-theme="base"] theme rules` and `… 2 light default rules`;
  * `phone` left off `tree.ts`'s slots → `planted-motion … at 767px … surface computes 300ms`; `duration-reduced` left off them →
  * `… reduced motion … move computes 100ms`; the Tailwind theme's phone rule after its reduced one → `… reduced motion … surface computes 900ms`;
+ * the rule under both queries left out of `sd.ship.mjs` → `… reduced motion … step computes cubic-bezier(0.2, 0, 0, 1)`;
  * `fileOf` returning `base` for that theme → `planted-names: the joined CSS has 0 light default rules`.
  */
 import { spawnSync } from 'node:child_process';
@@ -91,14 +92,18 @@ const PLANTED: Array<{ id: string; input: BrandInput; mobile: boolean }> = [
  *  reduced ms]`. `dark` runs at 0.8 times the pace, so its times are its own. Typed, never derived. */
 const PHONE_MOTION = { presets: { step: { easing: 'spring.gentle' }, pop: { exit: { duration: 'duration.slow' } } },
   phonePresets: { surface: { duration: 'duration.long', easing: 'easing.calm' }, move: { duration: 'duration.instant' }, step: { duration: 'duration.fast', easing: 'easing.linear' }, pop: { duration: 'duration.slow' } } };
+const SETTLE = 435, LINEAR = 'cubic-bezier(0, 0, 1, 1)';
 const CALM = 'cubic-bezier(0.4, 0, 0.6, 1)', STANDARD = 'cubic-bezier(0.2, 0, 0, 1)', ENTER = 'cubic-bezier(0, 0, 0.2, 1)', EXIT = 'cubic-bezier(0.4, 0, 1, 1)';
-type Play = { wide: [number, string]; phone: [number, string]; reduced: [number, number] };
+type Play = { wide: [number, string]; phone: [number, string]; reduced: [number, number]; low?: [string, string] };
 const MOTION = (pace: number): Record<string, Play> => {
   const low = (ms: number): number => Math.min(ms * pace, 100);
   return {
     surface: { wide: [300 * pace, ENTER], phone: [900 * pace, CALM], reduced: [low(300), low(900)] },
     // Its closing half isn't set, so it stays one step shorter than the opening: `slower`, then `normal`.
     'surface-exit': { wide: [200 * pace, EXIT], phone: [800 * pace, EXIT], reduced: [low(200), low(800)] },
+    // On a spring from 768px, where the curve is the spring's own and isn't compared. Reduced motion puts the preset's own
+    // curve in its place there (`low`), and a phone keeps the one the brand gave it.
+    step: { wide: [SETTLE, ''], phone: [100 * pace, LINEAR], reduced: [100, low(100)], low: [STANDARD, LINEAR] },
     move: { wide: [200 * pace, STANDARD], phone: [50 * pace, STANDARD], reduced: [low(200), low(50)] },
     // This closing half is the brand's own, so a phone keeps it.
     'pop-exit': { wide: [500 * pace, EXIT], phone: [500 * pace, EXIT], reduced: [low(500), low(500)] },
@@ -237,18 +242,22 @@ try {
   const { chromium } = await import('playwright');
   const phoneMotion = async (): Promise<void> => {
     const tree = JSON.parse(JSON.stringify(buildTree(brandTheme({ id: 'planted-motion', ...seed, modes: ['light', 'dark'], motionPersonality: PHONE_MOTION, modeLevers: { dark: { tempo: 'snappy' } } } as unknown as BrandInput)).tree)) as Node;
-    const root = Object.keys(tree).find((k) => !k.startsWith('$'))!, presets = Object.keys(MOTION(1));
+    const root = Object.keys(tree).find((k) => !k.startsWith('$'))!, names = Object.keys(MOTION(1));
+    // The Tailwind theme gives a curve a variable only where a phone or a spring needs one.
+    const eased = (sheet: string, p: string): boolean => sheet !== 'the Tailwind theme' || p === 'step' || p === 'surface';
     const token = (p: string): string => `--${root}-motion-preset-${p}`;
     // The Tailwind theme's motion doesn't vary by mode, and a browser skips its `@theme` block: an element binds the variable.
     const sheets: Array<[string, string, string[], (p: string) => string]> = [
       ['the token CSS', buildBrandCss(tree), ['light', 'dark'], (p) => `transition:opacity var(${token(p)}-duration) var(${token(p)}-easing)`],
       ['the token CSS composite', buildBrandCss(tree), ['light', 'dark'], (p) => `transition:var(${token(p)}-transition)`],
-      ['the Tailwind theme', tailwindThemeCss(webThemeHandoff(tree, 'planted-motion')), ['light'], (p) => `transition-duration:var(--motion-duration-${p})`],
+      ['the Tailwind theme', tailwindThemeCss(webThemeHandoff(tree, 'planted-motion')), ['light'], (p) => `transition-duration:var(--motion-duration-${p});${eased('the Tailwind theme', p) ? `transition-timing-function:var(--motion-ease-${p})` : ''}`],
     ];
     const browser = await chromium.launch();
     try {
       const page = await browser.newPage();
       for (const [sheet, css, themes, style] of sheets) {
+        // A spring has no composite: DTCG's `transition` can't hold one.
+        const presets = names.filter((p) => p !== 'step' || !sheet.endsWith('composite'));
         await page.setContent(`<!doctype html><html><head><style>${css}</style></head><body>${themes.map((t) => `<section data-theme="${t}">${presets.map((p) => `<p style="${style(p)}">x</p>`).join('')}</section>`).join('')}</body></html>`);
         for (const width of [767, 768]) for (const reduced of [false, true]) {
           await page.setViewportSize({ width, height: 800 });
@@ -256,11 +265,11 @@ try {
           const got = JSON.parse(await boundedEvaluate<string>(page, `JSON.stringify([...document.querySelectorAll('section')].map((s) => [...s.children].map((e) => { const c = getComputedStyle(e); return [parseFloat(c.transitionDuration) * 1000, c.transitionTimingFunction]; })))`, `${sheet} motion`)) as Array<Array<[number, string]>>;
           themes.forEach((theme, t) => presets.forEach((p, i) => {
             const play = MOTION(theme === 'dark' ? 0.8 : 1)[p]!, phone = width < SWITCH;
-            const want = reduced ? play.reduced[phone ? 1 : 0] : (phone ? play.phone : play.wide)[0], curve = (phone ? play.phone : play.wide)[1];
+            const want = reduced ? play.reduced[phone ? 1 : 0] : (phone ? play.phone : play.wide)[0], curve = (reduced && play.low ? play.low[phone ? 1 : 0] : (phone ? play.phone : play.wide)[1]);
             const [ms, ease] = got[t]![i]!, at = `planted-motion ${sheet} at ${width}px${reduced ? ', reduced motion' : ''}, ${theme},`;
             plays++;
             if (Math.abs(ms - want) > 0.5) failures.push(`${at} ${p} computes ${Math.round(ms)}ms, expected ${want}ms`);
-            if (sheet !== 'the Tailwind theme' && ease !== curve) failures.push(`${at} ${p} computes ${ease}, expected ${curve}`);
+            if (curve && eased(sheet, p) && ease !== curve) failures.push(`${at} ${p} computes ${ease}, expected ${curve}`);
           }));
         }
       }

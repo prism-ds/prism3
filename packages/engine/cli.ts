@@ -45,7 +45,7 @@ import type { BrandInput } from './theme';
 import { componentDefsFileNames, exportComponentDefs, toSpecsComponents } from './component-defs-export';
 import { componentDefs } from './components/index';
 import { BUILD_IDENTITY } from './build-identity';
-import { brandFiles, mobileMediaFiles, overlayModes, scriptOverlayFiles, scriptWebFiles } from './emit-dtcg-overlay';
+import { brandFiles, buildPhoneReducedMedia, mobileMediaFiles, phoneReducedFile, overlayModes, scriptOverlayFiles, scriptWebFiles } from './emit-dtcg-overlay';
 import { hexToRgb } from './color';
 import { webThemeHandoff, shadcnFiles, tailwindFiles, lightOnlyNote } from './web-themes';
 import { buildBrandCss, brandCssPath } from './brand-css';
@@ -175,6 +175,7 @@ const emitAndGate = (theme: Theme, resolvedOut: string, designPath: string, sour
   for (const name of [`${theme.id}.tokens.json`, `${theme.id}.ai.json`, `${theme.id}.base.tokens.json`, `${theme.id}.web.base.tokens.json`,
     `${theme.id}.css-only.json`, `${theme.id}.reduced-motion.media.tokens.json`,
     ...mobileMediaFiles(emitted.tree, theme.id).map((f) => f.name),
+    ...(buildPhoneReducedMedia(emitted.tree) ? [phoneReducedFile(theme.id)] : []),
     ...brandFiles(emitted.tree, theme.id).map((f) => f.name),
     ...[...scriptOverlayFiles(emitted.tree, theme.id), ...scriptWebFiles(emitted.tree, theme.id)].map((f) => f.name),
     ...overlayModes(emitted.tree).map((m) => `${theme.id}.${m}.overlay.tokens.json`)]) console.log(`  [written] ${resolve(resolvedOut, name)}`);

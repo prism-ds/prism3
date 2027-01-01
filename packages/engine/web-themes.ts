@@ -21,8 +21,8 @@
  * of this is written, and the files are the bytes they were.
  *
  * ON A PHONE (Q-MH7 A, #1756). A preset the brand points elsewhere on phones sets its `:root` variable again under the
- * token CSS's phone query. Reduced motion comes after it, and where a phone step's reduced twin is a different length a
- * last rule, under both queries, sets that. A brand with no such preset gets none of it.
+ * token CSS's phone query. Reduced motion comes after it, and where a phone step's reduced twin is a different length, or
+ * a phone's own curve has to come back after a spring, a last rule, under both queries, sets that. A brand with no such preset gets none of it.
  *
  * COLOR FORMAT (Q2997.14 A). `oklch()`, converted from the emitted color (a DTCG 2025.10 object, #4123) with `color.ts`, as shadcn's stock themes are.
  * The precision is the smallest that keeps every corpus value on its own 8-bit hex; gate 2 (`lint-shadcn-roundtrip`,
@@ -268,8 +268,8 @@ const springKeys = (h: Handoff): string[] => Object.entries(TAILWIND_MOTION)
 /** The motion rows that play differently on a phone, and the easing rows a phone or a spring gives a `:root` variable. */
 const phoneKeys = (h: Handoff): string[] => Object.entries(TAILWIND_MOTION).filter(([, role]) => at(h.phone, role)).map(([k]) => k);
 const easeVarKeys = (h: Handoff): string[] => { const on = new Set([...springKeys(h), ...phoneKeys(h)]); return Object.keys(TAILWIND_MOTION).filter((k) => k.startsWith('ease-') && on.has(k)); };
-/** At reduced motion only a spring's row moves. A curve plays on over the short fade, a phone's own included, unless the
- *  preset is on a spring elsewhere: reduced motion then sets the preset's default curve at every width, as the token CSS does. */
+/** At reduced motion only a spring's row moves: a curve, a phone's own included, plays on over the short fade
+ *  (`phoneReducedVars` puts a phone's back where the spring's row moved). */
 export const motionEaseVars = (h: Handoff, of: Handoff, reduced: boolean): Array<[string, string]> => (reduced ? springKeys(h) : easeVarKeys(h)).map((k): [string, string] => {
   const preset = k.slice('ease-'.length), exit = preset.endsWith('-exit');
   const role = `motion.easing-role.${reducedEasingRole(preset.replace(/-exit$/, ''), exit)}`;
@@ -285,12 +285,17 @@ type Rows = Array<[string, string]>;
 /** The `:root` variables the motion rows read: every duration, and a spring row's easing. */
 const motionVars = (h: Handoff, of: Handoff, reduced: boolean): Rows => [...motionDurationVars(of, reduced), ...motionEaseVars(h, of, reduced)];
 /** What those variables are on a phone, for the presets that play differently there, and under reduced motion for a phone
- *  step whose reduced twin isn't the one the preset has elsewhere, in any brand. */
+ *  step whose reduced twin isn't the one the preset has elsewhere, or a phone curve a spring's default replaced. */
 const phoneVars = (h: Handoff, of: Handoff): Rows => phoneKeys(h).map((k) => [motionVarOf(k), motionValue(of, TAILWIND_MOTION[k]!, true)]);
 const motionVarOf = (key: string): string => (key.startsWith('ease-') ? motionEaseVar(key) : motionDurationVar(key));
-const phoneReducedVars = (h: Handoff, of: Handoff): Rows => Object.entries(TAILWIND_MOTION_DURATION_VARS)
-  .filter(([, [, low]]) => at(h.phone, low) && [h, ...h.brands.map((b) => b.handoff)].some((x) => motionValue(x, low, true) !== motionValue(x, low)))
-  .map(([k, [, low]]) => [k, motionValue(of, low, true)]);
+const phoneReducedVars = (h: Handoff, of: Handoff): Rows => {
+  const all = [h, ...h.brands.map((b) => b.handoff)], phone = new Set(phoneKeys(h));
+  const low = Object.entries(TAILWIND_MOTION_DURATION_VARS).filter(([, [, role]]) => at(h.phone, role) && all.some((x) => motionValue(x, role, true) !== motionValue(x, role)));
+  // A preset on a spring that a phone gives a curve: reduced motion set its default curve, and here the phone's goes back.
+  const own = (x: Handoff, k: string): string => motionValue(x, TAILWIND_MOTION[k]!, true);
+  const eased = springKeys(h).filter((k) => phone.has(k) && all.some((x) => own(x, k) !== motionEaseVars(h, x, true).find(([v]) => v === motionEaseVar(k))![1]));
+  return [...low.map(([k, [, role]]): [string, string] => [k, motionValue(of, role, true)]), ...eased.map((k): [string, string] => [motionEaseVar(k), own(of, k)])];
+};
 /** The keys whose value isn't the same in every list. */
 const differing = (lists: readonly Rows[]): Set<string> =>
   new Set(lists[0]!.map(([k]) => k).filter((k) => new Set(lists.map((l) => l.find(([x]) => x === k)?.[1])).size > 1));
