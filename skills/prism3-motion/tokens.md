@@ -32,6 +32,8 @@ included. Read it when the table above doesn't settle a choice.
 A **pattern** is one component half that moves, such as `dialog/enter`. It lists its **tracks**: each
 moves one element through one property group (opacity, transform, size or color) on a named preset,
 with the element's own distance or start scale, and says what the track does under reduced motion.
+A track may also say what it starts `after`, `motion.stagger` or a duration step: delay it by that
+token, and don't delay it under reduced motion.
 A pattern holds no timing of its own, so the brand's presets still decide every value.
 
 Read the patterns from the `.ai.json` sidecar's `motion_patterns` block, which carries the brand's

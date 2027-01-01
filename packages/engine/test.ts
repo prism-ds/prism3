@@ -57771,7 +57771,7 @@ import { resolveHexAnchors } from './hex-anchors';
   const aiDoc = buildAiMetadata(mappedTheme, buildTree(mappedTheme).tree) as any;
   // Phase 2 takes 0.9: motion_presets gains each arriving preset's exit half, and motion_patterns joins.
   // #5123 step 4 takes 0.10: the icons block gains `coverage`. #6001 takes 0.11: `composited_over` may be a list.
-  ok(aiDoc.$schema === 'prism3-ai-metadata/0.13' && aiSchema.$id === 'prism3-ai-metadata/0.13' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
+  ok(aiDoc.$schema === 'prism3-ai-metadata/0.14' && aiSchema.$id === 'prism3-ai-metadata/0.14' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
     && Object.values<any>(aiDoc.motion_presets).every((p) => typeof p.token === 'string' && typeof p.resolves_to === 'object'),
     `#3076 / #2857 / #5123: the sidecar is schema 0.11 since composited_over takes a list (#6001), with icons and their coverage, the preset tokens and the patterns in it (got $schema ${aiDoc.$schema}, $id ${aiSchema.$id})`);
   const xErrs = validateJsonSchema(JSON.parse(readFileSync(resolve(HERE, 'schema', 'component-defs.schema.json'), 'utf8')), JSON.parse(JSON.stringify(xdoc)));
@@ -59455,6 +59455,30 @@ import { resolveHexAnchors } from './hex-anchors';
     return !skill.includes(roles) || (f.move !== null && !skill.includes(`${roles} with \`presets: { move: { easing: ${f.move} } }\``));
   });
   ok(unsaid.length === 0, `#5484 the prism3-theme skill writes each feel as the table does (off: ${unsaid.map((f) => f.feel).join(', ') || 'none'})`);
+}
+
+// Q-MH1 A (#1756): A TRACK THAT STARTS AFTER ANOTHER. SUBJECT = the resolved patterns, the agent file, the animation
+// styles and a style's words. ORACLE = a brand typed here that starts the dialog panel after the normal step (200ms) and
+// its fade after a stagger (40ms). Each claim fails by name when its line of the engine is undone.
+{
+  const of = (patterns: Record<string, unknown>): BrandInput => ({ ...MINIMAL_BRAND, motionPersonality: { patterns } } as BrandInput);
+  const th = brandTheme(of({ 'dialog/enter': { 'panel.transform': { after: 'duration.normal' }, 'panel.opacity': { after: 'stagger' } } }));
+  const ai = buildAiMetadata(th, buildTree(th).tree) as any;
+  const tracks = ai.motion_patterns['dialog/enter'].tracks.filter((t: any) => t.element === 'panel');
+  ok(tracks.map((t: any) => t.after).sort().join() === 'motion.duration.normal,motion.stagger', `#1756 track start: the agent file names what each track waits for (${tracks.map((t: any) => t.after).join() || 'neither'})`);
+  const styles = buildAnimationStylesPlan(th).styles.filter((s) => s.pattern === 'dialog/enter' && s.entries.some((e) => e.element === 'panel'));
+  const panel = (reduced: boolean) => styles.filter((s) => s.reduced === reduced).flatMap((s) => s.entries.filter((e) => e.element === 'panel'));
+  const full = panel(false).map((e) => `${e.delay.split('/').slice(1).join('/')}:${e.delayMs}`).sort();
+  ok(full.join() === 'motion/duration/normal:200,motion/stagger:40', `#1756 track start: each full entry binds its step's variable as its delay (${full.join()})`);
+  const low = panel(true);
+  ok(low.length > 0 && low.every((e) => e.delayMs === 0 && e.delay.endsWith('/delay')), `#1756 track start: a reduced entry does not wait (${low.map((e) => e.delayMs).join()})`);
+  const words = styles.filter((s) => !s.reduced).map((s) => s.description).join(' ');
+  const quiet = styles.filter((s) => s.reduced).map((s) => s.description).join(' ');
+  ok(/after the normal duration/.test(words) && /after a short stagger/.test(words) && !/after/.test(quiet), `#1756 track start: the style says when it starts, and the reduced one does not (${words})`);
+  const refusedOf = (after: unknown): string => { try { brandTheme(of({ 'dialog/enter': { 'panel.opacity': { after } } })); return ''; } catch (e) { return (e as Error).message; } };
+  ok(/a start names a step/.test(refusedOf(200)) && /a start names a step/.test(refusedOf('duration.forever')) && /a start names a step/.test(refusedOf('delay.show')),
+    `#1756 track start: a typed number, an unknown step and a delay step are each refused (${refusedOf(200)})`);
+  ok(!JSON.stringify(buildAiMetadata(brandTheme(MINIMAL_BRAND), buildTree(brandTheme(MINIMAL_BRAND)).tree)).includes('"after"'), '#1756 track start: no built-in pattern waits');
 }
 
 // #4571 (PR 2) — THE PRESET ADVISORIES (Q-ME1 A: warn, never block). SUBJECT = `presetAdvisories`. ORACLE = brands

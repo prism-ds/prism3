@@ -990,7 +990,7 @@ const MOTION_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="tempo-snapp
   '[data-p3="preset-tweak-details"]', '[data-p3="motion-details"]', '[data-p3="motion-continue"]'];
 /** #5484 (Q-MO7 A): and what All details draws in their place. */
 const MOTION_DETAILS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="motion-details-back"]', '[data-p3="preset-pick"]', '[data-p3="preset-exit-toggle"]', '[data-p3="easing-pick"]', '[data-p3="curve-add"]',
-  '[data-p3="motion-track-pattern"]', '[data-p3="motion-track-preset"]', '[data-p3="motion-track-reduced"]'];
+  '[data-p3="motion-track-pattern"]', '[data-p3="motion-track-preset"]', '[data-p3="motion-track-reduced"]', '[data-p3="motion-track-after"]'];
 /** Components in the two panes (#2700): the levers pane is the list, so it renders a row's name (which focuses its family)
  *  and a family's fold on both hosts. The Button options moved to the preview pane with the Buttons family; the plugin's
  *  boxes and Build are section 26's and the focus sweep's. */
@@ -13054,6 +13054,20 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       `${where}: a slide offers its distance as a token only, the engine's marked, with no number to type and no start scale (${JSON.stringify(panel.distance.slice(0, 3))})`);
     ok(JSON.stringify(panel.reduced.map((o) => o.t)) === '["fade","keep","off (default)"]' && panel.reduced.find((o) => o.on)?.v === 'off',
       `${where}: the reduced kinds, the engine's own (off: the toast also fades) marked (${JSON.stringify(panel.reduced)})`);
+    // Q-MH1 A (#1756): when the track starts, a named step with the time it takes, at once by default.
+    const starts = await own('motion-track-after').locator('option').allTextContents();
+    ok(starts[0] === 'At once' && starts.includes('After a stagger · 40ms') && starts.includes('After the normal duration · 200ms'),
+      `#1756 ${host}: a track offers to start at once, after a stagger or after a duration step (${starts.slice(0, 3).join(' | ')})`);
+    if (host === 'web') {
+      await hooks.selectOption(own('motion-track-after'), 'duration.normal');
+      await waitPersisted(page, (x) => !!x.motionPersonality?.patterns);
+      const a1 = await persisted(page);
+      const said = await page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] .mo-tl-ms').textContent();
+      ok(JSON.stringify(a1?.motionPersonality?.patterns) === '{"toast/enter":{"toast.transform":{"after":"duration.normal"}}}' && /200/.test(said),
+        `#1756 web: a start writes the one track, and its timeline row waits 200ms (${JSON.stringify(a1?.motionPersonality ?? null)}; ${said})`);
+      await hooks.click(own('motion-track-reset'));
+      await waitPersisted(page, (x) => !x.motionPersonality?.patterns);
+    }
     await hooks.selectOption(own('motion-track-preset'), 'pop');
     await hooks.need(page, '[data-p3="motion-track-everywhere"]');
     const ask = await asked();
@@ -13136,7 +13150,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       return { n: box.querySelectorAll('select, input').length, enabled: document.querySelectorAll('[data-p3="motion-track-panel"] :is(select, input):not(:disabled)').length,
         line: document.querySelector('[data-p3="tracks-brand-wide"]')?.textContent ?? null, choose: !document.querySelector('[data-p3="motion-track-pattern"]').disabled };
     });
-    ok(dk.n === 3 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are the same in every mode. Switch to Light to edit them.',
+    ok(dk.n === 4 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are the same in every mode. Switch to Light to edit them.',
       `#4571 ${host}: previewing Dark, every track control is disabled under one line (${JSON.stringify(dk)})`);
     if (host === 'web') {
       const dd = await page.evaluate(() => document.querySelector('[data-p3="motion-track-distance"]')?.value ?? null);
@@ -13937,7 +13951,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     const got = await marks();
     ok(JSON.stringify(got) === '[["toast.opacity",null],["toast.transform","changed"]]', `#5484 ${host}: a distance edit marks its row "changed", and only its row (${JSON.stringify(got)})`);
     const arrows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-tracks"] select')].map((e) => [e.dataset.p3, !!e.parentElement.querySelector(':scope > svg')]));
-    ok(arrows.length === 6 && arrows.every(([, a]) => a), `#5484 ${host}: the track's own selects have their arrow too (${JSON.stringify(arrows)})`);
+    ok(arrows.length === 8 && arrows.every(([, a]) => a), `#5484 ${host}: the track's own selects have their arrow too (${JSON.stringify(arrows)})`);
   } catch (e) {
     ok(false, `#5484 ${host} distance: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }

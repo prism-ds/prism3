@@ -191,12 +191,23 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     if (ms === undefined) throw new Error(`figma animation styles: preset '${preset}' has no delay in milliseconds`);
     return ms;
   };
+  // A track that starts after another (Q-MH1 A, #1756) binds that step's variable in place of its preset's delay. A
+  // reduced entry does not wait for another track.
+  const afterOf = (tr: MotionTrack, slot: 'duration' | 'duration-reduced'): { delay: string; delayMs: number } | null => {
+    if (!tr.after || slot !== 'duration') return null;
+    tree ??= buildTree(theme).tree;
+    const node = at(tree, `${root}.motion.${tr.after}`);
+    const ms = node ? msOf(deref(tree, node)?.$value) : undefined;
+    if (ms === undefined) throw new Error(`figma animation styles: track '${tr.element}.${tr.property}' starts after '${tr.after}', which has no time in milliseconds`);
+    return { delay: nsName(root, `motion/${tr.after.split('.').join('/')}`), delayMs: ms };
+  };
   const entryOf = (tr: MotionTrack, kind: AnimationEntryKind, durationSlot: 'duration' | 'duration-reduced'): AnimationEntryRow => ({
     kind, element: tr.element, preset: tr.preset,
     duration: presetVariable(root, tr.preset, durationSlot),
     easing: presetVariable(root, tr.preset, 'easing'),
     delay: presetVariable(root, tr.preset, 'delay'),
     delayMs: delayMsOf(tr.preset),
+    ...afterOf(tr, durationSlot),
     ...(kind === 'slide' || kind === 'travel' ? { ...(tr.distance ? { distance: distanceOf(tr) } : {}), ...(tr.from ? { from: tr.from } : {}) } : {}),
     ...(kind === 'scale' && tr.scale !== undefined ? { scale: tr.scale } : {}),
   });

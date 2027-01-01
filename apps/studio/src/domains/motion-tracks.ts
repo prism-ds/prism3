@@ -10,7 +10,7 @@
  * THE PATTERN CHOSEN HERE IS THE STAGE'S. Choosing one shows it there, and an edit plays it.
  */
 import { MOTION_PATTERNS, reducedKindOf, trackKey, trackTargets, type MotionPattern, type MotionTrack } from '@prism3/engine';
-import { theme } from '../state/store';
+import { currentMode, theme } from '../state/store';
 import { choosePattern, homePattern, motionView } from '../state/motion-view';
 import { everywhereReach, trackSet, type TrackField } from '../state/track-input';
 import { sideOf } from '../preview/motion-context';
@@ -114,6 +114,10 @@ const trackPanel = (pat: MotionPattern, t: MotionTrack, w: TrackWrites | null): 
   }
   // A scale's start, above 0 and at most 1 (Q-PT10 A).
   if (t.transform === 'scale') field(C.scale, num('motion-track-scale', t.scale, (n) => n > 0 && n <= 1, 'scale', base.scale)).step = '0.01';
+  // When it starts (Q-MH1 A, #1756): a named step, with the time it resolves to in the mode in view.
+  const times = mo.motionByMode?.[currentMode]?.duration ?? mo.duration;
+  const startWords = (a: string): string => (a === 'stagger' ? `${C.afterStagger} · ${mo.stagger}ms` : `${C.afterStep(a.slice('duration.'.length))} · ${times[a.slice('duration.'.length)]}ms`);
+  field(C.after, select('motion-track-after', [['', C.atOnce], ...trackTargets().after.map((a) => [a, startWords(a)] as const)], t.after ?? '', (v) => write('after', v || undefined)), true);
   // The reduced kind (Q-PT11 A), the engine's own marked.
   const dk = reducedKindOf(base, engine ?? pat);
   field(C.reduced, select('motion-track-reduced', trackTargets().reduced.map((k) => [k, k === dk ? C.dflt(k) : k] as const), reducedKindOf(t, pat),

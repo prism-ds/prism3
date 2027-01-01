@@ -30,7 +30,7 @@
  */
 import { MOTION_DISTANCE_NAMES, presetTargets, PRESET_SLOTS, ARRIVING_PRESETS, EASING_ROLE_DEFAULTS, buildMotion, modeEasings } from './theme-motion';
 import type { MotionAxis, MotionPersonality, MotionPresetHalf } from './theme-motion';
-import { presetPaths, trackKey, REDUCED_KINDS, resolvePatterns } from './motion-patterns';
+import { presetPaths, trackKey, REDUCED_KINDS, resolvePatterns, trackAfterTargets } from './motion-patterns';
 import type { MotionPattern, ReducedKind } from './motion-patterns';
 import { spaceScale } from './scale';
 
@@ -100,10 +100,11 @@ export const patternsReachedBy = (patterns: readonly MotionPattern[], preset: st
 /** What a track override may set (Q-PT15 A): a preset path (`preset.<name>` or `preset.<name>.exit`), a distance (a
  *  `distance.*` name or a space step), a start scale (above 0, at most 1) and a reduced
  *  kind. The lists `resolvePatterns` checks. */
-export const trackTargets = (presets?: readonly string[]): { preset: string[]; distance: string[]; reduced: readonly ReducedKind[] } => ({
+export const trackTargets = (presets?: readonly string[]): { preset: string[]; distance: string[]; reduced: readonly ReducedKind[]; after: readonly string[] } => ({
   preset: presetPaths(presets).map((p) => `preset.${p}`),
   distance: [...MOTION_DISTANCE_NAMES.map((n) => `distance.${n}`), ...spaceScale().map((s) => `space.${s.key}`)],
   reduced: REDUCED_KINDS,
+  after: trackAfterTargets(),
 });
 
 

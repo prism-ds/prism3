@@ -61,6 +61,8 @@ export const DETAILS_COPY = {
 export const TRACK_COPY = {
   pattern: 'Component',
   preset: 'Preset', distance: 'Distance', scale: 'Start scale', reduced: 'Reduced',
+  // DRAFT (#1756): when a track starts.
+  after: 'Starts', atOnce: 'At once', afterStagger: 'After a stagger', afterStep: (step: string): string => `After the ${step} duration`,
   dflt: (v: string): string => `${v} (default)`,
   self: 'its own size',
   // The track by its timeline label (`toast · transform`), an exit half as the preset rows title it (`fade exit`).
