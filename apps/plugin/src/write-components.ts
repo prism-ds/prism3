@@ -77,6 +77,7 @@ import { createRunEdits, isGone, lookAt, type Meanwhile, type RunEdits, type Sty
 import { bindGradientStops } from './write-styles';
 import type { VariableAlias, Rgba } from './write-styles';
 import { withFaces } from './stand-in-faces';
+import { putter, type Put } from './put-what-differs';
 import type { PartialWriteFacts } from './apply-summary'; import { errorClass, failureDetail } from './host-detail';   // #4253
 
 /** A Figma variable as this lane needs it: a name to index by, an id nothing here reads, and the
@@ -1603,10 +1604,11 @@ export const literalSolid = (hex: string): { type: 'SOLID'; color: { r: number; 
   return { type: 'SOLID', color: { r: c(1), g: c(3), b: c(5) }, ...(a < 1 ? { opacity: a } : {}) };
 };
 
-const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode: ClaimMode, layerOpacity?: number, inPlaceMember = false): void => {
+const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode: ClaimMode, put: Put, layerOpacity?: number, inPlaceMember = false, byParent?: ReadonlySet<string>): void => {
   const where = n?.name ?? 'set';
   const set = (prop: keyof CompNode, value: unknown): void => {
-    try { (node as Record<string, unknown>)[prop as string] = value; }
+    if (byParent?.has(prop)) return;
+    try { put.set(node, prop, value); }
     catch (err) { misses.push(`${where}.${String(prop)} -> UNCLAIMED and could not be neutralized (${failureDetail(err)}); it keeps Figma's default — #865`); }
   };
 
@@ -2318,6 +2320,12 @@ const writeComponentSet = async (
    *  `keep` holds the paths (`.` for the member, then child names joined by `/`) of the nodes a designer edited
    *  by hand (owner decision Q1): such a node keeps every field of its own, and only its children are visited.
    *  A build passes none of `ex`, `keep` or `path`, and runs exactly as it always has. */
+  // #6595: an update sets only what differs, and a build sets everything. `during?.wrote` is told either way.
+  const put = putter(!!opts.update);
+  /** What the PARENT writes on this layer in place right after its own fields, which Figma's default would only undo first. Not on a
+   *  new slot (`toSlots`), which no parent pass follows. */
+  const byParent = (n: FigmaNodePlan): ReadonlySet<string> => new Set([...(n.layoutAlign ? ['layoutAlign'] : []),
+    ...(n.pin || n.absoluteCenter || n.glyphInset || n.footPin || [n.absoluteInset, n.cornerInset].some((v) => v && byName.has(v)) ? ['constraints'] : [])]);
   const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void; attach: (frame: Wr) => void }): Promise<Wr | null> => {
     let node: Wr;
     /** The component a nested instance was made from or points at, when this file resolves it (#6882), and the colors it draws by itself (#3038). */
@@ -2571,7 +2579,7 @@ const writeComponentSet = async (
       // property of the import that gets overridden, which is why it is the only write in this branch.
       // A glyph's own layers are written with it, so they are Prism3's from here (#5890).
       if (ex && !kept) for (const d of node.findAll?.(() => true) ?? []) during?.wrote(d);
-      for (const v of drawn) wr(v as CompNode).constraints = { horizontal: 'SCALE', vertical: 'SCALE' };
+      for (const v of drawn) put.set(wr(v as CompNode), 'constraints', { horizontal: 'SCALE', vertical: 'SCALE' });
       // THE LITERAL GLYPH SIZE (#1340). A non-root glyph whose def states `glyphPx` binds no `size` variable
       // and is not sized by an instancing host, so it stays at its 24px import — a stray small mark in a
       // large frame. Resize it to the literal here, AFTER the artboard read-back above (which reads the
@@ -2583,9 +2591,9 @@ const writeComponentSet = async (
       // THREADED FROM THE PLAN (#1316), default false — unchanged for every existing box, which omits the
       // field. Only `image-placeholder`'s frame opts into clipping, so a dropped photo cannot overflow it.
       if (!kept) {
-        node.clipsContent = n.clipsContent ?? false;
+        put.set(node, 'clipsContent', n.clipsContent ?? false);
         // THE SCROLL REGION (#3163), default NONE: only a box whose def declares `scroll` (Dialog's body) scrolls.
-        node.overflowDirection = n.overflowDirection ?? 'NONE';
+        put.set(node, 'overflowDirection', n.overflowDirection ?? 'NONE');
       }
     }
     // THE LITERAL GLYPH SIZE (#1340), for a glyph and, since #2380, for the icon INSTANCE an icon-set glyph
@@ -2593,7 +2601,8 @@ const writeComponentSet = async (
     // artboard unless resized here, BEFORE the bind loop (no dimension is bound, so nothing clears it). A
     // glyph's outline carries SCALE constraints (set above); an icon component's does too, from its own build,
     // so the drawn grid fills the resized box either way. Twin of the paste payload's own resize.
-    if (n.glyphPx && !kept) node.resize?.(n.glyphPx, n.glyphPx);
+    if (n.glyphPx && !kept) put.size(node, n.glyphPx, n.glyphPx);
+    if (node.type === 'INSTANCE') put.of(node, n.type === 'INSTANCE_SWAP' ? n.swapTarget && oneComp(n.swapTarget) : nestedMain);
     // LOOSE FROM THE MOMENT IT EXISTS (#913), one line for all six creation branches above. Figma parents
     // a created node to the current page immediately, so a node that exists is a node a designer can see —
     // and every line below this one can throw. A node the file already held is not loose: it is where it was.
@@ -2611,17 +2620,17 @@ const writeComponentSet = async (
       // that helper returns early for an INSTANCE (a slot's node is an INSTANCE, and it must not neutralize
       // one), yet a boolean legitimately hides an instance. Carried only when false, so every other node is
       // unchanged. `claimDefaults` still makes the #865 `visible` CLAIM on the non-instance nodes it reaches.
-      if (n?.visible === false) node.visible = false;
+      if (n?.visible === false) put.set(node, 'visible', false);
       // IN PLACE, an INSTANCE the plan shows is made visible again: `claimDefaults` claims `visible` on every other
       // node type, and returns early on an instance so as not to override its main's design.
-      else if (ex && node.type === 'INSTANCE') node.visible = true;
+      else if (ex && node.type === 'INSTANCE') put.set(node, 'visible', true);
       // Before ANY dimension binding — see the header note. Unconditional, unlike the
       // `constrainProportions` form this replaced: that needed an `in` guard because it lives on
       // `LayoutMixin`, which not every node type has. `unlockAspectRatio` is on `AspectRatioLockMixin`,
       // which all four types built here carry, so a guard would only hide a port that had gone wrong.
       // Except a copy that takes its proportion from its component (#6882): released, a Card row's cards stayed 540 tall
       // at every width. Lockstep with the paste executor.
-      if (!lockOfMain) node.unlockAspectRatio?.();
+      if (!lockOfMain) { if (ex) put.unlock(node); else node.unlockAspectRatio?.(); }
 
       // #1567 — HELD for the re-apply after `claimDefaults` (see the note at that call). Captured here rather
       // than re-resolved down there so the two writes cannot disagree about which style this node takes.
@@ -2714,7 +2723,7 @@ const writeComponentSet = async (
         }
         if (changed()) return undefined;
         if (ex) during?.wrote(ex);
-        try { node.characters = n.characters; }
+        try { put.set(node, 'characters', n.characters); }
         catch (err) { misses.push(`${n.name}.characters -> ${JSON.stringify(n.characters)} REFUSED (${failureDetail(err)})`); }
         // READ BACK: a text node that silently kept nothing is the empty-label set #510 shipped.
         if (node.characters !== n.characters)
@@ -2727,7 +2736,7 @@ const writeComponentSet = async (
       // on a frame would fail HERE, loudly and by name, rather than in the live file — `anatomyErrors`
       // refuses that plan first, and this is the second of the two directions.
       if (n.textAlignVertical) {
-        try { node.textAlignVertical = n.textAlignVertical; }
+        try { put.set(node, 'textAlignVertical', n.textAlignVertical); }
         catch (err) { misses.push(`${n.name}.textAlignVertical -> ${n.textAlignVertical} REFUSED (${failureDetail(err)})`); }
         if (node.textAlignVertical !== undefined && node.textAlignVertical !== n.textAlignVertical)
           misses.push(`${n.name}.textAlignVertical -> DISCARDED (set ${n.textAlignVertical}, reads ${String(node.textAlignVertical)})`);
@@ -2763,41 +2772,41 @@ const writeComponentSet = async (
         // ITS HEIGHT TWIN (#2609, `FigmaNodePlan.placementHeight`), in the same resize: Dialog's full-screen panel is
         // built at a phone's width AND height. Read back the same way. Lockstep with the paste executor.
         if (n.placementWidth || n.placementHeight) {
-          node.resize?.(n.placementWidth ?? (node.width as number), n.placementHeight ?? (node.height as number));
+          put.size(node, n.placementWidth ?? (node.width as number), n.placementHeight ?? (node.height as number), n.gridColumns ? undefined : [...(n.placementWidth ? ['width'] as const : []), ...(n.placementHeight ? ['height'] as const : [])]);
           if (n.placementWidth && node.width !== n.placementWidth) misses.push(`${n.name}.placementWidth -> DISCARDED (set ${n.placementWidth}, reads ${String(node.width)})`);
           if (n.placementHeight && node.height !== n.placementHeight) misses.push(`${n.name}.placementHeight -> DISCARDED (set ${n.placementHeight}, reads ${String(node.height)})`);
         }
-        node.layoutMode = n.layoutMode;
+        put.set(node, 'layoutMode', n.layoutMode);
         // A GRID (#2934, `FigmaNodePlan.gridColumns`): its columns, then rows it adds by itself as cards are added, filled in
         // order. It hugs down. Read back. Lockstep with the paste executor.
         if (n.gridColumns) {
-          if (node.gridColumnCount !== n.gridColumns) node.gridColumnCount = n.gridColumns;
-          node.gridAutoTracks = 'ROWS';
-          node.gridItemsPositioning = 'ROW_AUTO_FLOW';
-          node.layoutSizingVertical = 'HUG';
+          if (node.gridColumnCount !== n.gridColumns) put.set(node, 'gridColumnCount', n.gridColumns);
+          put.set(node, 'gridAutoTracks', 'ROWS');
+          put.set(node, 'gridItemsPositioning', 'ROW_AUTO_FLOW');
+          put.set(node, 'layoutSizingVertical', 'HUG');
           if (node.gridColumnCount !== n.gridColumns) misses.push(`${n.name}.gridColumns -> DISCARDED (set ${n.gridColumns}, reads ${String(node.gridColumnCount)})`);
         } else {
-        node.primaryAxisAlignItems = n.primaryAxisAlignItems;
-        node.counterAxisAlignItems = n.counterAxisAlignItems;
+        put.set(node, 'primaryAxisAlignItems', n.primaryAxisAlignItems);
+        put.set(node, 'counterAxisAlignItems', n.counterAxisAlignItems);
         // AN OLD GROWTH GOES FIRST (#1758), in place: Figma drops a hug written on an axis the layer still grows along, and
         // `claimDefaults` clears the growth only after these modes. An updated tab kept its label row's old height that way.
-        if (ex && !n.layoutGrow && node.layoutGrow === 1) node.layoutGrow = 0;
-        node.primaryAxisSizingMode = n.primaryAxisSizingMode;
-        node.counterAxisSizingMode = n.counterAxisSizingMode;
+        if (ex && !n.layoutGrow && node.layoutGrow === 1) put.set(node, 'layoutGrow', 0);
+        put.set(node, 'primaryAxisSizingMode', n.primaryAxisSizingMode);
+        put.set(node, 'counterAxisSizingMode', n.counterAxisSizingMode);
         }
         // A ROW THAT WRAPS (#3225, `FigmaNodePlan.layoutWrap`), after `layoutMode`: Figma wraps a horizontal frame only.
         // In place, a frame the plan no longer wraps is set back. Read back. Lockstep with the paste executor.
         if (!n.gridColumns && (n.layoutWrap || node.layoutWrap === 'WRAP')) {
-          node.layoutWrap = n.layoutWrap ?? 'NO_WRAP';
+          put.set(node, 'layoutWrap', n.layoutWrap ?? 'NO_WRAP');
           if (node.layoutWrap !== (n.layoutWrap ?? 'NO_WRAP')) misses.push(`${n.name}.layoutWrap -> DISCARDED (set ${n.layoutWrap ?? 'NO_WRAP'}, reads ${String(node.layoutWrap)})`);
         }
         // THE MIN-WIDTH FLOOR (#1343a, #1345). Inside the `layoutMode` branch because Figma accepts a
         // minimum width only on an auto-layout frame (the schema refuses `minWidth` on a layout-less box).
         // Written only when the plan carries it, so every other frame is untouched.
-        if (n.minWidth !== undefined) node.minWidth = n.minWidth;
+        if (n.minWidth !== undefined) put.set(node, 'minWidth', n.minWidth);
         // THE RESERVED SIDES (#1667): literal padding beside a pinned icon (`FigmaNodePlan.paddingPx`), written
         // before the children so every later pass measures the final width. `claimDefaults` leaves them alone.
-        if (n.paddingPx) Object.assign(node, n.paddingPx);
+        for (const [k, v] of Object.entries(n.paddingPx ?? {})) put.set(node, k as 'itemSpacing', v);
       }
 
       // THE ASPECT-RATIO LOCK (#1316). Establish the proportion by resizing, THEN lock, THEN let the bind
@@ -2843,7 +2852,7 @@ const writeComponentSet = async (
         if (!v) { misses.push(`${n.name}.${prop} -> ${varName}`); continue; }
         // A PROPERTY write (#982): a refused binding is one miss, not the end of a 648-member build. It is not
         // pushed to `wrote`, so the read-back does not also report a write that never landed.
-        try { node.setBoundVariable?.(prop, v); wrote.push(prop); }
+        try { put.bind(node, prop, v); wrote.push(prop); }
         catch (err) { misses.push(`${n.name}.${prop} -> ${varName} REFUSED (${failureDetail(err)})`); }
       }
       // IN PLACE, a binding the plan no longer declares is removed. Not every key listed is a field that can be unbound
@@ -2864,7 +2873,7 @@ const writeComponentSet = async (
         // updated to Underline kept the pill's height and 1.5x width as floors a fresh build does not have. A parent's
         // own writes onto this node (`maxWidth`, the reserved lines' `minHeight`) come after this, and stand.
         for (const prop of MIN_MAX_SIZE) {
-          if (planned.has(prop) || (prop === 'minWidth' && n.minWidth !== undefined)) continue;
+          if (planned.has(prop) || ((prop === 'minWidth' || prop === 'minHeight' || prop === 'maxWidth') && n[prop] !== undefined)) continue;
           if (typeof node[prop] !== 'number') continue;
           try { node[prop] = null; }
           catch (err) { misses.push(`${n.name}.${prop} -> not cleared (${failureDetail(err)}); it keeps ${String(node[prop])} from an earlier build`); }
@@ -2872,7 +2881,7 @@ const writeComponentSet = async (
       }
       // A FIXED MINIMUM HEIGHT (#5730): after the pass above, which leaves the number an unbound floor last held.
       if (n.minHeight !== undefined) {
-        try { node.minHeight = n.minHeight; }
+        try { put.set(node, 'minHeight', n.minHeight); }
         catch (err) { misses.push(`${n.name}.minHeight -> ${n.minHeight} REFUSED (${failureDetail(err)})`); }
         if (node.minHeight !== n.minHeight) misses.push(`${n.name}.minHeight -> DISCARDED (set ${n.minHeight}, reads ${String(node.minHeight)})`);
       }
@@ -2905,8 +2914,7 @@ const writeComponentSet = async (
       // an opaque variable to a wash (Field style Underline → Outline at hover, #2695) kept the wash at 100%, and only a
       // second Update converged it.
       const assignPaint = (key: 'fills' | 'strokes', p: unknown): void => {
-        node[key] = [p];
-        if (((p as { opacity?: number }).opacity ?? 1) < 1) node[key] = [p];
+        if (put.set(node, key, [p]) && ((p as { opacity?: number }).opacity ?? 1) < 1) node[key] = [p];
       };
       // Same reason as `wrote`: only a paint that was actually assigned can have been discarded.
       let paintedFills = false;
@@ -2932,11 +2940,11 @@ const writeComponentSet = async (
         // #1608 closed the CAUSE upstream: `materializeForBrand` now rebinds (solid-tint) or drops (none) the
         // wash before projection, so a correctly materialized build no longer reaches this branch for it. It
         // stays as the floor for any other declared-but-unresolvable fill (a stale file, a held inverse tint).
-        else if (node.type !== 'TEXT') node.fills = [];
+        else if (node.type !== 'TEXT') put.set(node, 'fills', []);
       }
       // LITERAL PAINT (#2343 PR 5): a provider's own colors, as plain solids with no variable. Bottom to top: the fill,
       // then the state's wash over it. A `#rrggbbaa` color's alpha is the paint's opacity. Lockstep with the paste twin.
-      if (n.literalPaints?.fills) node.fills = n.literalPaints.fills.map(literalSolid);
+      if (n.literalPaints?.fills) put.set(node, 'fills', n.literalPaints.fills.map(literalSolid));
       // A GRADIENT FILL (#1318) — the veil's directional washes. Each stop is bound through the Paint Style
       // executor's own binder, onto the stop (`setBoundVariableForPaint` takes only a solid). A stop whose
       // variable the file lacks leaves the node CLEAR rather than half a gradient in placeholder black — #1387's rule for
@@ -2963,9 +2971,9 @@ const writeComponentSet = async (
           (name) => misses.push(`${n.name}.fills -> ${name}`),
         );
         if (res.bound === n.gradientFill.stops.length) {
-          node.fills = [{ type: 'GRADIENT_LINEAR', gradientTransform: n.gradientFill.gradientTransform, gradientStops: res.stops }];
+          put.set(node, 'fills', [{ type: 'GRADIENT_LINEAR', gradientTransform: n.gradientFill.gradientTransform, gradientStops: res.stops }]);
           paintedGradient = true;
-        } else node.fills = [];
+        } else put.set(node, 'fills', []);
       }
       if (n.paints?.strokes || n.literalPaints?.strokes) {
         const p = n.literalPaints?.strokes ? literalSolid(n.literalPaints.strokes) : paint(n.paints!.strokes!, 'strokes');
@@ -2980,8 +2988,8 @@ const writeComponentSet = async (
           // ring shipped as. `wrote` rather than `n.bound`, so a name that failed to resolve still gets the
           // fallback and paints something.
           // A per-side weight (#2695, `strokeEdges`) counts as written: the literal would overwrite all four sides.
-          if (!node.strokeWeight && !STROKE_WEIGHT_KEYS.some((k) => wrote.includes(k))) node.strokeWeight = 1;
-          node.strokeAlign = 'INSIDE';
+          if (!node.strokeWeight && !STROKE_WEIGHT_KEYS.some((k) => wrote.includes(k))) put.set(node, 'strokeWeight', 1);
+          put.set(node, 'strokeAlign', 'INSIDE');
           // BORDER-BOX, and Figma defaults the other way: left alone, the stroke is ADDED to the
           // auto-layout size, so an outline button measured 62 where its filled sibling measured 60 —
           // swapping `appearance` moved the footprint, the one thing a variant axis must not do.
@@ -2998,7 +3006,7 @@ const writeComponentSet = async (
           // IN LAYOUT AT REST (#4599, owner decisions Q1 A and Q2 A): the plan's `strokeInLayout` decides, as it does
           // in `claimDefaults`, the two sites agreeing. A bordered auto-layout frame at its rest weight lays its border
           // out as CSS's `border-box` does; a heavier state draws inside, with the rest weight reserved in `paddingPx`.
-          if ('strokesIncludedInLayout' in node && node.layoutMode && node.layoutMode !== 'NONE') node.strokesIncludedInLayout = n.strokeInLayout === true;
+          if ('strokesIncludedInLayout' in node && node.layoutMode && node.layoutMode !== 'NONE') put.set(node, 'strokesIncludedInLayout', n.strokeInLayout === true);
         }
       }
       if (n.descendantFills) {
@@ -3010,9 +3018,13 @@ const writeComponentSet = async (
         const vecs = node.findAll ? node.findAll(takesInk) : [];
         if (vecs.length === 0)
           misses.push(`${n.name}.descendantFills -> ${n.descendantFills} (no VECTOR inside this node to paint)`);
-        for (const vec of vecs) {
+        // #6595: the same layers in the component, which say whether an ink read here was put here.
+        const main = opts.update && node.type === 'INSTANCE' ? (put.mainOf(node) as CompNode | undefined)?.findAll?.(takesInk) as CompNode[] | undefined : undefined;
+        const drawnIn = main?.length === vecs.length ? main : undefined;
+        for (const [i, vec] of vecs.entries()) {
           const p = paint(n.descendantFills, 'descendantFills');
-          if (p) wr(vec as CompNode).fills = [p];
+          if (p && node.type === 'INSTANCE') put.setInside(vec, 'fills', [p], drawnIn?.[i]);
+          else if (p) put.set(wr(vec as CompNode), 'fills', [p]);
         }
       }
 
@@ -3174,37 +3186,37 @@ const writeComponentSet = async (
       // plan lifts by none of the six (the edge pin, the next-start caret, the ring's inset, the centered overlay, the
       // corner pin, the foot pin) goes back in the flow, its constraints Figma's default. Read back like the lifts.
       if (kid === cand && kid.layoutPositioning === 'ABSOLUTE' && !(c.pin || c.atNextStart || c.absoluteInset || c.absoluteCenter || c.cornerInset || c.footPin)) {
-        kid.layoutPositioning = 'AUTO';
-        kid.constraints = { horizontal: 'MIN', vertical: 'MIN' };
-        if (kid.layoutPositioning !== 'AUTO') misses.push(`${c.name}.layoutPositioning -> DISCARDED (set AUTO, reads ${String(kid.layoutPositioning)}; the plan leaves it in the flow)`);
+        put.set(kid, 'layoutPositioning', 'AUTO');
+        put.set(kid, 'constraints', { horizontal: 'MIN', vertical: 'MIN' });
+        if ((kid.layoutPositioning as string) !== 'AUTO') misses.push(`${c.name}.layoutPositioning -> DISCARDED (set AUTO, reads ${String(kid.layoutPositioning)}; the plan leaves it in the flow)`);
       }
       if (c.absoluteInset) absolutes.push([c, kid]);
       if (c.absoluteCenter) centered.push([c, kid]);
       // A PINNED child (#1667) leaves the flow the moment it is appended, so it never counts in the hug and
       // the width it is placed against below is final. See the pinned pass.
-      if (c.pin) { kid.layoutPositioning = 'ABSOLUTE'; pinned.push([c, kid]); }
+      if (c.pin) { put.set(kid, 'layoutPositioning', 'ABSOLUTE'); pinned.push([c, kid]); }
       // AT THE START OF THE NEXT SIBLING (#4706, the focus caret): out of the flow the moment it is appended, like a pin,
       // so the sibling after it sits where it sits without it. Placed in the pass after the pins.
-      if (c.atNextStart) { kid.layoutPositioning = 'ABSOLUTE'; atNext.push([c, kid]); }
+      if (c.atNextStart) { put.set(kid, 'layoutPositioning', 'ABSOLUTE'); atNext.push([c, kid]); }
       if (c.glyphInset) insets.push([c, kid]);
       // Written straight rather than bound: a brand does not get to theme a label under a spinner to
       // half-visible. `visible:false` would yield the cell and collapse the button.
-      if (c.zeroOpacity && !(ex && kid === cand && during?.theirs(kid))) kid.opacity = 0;
+      if (c.zeroOpacity && !(ex && kid === cand && during?.theirs(kid))) put.set(kid, 'opacity', 0);
       // CROSS-AXIS CHILD FILL (#1503). Applied by the PARENT — like `layoutPositioning` below, `layoutAlign`
       // is a fact about the child's relationship to this auto-layout frame, and applying it HERE (rather than
       // in `claimDefaults`) is what reaches a nested INSTANCE: `claimDefaults` returns early on an INSTANCE so
       // as not to override the nested component's design, but `layoutAlign` is a placement property, not a
       // design override, and the `nest` rows / label / message are exactly the children that must STRETCH.
       // Written only when the plan carries it (a `crossAxisFill` part); every other child keeps `INHERIT`.
-      if (c.layoutAlign) kid.layoutAlign = c.layoutAlign;
+      if (c.layoutAlign) put.set(kid, 'layoutAlign', c.layoutAlign);
       // ITS MAIN-AXIS TWIN (#2418, a growing `nest`): `layoutGrow` on an INSTANCE, which `claimDefaults` never
       // reaches, so a segmented control's segments share the track. Lockstep with the paste executor.
-      if (c.layoutGrow) kid.layoutGrow = c.layoutGrow;
+      if (c.layoutGrow) put.set(kid, 'layoutGrow', c.layoutGrow);
       // A FILLING NEST'S OWN MODE (#1751): the stretch above is only the supplier — an instance whose root
       // hugs goes on hugging until its own mode on that axis is FIXED. Lockstep with the paste executor.
       // In a grid (#2934) the card's own width binding goes first: a bound width is a set one, and would not fill.
-      if (n.gridColumns && kid.type === 'INSTANCE') kid.setBoundVariable?.('width', null);
-      if (c.instanceSizing) Object.assign(kid, c.instanceSizing);
+      if (n.gridColumns && kid.type === 'INSTANCE') put.bind(kid, 'width', null);
+      for (const [k, v] of Object.entries(c.instanceSizing ?? {})) put.set(kid, k as 'primaryAxisSizingMode', v);
       // THE LAYERS INSIDE IT FILL TOO (#6199, `FigmaNodePlan.nestFill`), so a long label wraps at the width this instance has.
       // After the mode above, and outermost first: inside a layer that hugs, a fill freezes that layer's width instead. A layer
       // somebody gave a width of its own is left. Read back. Lockstep with the paste executor.
@@ -3239,7 +3251,7 @@ const writeComponentSet = async (
       // so the sibling after it sits after the last word. Applied here, after the append, because Figma takes a
       // max width only on an auto-layout frame or its direct child. Read back. Lockstep with the paste executor.
       if (c.maxWidth) {
-        kid.maxWidth = c.maxWidth;
+        put.set(kid, 'maxWidth', c.maxWidth);
         if (kid.maxWidth !== c.maxWidth) misses.push(`${c.name}.maxWidth -> DISCARDED (set ${c.maxWidth}, reads ${String(kid.maxWidth)})`);
       }
       // THE RESERVED LINES (textarea's `rows`). Applied by the PARENT after the append, like `layoutAlign`:
@@ -3259,7 +3271,7 @@ const writeComponentSet = async (
           misses.push(`${c.name}.minLines -> ${c.minLines} lines, but the line height reads ${JSON.stringify(typeof lh === 'symbol' ? 'mixed' : lh)} at font size ${JSON.stringify(typeof fs === 'symbol' ? 'mixed' : fs)} — no pixel line box to multiply, so the box reserves one line`);
         else {
           const want = c.minLines * line;
-          kid.minHeight = want;
+          put.set(kid, 'minHeight', want);
           // Compared within MIN_HEIGHT_TOLERANCE, not exactly: the host stores `minHeight` at single precision
           // (79.19999885559082 reads back 79.19999694824219), so `!==` reported every kept floor as discarded.
           if (!(typeof kid.minHeight === 'number' && Math.abs(kid.minHeight - want) <= MIN_HEIGHT_TOLERANCE)) misses.push(`${c.name}.minHeight -> DISCARDED (set ${want} for ${c.minLines} lines, reads ${String(kid.minHeight)})`);
@@ -3288,7 +3300,7 @@ const writeComponentSet = async (
     // unlike the ring it keeps its own square size, and its `size` binding is already on it — `resize`
     // would clear that binding.
     for (const [c, kid] of centered) {
-      kid.layoutPositioning = 'ABSOLUTE';
+      put.set(kid, 'layoutPositioning', 'ABSOLUTE');
       // THE BOX THE CENTERING IS MEASURED ON (#848) — the named sibling, or the parent when the plan
       // names none. Centering on the PARENT is right only if the overlaid part is itself centered in it,
       // and at `leading=false, trailing=true` the label is not: the trailing cell holds the right side,
@@ -3306,16 +3318,16 @@ const writeComponentSet = async (
       if (c.absoluteCenterOn && !on)
         misses.push(`${c.name}.absoluteCenterOn -> ${c.absoluteCenterOn} (not built; centered on the parent instead, so it will sit off-center wherever that part is not itself centered — #848)`);
       if (on) {
-        kid.x = (on.x ?? 0) + ((on.width ?? 0) - (kid.width ?? 0)) / 2;
-        kid.y = (on.y ?? 0) + ((on.height ?? 0) - (kid.height ?? 0)) / 2;
+        put.set(kid, 'x', (on.x ?? 0) + ((on.width ?? 0) - (kid.width ?? 0)) / 2);
+        put.set(kid, 'y', (on.y ?? 0) + ((on.height ?? 0) - (kid.height ?? 0)) / 2);
       } else {
-        kid.x = ((node.width ?? 0) - (kid.width ?? 0)) / 2;
-        kid.y = ((node.height ?? 0) - (kid.height ?? 0)) / 2;
+        put.set(kid, 'x', ((node.width ?? 0) - (kid.width ?? 0)) / 2);
+        put.set(kid, 'y', ((node.height ?? 0) - (kid.height ?? 0)) / 2);
       }
       // A glyph that scales with its aspect-locked parent (#2345, `absoluteScale`) takes SCALE, so it keeps its
       // FRACTION of the frame when an instance is resized. Lockstep with the paste executor.
       const k = c.absoluteScale ? 'SCALE' : 'CENTER';
-      kid.constraints = { horizontal: k, vertical: k };
+      put.set(kid, 'constraints', { horizontal: k, vertical: k });
       // READ BACK: a centered child that quietly stayed in the flow ADDS a cell, which is the precise
       // defect this mechanism exists to prevent.
       if (kid.layoutPositioning !== 'ABSOLUTE')
@@ -3338,11 +3350,11 @@ const writeComponentSet = async (
         misses.push(`${c.name}.cornerInset -> ${c.cornerInset} resolved to ${JSON.stringify(at)}, not a number`);
         continue;
       }
-      kid.layoutPositioning = 'ABSOLUTE';
+      put.set(kid, 'layoutPositioning', 'ABSOLUTE');
       // …or the bottom LEFT corner, in a right-to-left set (#5510): the inset itself, and `MIN` across.
-      kid.x = c.cornerEdge === 'MIN' ? at : (node.width ?? 0) - (kid.width ?? 0) - at;
-      kid.y = (node.height ?? 0) - (kid.height ?? 0) - at;
-      kid.constraints = { horizontal: c.cornerEdge ?? 'MAX', vertical: 'MAX' };
+      put.set(kid, 'x', c.cornerEdge === 'MIN' ? at : (node.width ?? 0) - (kid.width ?? 0) - at);
+      put.set(kid, 'y', (node.height ?? 0) - (kid.height ?? 0) - at);
+      put.set(kid, 'constraints', { horizontal: c.cornerEdge ?? 'MAX', vertical: 'MAX' });
       // READ BACK: a pinned glyph that quietly stayed in the flow takes a cell, and the value text's row
       // loses its width to it — the one thing the pin exists to prevent.
       if (kid.layoutPositioning !== 'ABSOLUTE')
@@ -3377,7 +3389,7 @@ const writeComponentSet = async (
         if (!cell || held.has(cell) || (cell.id != null && keptIds.has(String(cell.id)))) continue;
         if (ex && during?.theirs(cell)) continue;   // #5890
         if (ex) during?.wrote(cell);
-        cell.paddingTop = pad;
+        put.set(cell, 'paddingTop', pad);
         if (!(Math.abs((cell.paddingTop as number) - pad) <= 0.01)) misses.push(`${cell.name}.paddingTop -> DISCARDED (set ${pad} for the first line, reads ${cell.paddingTop})`);
       }
       if (back) await back();
@@ -3392,7 +3404,7 @@ const writeComponentSet = async (
       if (!c.footPin) continue;
       const kid = byPart.get(c.name);
       if (!kid || held.has(kid)) continue;
-      kid.layoutPositioning = 'ABSOLUTE';
+      put.set(kid, 'layoutPositioning', 'ABSOLUTE');
       feet.push([c, kid]);
       // READ BACK: a bar left in the flow takes a cell and widens the link by its own width, the one thing the pin
       // exists to prevent.
@@ -3405,7 +3417,7 @@ const writeComponentSet = async (
     for (const [c, kid] of absolutes) {
       const v = byName.get(c.absoluteInset!);
       if (!v) { misses.push(`${c.name}.absoluteInset -> ${c.absoluteInset}`); continue; }
-      kid.layoutPositioning = 'ABSOLUTE';
+      put.set(kid, 'layoutPositioning', 'ABSOLUTE');
       // The VALUE, because `x`/`y` accept no binding — the one place a resolved number is written
       // instead of a binding, and why the plan carries a name (it stays brand-invariant; the freeze
       // happens here, per file). `resolveForConsumer` rather than `valuesByMode`: the value is itself
@@ -3441,14 +3453,14 @@ const writeComponentSet = async (
       // the moment a brand moves its density or size ladder. Cleared BEFORE the resize so the resized box
       // is authoritative; `strokeWeight` is left bound — the ring's own brand stroke is nobody else's to
       // supply, and it is not a dimension the host overwrites.
-      kid.setBoundVariable?.('width', null);
-      kid.setBoundVariable?.('height', null);
+      put.bind(kid, 'width', null);
+      put.bind(kid, 'height', null);
       // Grown on every side by the full coordinate, which leaves `gap` of visible background once the
       // stroke is drawn inward. `resize` is safe HERE and nowhere else — an absolute part binds no
       // dimensions by construction (gated in the validator).
-      kid.resize?.((node.width ?? 0) + inset * 2, (node.height ?? 0) + inset * 2);
-      kid.x = -inset;
-      kid.y = -inset;
+      put.size(kid, (node.width ?? 0) + inset * 2, (node.height ?? 0) + inset * 2);
+      put.set(kid, 'x', -inset);
+      put.set(kid, 'y', -inset);
       // CONCENTRIC RADIUS (#1388). The ring sits `inset` outside its host on every side, so its corner
       // radius must be the host's grown by that same `inset` — otherwise the ring's straight run cuts
       // across the host's rounded corner (a square ring on a radius-8 button) or its round corner bulges
@@ -3462,15 +3474,14 @@ const writeComponentSet = async (
       // constant gap. Frozen at paste like `x`/`y` and the inset (Figma's radius write takes a number, and
       // the host's own radius here is already resolved), so it shares their `codeOnly` ceiling — an
       // already-pasted ring does not re-flow when a brand changes its corner radius.
-      const ringNode = kid as unknown as Record<string, unknown>;
       const hostNode = node as unknown as Record<string, unknown>;
       for (const corner of ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'] as const) {
         const hostR = hostNode[corner];
-        if (typeof hostR === 'number') ringNode[corner] = hostR + inset;
+        if (typeof hostR === 'number') put.set(kid, corner, hostR + inset);
       }
       // STRETCH so the ring tracks its target when a designer resizes a variant; without it the ring
       // keeps the size it was pasted at, silently, because it looks right at that one size.
-      kid.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' };
+      put.set(kid, 'constraints', { horizontal: 'STRETCH', vertical: 'STRETCH' });
       if (kid.layoutPositioning !== 'ABSOLUTE')
         misses.push(`${c.name}.layoutPositioning -> DISCARDED (set ABSOLUTE, reads ${kid.layoutPositioning}; the ring would take a cell in the row)`);
     }
@@ -3482,15 +3493,15 @@ const writeComponentSet = async (
     for (const [c, kid] of feet) {
       const fw = node.width ?? 0;
       const bw = c.footShare !== undefined ? Math.round(fw * c.footShare) : fw;
-      kid.resize?.(bw, kid.height ?? 0);
+      put.size(kid, bw, kid.height ?? 0);
       const hv = c.bound.height ? byName.get(c.bound.height) : undefined;
       if (hv) {
-        try { kid.setBoundVariable?.('height', hv); }
+        try { put.bind(kid, 'height', hv); }
         catch (err) { misses.push(`${c.name}.height -> ${c.bound.height} REFUSED after the foot pin's resize (${failureDetail(err)})`); }
       }
-      kid.x = (fw - bw) / 2;
-      kid.y = (node.height ?? 0) - (kid.height ?? 0);
-      kid.constraints = { horizontal: c.footShare !== undefined ? 'SCALE' : 'STRETCH', vertical: 'MAX' };
+      put.set(kid, 'x', (fw - bw) / 2);
+      put.set(kid, 'y', (node.height ?? 0) - (kid.height ?? 0));
+      put.set(kid, 'constraints', { horizontal: c.footShare !== undefined ? 'SCALE' : 'STRETCH', vertical: 'MAX' });
     }
     // A PINNED child (#1667, "Locked to edges"): out of flow, `inset` from its edge, vertically centered, and
     // constrained to that edge, so a hugging parent that grows with its label — or an instance a designer
@@ -3501,9 +3512,9 @@ const writeComponentSet = async (
     // focus-visible member's end pin sat 36px off). Lockstep with the paste executor's `PAYLOAD_PIN`.
     for (const [c, kid] of pinned) {
       const { edge, inset } = c.pin!;
-      kid.x = edge === 'MIN' ? inset : (node.width ?? 0) - inset - (kid.width ?? 0);
-      kid.y = ((node.height ?? 0) - (kid.height ?? 0)) / 2;
-      kid.constraints = { horizontal: edge, vertical: 'CENTER' };
+      put.set(kid, 'x', edge === 'MIN' ? inset : (node.width ?? 0) - inset - (kid.width ?? 0));
+      put.set(kid, 'y', ((node.height ?? 0) - (kid.height ?? 0)) / 2);
+      put.set(kid, 'constraints', { horizontal: edge, vertical: 'CENTER' });
       const held = kid.constraints as { horizontal?: string } | undefined;
       if (kid.layoutPositioning !== 'ABSOLUTE' || held?.horizontal !== edge)
         misses.push(`${c.name}.pin -> DISCARDED (reads ${String(kid.layoutPositioning)} / ${JSON.stringify(kid.constraints)}; the icon would not hold the ${edge} edge)`);
@@ -3520,9 +3531,9 @@ const writeComponentSet = async (
       const nc = sibs.slice(sibs.indexOf(c) + 1).find((q) => byPart.has(q.name) && !q.atNextStart && !q.pin && !q.absoluteInset && !q.absoluteCenter && !q.cornerInset && !q.footPin);
       const nx = nc && byPart.get(nc.name);
       if (!nx) { misses.push(`${c.name}.atNextStart -> NO NEXT SIBLING (nothing in the flow after it to start at)`); continue; }
-      kid.x = nx.x ?? 0;
-      kid.y = (nx.y ?? 0) + (node.layoutMode === 'HORIZONTAL' && node.counterAxisAlignItems === 'CENTER' ? ((nx.height ?? 0) - (kid.height ?? 0)) / 2 : 0);
-      kid.constraints = { horizontal: 'MIN', vertical: 'MIN' };
+      put.set(kid, 'x', nx.x ?? 0);
+      put.set(kid, 'y', (nx.y ?? 0) + (node.layoutMode === 'HORIZONTAL' && node.counterAxisAlignItems === 'CENTER' ? ((nx.height ?? 0) - (kid.height ?? 0)) / 2 : 0));
+      put.set(kid, 'constraints', { horizontal: 'MIN', vertical: 'MIN' });
       if (kid.layoutPositioning !== 'ABSOLUTE') misses.push(`${c.name}.atNextStart -> DISCARDED (reads ${String(kid.layoutPositioning)}; the caret takes a cell)`);
     }
     // #865, AND IT HAS TO BE LAST. Every write above declares something; this one declares that nothing
@@ -3538,15 +3549,15 @@ const writeComponentSet = async (
       const s = c.glyphInset!;
       const w = node.width ?? 0;
       const h = node.height ?? 0;
-      kid.resize?.(w * s, h * s);
-      kid.x = (w * (1 - s)) / 2;
-      kid.y = (h * (1 - s)) / 2;
-      kid.constraints = { horizontal: 'SCALE', vertical: 'SCALE' };
+      put.size(kid, w * s, h * s);
+      put.set(kid, 'x', (w * (1 - s)) / 2);
+      put.set(kid, 'y', (h * (1 - s)) / 2);
+      put.set(kid, 'constraints', { horizontal: 'SCALE', vertical: 'SCALE' });
       if (Math.abs((kid.width ?? 0) - w * s) > 0.01 || Math.abs((kid.height ?? 0) - h * s) > 0.01)
         misses.push(`${c.name}.glyphInset -> DISCARDED (set ${w * s}x${h * s}, ${s} of the ${w}x${h} box; reads ${String(kid.width)}x${String(kid.height)})`);
     }
     // #5890: its layers were written since its own fields were, with waits between.
-    if (!changed()) { if (ex) during?.wrote(ex); claimDefaults(node, n, misses, 'created', undefined, !!ex && path === '.'); }
+    if (!changed()) { if (ex) during?.wrote(ex); claimDefaults(node, n, misses, 'created', put, undefined, !!ex && path === '.', keep && path !== '.' ? byParent(n) : undefined); }
     // #1567 — RE-APPLY THE TEXT STYLE, BECAUSE `claimDefaults` ABOVE JUST DETACHED IT.
     //
     // HOST-MEASURED (2026-09-22, Figma console, a scratch page removed afterwards): with a named text style
@@ -3574,7 +3585,9 @@ const writeComponentSet = async (
     //
     // No `loadFontAsync` here: the style's font was loaded a few lines above, in this same call, and Figma's
     // loaded-font state is per RUN.
-    if (appliedStyle && !kept) {
+    // #6595: ONE THE TEXT STILL HAS, with no run set over it, is as applying it would leave it: whatever took it off above shows
+    // in its id. So there is no write, and no wait for somebody's edit to land in.
+    if (appliedStyle && !kept && !(ex && put.has(node, 'textStyleId', appliedStyle.id))) {
       try { await asked(async () => node.setTextStyleIdAsync?.(appliedStyle.id), { node, text: appliedStyle.id }); }
       catch (err) { misses.push(`${n.name}.textStyle -> ${appliedStyle.name} could not be re-applied after the #865 defaults (${failureDetail(err)})`); }
       if (!changed() && ex) during?.wrote(ex);
@@ -3592,7 +3605,7 @@ const writeComponentSet = async (
       let vi = 0;
       for (const d of node.findAll?.(() => true) ?? []) {
         if (ex) during?.wrote(d);
-        claimDefaults(wr(d as CompNode), n, misses, 'imported', (d as CompNode).type === 'VECTOR' ? layerOps[vi++] : undefined);
+        claimDefaults(wr(d as CompNode), n, misses, 'imported', put, (d as CompNode).type === 'VECTOR' ? layerOps[vi++] : undefined);
       }
     }
     return node;
@@ -4163,7 +4176,7 @@ const writeComponentSet = async (
     // ONLY THE FRESH SET. The `else` branch below appends into a set the FILE already had, and that one
     // is the designer's: its fill and its radius are their decisions, and touching them would be this
     // executor reaching outside what it built to normalize someone else's work.
-    claimDefaults(wr(set), null, misses, 'created');
+    claimDefaults(wr(set), null, misses, 'created', putter(false));
   } else {
     // AN EXISTING SET gets the description only while it is Prism3's (#2865, owner decision A): empty, with no record,
     // or still the one Prism3 last wrote, and only on a set Prism3 built (`setBuiltByUs`). The fill and radius below are
@@ -4755,7 +4768,7 @@ const writeComponentSet = async (
       }
       try {
         let mine = false;
-        const write = (): void => { mine = true; wr(node).componentPropertyReferences = Object.assign({}, (node.componentPropertyReferences ?? {}) as object, { [field]: id }); };
+        const write = (): void => { mine = true; const had = (node.componentPropertyReferences ?? {}) as Record<string, string>; if (!opts.update || had[field] !== id) wr(node).componentPropertyReferences = { ...had, [field]: id }; };
         if (during) during.link(member, node, field, write); else write();
         if (!mine) continue;   // #5890: somebody re-pointed this layer's links since, or changed what this one would set (#6139), and theirs stay
         // Record the field ACTUALLY written (`field` = own?.field ?? r.field), not the deduped `r.field`.

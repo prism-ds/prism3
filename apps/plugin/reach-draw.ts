@@ -109,11 +109,17 @@ const allPlans = (b: BrandInput | null): AnatomyPlan[] => { let a = everyPlan.ge
 // ---- the drawing, serialized -------------------------------------------------------------------------------------
 /** Reads that are not a host API: `await`/`Promise.resolve` probe `then`, and `JSON.stringify` probes `toJSON`. */
 const NOT_HOST = new Set(['then', 'toJSON']);
+/** #6595: what an update only ASKS, to see whether it has to set something beside it: six values, and one method that lists a text's
+ *  runs. None of them draws by being asked, and a value that is set lands on the node, where it is compared. Typed here, never
+ *  taken from the executor. A method that sets anything never joins this list. */
+const ASKED = new Set(['fillStyleId', 'strokeStyleId', 'constrainProportions', 'hyperlink', 'textCase', 'textDecoration', 'getStyledTextSegments']);
+/** #6595: how often a layer was unlocked. Whether it is locked, and to what shape, are fields of their own and are compared. */
+const COUNTERS = new Set(['_unlocks']);
 /** #3160: the node wrapped so a read of a property it lacks is recorded on it, in `_unmodeled` (see the header). The
  *  `get` returns the target's own value untouched, so the node behaves exactly as unwrapped. */
 export const recordUnmodeled = (n: Node): Node => new Proxy(n, {
   get(t, k, receiver) {
-    if (typeof k === 'string' && !(k in t) && !NOT_HOST.has(k)) {
+    if (typeof k === 'string' && !(k in t) && !NOT_HOST.has(k) && !ASKED.has(k)) {
       if (!(t._unmodeled instanceof Set)) Object.defineProperty(t, '_unmodeled', { value: new Set<string>(), enumerable: true, configurable: true, writable: true });
       (t._unmodeled as Set<string>).add(k);
     }
@@ -140,6 +146,8 @@ const value = (v: unknown, seen: Set<unknown>): unknown => {
     const o: Record<string, unknown> = {};
     for (const k of Object.keys(v).sort()) { const x = (v as Record<string, unknown>)[k]; if (typeof x !== 'function') o[k] = value(x, seen); }
     seen.delete(v);
+    // #6595: a solid at opacity 1 is the one that gives none, which Figma fills in.
+    if (o.type === 'SOLID' && o.opacity === 1) delete o.opacity;
     return o;
   }
   return v;
@@ -148,7 +156,7 @@ const value = (v: unknown, seen: Set<unknown>): unknown => {
 export const drawn = (n: Node): unknown => {
   const out: Record<string, unknown> = {};
   for (const k of Object.keys(n).sort()) {
-    if (k === 'parent' || k === 'children') continue;
+    if (k === 'parent' || k === 'children' || COUNTERS.has(k)) continue;
     let v: unknown;
     try { v = n[k]; } catch { v = '!throws'; }
     if (typeof v !== 'function') out[k] = value(v, new Set());
