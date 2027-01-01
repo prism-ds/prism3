@@ -438,7 +438,8 @@ How they look is `src/usage-sheet.ts`, from the shared Docs parts (`src/docs-par
 set and no Update file builds one for them. Overview's **Built from** has a row for each component inside this one, with the first
 sentence of its part's note. **Used in** lists every component whose `composesWith` names it, with a row for each other member of its
 family that is held outside the family (#7135). A component is built after its parts, so the names of sets built later get their links once
-the run's last set is built (`linkLate`): on the sheet as it stands, and only where nobody has edited it. Examples are instances of the set's own variants, on a stage pinned to Light and one to
+the run's last set is built, or when a run is stopped or the sets left are taken off the queue (`linkLate`): on the sheet as it stands, and
+only where nobody has edited it. Icon, Spinner and ProviderLogo are built as separate components with no set, so their names don't link. Examples are instances of the set's own variants, on a stage pinned to Light and one to
 Dark, and to the inverse ground where the set has it.
 
 - **Where** (`src/sheet-place.ts`, Q4488.3 A): 160 under the set, at its left edge, or under whatever is already there. A set never

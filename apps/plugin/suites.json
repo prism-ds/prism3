@@ -95,7 +95,7 @@
     { "file": "test-build-completed.ts", "floor": 175, "shard": 3 },
     { "file": "test-build-fonts.ts", "floor": 5, "shard": 3 },
     { "file": "test-update-fresh.ts", "floor": 70, "shard": 2 },
-    { "file": "test-fresh-file-due.ts", "floor": 36, "shard": 4 },
+    { "file": "test-fresh-file-due.ts", "floor": 42, "shard": 4 },
     { "file": "test-update-doc-block.ts", "floor": 90, "shard": 3 },
     { "file": "test-components-page.ts", "floor": 47, "shard": 3 },
     { "file": "test-update-owner-run.ts", "floor": 34, "shard": 4 },

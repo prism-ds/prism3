@@ -34,7 +34,9 @@
  * `#5879 main/write before comparing`.
  * #5918 / #5919: the quiet re-record reading the panel fields again (`restampQuiet`) → `#5919 main/no usage panel`;
  * `dueOf` calling every moved def due → `#5918 main/words only`.
- * #7135: no links written once a run's last set is built (`linkSheets`) → `#7135 links/with the last one built`.
+ * #7135: no links written once a run's last set is built (`linkSheets`) → `#7135 links/with the last one built`; none when a run ends with
+ * sets still queued → `#7135 links/a stopped run`; none when those are taken off the queue → `#7135 links/the sets left taken off`; none
+ * owed by an update that renames a set → `#7135 links/a set the update renamed`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
