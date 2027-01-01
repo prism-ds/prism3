@@ -11,6 +11,7 @@
  *   refused/…   a run refused at any write, stopped or closed leaves the old rows with everything on them.
  *   twice/…     nothing is doubled, by a second run or by what a run stopped halfway through the swap left.
  *   part/…      a note on a Docs part itself is not a person's note on a row.
+ *   added/…     a layer with no words among the rows, or a note on a copied heading, takes the section to Earlier docs (#7050).
  *   clean/…     Clean up leaves a section with a note alone, and offers it again as soon as the note is taken off.
  *
  * INDEPENDENCE (docs/34): what each layer should carry is typed here, and every layer is found by its token's name and its
@@ -161,15 +162,17 @@ for (const moved of [false, true]) {
 
 // -- layers a block's record doesn't name -----------------------------------------------------------------------------------
 {
-  // A row somebody duplicated, with a note on the copy, and one on a layer that is nobody's row.
+  // A row somebody duplicated, with a note on the copy. A layer of their own beside the rows keeps its note, in Earlier docs (#7050).
   const f = file(/color\/text\//);
   await run(f, TEXT);
-  const old = row(section(f, 'Text'), 'text/secondary'), copy = twinOf(old), box = f.host.api.createFrame();
+  const old = row(section(f, 'Text'), 'text/secondary'), copy = twinOf(old);
   copy.annotations = [{ label: 'On the copy' }]; old.parent.insertChild(5, copy);
-  box.name = 'My box'; box.annotations = [{ label: 'On my box' }]; old.parent.appendChild(box);
-  const r = await run(f, TEXT);
+  await run(f, TEXT);
   eq([noteOf(row(section(f, 'Text'), 'text/secondary')), notesIn(f).length], [[{ label: 'On the copy' }], 1], 'kept/a note on a duplicated row goes to the row it is a copy of');
-  eq(lines(r), ['The note “On my box” on My box couldn’t be kept: Prism3 can’t tell which row it was on'], 'gone/a note on a layer that shows no token is named');
+  const box = f.host.api.createFrame();
+  box.annotations = [{ label: 'On my box' }]; section(f, 'Text').children[0].appendChild(box);
+  const r = await run(f, TEXT);
+  eq([!!box.removed, box.removed ? [] : noteOf(box), lines(r)], [false, [{ label: 'On my box' }], []], '#7050 kept/a note on a layer of somebody\'s own stays on it');
 }
 {
   // A sheet whose layers all have new ids, as on a duplicated page: the record names none of them.
@@ -446,6 +449,40 @@ for (const [what, change] of [['to the section drawn first', (f: Any) => f.set('
   const seen = plan.tables.flatMap((t) => t.rows.map((r) => `${t.key} ${r.variableId || r.name}`)), once = plan.tables.filter((t) => !t.columns && !t.overview).flatMap((t) => t.rows.map((r) => r.variableId || r.name));
   ok(seen.length > 300 && new Set(seen).size === seen.length, `moved/no section draws one token on two rows (${seen.length} rows)`);
   eq(once.filter((x, i) => once.indexOf(x) !== i), [], 'moved/and outside the Modes and Overview sheets no two sections share a token, so a row that changes section is told by it alone');
+}
+
+// -- added -----------------------------------------------------------------------------------------------------------------
+// A layer with no words, put among a section's rows, on its stage or in a shape, and a note on a copy of its heading. Each is in
+// the block a run draws again, so the section goes to Earlier docs whole, as one somebody typed on does.
+{
+  const aside = (f: File): Any[] => all(f, (n) => n.type === 'FRAME' && / \((edited|kept)\)$/.test(n.name)), frame = (f: File): Any => { const n = f.host.api.createFrame(); n.name = 'Mine'; return n; };
+  const into = (f: File, box: Any): Any => { const n = frame(f); box.appendChild(n); return n; };
+  const stageOf = (s: Any): Any => s.findAll((n: Any) => n.name === 'Stage')[0];
+  const copied = (s: Any): Any => { const h = s.children[0].children[0], c = h.clone(); h.parent.insertChild(1, c); return c; };
+  const added: [string, RegExp, string, (f: File, s: Any) => Any][] = [
+    ['a shape among the rows', /color\/text\//, 'Text', (f, s) => into(f, s.children[0])], ['a shape between two rows', /color\/text\//, 'Text', (f, s) => { const n = frame(f); s.children[0].insertChild(3, n); return n; }],
+    ['a shape on the stage', /\/radius\//, 'Radius', (f, s) => into(f, stageOf(s))], ['a shape in a sample', /\/radius\//, 'Radius', (f, s) => into(f, stageOf(s).children[0])],
+    ['a note on a copied heading', /color\/text\//, 'Text', (_f, s) => { const c = copied(s); c.annotations = [{ label: 'Ask legal' }]; return c; }],
+    ['a Dev Mode link on a copied heading', /color\/text\//, 'Text', (_f, s) => { const c = copied(s); c.addDevResourceAsync('https://example.com/heading'); return c; }],
+  ];
+  for (const [what, keep, title, add] of added) {
+    const f = file(keep), o = { tables: [title] };
+    await run(f, o);
+    const s = section(f, title), mine = add(f, s), r = await run(f, o);
+    ok(!mine.removed && aside(f).length === 1 && aside(f)[0].findOne((n: Any) => n === mine) === mine, `#7050 added/${what}: it is in Earlier docs with its section, which a run drew again (${aside(f).length} kept)`);
+    ok(styleGuideSummary(r).lines.some((l) => /kept in Earlier docs/.test(l)) && section(f, title) === s && !s.findOne((n: Any) => n.name === 'Mine'), `#7050 added/${what}: the run says so, and the section in its place is Prism3's`);
+    await run(f, o);
+    eq(aside(f).length, 1, `#7050 added/${what}: the next run keeps no second copy`);
+  }
+  // Nobody's: a section as it was drawn, one whose copied heading nobody touched, and one drawn before shapes were counted.
+  for (const title of ['Radius', 'Text']) for (const older of [false, true]) {
+    const f = file(title === 'Text' ? /color\/text\// : /\/radius\//), o = { tables: [title] };
+    await run(f, o);
+    if (title === 'Text') copied(section(f, title));
+    if (older) for (const b of section(f, title).children) { const k = 'prism3/prism3-style-guide-said'; b._data[k] = JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(b._data[k])).filter(([id]) => !id.endsWith(' holds')))); }
+    await run(f, o);
+    eq(aside(f).length, 0, `#7050 added/nothing of anybody's in ${title}${older ? ', drawn by an earlier build' : ''}: nothing is kept aside`);
+  }
 }
 
 if (failed) { console.error(`${failed} of ${ran} FAILED`); process.exit(1); }

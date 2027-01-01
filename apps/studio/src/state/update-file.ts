@@ -15,7 +15,7 @@
  *     rows up. A file that is not set up starts with nothing queued and offers Add all, which writes every set it lacks
  *     into the queue. Building stays add-only underneath: a set the file holds is only ever updated in place;
  *   · Due: each set the as-built ledger reads as due, ticked, updated in place (phase 2, Q2909.8 A), with the one choice
- *     for hand edits (Keep, the default; Overwrite; Accept as the new baseline);
+ *     for hand edits (Keep mine, the default, or Use Prism3's);
  *   · Usage panels (#3137, Q3137.1 A, Q3137.2 A): while Documentation has panels on, each family whose lead set is in the
  *     file and has no live panel (`panelSetsOf`), less the Due sets and the queue, whose own runs draw the panel. One tick
  *     for the group, on by default. The panels ride the in-place update, scoped to these sets: the step's defs are the
@@ -297,13 +297,17 @@ export const choicesHeld = (sets: Readonly<Record<string, HandEditChoice>> | und
   }
   return { sets: kept, dropped };
 };
+/** A choice as the panel's words have it. */
+const choiceWord = (c: HandEditChoice): string => (c === 'keep' || c === 'overwrite' ? UPDATE_COPY.handChoice[c] : 'Stop listing');
+/** The variants of a set whose edits stop being listed. */
+export const unlistOf = (c: HandEditChoice | undefined): readonly string[] => (typeof c === 'object' ? c.unlist : []);
 /** A choice dropped, and the hand edits (`CheckedSetView.edits`) the check that dropped it read. */
 export type DroppedChoice = { readonly choice: HandEditChoice; readonly edits: string | null };
 /** #5484: a set's edits, one entry to a variant, in the order they were read. */
-export const editsByVariant = (list: readonly ListedEditView[]): { readonly variant: string; readonly edits: readonly ListedEditView[] }[] => {
+export const editsByVariant = (list: readonly ListedEditView[]): { readonly variant: string; readonly member?: string; readonly edits: readonly ListedEditView[] }[] => {
   const by = new Map<string, ListedEditView[]>();
-  for (const e of list) by.set(e.variant, [...(by.get(e.variant) ?? []), e]);
-  return [...by].map(([variant, edits]) => ({ variant, edits }));
+  for (const e of list) by.set(e.member ?? e.variant, [...(by.get(e.member ?? e.variant) ?? []), e]);
+  return [...by.values()].map((edits) => ({ variant: edits[0].variant, ...(edits[0].member !== undefined ? { member: edits[0].member } : {}), edits }));
 };
 /** #5484: up to this many variants show as the list opens; past it, the rest are one press away, and the press says how many. */
 export const EDITS_INLINE = 8;
@@ -362,7 +366,7 @@ export type UpdateRun = {
   /** The sets the `sets` step builds: the add queue, in Components' order (#3129). */
   readonly sets: readonly string[];
   /** The sets the `update` step updates in place, the check's hash it echoes, and the hand-edit choice. */
-  readonly update: { readonly defs: readonly string[]; readonly previewHash: string; readonly handEdits: HandEditChoice;
+  readonly update: { readonly defs: readonly string[]; readonly previewHash: string; readonly handEdits: Ticks['handEdits'];
     /** #3421: each Kept edits set's own choice (`keptChoicesOf`). Absent when none. */
     readonly sets?: Readonly<Record<string, HandEditChoice>>;
     /** #4100: the icons ticked for removal, by node id. Absent when none. */
@@ -621,10 +625,11 @@ export const UPDATE_COPY = {
     : c.upToDate ? 'No variant changes' : checkedLine(c),
   /** #3421 (owner decision Q39 A; DRAFT, Q3421.3–.6): the Kept edits section, and each kept set's line. */
   kept: 'Kept edits',
-  keptSub: (n: number): string => `${plural(n)} ${n === 1 ? 'holds' : 'hold'} hand edits over changes Prism3 makes. Each stays here until Overwrite or Accept as baseline is chosen for it.`,
+  keptSub: (n: number): string => `${plural(n)} ${n === 1 ? 'holds' : 'hold'} hand edits over changes Prism3 makes. Each stays here until Use Prism3’s is chosen for it, or its edits stop being listed.`,
   keptLine: (h: { readonly members: number; readonly changes: readonly string[] }): string =>
     `${h.members} variant${h.members === 1 ? ' keeps' : 's keep'} out ${h.changes.length} of Prism3’s values${h.changes.length ? `: ${h.changes.slice(0, 3).join(', ')}${h.changes.length > 3 ? `, ${h.changes.length - 3} more` : ''}` : ''}`,
-  keptChoice: (name: string): string => `Hand edits on ${name}`,
+  /** #5484 (Q-HE2 A), DRAFT: the name of a set's two choices, as a group. */
+  keptChoice: (name: string): string => `Edits on ${name}`,
   /** #2956 (owner decisions 2026-11-17, approved): the state, its two actions and the quiet reason line, shown only when
    *  the update turned it off by itself. The group's line and the actions' accessible names are DRAFT. */
   off: 'Updates off',
@@ -656,12 +661,20 @@ export const UPDATE_COPY = {
   editShow: 'Show in Figma',
   /** Docs' own words for it. */
   editGone: 'No longer in this file',
-  handChoice: { keep: 'Keep', overwrite: 'Overwrite', accept: 'Accept as baseline' } as Record<HandEditChoice, string>,
+  handChoice: { keep: 'Keep mine', overwrite: 'Use Prism3’s' },
+  /** #5484 (Q-HE2 A), DRAFT: what Use Prism3's does, on the row once it is chosen. `n`: the edits it replaces; `left`: the ones it can't. */
+  useWhy: (n: number, left: number): string => (n ? `This update replaces ${n === 1 ? '1 edit' : `${n} edits`}${left ? ` and leaves ${left}` : ''}. The version it saves first is the way back.`
+    : 'This update replaces none of these edits: each is in a variant with a layer added or removed.'),
+  /** The quiet press on a variant's edits, and what it says once pressed. */
+  unlist: (n: number): string => `Stop listing ${n === 1 ? 'this edit' : 'these edits'}`,
+  relist: (n: number): string => `Keep listing ${n === 1 ? 'it' : 'them'}`,
+  unlisted: (n: number): string => `${n === 1 ? 'It stays' : 'They stay'} in the file, and ${n === 1 ? 'isn’t' : 'aren’t'} listed after this update.`,
+  keptWhole: 'This update changes the layers in this variant, so Keep mine leaves the whole variant as it is.',
   /** DRAFT for the owner (#6631): a choice made over other hand edits than the set holds now, and one made before the set's
    *  hand edits had been read. Then the same on the row of the run that dropped it. */
-  choiceDropped: (c: HandEditChoice): string => `${UPDATE_COPY.handChoice[c]} was dropped because the hand edits changed. Choose again.`,
+  choiceDropped: (c: HandEditChoice): string => `${choiceWord(c)} was dropped because the hand edits changed. Choose again.`,
   choiceAgain: 'The hand edits have now been read. Choose again.',
-  choiceUnused: (c: HandEditChoice): string => `${UPDATE_COPY.handChoice[c]} not used: the hand edits changed`,
+  choiceUnused: (c: HandEditChoice): string => `${choiceWord(c)} not used: the hand edits changed`,
   unrecorded: (n: number): string => `${n} set${n === 1 ? '' : 's'} not checked yet: built before Prism3 kept a record.`,
   checkUnrecorded: (n: number): string => `Check ${n} set${n === 1 ? '' : 's'}`,
   saves: 'Saves a version first.',
@@ -873,7 +886,6 @@ export const UPDATE_COPY = {
   /** #5411, DRAFT for the owner: a table's second line with style guides on None, its status word (`cleanWord.guides`) and
    *  the note under the group. */
   cleanTableOffLine: 'Style guide · set to None in Docs',
-  cleanTablesKeep: 'Style guides edited by hand stay, and aren’t listed here.',
   /** DRAFT (#5392): an empty former page's second line and status word, and the note under Pages. */
   /** #4882 (Q-DX9 A), DRAFT for the owner: the cover's second line. */
   cleanCoverLine: 'Cover · set to None in Docs',
@@ -1099,8 +1111,8 @@ export const cleanItemsOf = (o: {
   readonly tables: readonly { readonly id: string; readonly name: string; readonly unrecorded?: true }[];
   /** #4882: the cover nobody changed, while Docs › Cover is None. */
   readonly cover?: { readonly removable: number } | null;
-  /** #5411: with Docs' style guides on None, the drawn tables nobody has changed. */
-  readonly offTables?: readonly { readonly id: string; readonly name: string }[];
+  /** #5411: with Docs' style guides on None, the drawn tables, and why one may hold somebody's work (Q-HE7 A). */
+  readonly offTables?: readonly { readonly id: string; readonly name: string; readonly why?: 'edited' | 'unchecked' }[];
   readonly setName: (id: string) => string;
 }): CleanItem[] => {
   const g = o.groups;
@@ -1133,11 +1145,12 @@ export const cleanItemsOf = (o: {
   }
   for (const s of o.specs?.sets ?? []) out.push({ key: `spec=${s.set}`, group: 'specs', name: s.name, n: s.n, word: W.specs,
     line: UPDATE_COPY.cleanSpecLine, tile: { row: 'usage-panels' }, hold: { kind: 'spec', set: s.set } });
-  const off: readonly (typeof o.tables)[number][] = (o.offTables ?? []).filter((t) => !o.tables.some((x) => x.id === t.id));
-  for (const t of [...o.tables, ...off]) out.push({ key: `table=${t.id}`, group: 'tables', name: t.name, n: 1, word: off.includes(t) ? W.guides : W.retired,
-    line: off.includes(t) ? UPDATE_COPY.cleanTableOffLine : t.unrecorded ? UPDATE_COPY.cleanTableOld : UPDATE_COPY.cleanTableEdited, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id },
-    // A run removes the tables nobody changed by itself, so one still listed was edited, moved or copied, or can't be checked.
-    ...(off.includes(t) ? {} : { why: t.unrecorded ? 'unchecked' as const : 'edited' as const }) });
+  // A run removes the tables nobody changed by itself, so one it still lists was edited, moved or copied, or can't be checked.
+  const kept = o.tables.map((t) => ({ ...t, off: false, why: t.unrecorded ? 'unchecked' as const : 'edited' as const }));
+  const off = (o.offTables ?? []).filter((t) => !o.tables.some((x) => x.id === t.id)).map((t) => ({ ...t, off: true }));
+  for (const t of [...kept, ...off]) out.push({ key: `table=${t.id}`, group: 'tables', name: t.name, n: 1, word: t.off ? W.guides : W.retired,
+    line: !t.why ? UPDATE_COPY.cleanTableOffLine : t.why === 'unchecked' ? UPDATE_COPY.cleanTableOld : UPDATE_COPY.cleanTableEdited, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id },
+    ...(t.why ? { why: t.why } : {}) });
   // Each holds somebody's own work, so it starts unticked.
   for (const s of o.earlier?.sets ?? []) out.push({ key: `earlier=${s.set}`, group: 'earlier', name: s.name, n: 1, word: W.retired, line: UPDATE_COPY.cleanEarlierLine, tile: { row: 'usage-panels' }, hold: { kind: 'earlier', id: s.set }, why: 'edited' });
   if (o.cover && o.cover.removable > 0) out.push({ key: 'cover', group: 'cover', name: UPDATE_COPY.cover, n: 1, word: W.cover,

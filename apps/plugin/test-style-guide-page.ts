@@ -40,7 +40,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DocsHost, standInComponents, wholeFile } from './docs-shim';
 import { ensureDocsParts } from './src/docs-parts';
-import { runStyleGuide } from './src/style-guide';
+import { runStyleGuide, untouchedTables } from './src/style-guide';
+import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
+import { brandMark, persistInput } from './src/persist-figma';
+import { readValues, stampHeld } from './src/file-moved';
 import { readDocSettings, writeDocSettings } from './src/doc-settings';
 
 const J = JSON.stringify;
@@ -380,6 +383,59 @@ section('#4488 the Overview, built since — components built after the sheet, a
   const tables = (ofType('style-guide-catalog')[0]?.catalog?.tables ?? []) as { title: string; drawn?: string; why?: string[] }[];
   ok(J(tables.filter((t) => t.drawn === 'changed').map((t) => [t.title, t.why])) === J([['Overview, in use', ['look']]]), `overview/built-since: In use reads as due once its components are built (${J(tables.filter((t) => t.drawn).map((t) => [t.title, t.drawn]))})`);
   ok(searched.length > 0 && searched.every((t) => t.join() !== 'COMPONENT_SET'), `overview/built-since: from the sets the read already holds, with no search of its own (${J(searched.filter((t) => t.join() === 'COMPONENT_SET').length)} searches)`);
+  file.brand = false; file.live = null;
+}
+
+section('together — an edit each of three fixes protects, over one agent\'s run of Theme and the style guides (#5961, #7050, #7097)');
+{
+  // A brand's whole file with its guides drawn. Somebody then recolors one section's title, puts a shape among another's rows, and changes a color
+  // by hand. An agent sends the theme, which stops, and draws the guides again, twice. What was set is typed here and read off the file.
+  // Mutations: a section's look not asked about (`relooked`) → the title's line; a layer with no words not counted → the shape's; the agent's Theme not
+  // asked about the file → the color's.
+  type Any = any;
+  const read = (f: string): unknown => JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../packages/engine/out/figma/harbor', f), 'utf8'));
+  const live = wholeFile(read as never), RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }], saved = new Map<string, string>();
+  live.page('↳ File Components'); const pages = [live.page(PRIM), live.page(SEM)] as Any[];
+  const was = { get: root.getSharedPluginData, set: root.setSharedPluginData };
+  Object.assign(root, { getSharedPluginData: (ns: string, k: string) => saved.get(`${ns}/${k}`) ?? '', setSharedPluginData: (ns: string, k: string, v: string) => { saved.set(`${ns}/${k}`, v); } });
+  const brand = structuredClone((EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).harbor) as BrandInput;
+  persistInput(root as never, brand);
+  file.live = live; file.brand = true; file.throwOnRead = false;
+  await toMain({ type: 'agent-link', on: true });
+  const AsyncFn = Object.getPrototypeOf(async () => undefined).constructor as new (...a: string[]) => (f: unknown) => Promise<unknown>;
+  let n = 0;
+  // The thread is handed back by the clock here, so the link's own polls run too: one of them has the answer.
+  const agent = async (cmd: string, args: object): Promise<Any> => {
+    const id = `together-${++n}`;
+    await new AsyncFn('figma', sendSnippet(envelope(cmd as never, args as never, id)))({ root });
+    return main.agentLink.poll();
+  };
+  posted.length = 0;
+  await toMain({ type: 'style-guide-catalog-request' });
+  for (let i = 0; i < 4000 && !ofType('style-guide-catalog').length; i++) await new Promise((r) => realSetTimeout(r, 2));
+  const TABLES = { tables: (ofType('style-guide-catalog').at(-1)?.catalog?.tables as { key: string; title: string }[]).filter((t) => ['Text', 'Radius'].includes(t.title)).map((t) => t.key) }, all = (p: (x: Any) => boolean): Any[] => pages.flatMap((x) => x.findAll(p)), at = (t: string): Any => all((x) => x.name === `Style guide — ${t}`)[0];
+  const drew = await agent('style-guide', TABLES);
+  const title = at('Text').children[0].children[0].findAll((x: Any) => x.name === 'Title')[0], shape = live.api.createFrame() as Any, color = live.vars.find((v) => /color\/text\/primary$/.test(v.name)) as Any, mode = Object.keys(color.valuesByMode)[0]!;
+  // The file says what Theme last wrote, so the color is the one thing that can stop it: before anybody changes it, the agent's Theme goes on to
+  // write, which this stand-in can't take. What it left on the way is put back.
+  await stampHeld(root as never, brandMark(root as never).mark, await readValues(host as never));
+  await toMain({ type: 'ui-ready' });   // the panel opens on the file, which is when the window learns what it holds
+  for (let i = 0; i < 4000 && !ofType('restore-input').length; i++) await new Promise((r) => realSetTimeout(r, 2));
+  const before = new Map(saved), calm = await agent('apply-theme', { input: brand });
+  saved.clear(); for (const [k, v] of before) saved.set(k, v);
+  ok(calm?.result?.data?.refusals === undefined && calm?.result?.verdict?.headline === '✗ write failed', `together/premise: with no color changed, the agent's Theme isn't stopped (${J(calm?.result?.data?.refusals ?? calm?.result?.verdict?.headline ?? calm?.error)})`);
+  title.fills = RED; shape.name = 'Mine'; at('Radius').children[0].appendChild(shape); color.valuesByMode[mode] = { r: 0.5, g: 0.25, b: 0.75, a: 1 };
+  const theme = await agent('apply-theme', { input: brand });
+  ok(theme?.ok === false && theme?.result?.data?.refusals?.[0]?.reason === 'theme-values-moved' && J(color.valuesByMode[mode]) === J({ r: 0.5, g: 0.25, b: 0.75, a: 1 }), `together/a color changed by hand (#7097): the agent's Theme stops over it, and it stays (${J(theme?.result?.data?.refusals ?? theme?.error ?? theme?.result?.verdict)}; ${J(color.valuesByMode[mode])})`);
+  for (const turn of ['one run', 'a second']) {
+    const r = await agent('style-guide', TABLES), edited = all((x) => x.type === 'FRAME' && / \(edited\)$/.test(x.name));
+    ok(r?.ok !== undefined && !title.removed && J(title.fills) === J(RED) && at('Text').findOne((x: Any) => x === title) === title && !(await untouchedTables(pages as never)).some((t) => t.name === 'Style guide — Text'), `together/a recolored title (#5961): it stays, and its section is still somebody's, after ${turn} (${J(title.fills?.[0]?.color)}; ${r?.result?.verdict?.headline})`);
+    ok(!shape.removed && edited.length === 1 && edited[0].findOne((x: Any) => x === shape) === shape, `together/a shape among the rows (#7050): it is in Earlier docs with its section, once, after ${turn} (${edited.map((x) => x.name).join()})`);
+    ok(J(color.valuesByMode[mode]) === J({ r: 0.5, g: 0.25, b: 0.75, a: 1 }), `together/a color changed by hand (#7097): and it is still there after ${turn}`);
+  }
+  ok(drew?.ok === true, `together/premise: the agent drew both guides to begin with (${drew?.result?.verdict?.headline ?? J(drew?.error)})`);
+  await toMain({ type: 'agent-link', on: false });
+  Object.assign(root, { getSharedPluginData: was.get, setSharedPluginData: was.set });
   file.brand = false; file.live = null;
 }
 

@@ -92,7 +92,7 @@
 import { subscribe } from '../state/store';
 import { rtlEntry, type Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, notesAfter, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, editsByVariant, EDITS_INLINE, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, notesAfter, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, editsByVariant, EDITS_INLINE, unlistOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
@@ -100,6 +100,7 @@ import type { CheckedSetView, IconOfferView, MovesView, SizesOfferView } from '.
 import type { StripView } from '../state/status-strip';
 import { HISTORY_COPY, RUN_COPY, type Activity, type HistoryState, type Kind, type UnseenWrite, type UpdateReading, historyWords } from './activity';
 import { mountToast } from './toast';
+import { segment } from './style-guides';
 import type { KeptRow } from '../../../plugin/src/history-record';
 import type { HostSession, UpdateProgress } from '../state/host-session';
 import type { OutputChoice } from '../../../plugin/src/output-choice';
@@ -144,7 +145,7 @@ export type UpdateFileLend = {
     /** The style guide's retired tables (Q412 A), and whether their removal is out. */
     readonly retired: readonly { readonly id: string; readonly name: string; readonly unrecorded?: true }[];
     /** #5411: with Docs' style guides on None, the drawn tables nobody has changed. */
-    readonly guidesOff?: readonly { readonly id: string; readonly name: string }[];
+    readonly guidesOff?: readonly { readonly id: string; readonly name: string; readonly why?: 'edited' | 'unchecked' }[];
     readonly cleanupBusy: boolean;
     /** #6015: why the last removal of tables left some or all of them, or null. */
     readonly cleanupFailed?: string | null;
@@ -232,7 +233,7 @@ export type UpdateFileLend = {
   readonly checkSets: (defs: readonly string[], theme: boolean) => void;
   /** `update`: the due sets to update in place, the check's hash for exactly those sets (empty when they are fewer than
    *  the check read, and the run checks them again first), and the hand-edit choice. */
-  readonly run: (steps: readonly StepKey[], sets: readonly string[], update: { readonly defs: readonly string[]; readonly previewHash: string; readonly checked: readonly CheckedSetView[]; readonly refused: readonly string[]; readonly handEdits: HandEditChoice;
+  readonly run: (steps: readonly StepKey[], sets: readonly string[], update: { readonly defs: readonly string[]; readonly previewHash: string; readonly checked: readonly CheckedSetView[]; readonly refused: readonly string[]; readonly handEdits: Ticks['handEdits'];
     /** #3421 (Q39 A): each Kept edits set's own choice, when any is run. */
     readonly sets?: Readonly<Record<string, HandEditChoice>>;
     /** #4100: the icons ticked for removal, by node id. */
@@ -1357,41 +1358,38 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     /** A set's "Hand-edited" badge, after its name (the owner, 2026-12-09, #5200; on a due row too, #5252), on its own
      *  class (#5251): the top bar's count is `.p3-upd-badge`. */
     const handBadge = (): HTMLElement => hook(h('span', 'p3-upd-handbadge', UPDATE_COPY.word.hand), 'update-hand-badge');
-    /** A set's own Keep / Overwrite / Accept as baseline select (#3421, #5200), kept in `ticks.kept` by def and named by
-     *  its old label, "Hand edits on <set>" (`keptChoice`). `onPick` runs after the choice is stored. */
     /** #6631: the sets whose row shows a choice in this draw. A choice held for any other is never sent. */
     const offered = new Set<string>();
+    /** A choice made for a set, over the edits its row was drawn from: the check's, else the last one that dropped a choice here, else the pass after load. */
+    const chooseFor = (id: string, c: HandEditChoice, onPick: (c: HandEditChoice) => void): void => {
+      touched = true;
+      choose({ ...picks, kept: new Map(picks.kept).set(id, c) });
+      over.set(id, lineOf(id)?.edits ?? seenEdits.get(id) ?? r.handEdits.get(id)?.edits ?? null);
+      dropped.delete(id);
+      ticks = { ...t, kept: new Map(t.kept).set(id, c) };
+      onPick(c);
+      paint();
+    };
+    /** A set's two choices, Keep mine and Use Prism3's (#5484, owner decision Q-HE2 A), one group named for the set, kept in `ticks.kept` by def. `onPick`
+     *  runs after the choice is stored. `key` is the chosen one's, so focus finds it whichever it is. */
     const handChoice = (role: string, key: string, id: string, onPick: (c: HandEditChoice) => void): HTMLElement => {
       offered.add(id);
-      const sel = hook(h('select', 'p3-select'), role);
-      sel.id = `p3-upd-${key.replace('=', '-')}`;
-      sel.dataset.key = key;
-      sel.setAttribute('aria-label', UPDATE_COPY.keptChoice(nameOf(id)));
-      for (const k of ['keep', 'overwrite', 'accept'] as const) {
-        const o = h('option', undefined, UPDATE_COPY.handChoice[k]);
-        o.value = k;
-        sel.append(o);
-      }
-      sel.value = t.kept.get(id) ?? 'keep';
-      sel.onchange = () => {
-        const c = sel.value as HandEditChoice;
-        touched = true;
-        choose({ ...picks, kept: new Map(picks.kept).set(id, c) });
-        // The edits the row was drawn from: the check's, else the last one that dropped a choice here, else the pass after load.
-        over.set(id, lineOf(id)?.edits ?? seenEdits.get(id) ?? r.handEdits.get(id)?.edits ?? null);
-        dropped.delete(id);
-        ticks = { ...t, kept: new Map(t.kept).set(id, c) };
-        onPick(c);
-        paint();
-      };
-      const sw = h('div', 'p3-selwrap p3-upd-keptsel');
-      sw.append(sel, glyph('chev'));
-      return sw;
+      const now = t.kept.get(id) === 'overwrite' ? 'overwrite' as const : 'keep' as const, { handChoice: words } = UPDATE_COPY;
+      const g = segment(role, UPDATE_COPY.keptChoice(nameOf(id)), [['keep', words.keep], ['overwrite', words.overwrite]], now, (c) => { refocus = key; chooseFor(id, c, onPick); });
+      g.paint(now, null);
+      for (const b of g.el.querySelectorAll<HTMLElement>('[role="radio"]')) b.dataset.key = b.getAttribute('aria-checked') === 'true' ? key : `${key}/other`;
+      g.el.classList.add('p3-upd-choice');
+      return g.el;
+    };
+    /** What Use Prism3's replaces, once it is chosen and the check has listed the edits. */
+    const useLine = (id: string, c: CheckedSetView | undefined): HTMLElement[] => {
+      const all = t.kept.get(id) === 'overwrite' ? c?.list ?? [] : [], left = all.filter((e) => e.left).length;
+      return all.length ? [line('update-use-why', UPDATE_COPY.useWhy(all.length - left, left))] : [];
     };
     const droppedLine = (id: string): HTMLElement[] => (dropped.has(id) ? [line('update-choice-dropped', dropped.get(id)!)] : []);
     /** #5484 (Q-HE3 A): what a set's row says of its edits: the press that opens them, and, open, the list drawn under the row. Each edit is
      *  the check's own (`CheckedSetView.list`). `c` undefined: a Kept edits set the check hasn't read, which the press asks for. */
-    const editsOf = (id: string, c: CheckedSetView | undefined): { readonly press: HTMLElement[]; readonly list: HTMLElement | null } => {
+    const editsOf = (id: string, c: CheckedSetView | undefined, onPick: (c: HandEditChoice) => void): { readonly press: HTMLElement[]; readonly list: HTMLElement | null } => {
       const busy = !!r.agent || !!r.own || !!r.run;
       const all = c?.list ?? [], isOpen = editsOpen.has(id), key = `edits=${id}`, box = `p3-upd-edits-${id}`;
       if (c && !all.length && !isOpen) return { press: [], list: null };
@@ -1419,7 +1417,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         v.append(h('span', 'p3-upd-editword', text));
         return v;
       };
-      some.forEach(({ variant, edits }, i) => {
+      const mine = t.kept.get(id), off = unlistOf(mine);
+      some.forEach(({ variant, member, edits }, i) => {
         const li = hook(h('li', 'p3-upd-edit'), 'update-edit');
         li.append(h('p', 'p3-upd-editname', variant));
         edits.forEach((e, j) => {
@@ -1448,7 +1447,23 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           }
           li.append(row);
         });
-        if (edits.some((e) => e.left)) li.append(hook(h('p', 'p3-upd-editline', UPDATE_COPY.editsLeft), 'update-edit-left'));
+        const stays = edits.some((e) => e.left) ? UPDATE_COPY.editsLeft : mine !== 'overwrite' && edits.some((e) => e.whole) ? UPDATE_COPY.keptWhole : null;
+        if (stays) li.append(hook(h('p', 'p3-upd-editline', stays), 'update-edit-left'));
+        // Accept as baseline's place now (Q-HE2 A): on one variant, beside Keep mine. Not where the update doesn't write the variant, so can't record it.
+        else if (member !== undefined && mine !== 'overwrite') {
+          const on = off.includes(member), ekey = `unlist=${id}/${i}`, words = on ? UPDATE_COPY.relist(edits.length) : UPDATE_COPY.unlist(edits.length);
+          const b = btn('p3-btn p3-btn-ghost p3-upd-editlink p3-upd-unlist', 'update-edit-unlist', ekey, words, () => {
+            const next = on ? off.filter((m) => m !== member) : [...off, member];
+            refocus = ekey;
+            chooseFor(id, next.length ? { unlist: next } : 'keep', onPick);
+          });
+          b.setAttribute('aria-label', `${words}: ${variant}`);
+          // The press first, so it stays where it was pressed.
+          const foot = h('div', 'p3-upd-editfoot');
+          foot.append(b);
+          if (on) foot.append(hook(h('p', 'p3-upd-editline', UPDATE_COPY.unlisted(edits.length)), 'update-edit-unlisted'));
+          li.append(foot);
+        }
         ul.append(li);
       });
       wrap.append(ul);
@@ -1666,13 +1681,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (shown?.rebuilds && (!shown.blocked || shown.themeBlocked) && notesOf(shown)) extra.push(line('update-set-rebuilds', notesOf(shown)));
       const menu = turnOffMenu(id);
       // #5252 (the owner, 2026-12-10): a due set with hand edits reads as a Kept edits row does: the "Hand-edited" badge
-      // after its name and its own Keep / Overwrite / Accept as baseline select in the status column, before its ⋯. The
+      // after its name and its own two choices in the status column, before its ⋯. The
       // foot's one "Hand edits" select is gone; each set carries its own choice, which the update sends by def (`sets`).
       const hand = sw === 'hand';
       if (hand) extra.unshift(...droppedLine(id));
       // An unticked set waits as it is, so its edits are not in question.
-      const edits = hand && shown && on && !unchecked && !held ? editsOf(id, shown) : null;
-      if (edits) extra.push(...edits.press);
+      const edits = hand && shown && on && !unchecked && !held ? editsOf(id, shown, () => {}) : null;
+      if (edits) extra.push(...useLine(id, shown), ...edits.press);
       (held ? afterTheme : comps.list).append(pickRow({ role: 'update-due-row', id, tile: { comp: id }, name, line: held && !why ? null : check, held: !on || unchecked, end: menu, extra, late: held,
         // #5867: a held row still says why it is due: the reason, then that it is held.
         ...(unchecked && on ? { heldLine: UPDATE_COPY.notChecked } : why ? { heldLine: `${why.textContent} · ${UPDATE_COPY.held}` } : {}),
@@ -1696,17 +1711,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       comps.list.after(sub);
     }
     // #3421 (Q39 A): each set whose last update kept hand edits over changes the plan makes, what they hold back, and its
-    // own choice in the status word's place: Keep (it stays listed), Overwrite, or Accept as baseline.
+    // own choice in the status word's place: Keep mine (it stays listed) or Use Prism3's.
     for (const id of keptSets) {
       const d = f.due[id];
       // The scoped check reads a Kept edits set only once it is to run, so a choice asks it again over the new scope.
-      const sw = handChoice('update-kept-choice', `kept=${id}`, id, (c) => { own(id, c !== 'keep'); checkedFor = null; });
-      // #5198 slice 1: a Kept edits row has no checkbox; its choice is its in or out. Overwrite or Accept as baseline runs
+      const picked = (c: HandEditChoice): void => { own(id, c !== 'keep'); checkedFor = null; };
+      const sw = handChoice('update-kept-choice', `kept=${id}`, id, picked);
+      // #5198 slice 1: a Kept edits row has no checkbox; its choice is its in or out. Use Prism3's, or an edit no longer to list, runs
       // it, so it counts for the master and the foot, as the tab counts it (`keptRun`); Keep leaves it as it is, uncounted.
       // #6631: so the choice is kept as its tick or untick too, for when Theme makes it a row with a checkbox.
       if (!unchecked && (t.kept.get(id) ?? 'keep') !== 'keep') counted.push(true);
       const shownK = (t.kept.get(id) ?? 'keep') !== 'keep' ? lineOf(id) : undefined;
-      const edits = unchecked ? null : editsOf(id, lineOf(id));
+      const edits = unchecked ? null : editsOf(id, lineOf(id), picked);
       // The owner (2026-12-09, #5200): "Hand-edited" is a quiet badge right after the name; the choice stands alone in the
       // status column, named by its old label (`keptChoice`), so the second line keeps the row's full width. The badge is
       // a hairline pill of its own (`.p3-upd-handbadge`, the owner's option B; #5251: not the top bar count's class): the Style guide's tag fills with `fill-1`, the
@@ -1717,7 +1733,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         word: null, badge: handBadge(),
         extra: [...droppedLine(id), ...(shownK ? [hook(h('p', 'p3-sub p3-upd-setline p3-upd-will', UPDATE_COPY.checked(shownK, t.theme, nameOf)), 'update-set-check'),
           // #5466: overwriting a hand edit is where a layer kept from moving is rebuilt.
-          ...(shownK.rebuilds && (!shownK.blocked || shownK.themeBlocked) && notesOf(shownK) ? [line('update-set-rebuilds', notesOf(shownK))] : [])] : []), ...(edits?.press ?? [])] }));
+          ...(shownK.rebuilds && (!shownK.blocked || shownK.themeBlocked) && notesOf(shownK) ? [line('update-set-rebuilds', notesOf(shownK))] : [])] : []), ...(edits ? [...useLine(id, lineOf(id)), ...edits.press] : [])] }));
       if (edits?.list) comps.list.append(edits.list);
     }
     // #5207: the after-Theme rows follow Kept edits in the run, as the Queue draws them.
@@ -2388,7 +2404,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         // The board's footnote under Usage panels.
         if (g === 'panels') grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanPanelsKeep), 'clean-panels-keep'));
         if (g === 'specs') grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanSpecsKeep), 'clean-specs-keep'));
-        if (g === 'tables' && r.guidesOff?.length) grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanTablesKeep), 'clean-tables-keep'));
         // #5392: what keeps a page on the list, and off the canvas, under Pages.
         if (g === 'pages') grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanPagesNote), 'clean-pages-note'));
         body.push(grp);

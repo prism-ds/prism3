@@ -434,7 +434,8 @@ const withoutLines = (m: Record<string, unknown> | undefined): Record<string, un
   if (!m) return m;
   // #3326: `causes` is the drawer's too, dropped with `lines` (`forAgent`). #1909: so is a refusal's `collisions`, the
   // panel's Skip or Rename list. #4878: and a prune preview's `groups`, Clean up's rows.
-  const { lines: _drawer, causes: _marks, collisions: _panel, groups: _rows, ...rest } = m;
+  // #6615: and so is `declined`, which tells the panel a refusal is no failure.
+  const { lines: _drawer, causes: _marks, collisions: _panel, groups: _rows, declined: _refused, ...rest } = m;
   return rest;
 };
 /** Each verdict kind's keys as the agent link read them before #2177, in order: typed here, never read from the code. */
@@ -878,7 +879,9 @@ section('brand types — a wrong-typed brand is refused, and the file keeps its 
   const had = store.get(at);
   const good = serializeBrandInput(brand as BrandInput);
   store.set(at, good);
-  const refused = (await read((await send('apply-theme', { input: bad }).then(async (s) => { await tick(); return s; })).id)) as AgentResult;
+  // #7097: this brand went in behind the panel's back, so the agent is asked about that first.
+  await send('apply-theme', { input: brand }); await tick();
+  const refused = (await read((await send('apply-theme', { input: bad, replace: true }).then(async (s) => { await tick(); return s; })).id)) as AgentResult;
   const text = JSON.stringify(refused);
   ok(refused.ok === false && text.includes('name: 2026 is invalid') && store.get(at) === good, `brand types/refused: apply-theme says which field is wrong, and the file keeps its brand (${text.slice(0, 220)})`);
   if (had === undefined) store.delete(at); else store.set(at, had);

@@ -535,6 +535,9 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // otherwise sit beside a pill that has just been replaced.
       // #6788: a clean write leaves the file holding the brand, so the held recount's "Theme is due" is no longer true. The
       // recount that follows says so again if the brand has moved since.
+      // #7097: an agent's run that wrote nothing, or not all, answers the agent. What the panel is asking the person stays as it was;
+      // Activity has the agent's row.
+      if (!m.ok && prev.agentRun?.op === 'apply' && !prev.agentRun.settled) return { ...s, applyState: { ok: false, headline: m.headline, summary: m.summary, lines: m.lines, ...declinedOf(m) } };
       return { ...s, liveDue: m.ok && s.liveDue ? { ...s.liveDue, theme: false } : s.liveDue, applyState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, ...(!m.ok && (m.brandMoved || m.collisions) ? { asked: true as const } : {}), ...declinedOf(m) }, openDetail: m.ok ? null : 'apply', collisions: m.ok ? null : m.collisions, collisionsChosen: m.ok || !m.collisions ? null : m.chosen, brandMoved: m.ok ? null : m.brandMoved };
     case 'component-result': {
       // The progress clears with the verdict, so a next build's first render cannot show this run's fraction.
@@ -579,7 +582,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // Q412 A: what was removed leaves the offer; what was left stays offered.
       return { ...s, styleGuideRetired: s.styleGuideRetired.filter((t) => !m.removed.includes(t.id)), styleGuideCleanup: { ok: m.ok, summary: m.summary },
         // #5411: and so do the tables Clean up offered with style guides on None, which the catalog lists.
-        styleGuideCatalog: s.styleGuideCatalog && { ...s.styleGuideCatalog, catalog: { ...s.styleGuideCatalog.catalog, removable: s.styleGuideCatalog.catalog.removable?.filter((t) => !m.removed.includes(t.id)) } } };
+        styleGuideCatalog: s.styleGuideCatalog && { ...s.styleGuideCatalog, catalog: { ...s.styleGuideCatalog.catalog, removable: s.styleGuideCatalog.catalog.removable?.filter((t) => !m.removed.includes(t.id)), edited: s.styleGuideCatalog.catalog.edited?.filter((t) => !m.removed.includes(t.id)) } } };
     case 'style-guide-catalog':
       return { ...s, styleGuideCatalog: { catalog: m.catalog, error: m.error } };
     // #2075 S2: Start's scan carries no host state; `main.ts` hands each one to the Start area's review (`start-review.ts`).

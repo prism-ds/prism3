@@ -2532,8 +2532,9 @@ const drawGuides = (o: StyleGuideOptions): void => {
 const cleanUpGuides = (ids: readonly string[]): void => {
   setHost({ styleGuideCleanup: 'pending' });
   hostChanged();
-  // The ones no run offered are listed as nobody's, and go only while they still are (#7028).
-  commit.cleanUpStyleGuide(ids, ids.filter((id) => !host.styleGuideRetired.some((t) => t.id === id)));
+  // The ones listed as nobody's go only while they still are (#7028).
+  const free = host.styleGuideCatalog?.catalog.removable ?? [];
+  commit.cleanUpStyleGuide(ids, ids.filter((id) => free.some((t) => t.id === id) && !host.styleGuideRetired.some((t) => t.id === id)));
 };
 
 /** #4365: whether a write holds the file, so no sheet can be drawn: any run, a person's or an agent's, a sheet's own included. */
@@ -3052,7 +3053,7 @@ const updateFileLend: UpdateFileLend = {
     guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? guidesRunOf(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)).size : null,
     guidesRead: host.styleGuideCatalog,
     usageSheets: usageSheetsOf(host.docsState?.state?.usage),
-    guidesOff: guidesNone() ? host.styleGuideCatalog?.catalog.removable ?? [] : [],
+    guidesOff: guidesNone() ? [...host.styleGuideCatalog?.catalog.removable ?? [], ...(host.styleGuideCatalog?.catalog.edited ?? []).map((t) => ({ ...t, why: t.unrecorded ? 'unchecked' as const : 'edited' as const }))] : [],
     // #4992 S4 (B4): the run that ended, for the drawer's Done receipt: History's reading of it, and each set the build
     // queue added (`lastRun`, this run's queue once its sets step has run).
     ended: activityRun?.done ? { reading: runReading()!, built: (id) => {

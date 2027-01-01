@@ -21,6 +21,7 @@ import type { SheetPick } from '../../plugin/src/component-sheet-model';
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold, SetResult, DocsRow, DocsState, DocsWhy } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 import type { ScanScope, ScopeRead } from './state/scan-scope';
+import type { HandEditChoice } from './state/update-scope';
 import type { LayerScan, RemapSaved, RemapShown } from '../../plugin/src/layer-scan-types';
 import type { MatchTargets } from '@prism3/engine';
 import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugin/src/theme-detail';
@@ -234,7 +235,7 @@ export type FacetView = 'size' | 'color' | 'type' | 'effect' | 'layout' | 'conte
 export type SizesOfferView = { readonly offer: readonly { readonly def: string; readonly sizes: readonly string[]; readonly variants: number }[]; readonly kept: readonly string[] };
 export type IconOfferView = { readonly offer: readonly { readonly id: string; readonly name: string }[]; readonly kept: readonly { readonly name: string; readonly why: string }[] };
 /** #5484: one edited layer of one variant (`ListedEdit` in `apps/plugin/src/messages.ts`). */
-export type ListedEditView = { readonly id: string; readonly variant: string; readonly layer?: string; readonly did?: 'added' | 'removed'; readonly left?: true;
+export type ListedEditView = { readonly id: string; readonly member?: string; readonly variant: string; readonly layer?: string; readonly did?: 'added' | 'removed'; readonly left?: true; readonly whole?: true;
   readonly fields: readonly { readonly what: string; readonly yours?: string; readonly prism3?: string; readonly yoursColor?: string; readonly prism3Color?: string }[] };
 /** A set as the scoped check reads it (#2909, `CheckedSet` in `apps/plugin/src/messages.ts`). */
 export type CheckedSetView = {
@@ -420,7 +421,7 @@ export interface HostCommit {
    *  Figma only; inert on the web. */
   postPanelsClean(confirm: boolean, hold?: readonly string[], of?: 'specs' | 'earlier' | 'cover', /** #4488: the drawings in Earlier docs to remove. */ take?: readonly string[]): void;
   /** #2909: update `defs` in place under the check's hash (`update-sets`). Figma only; inert on the web. */
-  postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept'>>,
+  postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, HandEditChoice>>,
     /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[], /** #5415: leave the cover as it is. */ holdCover?: boolean,
     /** #5556: the sets ticked to remove their turned-off sizes, by def. */ dropSizes?: readonly string[],
     /** #6824: each set as the person's check read it, by def (`seenOf`), so one changed since waits by itself. */ seen?: Readonly<Record<string, readonly [string, string]>>,
@@ -721,7 +722,7 @@ const listOf = (x: unknown): { list?: ListedEditView[] } => {
   const hexOf = (v: unknown): string | undefined => (str(v) && /^#[0-9A-F]{6}$/i.test(v) ? v : undefined);
   const list = (Array.isArray(x) ? x as unknown[] : []).map((i): ListedEditView => {
     const e = (i ?? {}) as Record<string, unknown>;
-    return { id: str(e.id) ? e.id : '', variant: str(e.variant) ? e.variant : '', ...(str(e.layer) ? { layer: e.layer } : {}), ...(e.did === 'added' || e.did === 'removed' ? { did: e.did } : {}), ...(e.left === true ? { left: true as const } : {}),
+    return { id: str(e.id) ? e.id : '', variant: str(e.variant) ? e.variant : '', ...(str(e.layer) ? { layer: e.layer } : {}), ...(e.did === 'added' || e.did === 'removed' ? { did: e.did } : {}), ...(e.left === true ? { left: true as const } : {}), ...(str(e.member) ? { member: e.member } : {}), ...(e.whole === true ? { whole: true as const } : {}),
       fields: (Array.isArray(e.fields) ? e.fields as Record<string, unknown>[] : []).filter((f) => str(f?.what)).map((f) => ({ what: f.what as string, ...(str(f.yours) ? { yours: f.yours } : {}), ...(str(f.prism3) ? { prism3: f.prism3 } : {}),
         ...(hexOf(f.yoursColor) ? { yoursColor: hexOf(f.yoursColor) } : {}), ...(hexOf(f.prism3Color) ? { prism3Color: hexOf(f.prism3Color) } : {}) })) };
   });
@@ -922,8 +923,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {
     const base = catalogOf(m.catalog);
-    const free = (m.catalog as { removable?: unknown } | null)?.removable;
-    const catalog = base && Array.isArray(free) ? { ...base, removable: offered(free) } : base;   // #5411
+    const { removable: free, edited } = (m.catalog ?? {}) as { removable?: unknown; edited?: unknown };
+    const catalog = base && Array.isArray(free) ? { ...base, removable: offered(free), edited: offered(edited) } : base;   // #5411
     return catalog ? { kind: 'style-guide-catalog', catalog, error: str(m.error) && m.error ? m.error : null } : null;
   },
   'style-guide-tables': (m) => {
