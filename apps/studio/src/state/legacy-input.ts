@@ -42,6 +42,8 @@ const notesOf = (r: StoredRepair): string[] => {
     case 'radio-dot': return [`The radio dot size moved from ${String(r.from)}% to ${r.to}%, because ${String(r.from)}% is no longer a choice.`];
     // DRAFT wording for the owner (#1756). An empty group held nothing, so nothing is said.
     case 'brand-only': return r.names.length ? [`Stored motion values are gone: ${r.names.map((n) => `'${n}'`).join(', ')}. A brand holds no spring, distance or gesture numbers of its own, and no motion changes.`] : [];
+    // DRAFT wording for the owner (#7066).
+    case 'distance': return [`A typed motion distance of ${r.typed}px is now ${r.step} (${r.px}px), because a distance is a space step.`];
     // #4165: the same color on the same links, so nothing is said.
     case 'link-rest': return [];
     // DRAFT wording for the owner (#1756).
@@ -61,11 +63,11 @@ const notesOf = (r: StoredRepair): string[] => {
   }
 };
 
-const looksDifferent = (r: StoredRepair): boolean => r.kind === 'draw-exit' || r.kind === 'mode' || r.kind === 'name' || r.kind === 'anchor-column' || (r.kind === 'icons' && r.dropped.length > 0) || (r.kind === 'brand-only' && r.names.length > 0);
+const looksDifferent = (r: StoredRepair): boolean => r.kind === 'draw-exit' || r.kind === 'mode' || r.kind === 'name' || r.kind === 'anchor-column' || (r.kind === 'icons' && r.dropped.length > 0) || (r.kind === 'brand-only' && r.names.length > 0) || (r.kind === 'distance' && r.px !== r.typed);
 
 /** The stored brand `raw` in the shape the engine takes now, and a line or more per repair (none for a current brand). */
 export const migrateStoredInput = (raw: unknown): Migrated => {
   const { input, repairs } = repairStoredBrand(raw);
-  const held = repairs.some((r) => r.kind === 'icons' || (r.kind === 'brand-only' && r.names.length > 0));
+  const held = repairs.some((r) => r.kind === 'icons' || (r.kind === 'brand-only' && r.names.length > 0) || (r.kind === 'distance' && r.px !== r.typed));
   return { input, notes: repairs.flatMap(notesOf), ...(held ? { held: true as const } : {}), ...(repairs.some(looksDifferent) ? { look: true as const } : {}) };
 };

@@ -37,8 +37,8 @@
  *
  * REDUCED MOTION (#4571 PR 4, §3.3): with the stage's Reduced motion switch on, each track plays as its reduced kind says,
  * the kind read from the agent file's `motion_patterns` (`reduced`), never from `reducedKindOf`:
- *   · keep: each CSS property the track moves is on `motion.preset.<path>.duration-reduced`, with the preset's own easing
- *     and delay (what phase 3's "… / reduced" Figma style binds);
+ *   · keep: each CSS property the track moves is on `motion.preset.<path>.duration-reduced`, with no delay, and on a
+ *     preset that plays a spring the curve of its default role (Q-MH6 A, #1756);
  *   · fade: the element's opacity is on that timing, and the track's own properties don't transition;
  *   · off: the track's properties don't transition (absent from the list, or 0s);
  * and the timeline shows it: each row's `data-reduced` is its kind, an off row draws no bar and reads "off", a fade row
@@ -169,7 +169,7 @@ const CHIP_LABELS: Record<string, string> = {
 
 // ── the emitted data, resolved here ─────────────────────────────────────────────────────────────
 type Node = { $value?: unknown; $extensions?: { prism3?: { modes?: Record<string, { $value: unknown }> } }; [k: string]: unknown };
-type Track = { element: string; property: string; preset: string; reduced?: 'keep' | 'fade' | 'off' };
+type Track = { element: string; property: string; preset: string; reduced?: 'keep' | 'fade' | 'off'; after?: string };
 type Emitted = { id: string; tree: Record<string, Node>; root: string; patterns: Record<string, { half: string; tracks: Track[] }> };
 const at = (tree: Record<string, Node>, path: string): Node | undefined => path.split('.').reduce<Node | undefined>((n, s) => (n ? (n[s] as Node | undefined) : undefined), tree as Node);
 /** A leaf's value in `mode`: the mode's own where it has one, else its value; aliases followed, each hop in that mode. */
@@ -187,18 +187,28 @@ const css = (v: unknown, what: string): string => {
   throw new Error(`${what}: not a CSS value (${JSON.stringify(v)})`);
 };
 /** What `motion.preset.<path>` resolves to in `mode`, as CSS. */
-const expectedOf = (e: Emitted, presetToken: string, mode: string): { duration: string; easing: string; delay: string } => {
+const expectedOf = (e: Emitted, presetToken: string, mode: string, after?: string): { duration: string; easing: string; delay: string } => {
   const base = `${e.root}.${presetToken}`;
   return {
     duration: css(resolve(e.tree, `${base}.duration`, mode), `${base}.duration`),
     easing: css(resolve(e.tree, `${base}.easing`, mode), `${base}.easing`),
-    delay: css(resolve(e.tree, `${base}.delay`, mode), `${base}.delay`),
+    // A track with a start waits for it, in the mode in view, in place of its preset's delay (#1756).
+    delay: css(resolve(e.tree, after ? `${e.root}.${after}` : `${base}.delay`, mode), after ?? `${base}.delay`),
   };
 };
-/** The same, under reduced motion: `duration-reduced` with the preset's own easing and delay. */
+/** The default role each preset plays on, typed: what takes a spring's place under reduced motion (Q-MH6 A). */
+const DEFAULT_ROLE: Record<string, string> = { state: 'default', fade: 'enter', crossfade: 'default', move: 'default', reveal: 'enter', draw: 'default', surface: 'enter', expand: 'default', step: 'default', settle: 'enter', pop: 'enter', press: 'default' };
+/** The same, under reduced motion: `duration-reduced`, no delay, and a curve in place of a spring. */
 const reducedOf = (e: Emitted, presetToken: string, mode: string): { duration: string; easing: string; delay: string } => {
   const base = `${e.root}.${presetToken}`;
-  return { ...expectedOf(e, presetToken, mode), duration: css(resolve(e.tree, `${base}.duration-reduced`, mode), `${base}.duration-reduced`) };
+  const full = expectedOf(e, presetToken, mode);
+  const parts = presetToken.split('.'), name = parts[2]!, exit = parts[3] === 'exit';
+  const sprung = String(at(e.tree, `${base}.easing`)?.$value ?? '').includes('.spring-easing.');
+  return {
+    duration: css(resolve(e.tree, `${base}.duration-reduced`, mode), `${base}.duration-reduced`),
+    easing: sprung ? css(resolve(e.tree, `${e.root}.motion.easing-role.${exit ? 'exit' : DEFAULT_ROLE[name]!}`, mode), 'reduced curve') : full.easing,
+    delay: css(resolve(e.tree, `${e.root}.motion.duration-ms.0`, mode), 'no delay'),
+  };
 };
 /** A computed time in ms (`0.3s`, `300ms`). */
 const msOf = (t: string): number => (t.endsWith('ms') ? parseFloat(t) : parseFloat(t) * 1000);
@@ -224,7 +234,9 @@ const fixtureInput = (): BrandInput => {
       move: { duration: 'duration.slower' },
     },
     // #1756: `step`'s one track moved off it, so one preset still has no pattern and plays on its specimen.
-    patterns: { ...(mp.patterns ?? {}), 'toast/enter': { 'toast.transform': { preset: 'preset.pop' } }, step: { 'slide.transform': { preset: 'preset.move' } } },
+    patterns: { ...(mp.patterns ?? {}), 'toast/enter': { 'toast.transform': { preset: 'preset.pop' } }, step: { 'slide.transform': { preset: 'preset.move' } },
+      // #1756: a start on each of the dialog panel's tracks, a stagger and a step, which the dark mode's tempo moves.
+      'dialog/enter': { 'panel.opacity': { after: 'stagger' }, 'panel.transform': { after: 'duration.normal' } } },
   } as BrandInput['motionPersonality'];
   const ml = (input.modeLevers ?? {}) as Record<string, Record<string, unknown>>;
   input.modeLevers = { ...ml, dark: { ...(ml.dark ?? {}), tempo: 'relaxed', easings: { enter: 'expressive' } } } as BrandInput['modeLevers'];
@@ -719,7 +731,7 @@ try {
           ok(bars.length === tracks.length, `${b.label} ${mode}: pattern '${pattern}': the timeline has one bar per track (${bars.length} of ${tracks.length})`);
           patternsSeen++;
           const wants = new Map<string, { duration: string; easing: string; delay: string }>();
-          for (const t of tracks) wants.set(`${t.element}.${t.property}`, await normalize(page, expectedOf(e, t.preset, mode)));
+          for (const t of tracks) wants.set(`${t.element}.${t.property}`, await normalize(page, expectedOf(e, t.preset, mode, t.after)));
           for (const t of tracks) {
             const key = `${t.element}.${t.property}`;
             const bar = bars.find((x) => x.track === key);
@@ -780,7 +792,7 @@ try {
             const tracks = e.patterns[name]?.tracks ?? [];
             ok(tracks.some((t) => t.preset === `motion.preset.${preset}`), `${at}: its scene, ${name}, moves something on ${preset}`);
             const wants = new Map<string, Want>();
-            for (const t of tracks) wants.set(`${t.element}.${t.property}`, await normalize(page, expectedOf(e, t.preset, mode)));
+            for (const t of tracks) wants.set(`${t.element}.${t.property}`, await normalize(page, expectedOf(e, t.preset, mode, t.after)));
             await checkPattern(page, `${at}`, name, tracks, wants, 'at rest', 'tile');
           }
           tilesSeen++;
@@ -844,7 +856,7 @@ try {
           const at = `${b.label} ${mode}: ${tag}: pattern '${pattern}'`;
           const caps = await page.locator('[data-p3="motion-side-cap"]').allTextContents();
           ok(JSON.stringify(caps) === JSON.stringify(SIDE_CAPS[which]), `#5484 ${at}: two sides, ${SIDE_CAPS[which].join(' then ')} (${JSON.stringify(caps)})`);
-          const of = (x: Emitted, t: Track) => (reduced ? reducedOf : expectedOf)(x, t.preset, mode);
+          const of = (x: Emitted, t: Track) => (reduced ? reducedOf(x, t.preset, mode) : expectedOf(x, t.preset, mode, t.after));
           const bt = now.patterns[pattern]!.tracks, dt = base.patterns[pattern]!.tracks;
           const bw = new Map<string, Want>(), dw = new Map<string, Want>();
           for (const t of bt) bw.set(`${t.element}.${t.property}`, await normalize(page, of(now, t)));
@@ -917,7 +929,7 @@ try {
         const pattern = 'dialog/enter';
         const offMarks = async (at: string, base: Emitted): Promise<number> => {
           await showPattern(page, b.moved!, pattern);
-          const w = async (x: Emitted) => { const m = new Map<string, Want>(); for (const t of x.patterns[pattern]!.tracks) m.set(`${t.element}.${t.property}`, await normalize(page, expectedOf(x, t.preset, mode))); return m; };
+          const w = async (x: Emitted) => { const m = new Map<string, Want>(); for (const t of x.patterns[pattern]!.tracks) m.set(`${t.element}.${t.property}`, await normalize(page, expectedOf(x, t.preset, mode, t.after))); return m; };
           return checkMarks(at, b.moved!.patterns[pattern]!.tracks, base.patterns[pattern]!.tracks, await w(b.moved!), await w(base), false, 'before');
         };
         ok(await offMarks(`${b.label} ${mode}: Compare off, after the edit: pattern '${pattern}'`, e) > 0, `${b.label} ${mode}: with Compare off, the timeline says what the edit changed`);

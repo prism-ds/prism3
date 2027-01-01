@@ -41,6 +41,7 @@ import { leftOutOf, stampLeftOut } from './theme-left-out';
 import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
 import { holdsRow, onlyWhatDiffers, plannedLinks } from './write-differs';
+import { variableDetails } from './variable-details';
 import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree, STYLE_RENAMES } from '@prism3/engine/figma';
 import { writeBrandTwins, bindBrandTwins, fillKeptModes, keptModesOf } from './write-brand';
 import { oldModeNamesOf, staleModesOf, supersededBrandMode, supersededBrandModes, unmovedModesOf } from './prune-figma';
@@ -191,10 +192,11 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // type — write NOTHING and report every conflict. The rename pre-pass is inside the guarded write
   // because it renames collections, so it is a write too. See `preflight.ts`.
   // #6020: and a brand the file can't store is refused with them, before the first write.
+  const details = variableDetails(host.root);   // #7102
   const guarded = await guardApply(
     { ...beforeMoves(plan, moves), brandSize: brandTooLarge(input) },
     preflightApiOf(host),
-    async () => {
+    async () => { try {
       // THE NAMED VERSION (#2828), after the pre-flight passed and before the first write, so a refused apply saves none.
       // The rename pass below is a write too. A host that refuses throws here and nothing is written.
       await beforeWrite?.(notes);
@@ -207,6 +209,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // after the last. A run that throws part-way, or a plugin closed mid-run, leaves new variables under the old stored
       // brand; with the old print beside it, the recount (`themeDue`) read the file as matching that brand. With no print,
       // the file reads as due until a whole run stamps it (`theme-emission.ts`: a file with no print reads as differing).
+      details.begin();   // #7102: before the print it is read against is cleared
       stampEmission(host.root, '');
       sayComing(host.root, markOf(input));   // #6009: the brand this is writing, for a window that has not its saved brand yet
       // #6013: this build is writing the theme, said before the first write so a run that stops part-way says so too.
@@ -232,7 +235,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       const bindIn = bindingCollectionsOf(preflightPlanOf(exec, names));
       // ONLY WHAT DIFFERS (#6595): what each variable writer below is handed, so a value the file holds already isn't written.
       const byAlias = [...cutPlans, ...motionPlan, ...brandCuts].map((p) => ({ modes: p.modes, rows: p.rows.map((r) => ({ name: r.name, targetsByMode: r.aliasByMode })) }));
-      const vars = onlyWhatDiffers(host.variables, plannedLinks([{ modes: colorPlan.color.modes, rows: colorPlan.color.aliases }, ...floatPlan.map((p) => ({ modes: p.modes, rows: p.aliases })), ...byAlias]), bindIn);
+      const vars = onlyWhatDiffers(host.variables, plannedLinks([{ modes: colorPlan.color.modes, rows: colorPlan.color.aliases }, ...floatPlan.map((p) => ({ modes: p.modes, rows: p.aliases })), ...byAlias]), bindIn, details);
       // FLOAT axes (#146): core/dimension, space/radius/size/border-width/focus/opacity + layout. FIRST, since
       // the tinted wash moved into its variable (#1614, #1646): a wash's color value aliases an `opacity/<n>`
       // variable, so the opacity collection must exist before the color pass binds it. Nothing in the FLOAT
@@ -339,7 +342,9 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // target still left these values with this brand.
       const held = notes.values();
       await stampHeld(host.root, markOf(input), held, tick);
-      return { held, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames: [...sr, ...tr], modeMoves: moves };
+      return { held, details, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames: [...sr, ...tr], modeMoves: moves };
+      // Stopped or whole: what was written is Prism3's.
+      } finally { details.stamp(); }
     },
   );
   return { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts };

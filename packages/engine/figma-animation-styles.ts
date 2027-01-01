@@ -39,6 +39,7 @@
 import type { Theme } from './theme';
 import { at, buildTree, deref } from './tree';
 import { nsName } from './emit-figma-color';
+import { reducedEasingRole, reducedKeepsDelay } from './theme-motion';
 import { MOTION_PATTERNS, motionPlainWords, reducedKindOf, type MotionPattern, type MotionTrack, type PatternHalf, type SlideFrom } from './motion-patterns';
 
 export const ANIMATION_STYLE_SWITCHES: {
@@ -191,6 +192,19 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     if (ms === undefined) throw new Error(`figma animation styles: preset '${preset}' has no delay in milliseconds`);
     return ms;
   };
+  const halfOf = (preset: string) => {
+    const [name, half] = preset.split('.') as [string, string | undefined];
+    const p = theme.motion.presets.find((x) => x.preset === name);
+    return half === 'exit' ? p?.exit : p;
+  };
+  const dropsDelay = (preset: string, slot: 'duration' | 'duration-reduced'): boolean => {
+    const delay = halfOf(preset)?.delay;
+    return slot === 'duration-reduced' && !!delay && delayMsOf(preset) !== 0 && !reducedKeepsDelay(delay);
+  };
+  const springOf = (preset: string): boolean => {
+    const h = halfOf(preset);
+    return !!h && 'spring' in h.easing;
+  };
   // A track that starts after another (Q-MH1 A, #1756) binds that step's variable in place of its preset's delay. A
   // reduced entry does not wait for another track.
   const afterOf = (tr: MotionTrack, slot: 'duration' | 'duration-reduced'): { delay: string; delayMs: number } | null => {
@@ -204,9 +218,12 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
   const entryOf = (tr: MotionTrack, kind: AnimationEntryKind, durationSlot: 'duration' | 'duration-reduced'): AnimationEntryRow => ({
     kind, element: tr.element, preset: tr.preset,
     duration: presetVariable(root, tr.preset, durationSlot),
-    easing: presetVariable(root, tr.preset, 'easing'),
-    delay: presetVariable(root, tr.preset, 'delay'),
-    delayMs: delayMsOf(tr.preset),
+    // A reduced entry keeps no spring (Q-MH6 A, #1756): a preset eased by one takes its default curve role's variable.
+    // It keeps no delay either: a preset's delay is written 0 (all but `hold`), and so is the delay of a track that
+    // starts after another, whatever its preset says.
+    easing: durationSlot === 'duration-reduced' && springOf(tr.preset) ? nsName(root, `motion/easing-role/${reducedEasingRole(tr.preset.split('.')[0]!, tr.preset.endsWith('.exit'))}`) : presetVariable(root, tr.preset, 'easing'),
+    delay: durationSlot === 'duration-reduced' && (tr.after || dropsDelay(tr.preset, durationSlot)) ? '' : presetVariable(root, tr.preset, 'delay'),
+    delayMs: durationSlot === 'duration-reduced' && (tr.after || dropsDelay(tr.preset, durationSlot)) ? 0 : delayMsOf(tr.preset),
     ...afterOf(tr, durationSlot),
     ...(kind === 'slide' || kind === 'travel' ? { ...(tr.distance ? { distance: distanceOf(tr) } : {}), ...(tr.from ? { from: tr.from } : {}) } : {}),
     ...(kind === 'scale' && tr.scale !== undefined ? { scale: tr.scale } : {}),

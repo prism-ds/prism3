@@ -50,6 +50,8 @@
  * apart → `marks/… moves into a new frame`; a part of another kind taken as the same one → `marks/… built as another, …`; the mark left out of `editsPrintOf` → `marks/printed`;
  * a mark left out on a variant a stopped update left part-way (`marks.includes(p)`, `editsOn`) → `marks/half-written`; a dev status counted on an instance, or
  * its own list not asked (`marksOn`, `by-hand.ts`) → `marks/whose`; the word for it dropped (`edit-list.ts`) → every `marks/…, dropped, …` and `marks/… built as another, …`.
+ * PUT ON WHILE THE UPDATE RUNS, OR ON AN ICON'S OWN VECTOR (#7117). Mutations, in `run-edits.ts`: the mark not asked in `mayDrop` → every `marks/… put on during the run, …`; one the check
+ * listed held too (`listed` empty) → `marks/…, dropped, overwrite`; any mark on a listed layer let go → `marks/another note during the run`; `mayRedraw` always true → `marks/… drawn again, …`.
  *
  * UPDATES OFF (#2956, owner decisions 2026-11-17): `survival/off auto` (an update that cannot apply around a hand edit
  * turns the set's updates off by itself, the rest still written), `/off reopen` (a fresh check reads the mark off the
@@ -288,9 +290,11 @@ for (const e of EXPOSED) {
   // The note and the export setting go on the icon, an instance; the dev status on the label's box, since an instance has none of its own.
   const MARKS: [string, string, unknown, string, string][] = [['a note', 'annotations', [{ label: 'Ask first' }], 'Annotation', ICON], ['an export setting', 'exportSettings', [{ format: 'PNG' }], 'Export settings', ICON], ['Ready for dev', 'devStatus', { type: 'READY_FOR_DEV' }, 'Ready for dev', BOX]];
   const fresh = async (): Promise<{ w: World; at: () => Node }> => { const w = await world('tag', plans, ['color/keep/changed']); return { w, at: () => (w.set().children as Node[]).find((m) => m.name === TAG_MEMBER)! }; };
-  const go = async (w: World, to: AnatomyPlan[], handEdits: 'keep' | 'overwrite' | 'accept' = 'keep') => {
-    const t = [{ def: 'tag', plans: to }], pre = await previewUpdate(w.host, t, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, true);
-    return { pre: pre.sets[0], listed: pre.sets[0].handEdits.map((h) => `${h.member} ${h.path}`), o: (await applyUpdate(w.host, w.api as any, t, previewHashOf(pre), { choices: { handEdits } })).outcomes[0] };
+  const go = async (w: World, to: AnatomyPlan[], handEdits: 'keep' | 'overwrite' | 'accept' = 'keep', during?: () => void, def = 'tag') => {
+    let k = 0;
+    const t = [{ def, plans: to }], pre = await previewUpdate(w.host, t, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, true);
+    const all = await applyUpdate(w.host, w.api as any, t, previewHashOf(pre), { choices: { handEdits }, ...(during ? { chunk: 1, yieldTo: async () => { if (++k === 3) during(); } } : {}) });
+    return { pre: pre.sets[0], listed: pre.sets[0].handEdits.map((h) => `${h.member} ${h.path}`), o: all.outcomes[0], all };
   };
   for (const [how, to] of [['dropped', without], ['built as another', another]] as const) {
     for (const [what, field, value, word, name] of MARKS) for (const choice of ['keep', 'accept', 'overwrite'] as const) {
@@ -303,6 +307,32 @@ for (const e of EXPOSED) {
     }
     const { w } = await fresh(), r = await go(w, to(ICON));
     ok(!r.listed.length && r.o.updated.length === plans.length, `marks/untouched, ${how} #7100: a set nobody marked reads as unedited, and takes the update whole (${r.listed.length}; ${r.o.updated.length})`);
+  }
+  // PUT ON WHILE THE UPDATE RUNS (#7117), on a variant it hasn't reached. The check couldn't list it, so no choice was made over it: it stays under each.
+  for (const [how, to] of [['dropped', without], ['built as another', another]] as const) for (const [what, field, value, , name] of MARKS) for (const choice of ['keep', 'overwrite'] as const) {
+    const { w } = await fresh(), last = (w.set().children as Node[]).at(-1)!, layer = kid(last, `content/${name}`);
+    const r = await go(w, to(name), choice, () => { layer[field] = JSON.parse(JSON.stringify(value)); }), there = !layer.removed && (kid(last, 'content').children as Node[]).includes(layer);
+    const next = (await previewUpdate(w.host, [{ def: 'tag', plans: to(name) }])).sets[0].handEdits.map((h) => `${h.member} ${h.path}`);
+    ok(!r.listed.length && there && JSON.stringify(layer[field]) === JSON.stringify(value) && r.o.meanwhile?.left.join() === String(last.name) && r.o.updated.length === plans.length - 1 && next.join() === `${String(last.name)} content/${name}`,
+      `marks/${what} put on during the run, ${how}, ${choice} #7117: it stays with its layer, the result names that variant, and the next check lists it (there ${there}; ${r.o.meanwhile?.left.join() || 'not named'}; ${r.o.updated.length} updated; ${next.join() || 'not listed'})`);
+  }
+  {
+    // Overwrite takes the note its check listed. Another put in its place during the run is not the one somebody chose over.
+    const { w } = await fresh(), last = (w.set().children as Node[]).at(-1)!, layer = kid(last, `content/${ICON}`);
+    layer.annotations = [{ label: 'Ask first' }];
+    const r = await go(w, without(ICON), 'overwrite', () => { layer.annotations = [{ label: 'Ask twice' }]; });
+    ok(r.listed.length === 1 && !layer.removed && r.o.meanwhile?.left.join() === String(last.name), `marks/another note during the run, overwrite #7117: the new one stays (${r.listed.length} listed; ${layer.removed ? 'gone' : 'there'}; ${r.o.meanwhile?.left.join() || 'not named'})`);
+  }
+  // ON AN ICON'S OWN VECTOR (#7117), which the update draws again where the drawing changes. The check can't tell which change, so it lists nothing.
+  for (const [what, field, value] of MARKS.slice(0, 2)) for (const choice of ['keep', 'overwrite'] as const) for (const changed of [true, false]) {
+    const tips = plansOf('tooltip'), w = await world('tooltip', tips, ['color/keep/changed'], true), glyphs = (n: Node): Node[] => [...(n.type === 'FRAME' && /Glyph$/.test(String(n.name)) ? [n] : []), ...(n.type === 'INSTANCE' ? [] : ((n.children ?? []) as Node[]).flatMap(glyphs))];
+    const to = tips.map((p) => { const q = clone(p), walk = (n: PlanNode): void => { if (changed && n.type === 'GLYPH') n.glyphSvg = n.glyphSvg!.replace(/ d="[^"]*"/, ' d="M0 0L12 0L12 6L0 6Z"'); n.children.forEach(walk); }; walk(q.root); q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed' }; return q; });
+    const members = w.set().children as Node[], m = members[0], frame = glyphs(m)[0], vector = (frame.children as Node[])[0], count = (frame.children as Node[]).length, before = members.map((x) => (glyphs(x)[0].children as Node[])[0]);
+    vector[field] = JSON.parse(JSON.stringify(value));
+    const r = await go(w, to, choice, undefined, 'tooltip'), there = (frame.children as Node[]).includes(vector), redrawn = members.filter((x, i) => (glyphs(x)[0].children as Node[])[0] !== before[i]).length;
+    const said = applyVerdict(r.all).lines.filter((l) => l.includes(String(m.name)) && /annotation or an export setting/.test(l));
+    ok(!r.listed.length && there && (frame.children as Node[]).length === count && JSON.stringify(vector[field]) === JSON.stringify(value) && redrawn === (changed ? members.length - 1 : 0) && r.o.updated.length === members.length - (changed ? 1 : 0) && said.length === (changed ? 1 : 0),
+      `marks/${what} on an icon's own vector, ${changed ? 'drawn again' : 'the drawing unchanged'}, ${choice} #7117: ${changed ? 'the drawing stays with it, the result names that variant, and the others take the new one' : 'every variant is updated and nothing is named'} (there ${there}; ${redrawn} redrawn; ${r.o.updated.length} updated; ${said.join() || 'not named'})`);
   }
   {
     // On a layer inside the one that goes.

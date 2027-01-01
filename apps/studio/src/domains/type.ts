@@ -1,20 +1,21 @@
 /**
  * Type, the levers panel (UI redesign S6.2 Font families; S6.3 the rest; concept v6's Type page).
  *
- * WHAT IT DRAWS (#3079, owner decision 2026-11-18 A: the Type view laid out around the text types): the intro, with the
- * page's one **Show advanced settings** switch beside it (Q3079.2 A: advanced rows appear in place under an "Advanced"
- * mark; nothing else folds, and a search draws them too). Then the S6.2 font families, as two sections since TY1 A
- * (#2190): **Typeface library** and **Font family for each text type** (with Apply to all), both always shown. Then
- * **Scale**: the three scale chips and their warnings (TS1 A, #2216), and, advanced, headings scale between mobile and
- * desktop. Then **Text types**, one card per text type (Q3079.1 A): the family it uses, read-only; its **Line height**
- * and **Letter spacing** menus, real values with their token names (Q808 A), Default, and Current for a stored nudge
- * that lands on several values (Q3079.5 A); its size rows, shown (Q3079.3 A): a Desktop and a Mobile picker for each
- * display, title and eyebrow size (Q63 option A), caption md and lg picked (#3077), body and label read-only, code none;
- * the extra small sizes as switches on their own rows (Q809 A, Q3079.8 A: title 2xs, caption sm, caption xs), shown
- * while on and, while off, with advanced (Q3079.10 A); and, advanced, the display ceiling (Display only, Q3079.9 A), the
- * weights it ships, its italic styles and its font style pins (Q3079.6 A). Last, advanced only, **Every text type**: the
- * weight behind each name, Underlined link styles with the underline beneath it (Q3079.7 A), and each line height and
- * letter spacing name's step and mode swap. Then the way on to Shape.
+ * WHAT IT DRAWS (#3079, owner decision 2026-11-18 A: the Type view laid out around the text types): the intro. Then the
+ * S6.2 font families, as two sections since TY1 A (#2190): **Typeface library** and **Font family for each text type**
+ * (with Apply to all), both always shown. Then **Scale**: the three scale chips and their warnings (TS1 A, #2216), and
+ * headings scale between mobile and desktop. Then **Weights**, the number behind each name (Q-CT16 A). Then **Text
+ * types**, one card per text type (Q3079.1 A): the family it uses, read-only; its **Line height** and **Letter spacing**
+ * menus, real values with their token names (Q808 A), Default, and Current for a stored nudge that lands on several
+ * values (Q3079.5 A); its size rows (Q3079.3 A): a Desktop and a Mobile picker for each display, title and eyebrow size
+ * (Q63 option A), caption md and lg picked (#3077), body and label read-only, code none; the extra small sizes as
+ * switches on their own rows (Q809 A, Q3079.8 A: title 2xs, caption sm, caption xs); the display ceiling (Display only,
+ * Q3079.9 A), the weights it ships, its italic styles and its font style pins (Q3079.6 A). Last, **Every text type**:
+ * Underlined link styles with the underline beneath it (Q3079.7 A), and each line height and letter spacing name's step
+ * and mode swap. Then the way on to Shape.
+ *
+ * WHAT IS CLOSED (#5484, Q-CT1 A): the mobile scaling, each text type's card and Every text type are lines that say
+ * what they hold; a search opens the ones it matches. No switch hides a setting.
  *
  * THE S6.3 CONTROLS NAME THEIR TOKEN UNDER THEIR LABEL (owner QA-B2: the label is read first). S6.2's Font families
  * controls keep the token-first order Q68 gave them until the shared styling change flips every page at once.
@@ -62,6 +63,7 @@ import {
   CAPTION_SIZE_RUNGS, captionSizePin, captionFloorBlocked, setCaptionSize,
   spacingMenu, spacingRungs, setSpacing, type SpacingKind, type SpacingRun,
 } from '../state/type-input';
+import { foldBox, foldSection, searchFolds } from '../ui/section-fold';
 import { CHANGED_SAID, RESET_AUTOMATIC } from '../ui/changed';
 import { faceLacks, knownWeightsOf, nearestWeight, REQUIRED_WEIGHT_ROLES, HEADING_SIZE_FLOOR, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, CAPTION_SIZE_FLOOR, UNDERLINE_BOUNDS, type FacePin, type PerModeSizeGroup } from '@prism3/engine';
 import { faceStatus, FONT_MISSING, missingCutsNote, WEIGHT_NAME, type HostFonts } from '../ui/fonts';
@@ -253,9 +255,9 @@ export const TYPE_PIN_COPY = {
 /** #3079 (owner decision 2026-11-18 A): the Type view laid out around the text types. Every string here is a DRAFT,
  *  pending the owner's approval (the wireframe's copy table); approved strings that moved are reused from `S63`. */
 export const TYPE_VIEW_COPY = {
-  advSwitch: 'Show advanced settings',
-  /** The mark over the advanced rows a card or section holds. */
-  advMark: 'Advanced',
+  /** #5484 (Q-CT1 A): what a closed text type holds, on its one line. DRAFT. */
+  sizeCount: (n: number): string => `${n} ${n === 1 ? 'size' : 'sizes'}`,
+  codeHolds: 'Spacing, weights',
   familyLine: (face: string): string => `${face} · set in Font family for each text type`,
   sizeHead: 'Size',
   fixedHead: 'Size · fixed',
@@ -304,8 +306,6 @@ type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock };
 export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], lend: PageLends): void => {
   const root = hook(h('div', 'p3-levers-body'), 'type-levers');
   host.replaceChildren(root);
-  /** The page's one Show advanced settings switch (#3079, Q3079.2 A). */
-  let advOn = false;
   /** The value picker that is open, by its control's key, or null; one at a time, under its row (v6). */
   let openPick: string | null = null;
   /** Set when a picker was just opened, so the repaint puts focus on its current value. */
@@ -546,15 +546,6 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     pickFocus = pk.focusCurrent;
     return pk.el;
   };
-  /** #3079 (Q3079.2 A): the advanced rows a card or section holds, drawn in place under one mark, while the page's Show
-   *  advanced settings is on or a search runs. Nothing else folds. */
-  const advShown = (): boolean => advOn || !!searchQuery.trim();
-  const advZone = (hk: string, kids: HTMLElement[]): HTMLElement => {
-    const z = hook(h('div', 'p3-tadv'), hk);
-    z.append(h('p', 'p3-tadv-mark', TYPE_VIEW_COPY.advMark), ...kids);
-    return z;
-  };
-
   // ── Scale ──────────────────────────────────────────────────────────────────────────────────────
   /** The heading scale: three chips, a chip the engine would refuse disabled with the reason, and Release pinned
    *  sizes while a size you set colliding at that scale (#353) is the reason (#2194). Brand-wide: any editable mode. */
@@ -767,7 +758,6 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const floor16 = (getPath(brandState, 'typography.titleFloor') ?? 18) === 16;
     for (const r of all) {
       if (g === 'title' && r.variant === '2xs' && !inRange.has('2xs')) {
-        if (!advShown()) continue;
         const refused = getPath(brandState, 'typography.typeScale') === 'compact' ? S63.titleFloorCompact : null;
         grp.append(extraOffRow('title', '2xs', 16, refused, (on) => setTitleFloor(on)));
         continue;
@@ -870,7 +860,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     }
     // Under Compact the widest trial build has no title 2xs (the engine refuses the 16px floor there), so its off row,
     // refused, is drawn last, where 2xs sits.
-    if (g === 'title' && !all.some((r) => r.variant === '2xs') && advShown()) {
+    if (g === 'title' && !all.some((r) => r.variant === '2xs')) {
       const refused = getPath(brandState, 'typography.typeScale') === 'compact' ? S63.titleFloorCompact : null;
       grp.append(extraOffRow('title', '2xs', 16, refused, (on) => setTitleFloor(on)));
     }
@@ -951,7 +941,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       { v: 'xs', px: 8, on: xsOn, refused: null, write: (on) => setSizeFloor(on ? 8 : 10), note: TYPE_VIEW_COPY.xsNote, warn: S63.eightWarn },
     ];
     for (const x of extras) {
-      if (!x.on) { if (advShown()) grp.append(extraOffRow('caption', x.v, x.px, x.refused, x.write, x.note)); continue; }
+      if (!x.on) { grp.append(extraOffRow('caption', x.v, x.px, x.refused, x.write, x.note)); continue; }
       const row = hook(h('div', 'p3-tsizes-row p3-textra'), 'type-extra-row');
       row.dataset.group = 'caption';
       row.dataset.variant = x.v;
@@ -1221,7 +1211,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     // #3093: the card says the manifest's words for every lever it draws, so a search by any of them finds it.
     words.push(...['typography.weights', 'typography.italics', 'typography.italicDefault', ...(g === 'title' ? ['typography.titleFloor'] : []),
       ...(g === 'caption' ? ['typography.captionFloor', 'typography.sizeFloor'] : []), ...(g === 'display' ? ['typography.displayCeiling'] : [])].map(wordsOf));
-    if (advShown()) {
+    {
       const kids: HTMLElement[] = [];
       if (g === 'display') {
         const c = ceilingBlock();
@@ -1229,8 +1219,10 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
         out.push({ ...c, said: '' });
       }
       kids.push(shipsRow(g), italicRow(g), ...pinRows(g));
-      b.ctl.append(advZone('type-card-advanced', kids));
+      b.ctl.append(...kids);
     }
+    const sizes = new Set(ty.composites.filter((c) => c.group === g).map((c) => c.variant)).size;
+    foldBox(box, `type-${g}`, S63.groupName(g), g === 'code' ? TYPE_VIEW_COPY.codeHolds : TYPE_VIEW_COPY.sizeCount(sizes));
     if (g === 'display') words.push(S63.ceilingLabel, S63.ceilingTip);
     return [{ el: box, said: `${b.said} ${words.join(' ')}`.toLowerCase(), key: `type.${g}`, block: b }, ...out];
   };
@@ -1494,11 +1486,12 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const el = sectionShell(s.title, s.desc, 2);
     const out: Item[] = [...typeScale()];
     for (const it of out) el.append(it.el);
-    if (advShown()) {
-      const f = fluidBlock();
-      out.push(f);
-      el.append(advZone('type-scale-advanced', [f.el]));
-    }
+    const f = fluidBlock();
+    const box = hook(h('div', 'p3-tcard'), 'type-fluid-box');
+    box.append(f.el);
+    foldBox(box, 'type-fluid', S63.fluidLabel, '');
+    out.push({ ...f, el: box });
+    el.append(box);
     return { el, items: out };
   };
   /** Text types (#3079, Q3079.1 A): one card per text type, in the order every Type table lists them. */
@@ -1528,6 +1521,9 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const el = sectionShell(s.title, s.desc, 5);
     const out: Item[] = [linksBlock(), underline(), spacingNames('lineHeights'), spacingNames('letterSpacings')];
     for (const it of out) el.append(it.el);
+    // #5484 (Q-CT1 A): closed and counted, one setting per name it writes.
+    const leaves = [...el.querySelectorAll<HTMLElement>('[data-p3="link-cell"], [data-p3="lh-row"], [data-p3="ls-row"], [data-p3="type-underline-switch-row"]')].map((n) => ({ el: n }));
+    foldSection(el, 'type-shared', leaves, false);
     return { el, items: out };
   };
   // ── the sections ──────────────────────────────────────────────────────────────────────────────
@@ -1569,29 +1565,13 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   };
 
 
-  /** The page's one Show advanced settings switch (Q3079.2 A). */
-  const advSwitch = (): HTMLElement => {
-    // The switch's own name above it, as a field label sits over its field (as Custom underline's).
-    const row = hook(h('div', 'p3-field p3-tadv-switch'), 'type-advanced-row');
-    const sw = switchButton('p3-type-advanced', TYPE_VIEW_COPY.advSwitch, 'type-advanced', (on) => { advOn = on; render(); });
-    sw.set(advOn);
-    // It edits nothing, so it stays live in a derived mode's read-only panel (RX1 A's rule, `STAYS_LIVE` in frame.ts).
-    sw.el.classList.add('p3-disclose');
-    const lab = h('label', 'p3-field-label', TYPE_VIEW_COPY.advSwitch);
-    lab.htmlFor = 'p3-type-advanced';
-    row.append(lab, sw.el);
-    return row;
-  };
-
   /** Jump links to each section drawn (#5185), at the top of the levers, as Color › Surfaces & fills has (Q49). Each
-   *  link is its section's own title; Every text type is linked only while Show advanced draws it (a search hides the
-   *  links with the intro). */
+   *  link is its section's own title; A search hides the links with the intro. */
   const jumps = (): HTMLElement => {
     const nav = hook(h('nav', 'p3-jump'), 'type-jump');
     nav.setAttribute('aria-label', 'Sections on this page');
     nav.append(jumpLabel());
     PAGE.sections.forEach((s, i) => {
-      if (i === 5 && !advShown()) return;
       const a = hook(h('a', 'p3-jump-link', s.title), 'type-jump-link');
       a.href = `#p3-lsec-type-${i}`;
       a.onclick = (e) => {
@@ -1613,7 +1593,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     items = [];
     pickFocus = null;
     const intro = h('div', 'p3-tintro');
-    intro.append(h('p', 'p3-intro', PAGE.intro), jumps(), advSwitch());
+    intro.append(h('p', 'p3-intro', PAGE.intro), jumps());
     const parts: HTMLElement[] = [intro];
     const [libS, famS, scaleS, weightsS, typesS, everyS] = PAGE.sections;
     const lx = librarySection(libS);
@@ -1623,8 +1603,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const tx = typesSection(typesS);
     parts.push(lx.el, fx.el, sc.el, wt.el, tx.el);
     items.push(...lx.items, ...fx.items, ...sc.items, ...wt.items, ...tx.items);
-    // Every text type is advanced only: drawn with the switch on, or while a search runs (Q3079.2 A).
-    if (advShown()) {
+    {
       const ex = everySection(everyS);
       parts.push(ex.el);
       items.push(...ex.items);
@@ -1668,13 +1647,12 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) s.hidden = !!q && ![...s.querySelectorAll<HTMLElement>('.p3-lever')].some((n) => !n.closest('[hidden]'));
     for (const n of root.querySelectorAll<HTMLElement>('.p3-tintro')) n.hidden = !!q;
     for (const n of root.querySelectorAll<HTMLElement>('.p3-nextrow')) n.hidden = !!q;
+    searchFolds(root, q);
     setSearchHits(q ? shown.filter((it) => !it.el.hidden).length : null);
   };
 
   cleanups.push(subscribe('brand', render), subscribe('mode', () => { openPick = null; render(); }), subscribe('fonts', render));
-  // A search draws the advanced rows, so starting or ending one redraws; typing within one only filters.
-  let searching = !!searchQuery.trim();
-  cleanups.push(subscribe('search', () => { const now = !!searchQuery.trim(); if (now !== searching && !advOn) { searching = now; render(); } else { searching = now; filter(); } }));
+  cleanups.push(subscribe('search', filter));
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });
   render();
 };

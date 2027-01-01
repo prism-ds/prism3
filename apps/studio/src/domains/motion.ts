@@ -85,7 +85,7 @@ export const MOTION_COPY = {
     advisory: {
       // Rendered after the half's name ("Exit: plays as long as…"), so it does not name the exit again (owner, 2026-11-27).
       'exit-not-shorter': 'plays as long as its entrance or longer. Leaving usually runs one step shorter.',
-      delay: 'Every motion on this preset waits before it starts.',
+      delay: 'Every motion on this preset waits before it starts, except a track with its own start.', // DRAFT (#1756)
     } as Record<string, string>,
   },
   /** #4571 PR 6 (Q-ME6 A): the brand curves block. All DRAFT. A refusal is never worded here: it is the engine's. */

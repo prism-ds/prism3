@@ -96,6 +96,7 @@ const ROWS: Row[] = [
     put(frame, 'layoutMode', 'VERTICAL'), put(frame, 'layoutWrap', 'WRAP'), put(frame, 'itemSpacing', 77), put(frame, 'counterAxisSpacing', 77), put(frame, 'paddingTop', 77), put(frame, 'paddingRight', 77), put(frame, 'paddingBottom', 77), put(frame, 'paddingLeft', 77),
     put(frame, 'primaryAxisAlignItems', 'MAX'), put(frame, 'counterAxisAlignItems', 'MAX'), put(frame, 'layoutSizingHorizontal', 'FILL'), put(frame, 'layoutSizingVertical', 'FILL'), put(frame, 'layoutGrow', 5), put(frame, 'layoutPositioning', 'ABSOLUTE'),
     put(frame, 'constraints', { horizontal: 'MAX', vertical: 'MAX' }), put(root, 'minWidth', 7), put(root, 'maxWidth', 7), put(root, 'minHeight', 7), put(root, 'maxHeight', 7), put(frame, 'targetAspectRatio', { x: 3, y: 1 })] },
+  { what: 'Scrolling (#7099)', noticed: 'Yes', happens: KEPT, changes: [put(root, 'overflowDirection', 'VERTICAL'), put(frame, 'overflowDirection', 'HORIZONTAL')] },
   { what: 'Strokes counted in layout', noticed: 'Yes', happens: KEPT, changes: [put(frame, 'strokesIncludedInLayout', (n: any) => !n.strokesIncludedInLayout)] },
   { what: 'Rotated, flipped, masked or locked; corner smoothing, layout guides, stacking order, or "space between" on wrapped rows', noticed: 'Yes', happens: KEPT, changes: [
     put(frame, 'rotation', 45), { ...put(frame, 'relativeTransform', [[-1, 0, 9], [0, 1, 0]]), name: 'flipped' }, put(frame, 'isMask', true), put(frame, 'locked', true), put(root, 'cornerSmoothing', 0.6),
@@ -161,8 +162,8 @@ const ROWS: Row[] = [
     { name: 'unfinished', why: EARLY, make: (m) => { m.setSharedPluginData(NS, UPDATING_KEY, '[]'); m.opacity = 0.5; } }] },
   { what: 'An edit the person chose to overwrite', noticed: 'No', happens: 'They chose to discard it. A trace can stay in a field Prism3 doesn’t set', alone: true, changes: [
     { name: 'overwritten', guide: 'an edit you chose to overwrite', make: async (m) => { m.opacity = 0.3; stale(m); await resolve('overwrite'); if (m.opacity === 0.3) throw new Error('premise: overwritten'); } }] },
-  { what: 'A layer moved or resized (fixed size); scrolling', noticed: 'No', happens: GONE, changes: [
-    put(frame, 'x', 77, 'a layer moved'), put(frame, 'width', 77, 'resized'), put(root, 'overflowDirection', 'VERTICAL', 'scrolling')] },
+  { what: 'A layer moved or resized (fixed size)', noticed: 'No', happens: GONE, changes: [
+    put(frame, 'x', 77, 'a layer moved'), put(frame, 'width', 77, 'resized')] },
   { what: 'Opacity of a color bound to a variable; a gradient’s angle', noticed: 'No', happens: GONE, changes: [
     { name: 'opacity of a bound color', guide: 'the opacity of a color bound to a variable', on: (m) => !!bound(m), make: (m) => { const n = bound(m); n.fills = n.fills.map((p: any) => ({ ...p, opacity: 0.4 })); } },
     { name: 'a gradient’s angle', guide: 'a gradient\'s angle', make: async (m) => { const g = { type: 'GRADIENT_LINEAR', gradientStops: [{ position: 0, color: { r: 0, g: 0, b: 0, a: 1 } }, { position: 1, color: { r: 1, g: 1, b: 1, a: 1 } }] }; m.fills = [{ ...g, gradientTransform: [[1, 0, 0], [0, 1, 0]] }]; await writeBaseline(m); m.fills = [{ ...g, gradientTransform: [[0, 1, 0], [1, 0, 0]] }]; } }] },

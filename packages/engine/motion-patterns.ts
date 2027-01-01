@@ -36,10 +36,16 @@ export type TrackDistance = { token: string } | { self: true };
  *  written as text ("24", "24px"), naming the nearest space step that moves at all; null for anything else. One helper,
  *  because two places refuse it: `brandTheme`, and the brand-input schema that the CLI and the agent tools read first. */
 export const typedDistanceRefusal = (value: unknown): string | null => {
-  const px = typeof value === 'number' ? value : typeof value === 'string' && /^\s*-?\d+(\.\d+)?\s*(px)?\s*$/i.test(value) ? parseFloat(value) : NaN;
-  if (!Number.isFinite(px)) return null;
-  const near = spaceScale().filter((s) => s.px > 0).reduce((a, b) => (Math.abs(b.px - px) < Math.abs(a.px - px) ? b : a));
-  return `a distance is a token path, not a number (got ${JSON.stringify(value)}); write 'space.${near.key}' (${near.px}px), or another space step`;
+  const near = nearestSpaceStep(value);
+  return near ? `a distance is a token path, not a number (got ${JSON.stringify(value)}); write 'space.${near.key}' (${near.px}px), or another space step` : null;
+};
+/** The space step nearest a typed distance that moves at all, and the px typed; null for anything else. The refusal
+ *  above names it, and a stored brand is repaired to it (`stored-brand.ts`, #7066). */
+export const nearestSpaceStep = (value: unknown): { key: string; px: number; typed: number } | null => {
+  const typed = typeof value === 'number' ? value : typeof value === 'string' && /^\s*-?\d+(\.\d+)?\s*(px)?\s*$/i.test(value) ? parseFloat(value) : NaN;
+  if (!Number.isFinite(typed)) return null;
+  const near = spaceScale().filter((s) => s.px > 0).reduce((a, b) => (Math.abs(b.px - typed) < Math.abs(a.px - typed) ? b : a));
+  return { key: near.key, px: near.px, typed };
 };
 /** Where a slide comes from: an edge of the viewport, or upward by its distance. */
 export type SlideFrom = 'bottom' | 'end' | 'below';
@@ -343,7 +349,11 @@ export const motionPlainWords = (p: MotionPattern, element: string, reduced = fa
   const tracks = p.tracks.filter((tr) => tr.element === element);
   if (!tracks.length) throw new Error(`motionPlainWords: pattern '${p.name}' has no element '${element}'`);
   // Reduced motion keeps no order: everything arrives at once, so only the full words say when a track starts.
-  return sentence(reduced ? reducedOfElement(element, tracks, p, true) : list(clausesOf(tracks, (tr) => `${verbOf(tr, p.half, true)}${tr.after ? ` ${afterWords(tr.after)}` : ''}`)));
+  if (reduced) return sentence(reducedOfElement(element, tracks, p, true));
+  // One start shared by every track of the element is said once, at the end.
+  const shared = tracks.every((tr) => tr.after === tracks[0]!.after) ? tracks[0]!.after : undefined;
+  const said = list(clausesOf(tracks, (tr) => `${verbOf(tr, p.half, true)}${tr.after && !shared ? ` ${afterWords(tr.after)}` : ''}`));
+  return sentence(shared ? `${said}, ${afterWords(shared)}` : said);
 };
 
 /** A component's `motion` field, generated from the patterns it names (Q-PT2 A), so its prose and its data cannot
@@ -376,3 +386,20 @@ export const motionProse = (names: readonly string[], notes: MotionNotes = {}, p
 /** What a def writes for its `motion` field: the pattern names, and its prose generated from them, each of the def's
  *  own `notes` appended after the generated sentences of its field. */
 export const motionOf = (names: readonly string[], notes?: MotionNotes): ComponentMotion => ({ patterns: [...names], ...motionProse(names, notes) });
+
+/** #7066: a track's typed distance, refused since #6777, becomes the nearest space step. A stored brand and a design.md
+ *  are both read through it (`stored-brand.ts`, `design-md.ts`); an edit is still refused. Changes `personality`, and
+ *  says what moved. */
+export const repairTypedDistances = (personality: unknown): Array<{ readonly kind: 'distance'; readonly typed: number; readonly step: string; readonly px: number }> => {
+  const obj = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? v as Record<string, unknown> : {});
+  const out: Array<{ readonly kind: 'distance'; readonly typed: number; readonly step: string; readonly px: number }> = [];
+  for (const tracks of Object.values(obj(obj(personality).patterns))) {
+    for (const track of Object.values(obj(tracks)).map(obj)) {
+      const near = nearestSpaceStep(track.distance);
+      if (!near) continue;
+      track.distance = `space.${near.key}`;
+      out.push({ kind: 'distance', typed: near.typed, step: `space.${near.key}`, px: near.px });
+    }
+  }
+  return out;
+};

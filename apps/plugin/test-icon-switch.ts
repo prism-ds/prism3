@@ -20,6 +20,8 @@
  *   · one accepted taken for renamed → `renamed/and accepted`; the layer looked up by its path, which the update renames → `switch/renamed layer`;
  *   · the last of two icons of a name taken → `twice/kept`; not said in the result → `twice/named`; one under another of Prism3's names taken for renamed →
  *     `renamed/not a rename`;
+ *   · a variant somebody made themselves not asked (`theirIcons`) → `own variant/its own icon…`; held whatever it shows → `own variant/the new icon`; held for Prism3's
+ *     earlier icon → `own variant/Prism3's earlier icon`; let go for any icon of Prism3's → `own variant/another of Prism3's, picked`;
  *   · a variant with no record not asked, kept or skipped (`ownSwaps`) → `no record/…`;
  *   · one the plan no longer has asked too → `no record/retired, …`;
  *   · only the variants the run writes asked for an icon of somebody's → `chosen/a layer …`.
@@ -59,7 +61,7 @@ const SEARCH = 'icon/search', MINE = 'icon/mine', OLD = 'icon/search-old';
 
 const world = async (icons = false, NOW = PLANS) => {
   const page: Page = { children: [] }, every = [...NOW, ...PLANS, ...WAS, ...(icons ? ICONS : [])];
-  const comps = [...new Set([SWAP_TARGET, MINE, OLD, ...every.flatMap((p) => nodes(p.root as unknown as P).flatMap((n) => [n.swapTarget, n.nestTarget]))])].filter((c): c is string => !!c);
+  const comps = [...new Set([SWAP_TARGET, MINE, OLD, 'icon/copy', ...every.flatMap((p) => nodes(p.root as unknown as P).flatMap((n) => [n.swapTarget, n.nestTarget]))])].filter((c): c is string => !!c);
   const shim = makeShim({
     vars: [...new Set([...every.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])], styles: [...new Set(every.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(every.flatMap((p) => planEffectStyles(p.root)))],
     comps, page, liveRoot: true, identities: true, scaleConstrained: true, pinsFollow: true, wrapNode: figmaInstances(page),
@@ -173,6 +175,18 @@ for (const [how, why] of [['a layer the update moves', /rebuilds/], ['a layer ad
   search.plans = WAS;
   const r = await w.run();
   ok(after && !said && first.updated === 6 && r.updated === 6 && kept(), `accepted/kept: an icon accepted as the baseline is still shown after the next update, which writes the rest (${w.shows()}; ${first.updated}, then ${r.updated} updated; ${r.why})`);
+}
+
+// A variant somebody made in the set themselves is never written, and the switch of the default reaches it with the rest (#6979). An earlier icon of
+// Prism3's that is still the set's default is nobody's pick there, and holding the default for it would hold it for good.
+for (const [what, from, shown, stays] of [['its own icon, the default', MINE, MINE, true], ['its own icon', OLD, MINE, true], ['another of Prism3\'s, picked', OLD, 'icon/copy', true], ['Prism3\'s earlier icon', 'icon/copy', 'icon/copy', false], ['the new icon', OLD, SEARCH, true]] as const) for (const handEdits of ['keep', 'overwrite'] as const) {
+  const w = await world(), [a] = w.set.children as unknown as (Layer & { setSharedPluginData(n: string, k: string, v: string): void })[];
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(from).id });
+  await w.record();
+  w.show(a, w.comp(shown));
+  for (const k of ['memberAsBuilt', 'memberStamp']) a.setSharedPluginData('prism3', k, '');
+  const r = await w.run({ handEdits }), others = [...new Set(w.set.children.slice(1).map((m) => w.icon(m).mainComponent!.name))].join(), moved = w.set.componentPropertyDefinitions[w.key].defaultValue === w.comp(SEARCH).id;
+  ok(w.icon(a).mainComponent!.name === (stays ? shown : SEARCH) && others === SEARCH && r.updated === 5 && r.skipped.join() === 'not built by Prism3' && moved === (!stays || shown === SEARCH), `own variant/${what}, ${handEdits} #6979: it shows ${stays ? 'what it did' : 'the new one'}, and the other five take Prism3's (${w.icon(a).mainComponent!.name}; ${others}; ${r.updated} updated, ${r.skipped.join()}; default ${moved ? 'moved' : 'held'}; ${r.why})`);
 }
 
 for (const how of ['the up to date', 'a layer added by hand'] as const) {

@@ -16,6 +16,7 @@ import { everywhereReach, trackSet, type TrackField } from '../state/track-input
 import { sideOf } from '../preview/motion-context';
 import { patternLabel } from '../preview/motion';
 import { caret, h, hook } from '../shell/dom';
+import { trackTiming } from '../preview/sections/motion-stage';
 import { stateLine } from '../ui/lever-kit';
 import { TRACK_COPY as C } from '../ui/motion-words';
 
@@ -116,8 +117,11 @@ const trackPanel = (pat: MotionPattern, t: MotionTrack, w: TrackWrites | null): 
   if (t.transform === 'scale') field(C.scale, num('motion-track-scale', t.scale, (n) => n > 0 && n <= 1, 'scale', base.scale)).step = '0.01';
   // When it starts (Q-MH1 A, #1756): a named step, with the time it resolves to in the mode in view.
   const times = mo.motionByMode?.[currentMode]?.duration ?? mo.duration;
-  const startWords = (a: string): string => (a === 'stagger' ? `${C.afterStagger} · ${mo.stagger}ms` : `${C.afterStep(a.slice('duration.'.length))} · ${times[a.slice('duration.'.length)]}ms`);
-  field(C.after, select('motion-track-after', [['', C.atOnce], ...trackTargets().after.map((a) => [a, startWords(a)] as const)], t.after ?? '', (v) => write('after', v || undefined)), true);
+  const stagger = mo.motionByMode?.[currentMode]?.stagger ?? mo.stagger;
+  // With no start of its own the track waits as its preset says, which is at once only where the preset has no delay.
+  const presetDelay = trackTiming(mo, currentMode, t.preset).delayMs;
+  const startWords = (a: string): string => (a === 'stagger' ? `${C.afterStagger} · ${stagger}ms` : `${C.afterStep(a.slice('duration.'.length))} · ${times[a.slice('duration.'.length)]}ms`);
+  field(C.after, select('motion-track-after', [['', presetDelay ? C.afterPreset(presetDelay) : C.atOnce], ...trackTargets().after.map((a) => [a, startWords(a)] as const)], t.after ?? '', (v) => write('after', v || undefined)), true);
   // The reduced kind (Q-PT11 A), the engine's own marked.
   const dk = reducedKindOf(base, engine ?? pat);
   field(C.reduced, select('motion-track-reduced', trackTargets().reduced.map((k) => [k, k === dk ? C.dflt(k) : k] as const), reducedKindOf(t, pat),
