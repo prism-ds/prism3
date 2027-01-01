@@ -1015,8 +1015,7 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
     await new Promise((res) => setTimeout(res, 600));
     return [document.querySelector(sel)?.value === String(to)];
   }, [SLIDER, { type: 'restore-input', input: TEAM, sent: 8 }]);
-  // The refused write above has a card of its own, which stands first.
-  await hooks.click(page.locator('[data-p3="message-more"]'));
+  // #6615: the refused write above asked a question, so it leaves no card that says a failure, and this one stands alone.
   const strip = await page.evaluate(() => document.querySelector('[data-message="file-brand-held"]')?.textContent ?? '');
   ok(v3 && /Open the file's brand/.test(strip) && !(await reads('teammate-brand')) && (await posts('brand-taken')).length === 2, `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, card "${strip}")`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
@@ -1481,7 +1480,7 @@ console.log('\n4d, with Updates. A brand arrives while Updates is open or closed
     await post(page, { type: 'component-update-result', ok: true, headline: '✓ updated', summary: 'Updated.', lines: ['Updated.'] });
     const over = await till(page, () => !!document.querySelector('[data-p3="update-receipt"]') || /took/.test(document.querySelector('[data-p3="update-drawer"]')?.innerText ?? ''));
     const ended = await texts(), did = await order();
-    ok(/1 of \d done/.test(stopped) && /Theme\nVariables and styles\nFailed/.test(stopped) && /1 of \d done/.test(going) && !/Not run/.test(going)
+    ok(/1 of \d done/.test(stopped) && /Waiting for your answer/.test(stopped) && /Theme\nVariables and styles\nWaiting/.test(stopped) && !/Failed/.test(stopped) && /1 of \d done/.test(going) && !/Not run/.test(going)
       && JSON.stringify(did) === JSON.stringify(['file-setup', 'apply-theme', 'apply-theme over', 'build-components', 'build-components', 'update-sets']),
     `#6804 Replace it: the run goes on from Theme with the sets that were ticked, and Set up isn't run again (${JSON.stringify(did)}, ${JSON.stringify(going.slice(0, 160))})`);
     ok(over && /(\d) of \1 done/.test(ended) && !/Failed|Not run|not applied|Stopped/.test(ended), `#6804 Replace it, the result: every step reads as done, and Theme is not said to have failed (${JSON.stringify(ended.slice(0, 300))})`);
@@ -1508,8 +1507,20 @@ console.log('\n4d, with Updates. A brand arrives while Updates is open or closed
     await post(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'], modes: 'written' });
     await page.waitForTimeout(150);
     const alone = await order(), then = await texts();
-    ok(after.filter((x) => /apply-theme|build/.test(x)).join() === 'apply-theme' && /Stopped at Theme/.test(receipt) && /last update stopped at Theme/i.test(said), `#6804 Cancel: the run stays stopped at Theme, and says so (${JSON.stringify(after)}, ${JSON.stringify(said.slice(0, 200))})`);
+    ok(after.filter((x) => /apply-theme|build/.test(x)).join() === 'apply-theme' && /Waiting for your answer/.test(receipt) && !/Failed|Stopped at/.test(receipt) && !/last update stopped/i.test(said), `#6804 Cancel: the run stays, waiting for the person, and nothing says it failed (${JSON.stringify(after)}, ${JSON.stringify(said.slice(0, 200))})`);
     ok(alone.filter((x) => /apply-theme|build/.test(x)).join() === 'apply-theme,apply-theme over' && !/not applied|last update stopped/i.test(then), `#6804 Cancel, then a Theme written on its own: the old run isn't taken up, and nothing says "not applied" (${JSON.stringify(alone)}, ${JSON.stringify(then.slice(0, 200))})`);
+    ok(errors.length === 0, `no console errors (${errors[0] ?? 'none'})`);
+    await page.close();
+  }
+  // #6739 (Q6): on Start in an empty file no brand of theirs is on screen, so the line says only that the file has one.
+  {
+    const { page, errors } = await boot();
+    await post(page, { type: 'restore-input-empty' });
+    await waitStart(page, true);
+    await post(page, { type: 'file-brand', moved: true, loadable: true });
+    const line = await till(page, () => !!document.querySelector('[data-p3="file-brand-load"]'));
+    const said = await page.evaluate(() => document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? null);
+    ok(line && said === 'This file has a brand now.', `#6739 first brand: with no brand chosen, the line says the file has one (${JSON.stringify(said)})`);
     ok(errors.length === 0, `no console errors (${errors[0] ?? 'none'})`);
     await page.close();
   }

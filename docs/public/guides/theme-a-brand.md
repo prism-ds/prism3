@@ -2,7 +2,7 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; corrected to the rail's areas and Update file for #3264). -->
 
-Studio is the same app on the web and inside the Figma plugin: the plugin's panel loads the web Studio whole and adds its Figma controls. <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#4b876b83 --> <!-- src: apps/plugin/build.mjs@"const WEB_UI = resolve"#184e229f -->
+Studio is the same app on the web and inside the Figma plugin: the plugin's panel loads the web Studio whole and adds its Figma controls. <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#4eda6b39 --> <!-- src: apps/plugin/build.mjs@"const WEB_UI = resolve"#184e229f -->
 Everything in this guide works in both places. Writing the brand to a Figma file is covered in [Write the theme to a Figma file](apply-a-theme.md).
 
 ## Start a brand
@@ -110,7 +110,7 @@ A contrast miss is reported, never blocked. On **Foreground fills**, for example
 - After a reload, Studio still knows you have edits: choosing another brand asks before it replaces them. <!-- src: apps/studio/src/persist-local.ts@"export const restoreSession".."}\n};"#c104504b -->
 - If another tab has saved since, this one stops saving and asks which brand to keep. **Undo load** brings the other back until your next edit. <!-- src: apps/studio/src/shell/bar.ts@"undo.textContent = 'Undo load'" -->
 - If this browser can't save, because site data is blocked or there is no space left, Studio says so and offers your `design.md`. <!-- src: apps/studio/src/state/leave-guard.ts@"brief: 'Download design.md'" -->
-- In the Figma plugin, the brand is kept in the Figma file each time Update file writes the theme, and the plugin restores it when the file opens again. <!-- src: apps/plugin/src/apply-theme.ts@"// Persist the exact".."persistInput(host.root"#ede61fb0 --> <!-- src: apps/plugin/src/main.ts@"const restoreToUi = ".."if (input) postToUi("#a19584ae -->
+- In the Figma plugin, the brand is kept in the Figma file each time Update file writes the theme, and the plugin restores it when the file opens again. <!-- src: apps/plugin/src/apply-theme.ts@"// Persist the exact".."persistInput(host.root"#ede61fb0 --> <!-- src: apps/plugin/src/main.ts@"const restoreToUi = ".."if (input) postToUi("#fa3b9f09 -->
 
 If a stored brand can't be opened, the web Studio offers it as a download instead of discarding it: a `design.md`, or the saved text as it is when Studio can't read it. <!-- src: apps/studio/src/saving.ts@"export const savedFile".."text/markdown'];" -->
 

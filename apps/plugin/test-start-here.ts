@@ -135,7 +135,7 @@ const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
 const browser = await launchWithoutWebFonts(chromium);
 // #4647: a call into a busy page fails by name in 60 s, not at the job's timeout.
 await boundEvaluates(browser, { ms: 60000, where: () => (lastCheck ? `after "${lastCheck}"` : 'before the first check') });
-const page: Page = await browser.newPage({ viewport: { width: 1100, height: 620 }, deviceScaleFactor: SHOT ? 2 : 1, colorScheme: THEME });
+const page: Page = await browser.newPage({ samples: true, viewport: { width: 1100, height: 620 }, deviceScaleFactor: SHOT ? 2 : 1, colorScheme: THEME });
 page.setDefaultTimeout(8000);
 page.on('pageerror', (e) => ok(false, 'the panel raised nothing', String(e).slice(0, 400)));
 await page.exposeFunction('toMain', (m: unknown) => ui.onmessage?.(m, {}));

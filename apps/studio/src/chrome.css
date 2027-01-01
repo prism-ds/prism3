@@ -537,6 +537,11 @@
    ring would be clipped at the column's edges. */
 :is(.p3-levers, .p3-preview-body, .p3-export-pre):focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: calc(-1 * var(--p3-focus-width)); }
 
+/* #5484: the two sides of a Color or Type preview, and the switch between them, drawn as the tabs are. */
+.p3-preview-body[data-side="sample"] [data-side-only="list"], .p3-preview-body[data-side="list"] [data-side-only="sample"] { display: none; }
+.p3-sides { display: flex; flex: none; gap: var(--p3-space-200); }
+.p3-frame[data-w="narrow"] .p3-sides > .p3-tab { min-height: var(--p3-ctl-h); }
+.p3-smp [data-below] { outline: var(--p3-focus-width) dashed var(--p3-bad-icon); outline-offset: var(--p3-focus-offset); }
 /* ── the preview header (S1.3): title, the verdict and the mode control, on one row (Q2; Inspect left it in #5095 S2) ── */
 .p3-preview-title {
   margin: 0; flex: none; color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-20);
@@ -1658,6 +1663,12 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-tmenus:has(.p3-picker) { grid-template-columns: minmax(0, 1fr); }
 .p3-pick-tok { flex: none; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-10); }
 .p3-vpick-note { color: var(--p3-text-2); font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); }
+ /* #5484 (Q-CT16 A): the five weight names as specimens. */
+.p3-wtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--p3-space-400) * 2), 1fr)); gap: var(--p3-space-100); }
+.p3-wtiles > .p3-picker { grid-column: 1 / -1; }
+.p3-wtile { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--p3-space-050); min-width: 0; }
+.p3-wtile > .p3-btn.p3-pick { display: grid; justify-items: start; gap: var(--p3-space-025); width: 100%; height: auto; min-width: 0; padding: var(--p3-space-100); white-space: normal; text-align: start; }
+.p3-wtile-ag { font-size: var(--p3-fs-20); line-height: var(--p3-lh-compact); }
 /* #5484: a text type's weights, a line each: the check, its sample, its number, its style count, and why it is locked. */
 .p3-wrow-says { margin: 0; }
 .p3-wrows { display: grid; gap: var(--p3-space-075); }

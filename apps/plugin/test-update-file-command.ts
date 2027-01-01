@@ -275,10 +275,14 @@ ok(dd?.update?.mode === 'preview' && dd?.updateFile === undefined && same(dd?.up
 
 /* ── APPLY ───────────────────────────────────────────────────────────────────────────────────────────────── */
 const stale = await agent({ confirm: true, previewHash: 'not-the-check' });
+const panelStale = posted.filter((m) => m?.type === 'component-update-result').pop();   // before the next send clears it
 const fStale = await send({ type: 'file-sets-request' }, ['file-sets']);
 const sv = stale.result?.result?.verdict;
 ok(sv?.headline === '✗ update refused' && String(sv?.summary).startsWith(`${NOT_GIVEN_LINE} Built from `) && stateOf(fStale).skeleton === 'due',
   `apply/stale: a confirm with a hash no check gave is refused and told so (#5622), nothing updated (${JSON.stringify({ headline: sv?.headline, summary: sv?.summary, skeleton: stateOf(fStale).skeleton })})`);
+// #6615: refused for its out-of-date check, so the panel is told it was declined, and reads no failed update. Mutation:
+// `declined` dropped from the stale refusal (update-apply.ts) → `#6615 apply/stale declined`.
+ok(panelStale?.declined === true && !('declined' in (sv ?? {})), `#6615 apply/stale declined: the panel's copy of a stale confirm is marked declined, and the agent's is not (${panelStale?.headline}, ${panelStale?.declined})`);
 // #5309: the alias's confirm is update-file's: the same refusal, word for word, and the same data.
 const aliasStale = await agent({ confirm: true, previewHash: 'not-the-check' }, undefined, 'update-components');
 ok(same(aliasStale.result?.result?.verdict, stale.result?.result?.verdict) && same(Object.keys(aliasStale.result?.result?.data ?? {}).sort(), Object.keys(stale.result?.result?.data ?? {}).sort()),
