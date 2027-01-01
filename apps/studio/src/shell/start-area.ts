@@ -60,6 +60,8 @@ export type StartLend = {
   readonly openTheme: () => void;
   /** Make the confirmed draft the working brand (and open Theme). */
   readonly use: (input: BrandInput) => void;
+  /** Say what was changed to read an imported design.md (#7066, #6777). */
+  readonly noted: (notes: readonly string[]) => void;
   readonly download: (name: string, body: Packaged['body'], mime: string) => void;
   /** #5345: the guard's words when loading `choice` would replace somebody's work, or null to load at once. `adding`: on
    *  "Add a brand to this file", where any replacement asks (#5979). */
@@ -748,8 +750,10 @@ const importWay = (lend: StartLend): HTMLElement => {
     const r = validatePaste(paste.value);
     if ('error' in r) { showErr(refusedAs(r.error)); return; }
     showErr(null);
-    if (adding) { const refused = addIt(lend, r.input); if (refused) showErr(refused); else { draft.paste = ''; typed(); } return; }
-    pick(lend, { input: r.input, origin: { kind: 'import', label: String(r.input.id ?? 'design.md') } }, { role: 'start-import' });
+    if (adding) { const refused = addIt(lend, r.input); if (refused) showErr(refused); else { draft.paste = ''; typed(); if (r.notes) lend.noted(r.notes); } return; }
+    const choice: StartChoice = { input: r.input, origin: { kind: 'import', label: String(r.input.id ?? 'design.md') } };
+    const back: Back = { role: 'start-import' };
+    pick(lend, choice, back, (add) => { load(lend, choice, back, add); if (r.notes) lend.noted(r.notes); });
   };
   file.onchange = async () => {
     showErr(null);
@@ -762,8 +766,10 @@ const importWay = (lend: StartLend): HTMLElement => {
     if ('error' in read) { showErr({ text: read.error, why: null }); return; }
     const res = validateDesignMd(read.text);
     if ('error' in res) { showErr(refusedAs(res.error)); return; }
-    if (adding) { const refused = addIt(lend, res.input); if (refused) showErr(refused); return; }
-    pick(lend, { input: res.input, origin: { kind: 'import', label: String(res.input.id ?? f.name) } }, { role: 'start-upload' });
+    if (adding) { const refused = addIt(lend, res.input); if (refused) showErr(refused); else if (res.notes) lend.noted(res.notes); return; }
+    const choice: StartChoice = { input: res.input, origin: { kind: 'import', label: String(res.input.id ?? f.name) } };
+    const back: Back = { role: 'start-upload' };
+    pick(lend, choice, back, (add) => { load(lend, choice, back, add); if (res.notes) lend.noted(res.notes); });
   };
   const box = row('p3-start-under', [paste, row('p3-start-row', [imp])]);
   const open = opener('start-paste-open', START_COPY.pasteInstead, box, 'p3-startarea-paste', pasteOpen || adding || !!draft.paste.trim(), (on) => { pasteOpen = on; if (on) paste.focus(); });

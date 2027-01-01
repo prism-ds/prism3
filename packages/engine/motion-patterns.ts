@@ -36,10 +36,16 @@ export type TrackDistance = { token: string } | { self: true };
  *  written as text ("24", "24px"), naming the nearest space step that moves at all; null for anything else. One helper,
  *  because two places refuse it: `brandTheme`, and the brand-input schema that the CLI and the agent tools read first. */
 export const typedDistanceRefusal = (value: unknown): string | null => {
-  const px = typeof value === 'number' ? value : typeof value === 'string' && /^\s*-?\d+(\.\d+)?\s*(px)?\s*$/i.test(value) ? parseFloat(value) : NaN;
-  if (!Number.isFinite(px)) return null;
-  const near = spaceScale().filter((s) => s.px > 0).reduce((a, b) => (Math.abs(b.px - px) < Math.abs(a.px - px) ? b : a));
-  return `a distance is a token path, not a number (got ${JSON.stringify(value)}); write 'space.${near.key}' (${near.px}px), or another space step`;
+  const near = nearestSpaceStep(value);
+  return near ? `a distance is a token path, not a number (got ${JSON.stringify(value)}); write 'space.${near.key}' (${near.px}px), or another space step` : null;
+};
+/** The space step nearest a typed distance that moves at all, and the px typed; null for anything else. The refusal
+ *  above names it, and a stored brand is repaired to it (`stored-brand.ts`, #7066). */
+export const nearestSpaceStep = (value: unknown): { key: string; px: number; typed: number } | null => {
+  const typed = typeof value === 'number' ? value : typeof value === 'string' && /^\s*-?\d+(\.\d+)?\s*(px)?\s*$/i.test(value) ? parseFloat(value) : NaN;
+  if (!Number.isFinite(typed)) return null;
+  const near = spaceScale().filter((s) => s.px > 0).reduce((a, b) => (Math.abs(b.px - typed) < Math.abs(a.px - typed) ? b : a));
+  return { key: near.key, px: near.px, typed };
 };
 /** The start sizes a scale may take (owner decision 2027-01-01, #6777): a short list, with no token names. */
 export const START_SCALES: readonly number[] = [0.9, 0.95, 0.96, 0.98];
@@ -380,3 +386,27 @@ export const motionProse = (names: readonly string[], notes: MotionNotes = {}, p
 /** What a def writes for its `motion` field: the pattern names, and its prose generated from them, each of the def's
  *  own `notes` appended after the generated sentences of its field. */
 export const motionOf = (names: readonly string[], notes?: MotionNotes): ComponentMotion => ({ patterns: [...names], ...motionProse(names, notes) });
+
+/** #7066: a track's typed distance, refused since #6777, becomes the nearest space step. A stored brand and a design.md
+ *  are both read through it (`stored-brand.ts`, `design-md.ts`); an edit is still refused. Changes `personality`, and
+ *  says what moved. */
+export const repairTypedDistances = (personality: unknown): Array<{ readonly kind: 'distance'; readonly typed: number; readonly step: string; readonly px: number }> => {
+  const obj = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? v as Record<string, unknown> : {});
+  const out: Array<{ readonly kind: 'distance'; readonly typed: number; readonly step: string; readonly px: number }> = [];
+  for (const tracks of Object.values(obj(obj(personality).patterns))) {
+    for (const track of Object.values(obj(tracks)).map(obj)) {
+      const near = nearestSpaceStep(track.distance);
+      if (!near) continue;
+      track.distance = `space.${near.key}`;
+      out.push({ kind: 'distance', typed: near.typed, step: `space.${near.key}`, px: near.px });
+    }
+  }
+  return out;
+};
+
+/** What a motion repair is said as, once for the Studio's notices, a design.md's import, the CLI and the agent tool.
+ *  DRAFT wording for the owner (#7066, #6777). */
+export const motionRepairWords = (r: { readonly kind: 'distance'; readonly typed: number; readonly step: string; readonly px: number } | { readonly kind: 'start-scale'; readonly typed: number; readonly scale: number }): string =>
+  (r.kind === 'distance'
+    ? `A typed motion distance of ${r.typed}px is now ${r.step} (${r.px}px), because a distance is a space step.`
+    : `A motion start size of ${r.typed} is now ${r.scale}, because a start size is picked from a list.`);

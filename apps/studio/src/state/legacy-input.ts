@@ -13,7 +13,7 @@
  *
  * Pure, no DOM: `test-legacy-input.ts` runs it in Node against the real engine.
  */
-import { repairStoredBrand, type StoredRepair } from '@prism3/engine';
+import { repairStoredBrand, type StoredRepair, motionRepairWords } from '@prism3/engine';
 
 /** `held`: a repair takes something a person typed out of the brand's own words, an icon name (#5729) or a stored motion
  *  value (#1756). The web leaves such a brand unsaved until the next edit (`entry.ts`), so opening it alone never
@@ -39,11 +39,12 @@ const notesOf = (r: StoredRepair): string[] => {
     case 'mode': return [`The custom mode '${r.from}' is now named '${r.to}', because '${r.from}' is the name of ${r.brand}'s generated high contrast mode.`];
     case 'icons': return iconNotes(r);
     // DRAFT wording for the owner (#6677).
-    // DRAFT wording for the owner (#6777).
-    case 'start-scale': return [`A motion start size of ${r.typed} is now ${r.scale}, because a start size is picked from a list.`];
     case 'radio-dot': return [`The radio dot size moved from ${String(r.from)}% to ${r.to}%, because ${String(r.from)}% is no longer a choice.`];
     // DRAFT wording for the owner (#1756). An empty group held nothing, so nothing is said.
     case 'brand-only': return r.names.length ? [`Stored motion values are gone: ${r.names.map((n) => `'${n}'`).join(', ')}. A brand holds no spring, distance or gesture numbers of its own, and no motion changes.`] : [];
+    // The words are the engine's, which a design.md's import says too (#7066, #6777).
+    case 'distance':
+    case 'start-scale': return [motionRepairWords(r)];
     // #4165: the same color on the same links, so nothing is said.
     case 'link-rest': return [];
     // DRAFT wording for the owner (#1756).
@@ -63,11 +64,11 @@ const notesOf = (r: StoredRepair): string[] => {
   }
 };
 
-const looksDifferent = (r: StoredRepair): boolean => r.kind === 'start-scale' || r.kind === 'draw-exit' || r.kind === 'mode' || r.kind === 'name' || r.kind === 'anchor-column' || (r.kind === 'icons' && r.dropped.length > 0) || (r.kind === 'brand-only' && r.names.length > 0);
+const looksDifferent = (r: StoredRepair): boolean => r.kind === 'start-scale' || r.kind === 'draw-exit' || r.kind === 'mode' || r.kind === 'name' || r.kind === 'anchor-column' || (r.kind === 'icons' && r.dropped.length > 0) || (r.kind === 'brand-only' && r.names.length > 0) || (r.kind === 'distance' && r.px !== r.typed);
 
 /** The stored brand `raw` in the shape the engine takes now, and a line or more per repair (none for a current brand). */
 export const migrateStoredInput = (raw: unknown): Migrated => {
   const { input, repairs } = repairStoredBrand(raw);
-  const held = repairs.some((r) => r.kind === 'start-scale' || r.kind === 'icons' || (r.kind === 'brand-only' && r.names.length > 0));
+  const held = repairs.some((r) => r.kind === 'start-scale' || r.kind === 'icons' || (r.kind === 'brand-only' && r.names.length > 0) || (r.kind === 'distance' && r.px !== r.typed));
   return { input, notes: repairs.flatMap(notesOf), ...(held ? { held: true as const } : {}), ...(repairs.some(looksDifferent) ? { look: true as const } : {}) };
 };

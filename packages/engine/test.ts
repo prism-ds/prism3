@@ -55979,7 +55979,10 @@ arm: {
     const want = tree[Object.keys(tree)[0]!].motion['spring-easing'].snappy.$value as string;
     let css = '', item: any = {};
     const e = refused(() => { const hh = webThemeHandoff(tree, th.id); css = tailwindThemeCss(hh); item = shadcnRegistryItem(hh); });
-    ok(!e && /^linear\(/.test(want) && css.includes(`  --ease-press: ${want};\n`) && item.cssVars?.theme?.['ease-press'] === want,
+    // Q-MH6 A (#1756): the row reads `--motion-ease-<preset>`, which holds the curve and which reduced motion re-points.
+    const carried = (c: string, i: any, k: string): boolean => c.includes(`  --ease-${k}: var(--motion-ease-${k});\n`) && c.includes(`  --motion-ease-${k}: ${want};\n`)
+      && i.cssVars?.theme?.[`ease-${k}`] === `var(--motion-ease-${k})` && i.cssVars?.light?.[`motion-ease-${k}`] === want;
+    ok(!e && /^linear\(/.test(want) && carried(css, item, 'press'),
       `#4628 a spring-eased preset projects its easing as the spring's linear() curve, in the Tailwind theme and the registry item (${e || (css.includes('--ease-press:') ? 'value differs' : 'row missing')})`);
     // #4760: an exit half played on a spring projects `--ease-<preset>-exit` the same way, and its enter row keeps its
     // curve. Expected: the spring-easing leaf of the brand's own canonical tree, and the literal `-exit` key names.
@@ -55987,7 +55990,7 @@ arm: {
     const xtree = buildTree(xth).tree as any;
     let xcss = '', xitem: any = {};
     const xe = refused(() => { const hh = webThemeHandoff(xtree, xth.id); xcss = tailwindThemeCss(hh); xitem = shadcnRegistryItem(hh); });
-    ok(!xe && xcss.includes(`  --ease-fade-exit: ${want};\n`) && xitem.cssVars?.theme?.['ease-fade-exit'] === want
+    ok(!xe && carried(xcss, xitem, 'fade-exit')
       && /^cubic-bezier\(/.test(xitem.cssVars?.theme?.['ease-fade'] ?? '') && xitem.cssVars?.theme?.['transition-duration-fade-exit'] === 'var(--motion-duration-fade-exit)' && /^\d+ms$/.test(xitem.cssVars?.light?.['motion-duration-fade-exit'] ?? ''),
       `#4760 a spring-eased exit half projects --ease-<preset>-exit as the spring's linear() curve, in the Tailwind theme and the registry item, and the enter row keeps its curve (${xe || (xcss.includes('--ease-fade-exit:') ? 'value differs' : 'row missing')})`);
     // #4752: a duration row reads its `:root` variable, set to the preset's duration, and the reduced-motion rule sets it
@@ -59471,6 +59474,58 @@ import { resolveHexAnchors } from './hex-anchors';
     `#6777: a saved size outside the list takes the nearest, and says so (${scaleOf(moved.input)}, ${scaleOf(one.input)}, ${listed.repairs.length})`);
   const md = `---\n${Object.entries(of(0.92)).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n')}\n---\n`;
   ok(scaleOf(parse(md).input) === 0.9, `#6777: a design.md with another start size reads as the nearest (${scaleOf(parse(md).input)})`);
+  ok(JSON.stringify(parse(md).notes) === '["A motion start size of 0.92 is now 0.9, because a start size is picked from a list."]', `#6777: and the read says what it changed (${JSON.stringify(parse(md).notes)})`);
+}
+
+// Q-MH6 A (#1756) — REDUCED OUTPUT DROPS DELAYS AND SPRING CURVES. SUBJECT = the reduced-motion overlay, the reduced
+// animation styles and the Tailwind theme. ORACLE = a brand typed here whose `move` is on a spring and whose `surface`
+// waits on both halves, and the curve roles those presets play on by default, typed here. Each claim fails by name when
+// its line of the engine is undone.
+{
+  const { buildOverlaySet, mediaOverlayFiles } = await import('./emit-dtcg-overlay');
+  const { tailwindThemeCss } = await import('./web-themes');
+  const of = (presets: Record<string, unknown>) => brandTheme({ ...MINIMAL_BRAND, motionPersonality: { presets } } as BrandInput);
+  const set = of({ move: { easing: 'spring.bouncy' }, surface: { delay: 'delay.show', exit: { delay: 'delay.hide' } } });
+  const overlayOf = (th: ReturnType<typeof of>): any => {
+    const tree = buildTree(th).tree as Record<string, any>;
+    const media = mediaOverlayFiles(tree, buildOverlaySet(tree).base, 'x')[0]!.tree as Record<string, any>;
+    return media[th.root].motion.preset;
+  };
+  const got = overlayOf(set), at = (v: unknown): string => String((v as { $value?: unknown } | undefined)?.$value ?? '').replace(/^\{[a-z0-9-]+\./, '{');
+  ok(at(got.move?.easing) === '{motion.easing-role.default}', `Q-MH6 reduced overlay: move, on a spring, takes the default curve role (${at(got.move?.easing) || 'unchanged'})`);
+  ok(at(got.surface?.delay) === '{motion.duration-ms.0}' && at(got.surface?.exit?.delay) === '{motion.duration-ms.0}',
+    `Q-MH6 reduced overlay: both halves of a delayed preset start at once (${at(got.surface?.delay) || 'unchanged'}, ${at(got.surface?.exit?.delay) || 'unchanged'})`);
+  const leaving = overlayOf(of({ surface: { exit: { easing: 'spring.gentle' } } }));
+  ok(at(leaving.surface?.exit?.easing) === '{motion.easing-role.exit}', `Q-MH6 reduced overlay: an exit half on a spring takes the exit curve role (${at(leaving.surface?.exit?.easing) || 'unchanged'})`);
+  const { reducedEasingRole: roleOf, reducedKeepsDelay: keeps } = await import('./theme-motion');
+  ok(keeps('hold') && !keeps('show') && !keeps('hide') && !keeps('min-show') && !keeps('skip'), 'Q-MH6 reduced output keeps the hold delay and no other');
+  ok(roleOf('expand', true) === 'default' && roleOf('surface', true) === 'exit', `Q-MH6 reduced output: expand closes on its own curve role (${roleOf('expand', true)})`);
+  const plain = overlayOf(of({}));
+  ok(Object.values(plain).every((p: any) => !p.delay && !p.easing && !p.exit?.delay && !p.exit?.easing),
+    'Q-MH6 reduced overlay: a brand with no spring and no delay re-points durations alone');
+
+  const rows = buildAnimationStylesPlan(set).styles.flatMap((st) => st.entries.map((e) => ({ ...e, reduced: st.reduced })));
+  const on = (preset: string, reduced: boolean) => rows.filter((e) => e.preset === preset && e.reduced === reduced);
+  const full = on('surface', false), low = on('surface', true);
+  ok(full.length > 0 && low.length > 0 && full.every((e) => e.delayMs === 400) && low.every((e) => e.delayMs === 0 && e.delay === ''),
+    `Q-MH6 reduced styles: a delayed preset waits in the default style and starts at once in the reduced one (${full.map((e) => e.delayMs).join()} / ${low.map((e) => e.delayMs).join()})`);
+  const moveFull = on('move', false), moveLow = on('move', true);
+  ok(moveFull.length > 0 && moveFull.every((e) => e.easing.endsWith('motion/preset/move/easing')) && moveLow.every((e) => e.easing.endsWith('motion/easing-role/default')),
+    `Q-MH6 reduced styles: a spring preset's reduced entries bind the default curve role (${moveLow.map((e) => e.easing).join() || 'no reduced move entry'})`);
+
+  const css = tailwindThemeCss(webThemeHandoff(buildTree(set).tree, 'reduced-6'));
+  const media = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  ok(/--ease-move: var\(--motion-ease-move\);/.test(css) && /--motion-ease-move: linear\(/.test(css) && /--motion-ease-move: cubic-bezier\(0\.2, 0, 0, 1\);/.test(media),
+    `Q-MH6 Tailwind theme: a spring easing reads a variable the reduced rule sets to the default curve (${/--motion-ease-move: [^;]*;/.exec(media)?.[0] ?? 'not set under reduced motion'})`);
+}
+
+// #7066 — A design.md WITH A TYPED DISTANCE reads as the nearest space step, as a saved brand does; an edit is refused.
+{
+  const { parseDesignMd: parse } = await import('./design-md');
+  const input = { ...MINIMAL_BRAND, motionPersonality: { patterns: { 'toast/enter': { 'toast.transform': { distance: 25 } } } } };
+  const md = `---\n${Object.entries(input).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n')}\n---\n`;
+  const got = (parse(md).input as any).motionPersonality.patterns['toast/enter']['toast.transform'].distance;
+  ok(got === 'space.300', `#7066: a design.md with a typed distance reads as the nearest step (${got})`);
 }
 
 // #4571 (PR 2) — THE PRESET ADVISORIES (Q-ME1 A: warn, never block). SUBJECT = `presetAdvisories`. ORACLE = brands
@@ -59545,7 +59600,7 @@ import { resolveHexAnchors } from './hex-anchors';
     for (const a of figmaArtifacts(th).artifacts) if (!/^motion(\.[^/]+)?\.json$/.test(a.path)) parts[`figma/${a.path}`] = JSON.stringify(a.content);
     // #4628: the web themes carry each preset's duration and easing rows. Those lines are motion; the rest of each file
     // stays a non-motion part, held byte for byte. #4752: so are the duration variables the rows read, full and reduced.
-    const MOTION_ROW = /^\s*"?(?:--)?(?:transition-duration|ease|motion-duration)-[a-z0-9-]+"?\s*:/;
+    const MOTION_ROW = /^\s*"?(?:--)?(?:transition-duration|ease|motion-duration|motion-ease)-[a-z0-9-]+"?\s*:/;
     const themeMotion: string[] = [];
     for (const f of [...shadcnFiles(h), ...tailwindFiles(h)]) {
       const lines = f.text.split('\n');

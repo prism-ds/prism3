@@ -25,6 +25,7 @@
  *     them, so no motion changes. Before anything that builds the brand, which refuses the group.
  *   - #1756 (Q-MH2 A): an exit track saved on `preset.draw` takes `preset.draw.exit`, its closing half now. The engine
  *     refuses an exit on an arriving preset's opening, and Studio offered this pick before.
+ *   - #7066: a motion track's typed distance, refused since #6777, becomes the nearest space step.
  *   - #6777: a motion start size outside the list takes the nearest one in it.
  *   - #4206 (owner decision A, 2026-11-19): `typography.links: []` (refused since #3707) is dropped, so the default applies.
  *   - #5068: a `typography.links` without bare `body` and `caption` (refused since #4040) gets both back, first, with every
@@ -44,8 +45,7 @@
  */
 import { brandTheme, type BrandInput } from './theme';
 import { withoutBlanks } from './brand-shape';
-import { repairStartScales } from './motion-patterns';
-import { MOTION_PATTERNS } from './motion-patterns';
+import { MOTION_PATTERNS, repairStartScales, repairTypedDistances } from './motion-patterns';
 import { migrateIconNames, type IconNameMigration } from './icon-map';
 import { raiseMinViewport } from './min-viewport';
 import { resolveAllModes } from './modes';
@@ -61,6 +61,7 @@ export type StoredRepair =
   | { readonly kind: 'radio-dot'; readonly from: unknown; readonly to: number }
   | { readonly kind: 'start-scale'; readonly typed: number; readonly scale: number }
   | { readonly kind: 'brand-only'; readonly names: readonly string[] }
+  | { readonly kind: 'distance'; readonly typed: number; readonly step: string; readonly px: number }
   | { readonly kind: 'link-rest' }
   | { readonly kind: 'draw-exit' }
   | { readonly kind: 'links-empty' }
@@ -144,6 +145,7 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
   }
 
   const patterns = isObj(b.motionPersonality) ? b.motionPersonality.patterns : undefined;
+  repairs.push(...repairTypedDistances(b.motionPersonality));
   for (const [name, tracks] of isObj(patterns) ? Object.entries(patterns) : []) {
     if (MOTION_PATTERNS.find((p) => p.name === name)?.half !== 'exit' || !isObj(tracks)) continue;
     for (const track of Object.values(tracks)) {
