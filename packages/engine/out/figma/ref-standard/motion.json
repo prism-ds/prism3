@@ -171,6 +171,20 @@
       }
     },
     {
+      "name": "rsds/motion/duration-ms/1500",
+      "resolvedType": "TIMING",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "1500ms — duration primitive",
+      "value": 1.5,
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-motion-duration-ms-1500)"
+      }
+    },
+    {
       "name": "rsds/motion/duration-ms/1600",
       "resolvedType": "TIMING",
       "scopes": [
@@ -182,6 +196,20 @@
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--rsds-motion-duration-ms-1600)"
+      }
+    },
+    {
+      "name": "rsds/motion/duration-ms/2000",
+      "resolvedType": "TIMING",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "2000ms — duration primitive",
+      "value": 2,
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--rsds-motion-duration-ms-2000)"
       }
     },
     {
@@ -340,6 +368,22 @@
       },
       "codeSyntax": {
         "WEB": "var(--rsds-motion-duration-longest)"
+      }
+    },
+    {
+      "name": "rsds/motion/duration/slowest",
+      "resolvedType": "TIMING",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "1500ms — slowest duration",
+      "value": 1.5,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/motion/duration-ms/1500"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-motion-duration-slowest)"
       }
     },
     {
@@ -519,6 +563,22 @@
       }
     },
     {
+      "name": "rsds/motion/duration-reduced/slowest",
+      "resolvedType": "TIMING",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "100ms — slowest duration with reduce motion on",
+      "value": 0.1,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/motion/duration-ms/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-motion-duration-reduced-slowest)"
+      }
+    },
+    {
       "name": "rsds/motion/duration-reduced/spin",
       "resolvedType": "TIMING",
       "scopes": [
@@ -612,6 +672,22 @@
       },
       "codeSyntax": {
         "WEB": "var(--rsds-motion-delay-skip)"
+      }
+    },
+    {
+      "name": "rsds/motion/delay/hold",
+      "resolvedType": "TIMING",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "2000ms — a swapped label stays this long before the first returns",
+      "value": 2,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/motion/duration-ms/2000"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-motion-delay-hold)"
       }
     },
     {
@@ -1884,6 +1960,78 @@
       },
       "codeSyntax": {
         "WEB": "var(--rsds-motion-preset-expand-duration-reduced)"
+      }
+    },
+    {
+      "name": "rsds/motion/preset/expand/exit/duration",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "normal — expand exit duration",
+      "resolvedType": "TIMING",
+      "value": 0.2,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/motion/duration/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-motion-preset-expand-exit-duration)"
+      }
+    },
+    {
+      "name": "rsds/motion/preset/expand/exit/easing",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "default — expand exit easing",
+      "resolvedType": "EASING",
+      "value": {
+        "type": "CUSTOM_CUBIC_BEZIER",
+        "easingFunctionCubicBezier": {
+          "x1": 0.2,
+          "y1": 0,
+          "x2": 0,
+          "y2": 1
+        }
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/motion/easing-role/default"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-motion-preset-expand-exit-easing)"
+      }
+    },
+    {
+      "name": "rsds/motion/preset/expand/exit/delay",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "none — expand exit delay",
+      "resolvedType": "TIMING",
+      "value": 0,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/motion/duration-ms/0"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-motion-preset-expand-exit-delay)"
+      }
+    },
+    {
+      "name": "rsds/motion/preset/expand/exit/duration-reduced",
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "description": "normal reduced — expand exit reduced duration",
+      "resolvedType": "TIMING",
+      "value": 0.1,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/motion/duration-reduced/normal"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-motion-preset-expand-exit-duration-reduced)"
       }
     },
     {

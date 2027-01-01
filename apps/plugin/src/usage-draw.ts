@@ -17,7 +17,7 @@ import { isBlank, oursIn, placeOf, placesOn, setOurs } from './brand-words';
 import { nameCopies, nameLeft, removeOwn } from './spec-tag';
 import { ownSpecsOf } from './spec-panel';
 import { linkedDefs, planUsage, type UsagePlan } from './usage-plan';
-import { drawUsage, usageExamples } from './usage-sheet';
+import { drawUsage, linkedTexts, setLinks, usageExamples } from './usage-sheet';
 import { SHEET_CLEAR, earlierBox, settleEarlier, sheetMisplaced, sheetSpot, takeOrder } from './sheet-place';
 import { keepEarlier } from './earlier-docs';
 import { markAnchor } from './set-moved';
@@ -35,9 +35,9 @@ const showsKey = (set: PNode, plan: UsagePlan, brand: string | null): string => 
 /** The page the shared parts stand on; null in a file never set up, which draws no sheets. */
 export const partsPageOf = (api: Pick<PanelApi, 'root'>): DocsPartsPage | null => fileComponentsPageOf(api as unknown as Parameters<typeof fileComponentsPageOf>[0]) as unknown as DocsPartsPage | null;
 /** THE SETS THE ROWS LINK TO (#2970 item 3): each def the plan names, by its one set in the file. */
-export const usageLinks = (api: Pick<PanelApi, 'root'>, plan: UsagePlan): Record<string, string> => {
+export const usageLinks = (api: Pick<PanelApi, 'root'>, plan: UsagePlan, all = api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]): Record<string, string> => {
   const want = new Set(linkedDefs(plan)), out: Record<string, string> = {};
-  const sets = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).filter((n) => n.type === 'COMPONENT_SET' && !n.removed && want.has(String(n.name)));
+  const sets = all.filter((n) => n.type === 'COMPONENT_SET' && !n.removed && want.has(String(n.name)));
   for (const d of [...want].sort()) { const hit = sets.filter((n) => n.name === d); if (hit.length === 1 && hit[0].id) out[d] = String(hit[0].id); }
   return out;
 };
@@ -215,6 +215,35 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   } catch { out.skipped.push(`The new usage sheets for ${def.id} are drawn, but Figma refused the last step. Run Update file again`); }
   out.misses = [...new Set(out.misses)];
   return out;
+};
+
+/**
+ * LINKS TO SETS BUILT SINCE (#7135, review of #7165). A component is built after its parts, so a part's sheets are drawn before most of
+ * the sets they name. Once a run has built the last of them, each drawn sheet gets the links it lacks: the links alone, with nothing drawn
+ * again. Only on sheets that say what they would say now, and that nobody has edited. The rest have theirs at their next draw.
+ * Returns how many sheets it wrote on. Never throws: a sheet Figma refuses stays as it is.
+ */
+export const linkLate = async (api: PanelApi, opts: UsageDrawOptions = {}, breathe: () => Promise<unknown> = async () => undefined): Promise<number> => {
+  let n = 0;
+  try {
+    const { modes } = await usageModes(api), sets = api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[];
+    for (const p of api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: DOC_PANEL_NS, keys: [DOC_PANEL_KEY] } }) as readonly PNode[]) try {
+      const tag = p.removed ? null : readPanelTag(p), def = tag?.state === 'live' ? componentDefs.find((d) => d.id === tag.def) : undefined, data = (k: string): string => p.getSharedPluginData?.(DOC_PANEL_NS, k) ?? '';
+      if (!def || !ownPanel(p, tag!)) continue;
+      const plan = planUsage(def, { modes, names: opts.names, releases: opts.releases, rtl: opts.rtl }), links = usageLinks(api, plan, sets);
+      if (data(DOC_PANEL_PLAN) !== `${PANEL_FORMAT}:${plan.hash}` || data(DOC_PANEL_LINKS) === JSON.stringify(links)) continue;
+      await breathe();
+      const texts = linkedTexts(p, plan, links), mains = await mainsOf(p);
+      for (const { t } of texts) for (const r of (t as unknown as SgNode).getStyledTextSegments?.(['fontName']) as { fontName: { family: string; style: string } }[] ?? []) await api.loadFontAsync(r.fontName);
+      // Nothing waits on Figma from here: what is read as nobody's is what is written on and recorded.
+      if ((await sheetsRead(p, mains)) !== 'same') continue;
+      for (const x of texts) setLinks(x.t, x.links);
+      p.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINKS, JSON.stringify(links));
+      p.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await sheetsPrint(p, mains));
+      n++;
+    } catch { /* this one has them at its next draw */ }
+  } catch { /* none is written */ }
+  return n;
 };
 
 /** Before a set is built on `page`: its def's unedited sheets whose set is gone come off, as its labels do. An edited one stays. */

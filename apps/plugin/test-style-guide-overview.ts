@@ -95,8 +95,8 @@ const shapes = (sheet: Any, title: string): { caption: string; shape: Any }[] =>
   const depth = shapes(sheet, 'depth');
   eq([depth.map((x) => x.caption), depth[0].shape.effectStyleId === f.host.effects.find((e) => e.name === 'shadow/xs')!.id], [['xs', 'sm', 'md', 'lg', 'xl', '2xl', 'inset'], true], '1: each shadow of the light page, by its style');
   const bars = shapes(sheet, 'motion');
-  eq([bars[0].caption, bars.at(-1)!.caption, bars.length], ['instant · 65 ms', 'longest · 1690 ms', 9], '1: how long each movement lasts, shortest first, no loop and no reduced time');
-  eq([bars[1].shape.children[0].width, bars.at(-1)!.shape.children[0].width].map(Math.round), [92, 1200], '1: each bar in proportion to its time');
+  eq([bars[0].caption, bars.at(-1)!.caption, bars.length], ['instant · 65 ms', 'slowest · 1950 ms', 10], '1: how long each movement lasts, shortest first, no loop and no reduced time');
+  eq([bars[1].shape.children[0].width, bars.at(-1)!.shape.children[0].width].map(Math.round), [80, 1200], '1: each bar in proportion to its time');
   const type = sectionsOf(sheet)[2];
   eq(texts(type).filter((t) => ['Display', 'Title', 'Body'].includes(t)), ['Display', 'Title', 'Body'], '1: three voices of type');
   const styleOf = new Map(f.host.styles.map((s) => [s.id, s.name]));

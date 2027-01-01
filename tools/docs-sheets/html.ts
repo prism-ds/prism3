@@ -63,6 +63,7 @@ export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> =
       s.push(`font:${/italic/i.test(f.style) ? 'italic ' : ''}${(n.boundVariables?.fontStyle ? undefined : at('fontWeight')) ?? WEIGHT[f.style.replace(/ ?Italic/, '') || 'Regular'] ?? 400} ${size}px '${stand[f.family] ?? f.family}',sans-serif`,
         `line-height:${lh?.unit === 'PIXELS' ? `${lh.value}px` : lh?.unit === 'PERCENT' ? lh.value / 100 : 1.2}`,
         `letter-spacing:${ls?.unit === 'PERCENT' ? `${ls.value / 100}em` : `${ls?.value ?? 0}px`}`, `color:${color(n, shown(n.fills)[0])}`, grows || stretch ? (wraps ? 'white-space:pre-wrap' : '') : wraps ? `white-space:pre-wrap;width:${n.width}px` : 'white-space:pre', ...(n.characters === '' ? ['min-height:1lh'] : []), ...(n.textAlignHorizontal === 'RIGHT' ? ['text-align:right'] : n.textAlignHorizontal === 'CENTER' ? ['text-align:center'] : []),
+        ...(n.textTruncation === 'ENDING' && n.maxLines ? [`display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${n.maxLines};overflow:hidden`] : []),
         ...(n.textAlignVertical === 'CENTER' && n.textAutoResize === 'NONE' ? [`line-height:${n.height}px`] : []), ...(n.opacity !== undefined && n.opacity !== 1 ? [`opacity:${n.opacity}`] : []));
       return `<div${id(n)} style="${esc(s.join(';'))}">${wordsOf(n)}</div>`;
     }

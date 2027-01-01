@@ -86,7 +86,9 @@ for (const [group, row] of [['checkbox-group', 'checkbox-row'], ['radio-group', 
   is([rtl(plan(got, arabic([group])))!.line, rtlSets([group], componentDefs, { swapTarget: SWAP_TARGET }).some((s) => s.name === `rtl/${row}`)], [`In Figma, use rtl/${row}. In code, use the same component on a dir="rtl" page.`, true], `gate/brought by a group: with only ${group} ticked, ${row}'s set is named, and the engine builds it`);
 }
 ok(!JSON.stringify(without).includes('ight to left'), 'gate/no Arabic: nothing on the sheet says right to left');
-is(JSON.stringify({ ...shown, sections: shown.sections.filter((s) => s.id !== 'rtl') }), JSON.stringify(without), 'gate/no Arabic: the rest of the sheet is the same, to the byte');
+// The section for agents names the right-to-left set, and `test-agent-facts.ts` holds the rest of it.
+const rest = (p: SheetPlan): string => JSON.stringify({ ...p, sections: p.sections.filter((s) => s.id !== 'rtl' && s.id !== 'agents') });
+is(rest(shown), rest(without), 'gate/no Arabic: the rest of the sheet is the same, to the byte');
 const now = JSON.parse(without.print) as Fingerprint;
 is([outOfDate(shown.print, now), shown.print === without.print], [[], true], 'gate/what a sheet was drawn from has no part of this, so none reads as out of date');
 ok(!rtl(plan({ facts: { ...field.facts, remote: true, whole: false }, records: { ...field.records, remote: true, plan: null } }, LISTS)), 'gate/from a library: the brand it was built with isn\'t this file\'s, so it has no section');

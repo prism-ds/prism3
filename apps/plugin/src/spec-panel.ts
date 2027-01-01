@@ -19,6 +19,7 @@
  */
 import { currentDefId } from '@prism3/engine';
 import { componentSpec, type ComponentDef, componentDefs } from '@prism3/engine/components';
+import { agentFacts } from './agent-facts';
 import { fnv } from './style-guide';
 import { SHEET_CLEAR, earlierBox, settleEarlier, sheetSpot } from './sheet-place';
 import { keepEarlier } from './earlier-docs';
@@ -38,8 +39,8 @@ const SHEET_FIRST_PLACE = [{ x: 0, y: 0, width: 880, height: 1 }] as const;
 /** What it was drawn from (`specKey`). Shared, so another tool can read it. */
 export const SPEC_PANEL_PLAN = 'specPanelPlan';
 /** Raise when the look or the words of every sheet change, so each drawn one reads as due again. 4: the sheet of the shared parts, in
- *  place of the 880 panel (#4488). */
-const SPEC_FORMAT = 4;
+ *  place of the 880 panel (#4488). 5: the section for agents (#7135). */
+const SPEC_FORMAT = 5;
 /** Where the look before put a spec: this far right of a usage frame. */
 const SPEC_GAP = 40;
 
@@ -127,7 +128,7 @@ export const untabSpecs = async (api: Pick<PanelApi, 'root'>, sets: readonly PNo
 export const specKey = (set: PNode, def: ComponentDef, of: { materialize: (d: ComponentDef) => ComponentDef; brand?: string; /** The brand's right-to-left list, where it has a script for one. */ rtl?: readonly string[] | null; turned?: PNode | null }): string => {
   // `<engine>|<plan>|<revision>`: only the plan says the variant changed.
   const built = (s: PNode | null | undefined): unknown => s && (s.children ?? []).map((m) => [m.name, (m.getSharedPluginData?.(SPEC_PANEL_NS, STAMP_KEY) ?? '').split('|')[1]]);
-  const s = JSON.stringify([componentSpec(def, { def: of.materialize(def) }), of.brand, of.rtl ?? null, String(set.name), built(set), built(of.turned)]);
+  const s = JSON.stringify([componentSpec(def, { def: of.materialize(def) }), agentFacts(def), of.brand, of.rtl ?? null, String(set.name), built(set), built(of.turned)]);
   return `${SPEC_FORMAT}:${fnv(s, false)}${fnv(s, true)}`;
 };
 /** #4882: why a set's live spec is behind `key`, or null: `look`, drawn in an earlier look; `component`, what it says changed. */

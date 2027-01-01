@@ -35,8 +35,10 @@
  * A sheet somebody has already changed or moved, and the failure says so. And any layer somebody took out of the sheet, with
  * all it holds, whether the sheet is still there or not (`put`): it is theirs. The parts stay, as any run leaves them.
  */
-import type { PairSide, SheetCell, SheetPlan, SheetTable } from './component-sheet-model';
+import type { PairSide, SheetCell, SheetPlan, SheetSection, SheetTable } from './component-sheet-model';
 import { SECTION_W, SHEET_PAD, ensureDocsParts, followWidth, headerPart, kitOf, rowPart, sectionPart, stagePart, textPart, type DocsPartsApi, type DocsPartsPage, type Kit, type PartNode } from './docs-parts';
+import { byTail } from './brand-type';
+import { CODE_STYLE, TOOL_MONO } from './doc-block';
 import { panelPrint, printMatches, printRead, type PNode, type PanelVariable } from './doc-panel';
 import { placeClear } from './file-components';
 import { facade } from './host-facade';
@@ -357,6 +359,7 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
         homes.set(s.author.id, { into: sec, fresh: f, mark: s.author.mark, filled: false });
       }
       for (const t of s.tables) await table(t, sec);
+      if (s.code) await code(s.code, sec);
     });
 
     async function pair(sides: readonly PairSide[], into: PartNode): Promise<void> {
@@ -402,6 +405,20 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       f.y = box.y - 2 - from.y;
     }
 
+    /** Text in the brand's code style, or the tool's own mono where it has none (#4806), cut to its first lines on the sheet: the layer
+     *  holds all of it, for a tool to read and for a person who takes the cut off. */
+    async function code({ text, lines }: NonNullable<SheetSection['code']>, into: PartNode): Promise<void> {
+      const style = byTail(((await host.getLocalTextStylesAsync?.()) ?? []) as readonly { id: string; name: string; fontName?: { family: string; style: string } }[], CODE_STYLE);
+      const x = await k.text('JSON', '', 'small', 'ink'), loads = (f: { family: string; style: string }): Promise<boolean> => host.loadFontAsync(f).then(() => true, () => false);
+      if (style?.fontName && await loads(style.fontName)) await x.setTextStyleIdAsync?.(style.id);
+      else for (const f of TOOL_MONO) if (await loads(f)) { x.fontName = f; break; }
+      x.characters = text;
+      const f = k.paint(k.rounded(k.frame('Data', 'VERTICAL', { padding: { t: 24, r: 32, b: 24, l: 32 } })), 'stage');
+      put(into, f); put(f, x);
+      k.wide(f, SECTION_W); k.wide(x, SECTION_W - 64);
+      Object.assign(x, { textTruncation: 'ENDING', maxLines: lines });
+      await seal(f);
+    }
     async function table(t: SheetTable, into: PartNode): Promise<void> {
       if (t.title) {
         const h = await k.text('Table title', t.title, 'section', 'ink'), pad = k.frame('Title', 'VERTICAL', { padding: { t: 32, r: 0, b: 8, l: 0 } });
