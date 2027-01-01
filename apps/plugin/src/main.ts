@@ -68,7 +68,7 @@ import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText
 import { ensureFileComponents } from './file-components';
 import { ensureDocsParts } from './docs-parts';
 import type { DocsPartsApi, DocsPartsPage, DocsPartsResult } from './docs-parts';
-import { runStyleGuide, removeRetiredTables, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, catalogPace, behindSections, cardSetsIn, catalogFor, isSetUp, editedTables, SKIP_REASON } from './style-guide';
+import { runStyleGuide, removeRetiredTables, tablesDrawn, untouchedTables, offTables, styleGuideSummary, readCatalog, catalogPace, behindSections, cardSetsIn, catalogFor, isSetUp, editedTables, SKIP_REASON } from './style-guide';
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
 import { blockHeadersLines, pageHeaderItems, placeBlockHeaders } from './page-header';
@@ -3696,7 +3696,9 @@ const styleGuideCatalog = async (): Promise<void> => {
   try {
     const catalog = await readStyleGuideCatalog();
     // #5411: with style guides on None, the tables Clean up offers, read only then: each one is read whole.
-    postToUi({ type: 'style-guide-catalog', catalog: guidesNone() ? { ...catalog, removable: await untouchedTables(figma.root.children as unknown as Parameters<typeof untouchedTables>[0], handBack()) } : catalog });
+    const off = guidesNone() ? await offTables(figma.root.children as unknown as Parameters<typeof offTables>[0], handBack()) : null;
+    postToUi({ type: 'style-guide-catalog', catalog: off ? { ...catalog, removable: off.filter((t) => !t.why),
+      edited: off.filter((t) => t.why).map(({ id, name, why }) => ({ id, name, ...(why === 'unchecked' ? { unrecorded: true as const } : {}) })) } : catalog });
   } catch (e) {
     postToUi({ type: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: (e as Error)?.message ?? String(e) });
   }
@@ -3862,7 +3864,7 @@ const styleGuideCleanup = async (ids: string[], untouched: string[], sink: Actio
     if (ids.length) await saveVersion(figma, { run: 'tables' });
     // Listed as nobody's while style guides were None: not removed once they are kept again.
     const back = guidesNone() ? [] : ids.filter((id) => untouched.includes(id));
-    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids.filter((id) => !back.includes(id)), untouched);
+    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids.filter((id) => !back.includes(id)), untouched, guidesNone());
     left.push(...back);
     const n = removed.length;
     const summary = n ? `${n} table${n === 1 ? '' : 's'} removed: ${removed.join(', ')}` : 'No table removed';

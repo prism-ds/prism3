@@ -162,7 +162,18 @@ export const asWritten = (n: SgNode): boolean => { const now = wordsIn(n); retur
 /** What Figma lists as changed on a text Prism3 put on a sheet when nobody touched it: the words, and the sizes and place layout gives it. */
 const OURS_ON_TEXT = new Set(['characters', 'componentProperties', 'styledTextSegments', 'width', 'height', 'x', 'y', 'relativeTransform', 'constraints', 'textAutoResize',
   'layoutSizingHorizontal', 'layoutSizingVertical', 'layoutAlign', 'layoutGrow', 'counterAxisSizingMode', 'primaryAxisSizingMode', 'parent', 'pluginData', 'expanded']);
+const RUN_FIELDS = ['fontName', 'fontSize', 'fills', 'textStyleId', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight', 'listOptions', 'indentation'];
 const pinned = (n: SgNode): boolean => Object.keys((n as { explicitVariableModes?: object }).explicitVariableModes ?? {}).length > 0;
+/** What a person changed on an instance a run keeps, layer by layer: each field Figma lists but the words and sizes, with its value,
+ *  a run of its words set apart, and a mode pinned on a layer, which Figma's list leaves out. */
+export const changedOn = (n: SgNode): string[] => {
+  const of = new Map(((n as { overrides?: readonly { id: string; overriddenFields: readonly string[] }[] }).overrides ?? []).map((o) => [String(o.id), o.overriddenFields]));
+  return [n, ...(n.findAll?.(() => true) ?? []) as SgNode[]].flatMap((k, i) => {
+    const listed = of.get(String(k.id)) ?? [], at = (f: string): string => `${i}:${f}=${JSON.stringify((k as Record<string, unknown>)[f], (_, v: unknown) => (typeof v === 'symbol' ? 'mixed' : v)) ?? ''}`;
+    const runs = listed.includes('styledTextSegments') ? (k as { getStyledTextSegments?(f: readonly string[]): readonly unknown[] }).getStyledTextSegments?.(RUN_FIELDS) ?? [] : [];
+    return [...listed.filter((f) => !OURS_ON_TEXT.has(f) && !/^(annotations|hyperlink|reactions)$/.test(f)).sort().map(at), ...(runs.length > 1 ? [`${i}:${JSON.stringify(runs)}`] : []), ...(k !== n && pinned(k) ? [at('explicitVariableModes')] : [])];
+  });
+};
 /** Whether a person changed how a text Prism3 wrote looks, or its name: anything Figma lists but the words and sizes, a run of its
  *  words set apart, or a mode pinned on it, which Figma's list leaves out. */
 const restyled = (n: SgNode): boolean => {
@@ -170,7 +181,7 @@ const restyled = (n: SgNode): boolean => {
   if (list.some((o) => o.overriddenFields.some((k: string) => !OURS_ON_TEXT.has(k)))) return true;
   const runs = new Set(list.filter((o) => o.overriddenFields.includes('styledTextSegments')).map((o) => String(o.id)));
   return [n, ...(n.findAll?.(() => true) ?? []) as SgNode[]].some((k) => pinned(k)
-    || (runs.has(String(k.id)) && ((k as { getStyledTextSegments?(f: readonly string[]): readonly unknown[] }).getStyledTextSegments?.(['fontName', 'fontSize', 'fills', 'textStyleId', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight', 'listOptions', 'indentation']).length ?? 1) > 1));
+    || (runs.has(String(k.id)) && ((k as { getStyledTextSegments?(f: readonly string[]): readonly unknown[] }).getStyledTextSegments?.(RUN_FIELDS).length ?? 1) > 1));
 };
 /** The side column as every earlier build drew it, but for its width; a field left out here is one Figma starts a frame with empty. */
 const COLUMN: Readonly<Record<string, unknown>> = { name: 'Text', visible: true, opacity: 1, blendMode: 'PASS_THROUGH', clipsContent: true, layoutMode: 'VERTICAL', layoutWrap: 'NO_WRAP', itemSpacing: 48,
