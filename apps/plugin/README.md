@@ -458,6 +458,10 @@ Dark, and to the inverse ground where the set has it.
   shows what the new one does; otherwise it can't be told, and is kept, named "(kept)" (#6881). Words typed on an example count too
   (#6886). Each earlier sheet is read again as it is removed, and a new one somebody worked on while it was drawn (`src/draw-watch.ts`)
   gets no print of its own, so the next draw keeps it (#6887). A panel from before the sheets is treated the same.
+- **A brand's own words** go in four marked frames (`src/brand-words.ts`, #7135): About, When to use and When not to use, and a hidden
+  Examples section. Writing in one is no edit of the sheet. A draw moves each to the new sheet before the old one goes (`carry`,
+  `src/usage-draw.ts`), and everything else reads such a sheet as somebody's (`src/usage-read.ts`). `docs/50-brand-words-on-docs-sheets.md` says how
+  to find and fill them; `test-brand-words.ts` holds that none is lost.
 - **The tag** is still `prism3`/`docPanel`, never `furniture`, because the labels' clear removes what it finds.
 
 A taxonomy page's sets share one pair of sheets, under its lead's set (`lead` in `src/file-taxonomy.ts`: Button, and the Row for
