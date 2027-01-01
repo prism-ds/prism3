@@ -29,6 +29,7 @@ import { layerPart } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { OF_STYLE } from './layer-settings';
 import { REACTIONS_PATH } from './reactions';
+import { marksOn } from './by-hand';
 import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, filledModes, mainSignature, nodesByPath, ownProps, placeSaid, placeUnlaid, propId, sameSpot, placeDiffers, unlikeMoved, type Art, type Baseline, type Spot, type Edits, type SnapNode, type Unlike } from './member-baseline';
 
 /** One layer as it read. `own` is what it is, `type` what a text or effect style sets, `place` what its parent writes on it,
@@ -237,8 +238,8 @@ export type RunEdits = ReturnType<typeof createRunEdits>;
 
 /** What a run says about a person's changes to one set. `twice`: variants somebody else added first (#5894). `due`: something
  *  is left for the next run. */
-export type Meanwhile = { left: string[]; placed: string[]; kept: string[]; twice: string[]; properties: string[] };
-export const isDue = (m: Meanwhile | undefined): boolean => !!m && m.left.length + m.placed.length + m.properties.length > 0;
+export type Meanwhile = { left: string[]; placed: string[]; /** #7117: left for a note or an export setting on a shape of an icon the update would draw again. */ noted?: string[]; kept: string[]; twice: string[]; properties: string[] };
+export const isDue = (m: Meanwhile | undefined): boolean => !!m && m.left.length + m.placed.length + (m.noted?.length ?? 0) + m.properties.length > 0;
 
 /** What an instance placed on a page says in its own layers: its words, and what is set on what it nests. What a component
  *  property drives is left out, since the update moves those itself. */
@@ -250,7 +251,11 @@ export const saysNow = (inst: unknown): string => {
   return hashOf(walk(inst as Live, true));
 };
 
-export const createRunEdits = () => {
+/** #7117: the note, export setting or dev status on a layer, as one string, '' for none. */
+export const marksSaid = (node: unknown): string => { const l = marksOn(node); return l.length ? JSON.stringify(l) : ''; };
+
+/** `listed`: what the run's check found on each layer it named, by id (`marksSaid`), so Overwrite takes those and nothing put on since (#7117). */
+export const createRunEdits = (listed: ReadonlyMap<string, string> = new Map()) => {
   const looks = new Map<string, Look>();
   /** Each variant held, by its name: found again where Figma gave it a new id. */
   const names = new Map<string, { id: string; live: unknown }>();
@@ -261,7 +266,7 @@ export const createRunEdits = () => {
   const marks = new Map<string, string>();
   const found = new Map<string, Found>();
   const twice: string[] = [];
-  const placed: string[] = [];
+  const placed: string[] = [], noted: string[] = [];
   const guards = new Map<string, () => boolean>();
   const properties: string[] = [];
   let cur: Writing | null = null;
@@ -295,11 +300,13 @@ export const createRunEdits = () => {
     found: found as ReadonlyMap<string, Found>,
     /** Variants somebody else added before this update could (#5894). */
     twice,
+    /** Variants left for what is on an icon's own shape (#7117). */
+    noted: noted as readonly string[],
     /** Component properties somebody changed since the check, which the update leaves. */
     properties,
     told: (): Meanwhile | undefined => {
       const by = (how: Found['how']): string[] => [...found].filter(([, f]) => f.how === how).map(([n]) => n);
-      const m = { left: by('left').filter((n) => !placed.includes(n)), placed: [...placed], kept: by('kept'), twice: [...twice], properties: [...properties] };
+      const m = { left: by('left').filter((n) => !placed.includes(n) && (!noted.includes(n) || any(found.get(n)!.edits))), placed: [...placed], ...(noted.length ? { noted: [...noted] } : {}), kept: by('kept'), twice: [...twice], properties: [...properties] };
       return Object.values(m).some((l) => l.length) ? m : undefined;
     },
     report, isLeft,
@@ -373,13 +380,26 @@ export const createRunEdits = () => {
       if (!c) return true;
       const e = none();
       for (const [id, b] of lookAt(node, false)) {
-        if (c.mine.has(id) || c.dirty.has(id)) continue;
-        const was = c.expect.get(id), at = b.path === '.' ? path : `${path}/${b.path}`;
+        if (c.mine.has(id)) continue;
+        const was = c.expect.get(id), at = b.path === '.' ? path : `${path}/${b.path}`, mark = marksSaid(b.live);
+        // No look holds a mark, and it goes with the layer, so it is asked for here (#7117).
+        if (mark && mark !== listed.get(id)) { e.changed.add(at); continue; }
+        if (c.dirty.has(id)) continue;
         if (!was || was.name !== b.name) e.added.add(at); else if (!same(was, b) || was.driven !== b.driven || was.type !== b.type) e.changed.add(at);
       }
       if (any(e)) { join(c.edits, e); c.short = true; return false; }
       for (const id of lookAt(node, false).keys()) c.mine.add(id);
       return true;
+    },
+    /** #7117: may Prism3 draw this glyph again? Not with a note or an export setting on a shape of it, which would go with the shape. The check can't
+     *  know which drawings change, so it listed none, and no choice was made over one: the drawing stays and the variant is named. */
+    mayRedraw(glyph: unknown): boolean {
+      const c = cur;
+      if (!c || !kidsOf(glyph).some((k) => [...lookAt(k, false).values()].some((l) => marksSaid(l.live)))) return true;
+      if (!noted.includes(c.name)) noted.push(c.name);
+      c.short = true;
+      report(c.name, 'left', none());
+      return false;
     },
     /** Did somebody delete the part at `path`, which `parent` held, or rename it? */
     deleted(parent: unknown, path: string): boolean {

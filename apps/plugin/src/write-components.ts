@@ -2548,7 +2548,7 @@ const writeComponentSet = async (
         // host inks (`descendantFills`, every icon) does not: its fills are the binding written after, never the import's.
         const ownPaint = !n.descendantFills;
         const sig = (k: Wr): string => (k.children ?? []).map((v) => JSON.stringify([v.type, (v as { vectorPaths?: unknown }).vectorPaths ?? null, Math.round(v.width ?? 0), Math.round(v.height ?? 0), ...(ownPaint ? [(v as { fills?: unknown }).fills ?? null] : [])])).join('|');
-        if (sig(fresh) !== sig(ex)) {
+        if (sig(fresh) !== sig(ex) && (!during || during.mayRedraw(ex))) {
           for (const old of [...(ex.children ?? [])]) if (!during || during.mayDrop(old, path)) wr(old).remove?.();
           for (const v of [...(fresh.children ?? [])]) { ex.appendChild?.(v); during?.made(v); }
         }
@@ -3802,6 +3802,11 @@ const writeComponentSet = async (
         if (!prior?.held) now.held[p] = UNKNOWN_HELD;
         else if (prior.held[p] !== undefined) now.held[p] = prior.held[p];
         else delete now.held[p];
+      }
+      // And the combined shapes in its icon (#7096), for the same reason. A record from before says nothing of them, and goes on saying nothing.
+      if (!entry.accept && now.shapes) for (const p of entry.keep) {
+        if (prior?.shapes?.[p] !== undefined) now.shapes[p] = prior.shapes[p];
+        else delete now.shapes[p];
       }
       // And where a moved or resized layer sat (#6294): its new place recorded as built would be put back by the next update. A record
       // from before that has none, so the layer keeps none.
