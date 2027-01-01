@@ -615,11 +615,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // to the last load.
   if (m.kind === 'saved-input' && resetAsked) {
     const saved = savedFrom(m.input), load = loadAsked;
-    resetAsked = false;
+    resetAsked = loadAsked = false;
     // #6009: "Load the file's brand", when this build can't take it: the choice again, without Load. Never the last load.
     if (load && !saved) { setHost({ brandMoved: { loadable: false } }); hostChanged(); } else { resetWith(saved); resetSent = saved && !lastError && m.sent ? m.sent : 0; if (resetSent) commit.postBrandTaken(resetSent); }
-    // #6615: after the brand is on screen, so the stopped run stays until the count of that brand is asked for.
-    loadAsked = false;
   }
   // Q5976.4.5: the work kept on this computer for this file, and whether the last keep was kept.
   if (PRISM3_HOST === 'figma' && m.kind === 'kept-edits') { keptRead = m; notRead = !m.ok; }

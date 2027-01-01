@@ -42708,7 +42708,8 @@ for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 
     const first = await asked();
     await page.waitForTimeout(1500);
     const later = await asked();
-    const most = issue === '#6738' ? [1, 1] : [2, 2];
+    // #6615: both routes show the Queue while the count is out, so each checks it with the brand on screen and again once counted.
+    const most = issue === '#6738' ? [1, 2] : [2, 2];
     ok(JSON.stringify([first, later]) === JSON.stringify([most, most]), `${where}: ${how}, the file is not read or checked again and again ([file-sets-request, update-check-request] since before it, then 1.5 s on: ${JSON.stringify([first, later])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
