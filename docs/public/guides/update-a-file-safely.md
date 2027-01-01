@@ -241,7 +241,7 @@ If a removal of usage sheets or specs fails, the tab says why and keeps the rows
 
 If the file changed after the tab's check, it deletes nothing and says so: "Nothing removed — the file changed after the check. Check again." <!-- src: apps/plugin/src/prune-figma.ts@"moved: 'Nothing removed — the file changed" --> Otherwise it saves a named version, then deletes. <!-- src: apps/plugin/src/main.ts@"const refusal = pruneConfirmRefusal".."catch (e) { sink.post"#728613c3 -->
 
-After a style-guide run that found tables Prism3 no longer draws, **Clean up** lists them too, under **Style guides**, as it does the tables nobody has changed once Docs › Style guides is set to None, and **Remove *N* items** deletes them with the rest. <!-- src: apps/studio/src/state/update-file.ts@"panels: 'Usage', specs: 'Specs', tables: 'Style guides'" -->
+After a style-guide run that found tables Prism3 no longer draws, **Clean up** lists them too, under **Style guides**, as it does every table once Docs › Style guides is set to None, with the edited ones unchecked, and **Remove *N* items** deletes them with the rest. <!-- src: apps/studio/src/state/update-file.ts@"panels: 'Usage', specs: 'Specs', tables: 'Style guides'" -->
 
 While Docs › Cover is **None**, the tab also lists the library cover, under **Cover**. It starts unticked, since it is often the file's thumbnail, so tick it to remove it. A cover you edited stays and isn't listed, and so does one with anything in its logo slot. <!-- src: apps/plugin/src/cover-frame.ts@"export const removableCover" --> <!-- src: apps/studio/src/state/update-file.ts@"cleanCoverLine: 'Cover · set to None in Docs'," -->
 

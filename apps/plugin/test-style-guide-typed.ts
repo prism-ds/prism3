@@ -20,7 +20,8 @@
 import { readFileSync } from 'node:fs';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { ensureDocsParts } from './src/docs-parts';
-import { editedTables, removeRetiredTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
+import { editedTables, removeRetiredTables, runStyleGuide, styleGuideSummary, untouchedTables, offTables, type StyleGuideRun } from './src/style-guide';
+import { fingerprintOf } from './src/style-guide';
 import type { StyleGuideOptions } from './src/messages';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -346,6 +347,84 @@ for (const layer of ['Name', 'Value 1', 'From 1', 'Value 2']) for (const [what, 
   const first = await lists(f);
   await run(f, {}, { brand: 'Another brand' });
   eq([all(f, (n) => n.name === 'Notes').length > 8, first, await lists(f)], [true, [], []], '#7028 untouched/a whole file: nothing is listed, before or after its words change');
+}
+
+// -- how it looks (#5961, #7045) --------------------------------------------------------------------------------------------
+// What a run keeps of a section, its own frame and its heading, changed in looks alone. (mutations: `touchedOf` not asking
+// `relooked` → `looks/`; the look taken again after a run → `looks/`; `arranged` off → `arranged/`; an earlier build's section
+// taken as it is → `looks before/`)
+{
+  const RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
+  const offered = async (f: File): Promise<boolean> => (await untouchedTables(f.pages)).some((t) => t.name === 'Style guide — Text');
+  const heading = (s: Any): Any => s.children[0].children[0];
+  const looks: [string, (s: Any) => Any, string, unknown][] = [
+    ['the section filled', (s) => s, 'fills', RED], ['the section outlined', (s) => s, 'strokes', RED], ['the section faded', (s) => s, 'opacity', 0.5], ['the section hidden', (s) => s, 'visible', false],
+    ['the section clipping', (s) => s, 'clipsContent', true], ['the section aligned', (s) => s, 'counterAxisAlignItems', 'CENTER'],
+    ['the heading faded', heading, 'opacity', 0.5], ['the heading hidden', heading, 'visible', false], ['the title recolored', (s) => named(heading(s), 'Title'), 'fills', RED], ['the title resized', (s) => named(heading(s), 'Title'), 'fontSize', 33],
+    ['the title in capitals', (s) => named(heading(s), 'Title'), 'textCase', 'UPPER'], ['the title aligned', (s) => named(heading(s), 'Title'), 'textAlignHorizontal', 'RIGHT'],
+  ];
+  for (const [what, at, field, to] of looks) {
+    const f = file(COLOR);
+    await run(f, TEXT);
+    const n = at(section(f, 'Text')), was = n[field], seen = [await offered(f)];
+    n[field] = to;
+    seen.push(await offered(f));
+    for (let i = 0; i < 2; i++) { await run(f, TEXT); seen.push(await offered(f)); }
+    ok(!n.removed && JSON.stringify(n[field]) === JSON.stringify(to), `#5961 looks/${what}: a run keeps it`);
+    eq(seen, [true, false, false, false], `#5961 looks/${what}: the section is somebody's, before a run and after one and two`);
+    if (at(section(f, 'Text')) === section(f, 'Text')) { n[field] = was; await run(f, TEXT); ok(await offered(f), `#5961 looks/${what}: and is Prism3's again after a run, once it is put back`); }
+    n[field] = to;
+    f.host.vars.splice(0, f.host.vars.length, ...f.host.vars.filter((v) => !COLOR.test(v.name)));
+    const r = await run(f, {});
+    ok(!n.removed && !r.deleted.includes('Style guide — Text') && r.kept.some((k: Any) => k.name === 'Style guide — Text' && k.reason === 'edited'), `#7045 looks/${what}: with its tokens gone, two runs later, the section stays, and the run says it was edited (${JSON.stringify([r.deleted, r.kept])})`);
+  }
+  // The rows' own frame, which a run draws again.
+  for (const [field, to] of [['clipsContent', true], ['primaryAxisAlignItems', 'CENTER'], ['counterAxisAlignItems', 'CENTER']] as const) {
+    const f = file(COLOR);
+    await run(f, TEXT);
+    section(f, 'Text').children[0][field] = to;
+    ok(!await offered(f), `#5961 arranged/${field} on the rows' frame: the section reads as edited`);
+  }
+  // A section an earlier build drew: no record of its look, and a print without the arrangement.
+  const older = async (f: File, edit: (s: Any) => void): Promise<Any> => {
+    const s = section(f, 'Text');
+    for (const n of all(f, () => true)) delete n._data['prism3/prism3-style-guide-looked'];
+    s.setSharedPluginData('prism3', 'prism3-style-guide-print', `3:${await fingerprintOf(s, { bindings: true, overrides: true, measured: true, instances: true })}`);
+    edit(s);
+    return s;
+  };
+  for (const [what, edit, theirs] of [
+    ['untouched', () => undefined, false], ['a row recolored', (s: Any) => { named(row(s, 'text/secondary'), 'Mark').fills = RED; }, false],
+    ['the section filled', (s: Any) => { s.fills = RED; }, true], ['the title recolored', (s: Any) => { named(heading(s), 'Title').fills = RED; }, true],
+  ] as [string, (s: Any) => void, boolean][]) {
+    const f = file(COLOR);
+    await run(f, TEXT);
+    await older(f, edit);
+    const before = await offered(f);
+    await run(f, TEXT);
+    eq([before, await offered(f)], [what === 'untouched', !theirs], `#5961 looks before/${what}: read as it was drawn, and after a run it is ${theirs ? 'still somebody\'s' : 'Prism3\'s, since the run drew the rest again'}`);
+  }
+  // Words Prism3 changes in a heading, and a brand whose values move, are nobody's edit.
+  const f = file(COLOR);
+  await run(f, TEXT);
+  recolor(f, 'text/secondary');
+  await run(f, TEXT, { brand: 'Another brand' });
+  ok(await offered(f), '#5961 looks/untouched: a new brand and new values leave the section Prism3\'s');
+}
+{
+  // Q-HE7 A: Clean up under None lists each drawn table, and says which may be somebody's. (mutation: `why` dropped → `off/`)
+  const f = file(/color\/(text|icon|border)\//);
+  await run(f, {});
+  const at = (t: string): Any => section(f, t);
+  at('Text').children[0].children[3].annotations = [{ label: 'Ask legal' }];
+  at('Icon').setSharedPluginData('prism3', 'prism3-style-guide-print', '');
+  const list = async (): Promise<unknown> => (await offTables(f.pages)).filter((t) => / (Text|Icon|Border)$/.test(t.name)).map((t) => [t.name.slice(14), t.why ?? null]);
+  eq(await list(), [['Text', 'edited'], ['Border', null], ['Icon', 'unchecked']], 'Q-HE7 off/an annotated table is listed as edited, and one with no record as not checked');
+  const ids = ['Text', 'Icon', 'Border'].map((t) => String(at(t).id));
+  const kept = await removeRetiredTables(f.host.api, null, ids, ids, true);
+  eq([kept.removed, kept.left], [['Style guide — Border'], ids.slice(0, 2)], 'Q-HE7 off/one listed as nobody\'s goes only while it is');
+  eq((await removeRetiredTables(f.host.api, null, ids.slice(0, 1))).removed, [], 'Q-HE7 off/with style guides kept, one the file still draws stays, ticked or not');
+  eq((await removeRetiredTables(f.host.api, null, ids.slice(0, 1), [], true)).removed, ['Style guide — Text'], 'Q-HE7 off/one a person ticked goes, edited or not');
 }
 
 if (failed) { console.error(`${failed} of ${ran} FAILED`); process.exit(1); }

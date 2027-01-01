@@ -31,6 +31,7 @@
  * Mutations this fails by name:
  *   · the stamp and the panel's knowledge read back after the write, in place of `notes.values()` → `#6009 table/write`, `/agent`;
  *   · the saved brand not looked at again as the last check ends (`go`) → `#6009 table/write`;
+ *   · an agent's `apply-theme` not asked about the file (#7097) → `#6009 table/agent`;
  *   · a stamp for another brand believed (`ix.brand` not compared) → `#6009 table/open`;
  *   · a part-way write read back as known → `#6009 table/part-way`;
  *   · a style not noted (`notedStyles` left out) → `#6009 table/premise`, `#6009 alone`;
@@ -126,7 +127,7 @@ const NEXT = withHue(313, { density: 'compact' });
 toMain({ type: 'agent-link', on: true });
 
 /** `run` answers whether it wrote, and the brand it put on this window's screen, if it did. `stops`: whether what arrives before the
- *  write must stop it: an agent's `apply-theme` isn't asked about the file (#6009, choice 2). */
+ *  write must stop it, which is every operation that writes: an agent's `apply-theme` too since #7097. */
 type Op = { name: string; start: Shot; before?: () => Promise<unknown>; run: () => Promise<{ ok: boolean; brand?: BrandInput }>; stops?: true; partWay?: true; every: number };
 const CHANGE = [{ mode: 'light', role: 'interactive.primary.border.rest', palette: 'primary', step: '700' }];
 let hash = '';
@@ -137,7 +138,7 @@ const OPS: Op[] = [
   { name: 'load', start: mine, every: 1, before: async () => { lay(first, ALL); if ((await apply(MINE)).brandMoved?.loadable !== true) throw new Error('premise: Load is offered'); }, run: async () => { const r = await send({ type: 'saved-input-request' }, 'saved-input'); take(r.sent); return { ok: true, brand: r.input }; } },
   { name: 'write', start: mine, every: 1, stops: true, run: async () => ({ ok: (await apply(MINE)).ok }) },
   { name: 'replace', start: mine, every: 4, stops: true, before: async () => { lay(first, ARRIVALS.variables); if (!(await apply(MINE)).brandMoved) throw new Error('premise: it asks'); }, run: async () => ({ ok: (await apply(MINE, true)).ok }) },
-  { name: 'agent', start: mine, every: 3, before: () => send({ type: 'due-request', input: withHue(312), seq: 1, unsaved: false }, 'file-due'), run: async () => { const r = await agent('apply-theme', { input: MINE }); take(posted.find((m) => m.type === 'restore-input')?.sent); return { ok: r.ok }; } },
+  { name: 'agent', start: mine, every: 3, stops: true, before: () => send({ type: 'due-request', input: withHue(312), seq: 1, unsaved: false }, 'file-due'), run: async () => { const r = await agent('apply-theme', { input: MINE }); take(posted.find((m) => m.type === 'restore-input')?.sent); return { ok: r.ok }; } },
   { name: 'set-override', start: mine, every: 4, stops: true, before: async () => { await send({ type: 'due-request', input: withHue(312), seq: 1, unsaved: false }, 'file-due'); hash = (await agent('set-override', { changes: CHANGE, confirm: false })).result.data.previewHash; }, run: async () => { const r = await agent('set-override', { changes: CHANGE, confirm: true, previewHash: hash }); take(posted.find((m) => m.type === 'restore-input')?.sent); return { ok: r.ok }; } },
   { name: 'part-way', start: mine, every: 3, stops: true, partWay: true, run: async () => ({ ok: (await apply(MINE)).ok }) },
 ];

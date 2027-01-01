@@ -142,7 +142,7 @@ export type UpdateFileLend = {
     /** The style guide's retired tables (Q412 A), and whether their removal is out. */
     readonly retired: readonly { readonly id: string; readonly name: string; readonly unrecorded?: true }[];
     /** #5411: with Docs' style guides on None, the drawn tables nobody has changed. */
-    readonly guidesOff?: readonly { readonly id: string; readonly name: string }[];
+    readonly guidesOff?: readonly { readonly id: string; readonly name: string; readonly why?: 'edited' | 'unchecked' }[];
     readonly cleanupBusy: boolean;
     /** #6015: why the last removal of tables left some or all of them, or null. */
     readonly cleanupFailed?: string | null;
@@ -2381,7 +2381,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         // The board's footnote under Usage panels.
         if (g === 'panels') grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanPanelsKeep), 'clean-panels-keep'));
         if (g === 'specs') grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanSpecsKeep), 'clean-specs-keep'));
-        if (g === 'tables' && r.guidesOff?.length) grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanTablesKeep), 'clean-tables-keep'));
         // #5392: what keeps a page on the list, and off the canvas, under Pages.
         if (g === 'pages') grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanPagesNote), 'clean-pages-note'));
         body.push(grp);

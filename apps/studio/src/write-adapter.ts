@@ -919,8 +919,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {
     const base = catalogOf(m.catalog);
-    const free = (m.catalog as { removable?: unknown } | null)?.removable;
-    const catalog = base && Array.isArray(free) ? { ...base, removable: offered(free) } : base;   // #5411
+    const { removable: free, edited } = (m.catalog ?? {}) as { removable?: unknown; edited?: unknown };
+    const catalog = base && Array.isArray(free) ? { ...base, removable: offered(free), edited: offered(edited) } : base;   // #5411
     return catalog ? { kind: 'style-guide-catalog', catalog, error: str(m.error) && m.error ? m.error : null } : null;
   },
   'style-guide-tables': (m) => {

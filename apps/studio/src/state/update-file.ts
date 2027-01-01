@@ -870,7 +870,6 @@ export const UPDATE_COPY = {
   /** #5411, DRAFT for the owner: a table's second line with style guides on None, its status word (`cleanWord.guides`) and
    *  the note under the group. */
   cleanTableOffLine: 'Style guide · set to None in Docs',
-  cleanTablesKeep: 'Style guides edited by hand stay, and aren’t listed here.',
   /** DRAFT (#5392): an empty former page's second line and status word, and the note under Pages. */
   /** #4882 (Q-DX9 A), DRAFT for the owner: the cover's second line. */
   cleanCoverLine: 'Cover · set to None in Docs',
@@ -1096,8 +1095,8 @@ export const cleanItemsOf = (o: {
   readonly tables: readonly { readonly id: string; readonly name: string; readonly unrecorded?: true }[];
   /** #4882: the cover nobody changed, while Docs › Cover is None. */
   readonly cover?: { readonly removable: number } | null;
-  /** #5411: with Docs' style guides on None, the drawn tables nobody has changed. */
-  readonly offTables?: readonly { readonly id: string; readonly name: string }[];
+  /** #5411: with Docs' style guides on None, the drawn tables, and why one may hold somebody's work (Q-HE7 A). */
+  readonly offTables?: readonly { readonly id: string; readonly name: string; readonly why?: 'edited' | 'unchecked' }[];
   readonly setName: (id: string) => string;
 }): CleanItem[] => {
   const g = o.groups;
@@ -1130,11 +1129,12 @@ export const cleanItemsOf = (o: {
   }
   for (const s of o.specs?.sets ?? []) out.push({ key: `spec=${s.set}`, group: 'specs', name: s.name, n: s.n, word: W.specs,
     line: UPDATE_COPY.cleanSpecLine, tile: { row: 'usage-panels' }, hold: { kind: 'spec', set: s.set } });
-  const off: readonly (typeof o.tables)[number][] = (o.offTables ?? []).filter((t) => !o.tables.some((x) => x.id === t.id));
-  for (const t of [...o.tables, ...off]) out.push({ key: `table=${t.id}`, group: 'tables', name: t.name, n: 1, word: off.includes(t) ? W.guides : W.retired,
-    line: off.includes(t) ? UPDATE_COPY.cleanTableOffLine : t.unrecorded ? UPDATE_COPY.cleanTableOld : UPDATE_COPY.cleanTableEdited, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id },
-    // A run removes the tables nobody changed by itself, so one still listed was edited, moved or copied, or can't be checked.
-    ...(off.includes(t) ? {} : { why: t.unrecorded ? 'unchecked' as const : 'edited' as const }) });
+  // A run removes the tables nobody changed by itself, so one it still lists was edited, moved or copied, or can't be checked.
+  const kept = o.tables.map((t) => ({ ...t, off: false, why: t.unrecorded ? 'unchecked' as const : 'edited' as const }));
+  const off = (o.offTables ?? []).filter((t) => !o.tables.some((x) => x.id === t.id)).map((t) => ({ ...t, off: true }));
+  for (const t of [...kept, ...off]) out.push({ key: `table=${t.id}`, group: 'tables', name: t.name, n: 1, word: t.off ? W.guides : W.retired,
+    line: !t.why ? UPDATE_COPY.cleanTableOffLine : t.why === 'unchecked' ? UPDATE_COPY.cleanTableOld : UPDATE_COPY.cleanTableEdited, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id },
+    ...(t.why ? { why: t.why } : {}) });
   // Each holds somebody's own work, so it starts unticked.
   for (const s of o.earlier?.sets ?? []) out.push({ key: `earlier=${s.set}`, group: 'earlier', name: s.name, n: 1, word: W.retired, line: UPDATE_COPY.cleanEarlierLine, tile: { row: 'usage-panels' }, hold: { kind: 'earlier', id: s.set }, why: 'edited' });
   if (o.cover && o.cover.removable > 0) out.push({ key: 'cover', group: 'cover', name: UPDATE_COPY.cover, n: 1, word: W.cover,
