@@ -48,7 +48,8 @@
  * were kept as a hand edit. Either failing makes the verdict a failure.
  */
 import { instancesInFile } from './live-instances';
-import { failureDetail, leftInFile, missesLine } from './apply-summary';
+import { failureDetail, leftInFile } from './apply-summary';
+import { missNoteOf } from './miss-note';
 import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetLayout, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
 import { combineOf, coordKey, keptSwitch, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, partialWriteOf, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
@@ -2759,7 +2760,7 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
     if (o.editedMisses?.length) lines.push(`${o.set}: not written because the variant is hand-edited — ${o.editedMisses.slice(0, 3).join('; ')}${o.editedMisses.length > 3 ? '; …' : ''}.`);
     // #4370 (#4185 B, owner decision 2026-11-20 on #4364): the same one line the build shows, counting bindings; the raw
     // lines go to the console and the run log (`otherMisses`), never the screen.
-    if (others.length) lines.push(`${o.set}: ${missesLine(others.length)}`);
+    if (others.length) lines.push(`${o.set}: ${missNoteOf(others)}`);
     // The set is not verified by exactly the lines above (identity, content, a member not finished, a part not written).
     if (o.identity.length || o.content.length || o.misses.length) {
       causes.push(cause('warn', o.def, CAUSE_WHAT.notVerified, lines.slice(at).map((l) => l.slice(`${o.set}: `.length))));

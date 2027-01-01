@@ -472,6 +472,37 @@ console.log('7. the header over a page\'s right-to-left sets, and where they go'
   (above as { height: number }).height = 1100;
   ok(settleRtl(held, reached) === 600 && below!.y === 1560, `7: once it grows the row moves, and clears a person's note under it too (${below!.y})`);
 
+  // #6822: three rare places. Each EXPECTED spot is worked out by hand from the boxes typed here.
+  {
+    const member = (): ShimNode => { const v = { type: 'COMPONENT', name: 'size=small' } as ShimNode; marked(v); return v; };
+    // A copy somebody made of the component, parked far off: it carries no record of its own, so nothing is pulled out to it.
+    const copied: At[] = [select, pageHeader, ['select', -6000, 0, 900, 600]];
+    const was = pageOf('↳ Select', copied), stood = stoodOver(was), page = pageOf('↳ Select', [...copied, ['rtl/select', 20000, 0, 500, 200]]);
+    marked(page.children[0] as unknown as ShimNode);
+    (page.children[0] as unknown as ShimNode).children = [member()];
+    seatRtl(page, stood, HEADER);
+    ok(at(page, 'rtl/select') === '-1120,0', `7: #6822 a copy of the component parked far off: the new set still goes beside the one Prism3 built (${at(page, 'rtl/select')})`);
+
+    /** A headed row of right-to-left sets at y 700, `others` besides. */
+    const row = (sets: At[], others: At[]) => {
+      const pg = pageOf('↳ Select', [...others, ...sets]);
+      const head = { type: 'INSTANCE', name: '_Section-header', x: sets[0]![1], y: 500, width: 500, height: 100, data: { headerFor: 'rtl', headerAt: `${sets[0]![1]},500` } as Record<string, string>,
+        getSharedPluginData(_ns: string, k: string) { return this.data[k] ?? ''; }, setSharedPluginData(_ns: string, k: string, v: string) { this.data[k] = v; } };
+      (pg.children as unknown[]).push(head);
+      return { pg, head };
+    };
+    const two = row([['rtl/select', -1600, 700, 500, 200], ['rtl/text-field', -900, 700, 500, 200]], [['note', -1650, 850, 100, 100]]);
+    settleRtlAfterUpdate(two.pg);
+    ok(at(two.pg, 'rtl/select') === '-1600,1290' && at(two.pg, 'rtl/text-field') === '-900,700' && `${two.head.x},${two.head.y}` === '-1600,520',
+      `7: #6822 only the first of two grown over: it moves down, and the header stays over the other (${at(two.pg, 'rtl/select')}; ${at(two.pg, 'rtl/text-field')}; ${two.head.x},${two.head.y})`);
+
+    // Grown 300 wider, to 140, it reaches its component at 40: 160 clear of it is 300 to the left, not under the column.
+    const wider = row([['rtl/select', -660, 700, 800, 200]], [['select', 40, 0, 900, 3000]]);
+    const moved = settleRtlAfterUpdate(wider.pg);
+    ok(at(wider.pg, 'rtl/select') === '-920,700' && `${wider.head.x},${wider.head.y}` === '-920,520' && moved.join() === 'rtl/select',
+      `7: #6822 a set that grew into its component moves left of it, and the header with it (${at(wider.pg, 'rtl/select')}; ${wider.head.x},${wider.head.y}; ${moved.join()})`);
+  }
+
   // #6877: the block's header goes where its set was moved; one a person moved stays.
   {
     const build = async (theirs: boolean) => {

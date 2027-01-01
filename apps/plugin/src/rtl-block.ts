@@ -133,7 +133,10 @@ export const seatRtl = (page: { readonly children: readonly unknown[] }, stood: 
   for (const set of made) {
     const group = withDrawn(set), at = union(group.map(boxOf));
     // Its component: the left-to-right set of that name. A mirrored icon has none, so it goes beside what the page holds.
-    const own = sets.filter((c) => c.name === sourceIdOf(setNameOf(set.name ?? '')));
+    // #6822: of several by that name, the ones Prism3 built. A copy somebody made reads as theirs (`prism3Built`: its record
+    // names the original's ids), so one parked far off sends nothing out to it.
+    const named = sets.filter((c) => c.name === sourceIdOf(setNameOf(set.name ?? '')));
+    const built = named.filter(prism3Built), own = built.length ? built : named;
     const beside = (own.length ? own : sets).flatMap(withDrawn).map(boxOf);
     // Nothing to go beside: the page holds only what this run made, and the first of it stays where the build put it.
     if (!sets.length) { placed.push(at); obstacles.push(at); continue; }
@@ -141,7 +144,7 @@ export const seatRtl = (page: { readonly children: readonly unknown[] }, stood: 
     // the page, is in the way or isn't, and sends nothing out to it (#6815).
     const row = own.length ? union(own.flatMap(withDrawn).map(boxOf)) : null;
     const inRow = (c: XNode): boolean => !!row && boxOf(c).y < row.y + row.height && boxOf(c).y + boxOf(c).height > row.y;
-    const counted = sets.filter((c) => own.includes(c) || prism3Built(c) || inRow(c));
+    const counted = sets.filter((c) => own.includes(c) || prism3Built(c) || (!named.includes(c) && inRow(c)));
     const edge = union((counted.length ? counted : sets).flatMap(withDrawn).map(boxOf)).x;
     // Beside the block already there, where it lies left of the sets; one that lies anywhere else isn't joined.
     const joins = placed.length > 0 && union(placed).x + union(placed).width + SET_GAP <= edge;
@@ -177,7 +180,21 @@ export const settleRtl = (page: { readonly children: readonly unknown[] }, stood
     if (!mine.some((b) => rest.some((r) => meets(b, r)))) continue;
     // Once it moves, the rest of the block is in the way too.
     const others = units.filter((u) => u !== unit).flatMap((u) => u.filter((n) => n.visible !== false).map(boxOf));
-    const top = Math.min(...mine.map((b) => b.y));
+    const move = (dx: number, dy: number): void => {
+      // Every node of the unit, a hidden one too.
+      for (const n of unit) {
+        const ours = isBlockHeader(n) && whereLeft(n);
+        moveOwn(n, dx, dy);
+        if (ours) notePlace(n);
+      }
+    };
+    const left = Math.min(...mine.map((b) => b.x)), right = Math.max(...mine.map((b) => b.x + b.width)), top = Math.min(...mine.map((b) => b.y));
+    // #6822: a set that only grew wider, into what starts to its right, moves left of it rather than under a whole column.
+    const hits = rest.filter((r) => mine.some((b) => meets(b, r)));
+    if (hits.every((r) => r.x > left)) {
+      const dx = Math.min(...hits.map((r) => r.x)) - SET_GAP - right;
+      if (!mine.some((b) => [...rest, ...others].some((r) => meets({ ...b, x: b.x + dx }, r)))) { move(dx, 0); continue; }
+    }
     let dy = 0;
     for (let hit = true; hit;) {
       hit = false;
@@ -185,12 +202,7 @@ export const settleRtl = (page: { readonly children: readonly unknown[] }, stood
         if (meets({ ...b, y: b.y + dy }, r)) { dy = r.y + r.height + SET_GAP - top; hit = true; }
       }
     }
-    // Every node of the unit, a hidden one too.
-    for (const n of unit) {
-      const ours = isBlockHeader(n) && whereLeft(n);
-      moveOwn(n, 0, dy);
-      if (ours) notePlace(n);
-    }
+    move(0, dy);
     far = Math.max(far, dy);
   }
   return far;
@@ -200,9 +212,11 @@ export const settleRtl = (page: { readonly children: readonly unknown[] }, stood
 export const settleRtlAfterUpdate = (page: { readonly children: readonly unknown[] }, stood?: Stood): string[] => {
   if (!rtlMoves(page.children)) return [];
   const sets = (page.children as readonly XNode[]).filter((n) => n.type === 'COMPONENT_SET' && isRtlNode(n));
-  const was = sets.map((n) => n.y);
+  const was = sets.map((n) => `${n.x},${n.y}`);
   // CAUGHT: a header left where it was is only off its row.
   try { followHeader(page); } catch { /* stays */ }
   settleRtl(page, stood);
-  return sets.filter((n, i) => n.y !== was[i]).map((n) => String(n.name));
+  // #6822: over the block again: with only the topmost of two moved down, it stays over the other.
+  try { followHeader(page); } catch { /* stays */ }
+  return sets.filter((n, i) => `${n.x},${n.y}` !== was[i]).map((n) => String(n.name));
 };
