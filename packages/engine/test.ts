@@ -56408,7 +56408,7 @@ arm: {
       ['a preset that is a number', { 'dialog/enter': { 'panel.transform': { preset: 300 } } }, /motionPersonality\.patterns\.dialog\/enter\.panel\.transform\.preset: a preset is a path/],
       ['a preset that does not exist', { 'dialog/enter': { 'panel.transform': { preset: 'preset.nope' } } }, /pattern 'dialog\/enter' track 'panel\.transform': unknown preset 'nope'/],
       ['a distance that is a CSS length', { 'toast/enter': { 'toast.transform': { distance: '8px' } } }, /motionPersonality\.patterns\.toast\/enter\.toast\.transform\.distance: a distance is a token path/],
-      ['a start scale above 1', { 'dialog/enter': { 'panel.transform': { scale: 1.2 } } }, /a start scale is above 0 and at most 1 \(got 1\.2\)/],
+      ['a start scale above 1', { 'dialog/enter': { 'panel.transform': { scale: 1.2 } } }, /a start scale is one of 0\.9, 0\.95, 0\.96, 0\.98 \(got 1\.2\)/],
       ['every track off under reduced motion', { 'tabs/select': { 'panel.opacity': { reduced: 'off' } } }, /pattern 'tabs\/select': every track goes off under reduced motion.*\(R7\)/],
       // #4601 review should-fix: a distance names a token that exists, or it would ship as a reference to nothing.
       ['a distance that names no token', { 'toast/enter': { 'toast.transform': { distance: 'distance.huge' } } }, /motionPersonality\.patterns\.toast\/enter\.toast\.transform\.distance: unknown distance 'distance\.huge' \(have: distance\.nudge\)/],
@@ -59455,6 +59455,22 @@ import { resolveHexAnchors } from './hex-anchors';
     return !skill.includes(roles) || (f.move !== null && !skill.includes(`${roles} with \`presets: { move: { easing: ${f.move} } }\``));
   });
   ok(unsaid.length === 0, `#5484 the prism3-theme skill writes each feel as the table does (off: ${unsaid.map((f) => f.feel).join(', ') || 'none'})`);
+}
+
+// #6777 — START SIZES COME FROM A LIST. ORACLE = the four sizes the owner approved, typed here. An edit with another is
+// refused; a saved brand or a design.md with another takes the nearest one and says what moved.
+{
+  const { repairStoredBrand } = await import('./stored-brand');
+  const { parseDesignMd: parse } = await import('./design-md');
+  const of = (scale: number) => ({ ...MINIMAL_BRAND, motionPersonality: { patterns: { 'dialog/enter': { 'panel.transform': { scale } } } } });
+  const scaleOf = (i: any): number => i.motionPersonality.patterns['dialog/enter']['panel.transform'].scale;
+  const taken = (n: number): boolean => { try { brandTheme(of(n) as BrandInput); return true; } catch { return false; } };
+  ok([0.9, 0.95, 0.96, 0.98].every(taken) && ![0.92, 1, 0.5].some(taken), '#6777: the engine takes the four listed start sizes and no other');
+  const moved = repairStoredBrand(of(0.92)), one = repairStoredBrand(of(1)), listed = repairStoredBrand(of(0.95));
+  ok(scaleOf(moved.input) === 0.9 && scaleOf(one.input) === 0.98 && JSON.stringify(moved.repairs) === '[{"kind":"start-scale","typed":0.92,"scale":0.9}]' && listed.repairs.length === 0,
+    `#6777: a saved size outside the list takes the nearest, and says so (${scaleOf(moved.input)}, ${scaleOf(one.input)}, ${listed.repairs.length})`);
+  const md = `---\n${Object.entries(of(0.92)).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n')}\n---\n`;
+  ok(scaleOf(parse(md).input) === 0.9, `#6777: a design.md with another start size reads as the nearest (${scaleOf(parse(md).input)})`);
 }
 
 // #4571 (PR 2) — THE PRESET ADVISORIES (Q-ME1 A: warn, never block). SUBJECT = `presetAdvisories`. ORACLE = brands

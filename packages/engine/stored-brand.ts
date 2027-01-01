@@ -25,6 +25,7 @@
  *     them, so no motion changes. Before anything that builds the brand, which refuses the group.
  *   - #1756 (Q-MH2 A): an exit track saved on `preset.draw` takes `preset.draw.exit`, its closing half now. The engine
  *     refuses an exit on an arriving preset's opening, and Studio offered this pick before.
+ *   - #6777: a motion start size outside the list takes the nearest one in it.
  *   - #4206 (owner decision A, 2026-11-19): `typography.links: []` (refused since #3707) is dropped, so the default applies.
  *   - #5068: a `typography.links` without bare `body` and `caption` (refused since #4040) gets both back, first, with every
  *     other entry kept in its stored order. A sized one (`body.lg`) goes, since the bare one covers its size.
@@ -43,6 +44,7 @@
  */
 import { brandTheme, type BrandInput } from './theme';
 import { withoutBlanks } from './brand-shape';
+import { repairStartScales } from './motion-patterns';
 import { MOTION_PATTERNS } from './motion-patterns';
 import { migrateIconNames, type IconNameMigration } from './icon-map';
 import { raiseMinViewport } from './min-viewport';
@@ -57,6 +59,7 @@ export type StoredRepair =
   | ({ readonly kind: 'mode' } & ModeRename)
   | { readonly kind: 'icons'; readonly renamed: IconNameMigration['renamed']; readonly dropped: IconNameMigration['dropped'] }
   | { readonly kind: 'radio-dot'; readonly from: unknown; readonly to: number }
+  | { readonly kind: 'start-scale'; readonly typed: number; readonly scale: number }
   | { readonly kind: 'brand-only'; readonly names: readonly string[] }
   | { readonly kind: 'link-rest' }
   | { readonly kind: 'draw-exit' }
@@ -149,6 +152,8 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
       repairs.push({ kind: 'draw-exit' });
     }
   }
+
+  repairs.push(...repairStartScales(b.motionPersonality));
 
   const t = b.typography;
   if (isObj(t) && Array.isArray(t.links) && t.links.length === 0) {
