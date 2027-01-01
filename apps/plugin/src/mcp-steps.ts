@@ -38,6 +38,7 @@ import type { PreflightPlan } from './preflight';
 import { fillMissingWeights, availableStylesByFamily, preloadFonts, resolveCutPairs, spellScriptTwins, brandFontGaps, type BrandFace, type WeightFallback } from './preload-fonts';
 import type { FontPreloadResult } from './preload-fonts';
 import { NS, persistInput } from './persist-figma';
+import { openDetails } from './variable-details';
 import { stampEmission } from './theme-emission';
 import { FONT_REFUSAL, PASTE_LEFT_KEY, pasteLeft, stampLeftOut } from './theme-left-out';
 import type { PasteStepLeft } from './theme-left-out';
@@ -298,7 +299,7 @@ const writeStep = async (
     if (kind !== 'persist') { try { stampEmission(host.root, ''); } catch { /* no shared plugin data on this host */ } }
     // #5198 slice 2: the value record goes with the print. Only on a host that keeps shared plugin data: in ledger mode the
     // file holds none for the plugin to read, and the record's parts would ride every later script's ledger.
-    if (kind !== 'persist' && shared.mode === 'live') { try { clearRecord(host.root); } catch { /* as above */ } }
+    if (kind !== 'persist' && shared.mode === 'live') { try { clearRecord(host.root); openDetails(host.root); /* #7102 */ } catch { /* as above */ } }
     if (d.fonts) {
       // #5378: and the brand twins' and the custom modes' own faces the step carries (`faces`), as Apply Theme loads them.
       const pf = await preloadFonts(d.fonts as unknown as TextStylePlan, fontPreloadApiOf(host), (d.faces ?? []) as { family: string; style: string; transient?: true }[]);
