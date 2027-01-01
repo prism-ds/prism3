@@ -123,7 +123,7 @@ export type ThemePace = { check: () => void; stage: (stage: ApplyStage, done: nu
  */
 export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWrite?: (notes: WriteNotes) => Promise<void>, pace?: ThemePace, choices?: CollisionChoices, modesWere?: unknown, built?: ThemePlans) => {
   pace?.check();
-  const notes = writeNotes();
+  const notes = writeNotes(file.root);
   const wroteModes = new Set<string>();   // #7104
   const tick = Object.assign(async () => { await pace?.tick(); }, { wrote: (node: object, modeId?: string) => { if (modeId !== undefined) wroteModes.add(modeId); notes.wrote(node, modeId); } });
   const plans = built ?? themePlans(input);
