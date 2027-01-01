@@ -999,6 +999,9 @@ export const editsPrintOf = (m: Pick<HostMember, 'id'>, now: Baseline, paths: It
   return [[m.id, at.map((p) => [p, held(p)])]];
 };
 const pathsOf = (e: { changed: string[]; added: string[]; removed: string[] } | null | undefined): string[] => (e ? [...e.changed, ...e.added, ...e.removed] : []);
+/** #7098: A VARIANT PRISM3 BUILT AND HAS NO RECORD OF. Any of it may be a person's, so a choice made for it is for all of it as it stood. */
+const isBare = (m: HostMember): boolean => !!m.stamp && !m.baseline;
+const barePaths = (b: Baseline): string[] => [...Object.keys(b.nodes), REACTIONS_PATH];
 const editsPrint = (l: readonly unknown[]): string => (l.length ? fnv(JSON.stringify(l)) : '');
 
 /** STORED, WHERE THE LINKS ARE ADDED (#5984): each member of `set` whose own record misses links Prism3 has added since
@@ -1130,7 +1133,7 @@ const logCauses = (set: string, member: string, stored: Baseline, now: Baseline,
 export type HeldBy = { set: string; why: 'edited' | 'line' | 'off' | 'out' | 'name' | 'layer' | 'since' };
 type Held = { by: HeldBy[]; frees: string[]; loose: string[] };
 /** A set of the run, for `holders`. `overwrite`: the choice made for it. `changed`: was this variant edited since the check? */
-export type Goer = { p: SetPreview; set: LiveSet; overwrite?: boolean; changed?: (variant: unknown) => Promise<boolean> };
+export type Goer = { p: SetPreview; set: LiveSet; overwrite?: boolean; /** #7098: what was chosen for its variants with no record. Absent: nothing, so it waits. */ bare?: 'update' | 'skip' | 'accept'; changed?: (variant: unknown) => Promise<boolean> };
 /** DRAFT: what a set that can't be read is called. */
 const UNREAD_SET = 'a set Prism3 couldn\'t read';
 type UseNode = { id?: unknown; name?: unknown; type?: unknown; description?: unknown; parent?: UseNode | null; children?: readonly UseNode[]; getInstancesAsync?(): Promise<readonly unknown[]> };
@@ -1160,6 +1163,7 @@ export const holders = (rows: readonly Goer[], refused: ReadonlySet<string>, led
   const stays = async (r: Goer, asked: Goer): Promise<HeldBy['why'] | null> => {
     if (r.p.updatesOff) return 'off';
     if (r.p.blockers.length || r.p.stay) return 'line';
+    if (!r.bare && uncheckedIn(r.p).length) return 'edited';
     for (const mg of r.p.merges ?? []) { const c = member(r, mg.member); if ((mg.own && !r.overwrite) || (c && await r.changed?.(c))) return 'edited'; }
     // #6917: one that waits only for the set that asks goes when that one does.
     return (await of(r)).by.length || r.p.needs?.some((x) => x !== asked.p.set) ? 'line' : null;
@@ -1168,7 +1172,7 @@ export const holders = (rows: readonly Goer[], refused: ReadonlySet<string>, led
   const rewritten = (r: Goer, name: string): boolean => {
     if (r.p.merges?.some((mg) => mg.member === name)) return true;
     const edits = r.p.handEdits.filter((e) => e.member === name);
-    return r.p.states.some((x) => x.member === name && (x.state === 'update' || x.state === 'handEdited')) && !r.p.replacements.some((x) => x.path === '.' && x.member === name)
+    return r.p.states.some((x) => x.member === name && (x.state === 'update' || x.state === 'handEdited' || (x.state === 'noBaseline' && r.bare === 'update'))) && !r.p.replacements.some((x) => x.path === '.' && x.member === name)
       && (r.overwrite ? !edits.some((e) => e.structural) : !edits.length);
   };
   const of = async (r: Goer): Promise<Held> => {
@@ -1495,8 +1499,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     const edited = !!edit && edit.changed.length + edit.added.length + edit.removed.length > 0;
     // #6921: a layer with an edit on it is named already.
     if (edit && !structural && strokesRead(m.baseline!, now, m.stamp, memberStamp(plan), m.snap, partsOf(plan, layerMap)).unsure.some((p) => !edit!.changed.includes(p))) strokesUnsure.push(m.name);
-    const state: MemberState = (damaged.length || rxv.dangling) && !structural ? 'update'
-      : !m.baseline ? 'noBaseline'
+    // #7098: no record comes before the damage. Nothing can say what else on it is a person's, so the damage is no reason to write over it.
+    const state: MemberState = !m.baseline ? 'noBaseline'
+      : (damaged.length || rxv.dangling) && !structural ? 'update'
       : edited ? 'handEdited'
       : drifted ? 'update'
       : revField === null ? 'revisionUnknown'
@@ -1641,7 +1646,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // report it). Structural: a planned layer the member lacks, a layer whose type changes, one moved into a frame the
     // plan inserts, or one the plan no longer has. Its edits could not be trusted to survive the new structure, so the
     // update leaves the whole member, as it does one with a layer added by hand.
-    if (state === 'handEdited' && !structural && (placed.some(({ d, part }) => d.field === 'children' || (d.field === 'type' && part !== '.')) || moves.length > 0 || extras.some((x) => !movedFrom.has(x))))
+    // #7098: and one with no record, which Accept as baseline leaves the same way.
+    if ((state === 'handEdited' || state === 'noBaseline') && !structural && (placed.some(({ d, part }) => d.field === 'children' || (d.field === 'type' && part !== '.')) || moves.length > 0 || extras.some((x) => !movedFrom.has(x))))
       states[at] = { ...states[at], restructured: true };
     // #5466: Keep and Accept leave such a member whole, and one whose edit the update would lose (#2673), so its layers
     // are rebuilt only if its hand edits are overwritten.
@@ -1848,7 +1854,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const fingerprint = read.members.map((m) => {
     const b = baselineOf(m.snap);
     // One the plan has no place for is read as the pass after load reads it.
-    prints.push(...editsPrintOf(m, b, [...(countedOn.get(m.id) ?? (m.stamp ? pathsOf(editsOn(m, b, undefined, layerMap)) : [])), ...(listed.get(m.name) ?? [])]));
+    prints.push(...editsPrintOf(m, b, isBare(m) ? barePaths(b) : [...(countedOn.get(m.id) ?? (m.stamp ? pathsOf(editsOn(m, b, undefined, layerMap)) : [])), ...(listed.get(m.name) ?? [])]));
     return [m.id, m.name, m.stamp, b.nodes, b.reactions ?? null];
   });
   // #6907: AND WHAT EACH HAND EDIT HOLDS NOW. A node's hash leaves out the drawing of its vectors, and the ink and words set inside a
@@ -1857,11 +1863,12 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   // #7042: `recorded` is left out, as Theme writes it down earlier in the same run (`unnotedEdits`). The values it is told by are in `values`.
   const previewHash = fnv(JSON.stringify([{ ...body, recorded: undefined }, fingerprint, ...(prints.length ? [prints] : []), ...(values.size ? [{ values: [...values].sort() }] : [])]));
   const engines = [...new Set(read.members.filter((m) => m.stamp).map((m) => engineHalf(m.stamp)))].sort();
-  if (onEdits && handEdits.length) {
+  const bare = new Set(uncheckedIn({ states }));
+  if (onEdits && (handEdits.length || bare.size)) {
     const edited = new Map<string, SetPreview['handEdits']>(), planFor = new Map(matched.map((l) => [l.m.id, planned.get(l.target)] as const));
     for (const h of handEdits) edited.set(h.member, [...(edited.get(h.member) ?? []), h]);
-    onEdits(read.members.filter((m) => edited.has(m.name)).map((m) => ({
-      name: m.name, id: m.id, snap: m.snap, baseline: m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name)! })), layerMap);
+    onEdits(read.members.filter((m) => edited.has(m.name) || bare.has(m.name)).map((m) => ({
+      name: m.name, id: m.id, snap: m.snap, baseline: m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name) ?? [] })), layerMap);
   }
   return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };
@@ -2445,7 +2452,13 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
     await breathe?.();
     if (on) for (const r of reads) if (r.rec && !r.rec.settled) r.d = { ...r.d, changed: [...new Set([...r.d.changed, ...on(r.rec)])] };
   }
-  for (const { x, now, m, d } of reads) {
+  const read = new Map(reads.map((r) => [r.x.id, r] as const));
+  for (const y of v.view.members) {
+    // #7098: one with no record is in the print, as the check has it, and no count: nothing says it was edited.
+    if (isBare(y)) { const b = baselineOf(y.snap); prints.push(...editsPrintOf(y, b, barePaths(b))); }
+    const r = read.get(y.id);
+    if (!r) continue;
+    const { x, now, m, d } = r;
     prints.push(...editsPrintOf(x, now, pathsOf(d)));
     if (d.changed.length + d.added.length + d.removed.length > 0) { edited++; logCauses(t.def, m.name, m.baseline!, now, new Set([...d.changed, ...d.added, ...d.removed])); }
   }
@@ -2897,8 +2910,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   }
   // #6917: and one drawn on a set that waits waits too, nested first. Both ways: what that one nests in turn may then wait for it.
   const refusedSets = new Set(out.refused.map((x) => x.def));
-  const waitsNow = async (row: Goer): Promise<boolean> => goesOn(row.p) && !!(row.p.stay || row.p.needs || waitsFor(row.p.merges) || (row.p.merges?.length && (await holders(goers, refusedSets, ledger)(row)).by.length));
-  for (let again = goers.some((g) => g.p.merges?.length); again;) {
+  const waitsNow = async (row: Goer): Promise<boolean> => goesOn(row.p) && !!(row.p.stay || row.p.needs || waitsFor(row.p.merges) || uncheckedIn(row.p).length || (row.p.merges?.length && (await holders(goers, refusedSets, ledger)(row)).by.length));
+  for (let again = goers.some((g) => g.p.merges?.length || uncheckedIn(g.p).length); again;) {
     again = false;
     for (const t of nestedFirst(targets)) {
       const row = t.single ? undefined : goers.find((g) => g.p.set === targetName(t));
@@ -3403,6 +3416,14 @@ export const waitsFor = (merges: SetPreview['merges']): string => {
   const one = l.length === 1, more = l.length - DIFFERENCE_LINES;
   return `It merges away ${n(l.length, 'variant')} that ${one ? 'was' : 'were'} edited by hand, or that Prism3 can't check for hand edits (${l.slice(0, DIFFERENCE_LINES).map((x) => x.member).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}). To let ${one ? 'it' : 'them'} merge, choose Overwrite for this set. To keep one, move it out of the set first, then check again: the check says if something nested in it would still change`;
 };
+/** #7098: the variants an update would write that Prism3 built and has no record of. */
+export const uncheckedIn = (p: Pick<SetPreview, 'states'>): string[] => p.states.filter((s) => s.state === 'noBaseline').map((s) => s.member);
+/** #7098 (owner decision Q-HE5 A), DRAFT: why a set waits for those, or ''. NOT CHECKED COUNTS AS THE PERSON'S: with no record nothing can say whether one was
+ *  edited, so nothing in the set is written until somebody says what they are. Either choice ends it: Overwrite, or Accept as baseline. */
+export const uncheckedLine = (p: Pick<SetPreview, 'states'>): string => {
+  const l = uncheckedIn(p), one = l.length === 1, more = l.length - DIFFERENCE_LINES, it = one ? 'it' : 'them';
+  return l.length ? `Prism3 has no record of how it built ${n(l.length, 'variant')}, so it can't tell whether somebody edited ${it} (${l.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}). To replace ${it} with Prism3's, choose Overwrite for this set. To keep ${it} as ${one ? 'it is' : 'they are'} and update the rest, choose Accept as baseline` : '';
+};
 /** #5896, DRAFT: why a set waits for the ones that use it, or ''. */
 const HELD: Record<HeldBy['why'], (set: string) => string> = {
   edited: (x) => `It merges away variants that ${x} still uses, and ${x} waits for a variant that was edited by hand, or that Prism3 can't check for hand edits. Update ${x} first, or in the same run with Overwrite`,
@@ -3450,14 +3471,16 @@ const goesOn = (p: Pick<SetPreview, 'blockers' | 'updatesOff' | 'themeBlocked'>)
 /** Why the set waits and what its merge changes, on its row and in the check, before anyone confirms. */
 const mergeNotes = (p: SetPreview): string[] => [waitSentence(p), goesOn(p) && changesLine(p) ? `${changesLine(p)}.` : ''].filter(Boolean);
 const waitSentence = (p: SetPreview): string => {
-  const why = goesOn(p) ? [waitsFor(p.merges), waitsWith(p.heldBy), needsLine(p.needs), staysFor(p.stay)].filter(Boolean).join('. ') : '';
+  const why = goesOn(p) ? [uncheckedLine(p), waitsFor(p.merges), waitsWith(p.heldBy), needsLine(p.needs), staysFor(p.stay)].filter(Boolean).join('. ') : '';
   return why && `This set won't update as it is. ${why}.`;
 };
 /** #6823: the row's wait that Overwrite ends, as its sentence reads, and the sets that must have Overwrite chosen for it to
  *  (`overwriteNeeds`). None where anything else holds it, or holds a set it waits for. */
 const overwriteEnds = (p: SetPreview, def: string, run: readonly SetPreview[]): CheckedSet['overwriteEnds'] => {
   const line = waitSentence(p), needs = line ? overwriteNeeds(p, def, run, new Set()) : null;
-  return needs?.length ? { line, needs: [...new Set(needs)] } : undefined;
+  // #7098: Accept as baseline ends it too where the variants with no record are all it waits for.
+  const accept = `This set won't update as it is. ${uncheckedLine(p)}.` === line;
+  return needs?.length ? { line, needs: [...new Set(needs)], ...(accept ? { accept: true as const } : {}) } : undefined;
 };
 /** This set for its own variants, each set it waits for, and what each of those needs in turn, through `run`. `null` where
  *  Overwrite can't end it: another reason along the way, a placed instance that can't go with the merge (`stay`, #6851), or
@@ -3465,7 +3488,7 @@ const overwriteEnds = (p: SetPreview, def: string, run: readonly SetPreview[]): 
 const overwriteNeeds = (p: SetPreview, def: string, run: readonly SetPreview[], seen: Set<SetPreview>): string[] | null => {
   seen.add(p);
   if (p.stay?.length) return null;
-  const needs = waitsFor(p.merges) ? [def] : [];
+  const needs = waitsFor(p.merges) || uncheckedIn(p).length ? [def] : [];
   for (const name of p.needs ?? []) {
     const q = run.find((s) => s.set === name);
     const further = !q || !goesOn(q) ? null : seen.has(q) ? [] : overwriteNeeds(q, name, run, seen);

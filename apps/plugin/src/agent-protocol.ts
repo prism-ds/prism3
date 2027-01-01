@@ -268,7 +268,9 @@ export const RESTYLE_MODES = ['instance-counterpart', 'match-style'] as const;
 export const NODE_WRITE_LIMITS = { edits: 200, versionChars: 200, budgetMs: { min: 100, max: 600_000 } } as const;
 
 /** #2265 PR 2 — what an applied update does with hand edits (design note §5): `keep` (the default), `overwrite` or
- *  `accept`, for every set, or per set by name. Dropped members are never deleted, so there is no choice for them. */
+ *  `accept`, for every set, or per set by name. Dropped members are never deleted, so there is no choice for them.
+ *  `noBaseline` is for the members Prism3 has no as-built record of. With none, `overwrite` writes them, `accept` keeps them as they are and records
+ *  them, and `keep` leaves their whole set as it is (#7098). */
 export type UpdateChoiceArgs = {
   handEdits?: 'keep' | 'overwrite' | 'accept'; noBaseline?: 'update' | 'skip';
   sets?: Record<string, { handEdits?: 'keep' | 'overwrite' | 'accept'; noBaseline?: 'update' | 'skip' }>;

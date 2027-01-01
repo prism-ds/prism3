@@ -74,7 +74,7 @@ import { isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type Pa
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { WHY, type Reason } from './update-reasons';
-import { drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, renamedIconsLine, type RenamedIcon, removedPropertiesLine, renamedPropertiesLine, ownDefaultsLine, type OwnDefault, type HostSetView } from './update-plan';
+import { uncheckedLine, drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, renamedIconsLine, type RenamedIcon, removedPropertiesLine, renamedPropertiesLine, ownDefaultsLine, type OwnDefault, type HostSetView } from './update-plan';
 import { cantMove, moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -154,13 +154,15 @@ export type ApplyHost = UpdateHost & { saveVersionHistoryAsync?(title: string, d
  */
 export type HandEditChoice = 'keep' | 'overwrite' | 'accept';
 /**
- * WHAT TO DO WITH A MEMBER THAT HAS NO AS-BUILT RECORD. Without one, a hand edit cannot be told from the plan, so
- * the update never assumes there is none: it says which members it could not check. `update`, the default:
- * the member is brought to the plan and named in the verdict as updated without a record (an edit on it, if any,
- * is overwritten; the named version saved first holds it). `skip`: the member is left as it is and listed.
+ * WHAT TO DO WITH A MEMBER THAT HAS NO AS-BUILT RECORD. Without one, a hand edit cannot be told from the plan, so it counts as the
+ * person's (#7098, owner decision Q-HE5 A) and its whole set waits, named, until somebody says what it is. `update`: it is
+ * brought to the plan (the named version saved first holds what was there). `skip`: it is left as it is and listed, and the rest of the set is written.
+ * With neither, the hand-edit choice made for the set says it: `overwrite` is `update`, and `accept` keeps every layer of it as it stands and
+ * records that, so the next check can tell an edit. `keep`, the default, waits.
  * The Ref Legacy master's field-label members are this case: out of date when the record was captured, so never recorded.
  */
 export type NoRecordChoice = 'update' | 'skip';
+type Unrecorded = NoRecordChoice | 'accept' | 'wait';
 /** The choices a confirm carries: one for every set, and any set by name in place of it. */
 export type UpdateChoices = {
   handEdits?: HandEditChoice; noBaseline?: NoRecordChoice;
@@ -179,7 +181,7 @@ export type UpdateChoices = {
   blocked?: readonly string[];
 };
 const choiceFor = (c: UpdateChoices | undefined, set: string): HandEditChoice => c?.sets?.[set]?.handEdits ?? c?.handEdits ?? 'keep';
-const noRecordFor = (c: UpdateChoices | undefined, set: string): NoRecordChoice => c?.sets?.[set]?.noBaseline ?? c?.noBaseline ?? 'update';
+const noRecordFor = (c: UpdateChoices | undefined, set: string): Unrecorded => c?.sets?.[set]?.noBaseline ?? c?.noBaseline ?? ({ overwrite: 'update', accept: 'accept', keep: 'wait' } as const)[choiceFor(c, set)];
 
 /** #4068 — one part whose plan face did not load, written in the fallback its plan declares, `count` times. */
 export type FontFallback = { part: string; face: string; used: string; count: number };
@@ -286,8 +288,10 @@ export type SetOutcome = {
   behind?: string[];
   /** #5890, #5894 — what somebody changed on the set while this run went on, and what the run did about it. Absent when nothing. */
   meanwhile?: Meanwhile;
-  /** Members updated with no as-built record, so with no hand-edit check (`choices.noBaseline`, default `update`). */
+  /** Members updated with no as-built record, so with no hand-edit check, as somebody chose (`NoRecordChoice`). */
   unrecorded: string[];
+  /** #7098 — the members with no as-built record that Accept as baseline kept as they stood, and recorded. Absent when none. */
+  acceptedWhole?: string[];
   /** Of `unrecorded`, those whose record was from an earlier format (#2379 review). */
   earlierRecord?: string[];
   /** Hand edits, by member and path, and what this run did with them (`choices.handEdits`). */
@@ -537,7 +541,7 @@ export const editsIn = (l: SetPreview['handEdits']): number => {
 /** Why a variant somebody made themselves is left. */
 const NOT_OURS = 'not built by Prism3';
 /** Which members this update configures, which it leaves, and why, from the dry run alone. */
-const plan = (p: SetPreview, choice: HandEditChoice, noRecord: NoRecordChoice): { members: Map<string, { keep: Set<string>; accept?: boolean; edited?: Set<string> }>; skipped: SetOutcome['skipped']; around: string[]; behind: string[]; kept: { member: string; path: string }[]; unrecorded: string[]; restamp: string[]; edits: number; earlierRecord: string[] } => {
+const plan = (p: SetPreview, choice: HandEditChoice, noRecord: Unrecorded): { members: Map<string, { keep: Set<string>; accept?: boolean; edited?: Set<string> }>; skipped: SetOutcome['skipped']; around: string[]; behind: string[]; kept: { member: string; path: string }[]; unrecorded: string[]; whole: string[]; restamp: string[]; edits: number; earlierRecord: string[] } => {
   const byMember = new Map<string, SetPreview['handEdits']>();
   for (const h of p.handEdits) byMember.set(h.member, [...(byMember.get(h.member) ?? []), h]);
   const members = new Map<string, { keep: Set<string>; accept?: boolean; edited?: Set<string> }>();
@@ -547,7 +551,7 @@ const plan = (p: SetPreview, choice: HandEditChoice, noRecord: NoRecordChoice): 
   const kept: { member: string; path: string }[] = [];
   const unrecorded: string[] = [];
   const restamp: string[] = [];
-  const earlierRecord: string[] = [];
+  const earlierRecord: string[] = [], whole: string[] = [];
   const moved = new Map(p.moves.map((m) => [m.from, m.to] as const));
   const rootReplaced = new Set(p.replacements.filter((r) => r.path === '.').map((r) => r.member));
   for (const s of p.states) {
@@ -560,7 +564,16 @@ const plan = (p: SetPreview, choice: HandEditChoice, noRecord: NoRecordChoice): 
     if (s.state === 'revisionUnknown') { restamp.push(at); continue; }
     if (s.state === 'noBaseline') {
       // NEVER READ AS "NO HAND EDITS": with no record there is no check, and the verdict says so by name.
-      if (noRecord === 'skip') { skipped.push({ member: s.member, reason: 'no as-built record' }); continue; }
+      if (noRecord === 'skip' || noRecord === 'wait') { skipped.push({ member: s.member, reason: 'no as-built record' }); continue; }
+      if (noRecord === 'accept') {
+        if (rootReplaced.has(s.member)) { skipped.push({ member: s.member, reason: 'the member itself would need replacing' }); continue; }
+        // #7098, DRAFT: as a hand-edited one is left where its layers would change, and the set's updates turn off.
+        if (s.restructured) { skipped.push({ member: s.member, reason: 'no as-built record, and the update changes its structure' }); around.push(s.member); continue; }
+        // Every layer of it is kept. Which those are is read off the file (`applySet`), as the check lists no edit on it.
+        members.set(at, { keep: new Set(['.']), edited: new Set(['.']), accept: true });
+        whole.push(at);
+        continue;
+      }
       unrecorded.push(at);
       if (s.earlierRecord) earlierRecord.push(at);
       members.set(at, { keep: new Set<string>() });
@@ -603,7 +616,7 @@ const plan = (p: SetPreview, choice: HandEditChoice, noRecord: NoRecordChoice): 
   const behind = p.states.filter((s) => s.behind && left.has(s.member)).map((s) => s.member);
   // #6419: the edits still in the file once this is written: every variant's but the ones Overwrite writes over.
   const edits = [...byMember].reduce((n, [m, l]) => n + (left.has(m) || (choice !== 'overwrite' && members.has(moved.get(m) ?? m)) ? editsIn(l) : 0), 0);
-  return { members, skipped, around, behind, kept, unrecorded, restamp, earlierRecord, edits };
+  return { members, skipped, around, behind, kept, unrecorded, whole, restamp, earlierRecord, edits };
 };
 
 /** #5890: what this update calls each component of a set it renames or merges, by the name an instance's main reads. */
@@ -824,7 +837,7 @@ export const namesMember = (miss: string, member: string, known: readonly string
  * 'skip'`) and every one it only restamps. The set is read off `plan` itself, under the run's own choices, so the two
  * cannot drift apart (#3816 review: a member skipped for no record was renamed, then reported as left).
  */
-export const withOrderMoves = (p: SetPreview, t: UpdateTarget, choice: HandEditChoice, noRecord: NoRecordChoice): SetPreview => {
+export const withOrderMoves = (p: SetPreview, t: UpdateTarget, choice: HandEditChoice, noRecord: Unrecorded): SetPreview => {
   if (t.single) return p;
   const byKey = new Map(t.plans.map((x) => { const n = planComponentName(x); return [coordKey(n) ?? n, n] as const; }));
   const moving = new Set(p.moves.map((m) => m.from));
@@ -1056,7 +1069,7 @@ const mergesIn = (t: UpdateTarget, p: SetPreview, live: LiveSet): { mg: NonNulla
 });
 /** #6851, DRAFT: said with why a set waits, where some of its instances had moved by then. */
 const movedAlready = (k: number): string => `${n(k, 'placed instance')} already moved to the variant that stays, with everything set on ${k === 1 ? 'it' : 'them'}`;
-const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { /** #6917: the sets it is drawn on that this run leaves. Said beside its own reasons, since one of those may be why they wait. */ needs?: readonly string[]; description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; around: (p: SetPreview) => ReturnType<ReturnType<typeof holders>>; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #6660: filled as the run removes the set's properties. */ removed: Removed; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
+const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { /** #6917: the sets it is drawn on that this run leaves. Said beside its own reasons, since one of those may be why they wait. */ needs?: readonly string[]; description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: Unrecorded; around: (p: SetPreview) => ReturnType<ReturnType<typeof holders>>; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #6660: filled as the run removes the set's properties. */ removed: Removed; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
   const p = withOrderMoves(preview, t, opts.handEdits, opts.noBaseline);
   const out: SetOutcome = { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: opts.handEdits, identity: [], content: [], misses: [] };
   const work = plan(p, opts.handEdits, opts.noBaseline);
@@ -1064,6 +1077,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   if (work.around.length) out.aroundEdits = work.around;
   if (work.behind.length) out.behind = work.behind;
   out.unrecorded = work.unrecorded;
+  if (work.whole.length) out.acceptedWhole = work.whole;
   if (work.earlierRecord.length) out.earlierRecord = work.earlierRecord;
   out.kept = work.kept;
   if (work.edits) out.edits = work.edits;
@@ -1156,6 +1170,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       here.add(name);
       return [[name, c, was] as const];
     });
+    // #7098: a variant with no record that Accept as baseline keeps is kept whole: each of its layers, as the check read them.
+    const whole = new Set(work.whole);
+    for (const [name, , was] of mine) if (whole.has(name)) for (const x of [...Object.keys(was.base.nodes), REACTIONS_PATH]) for (const l of [work.members.get(name)!.keep, work.members.get(name)!.edited!]) l.add(x.replace(/#\d+$/, ''));
     for (const name of [...work.members.keys()]) if (!here.has(name)) { edits.report(name, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); work.members.delete(name); }
     if (setWrites) {
       const tick = opts.breathe && pacer(opts.breathe);
@@ -1864,7 +1881,8 @@ export const applyUpdate = async (
   const goers: Goer[] = [], refusedDefs = new Set([...preview.refused.map((x) => x.def), ...(opts.choices?.blocked ?? [])]);
   for (const t of ordered) {
     const p = t.single ? undefined : preview.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)), set = p && await liveFor(host, t, p.set, opts.ledger);
-    if (p && set) goers.push({ p, set, overwrite: choiceFor(opts.choices, p.set) === 'overwrite' });
+    const bare = p && noRecordFor(opts.choices, p.set);
+    if (p && set) goers.push({ p, set, overwrite: choiceFor(opts.choices, p.set) === 'overwrite', ...(bare && bare !== 'wait' ? { bare } : {}) });
   }
   const heldNow = holders(goers, refusedDefs, opts.ledger);
   for (const t of ordered) {
@@ -1876,7 +1894,7 @@ export const applyUpdate = async (
     // UPDATES OFF (#2956, skip-and-report): left as it is, whatever its plan or its blockers say, and reported calmly.
     // Nothing on it is written, so every hand edit on it stays where the designer left it.
     if (p.updatesOff) { res.outcomes.push({ def: t.def, set: p.set, off: p.updatesOff, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] }); continue; }
-    const own = choiceFor(opts.choices, p.set) === 'overwrite' ? '' : waitsFor(p.merges);
+    const own = [noRecordFor(opts.choices, p.set) === 'wait' ? uncheckedLine(p) : '', choiceFor(opts.choices, p.set) === 'overwrite' ? '' : waitsFor(p.merges)].filter(Boolean).join('. ');
     const goer = p.merges && goers.find((g) => g.p === p);
     const why = preflight(p) ?? ([own, staysFor(p.stay), goer ? waitsWith((await heldNow(goer)).by) : ''].filter(Boolean).join('. ') || null);
     if (why) { res.outcomes.push({ def: t.def, set: p.set, refused: why, waits: true, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] }); continue; }
@@ -2598,6 +2616,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       // #4954 (owner decision Q1, 2026-12-05): what was due and not drawn, in the check's own words, as the next check reads it.
       ...furnitureParts(o.undrawn, 'to draw', 'to clear'),
       o.kept.length ? `${n(o.kept.length, 'hand edit')} ${o.handEdits === 'overwrite' ? 'overwritten' : o.handEdits === 'accept' ? 'accepted as baseline' : 'kept'}${keptProps(o)}` : '',
+      // #7098, DRAFT.
+      o.acceptedWhole?.length ? `${o.acceptedWhole.length} of them with no as-built record before, kept as ${o.acceptedWhole.length === 1 ? 'it is' : 'they are'} and accepted as baseline` : '',
       o.unrecorded.length - (o.earlierRecord?.length ?? 0) ? `${o.unrecorded.length - (o.earlierRecord?.length ?? 0)} of them without an as-built record` : '',
       // The owner's wording (2026-10-09).
       o.earlierRecord?.length ? `${o.earlierRecord.length} of them recorded by an earlier plugin version` : '',

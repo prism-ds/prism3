@@ -19,6 +19,7 @@
  *   · a deleted component counted as there (`outOfFile`) → `deleted/each`, `deleted/readers`, `walk/5 to 10`; a set outside the run not asked whether Prism3 turned it off → `left out/each`, `walk/5 to 10`;
  *   · why a set waits put in its hash, or a set let go read by its own plan there (`frees`) → `held back/each`; what an update changes left out of the hash → `held back/real`;
  *   · a set let go with nothing said (`freesLine`) → `left out/each`; a designer's own set asked too (`setBuiltByPrism3`) → `left out/a designer's own`;
+ *   · #7098: a set that waits for a variant with no record not holding the ones it nests (`r.bare` in `holders`) → `unrecorded/Link waits too`; one Overwrite writes not read as written (`rewritten`) → `unrecorded/overwrite`;
  *   · Overwrite not counted → `overwrite/both`; a listed variant not compared whole (`changedSince` in `ownSince`) → `switched while saving/each`;
  *   · #6897: a pinned side passed over as before (`workedOut` alone) → `pinned size/…`; held as its bare number → `pinned size/each`; its component's own not asked (`isSize`) → `pinned size/its component's`;
  *   · an earlier name taken for a person's edit (`recordLeft`) → `left/kept`; `turned` dropped → `turned/kept`.
@@ -214,6 +215,16 @@ console.log('three deep, and a set whose updates are off');
   red(nav(SMALL)); red(pageNav.children.find((m: any) => String(m.name).includes('size=small')));
   const r = await runOf([...CHAIN, 'page-nav']), needs = [...rowOf(r.check, 'link').overwriteEnds?.needs ?? []].sort().join();
   ok(needs === 'nav-item,page-nav', `overwrite/two deep: Link's wait ends only with Overwrite on nav item and on page nav (${needs}; ${rowOf(r.check, 'link').rebuilds})`);
+}
+{
+  // #7098: a nav item Prism3 has no record of, one that stays and nests a Link that merges away. Nobody can say what was done to it, so nav item waits, and Link with it: the nav items go on showing the Link they were built with.
+  const { nav, links } = await chain(), forget = (): void => nav(MED_CUR).setSharedPluginData('prism3', 'memberAsBuilt', '');
+  forget();
+  const placed = place(nav(MED_CUR), screens), was = setNow(placed), r = await runOf(CHAIN), link = rowOf(r.check, 'link'), item = rowOf(r.check, 'nav-item');
+  ok(setNow(placed) === was && shows() === AS_BUILT && links.every((m) => !m.removed) && lineOf(r, 'nav-item').startsWith('nav-item: not updated. Prism3 has no record of how it built 1 variant') && lineOf(r, 'link').includes('nav-item still uses'), `unrecorded/Link waits too #7098: nothing in either set changes, and both say why (${lineOf(r, 'nav-item')}; ${lineOf(r, 'link')})`);
+  ok(link.overwriteEnds?.needs?.join() === 'nav-item' && !link.overwriteEnds.accept && item.overwriteEnds?.needs?.join() === 'nav-item' && item.overwriteEnds.accept === true, `unrecorded/ends #7098: Overwrite on nav item ends both waits, and Accept as baseline only its own (${JSON.stringify([link.overwriteEnds, item.overwriteEnds].map((x) => [x?.needs, x?.accept]))})`);
+  const over = await runOf(CHAIN, 'overwrite');
+  ok(links.every((m) => m.removed) && clean(), `unrecorded/overwrite #7098: with Overwrite both go on in one run (${over.res?.headline})`);
 }
 {
   // A wait Overwrite can't end keeps its line: a layer added by hand to a variant that stays, which Overwrite keeps too.

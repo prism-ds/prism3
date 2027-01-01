@@ -68,7 +68,7 @@
  * as-built record to the plan, or marks variants deprecated, is asked about through #4677's question. MUTATIONS, each failing
  * by name: `askBeforeWrite` gated on `overwritesHandEdits` alone → `unrecorded/ask`, `/decline`, `/cancel`, `/accept`, `/skip`,
  * `/per-set`, `/only`, `/no-check`, `/no-check-skip`, `/task`, `/update-file`, `/timeout`, `arm/0-unrecorded`, `record/calls`;
- * the `noBaseline` choice ignored → `unrecorded/skip`, `/per-set`, `/nothing-lost`; drops not counted → `unrecorded/ask`,
+ * the `noBaseline` choice ignored → `unrecorded/skip`, `/per-set`, `/nothing-lost`; no choice read as `update` again (#7098) → `unrecorded/waits`; drops not counted → `unrecorded/ask`,
  * `/skip`, `/per-set`, `/with-hand-edits`, `/update-file`; `updateFile.sets` counts not read → `unrecorded/update-file`; a
  * confirm with no readable check and no overwrite sent unasked → `unrecorded/no-check`, `/no-check-skip`, `arm/0-unrecorded`,
  * `record/calls`)
@@ -2487,7 +2487,7 @@ section('elicitation — the person is asked before update-components overwrites
   const urChecked = await confirm({ input: { unrecorded: true }, confirm: false }, null);
   ok(urChecked.question.length === 0 && urChecked.value?.result?.data?.update?.previewHash === UR_HASH,
     `unrecorded/check (#4688): the check is sent unasked and returns its previewHash (${urChecked.question.length} asked)`);
-  const UR = { input: { unrecorded: true }, confirm: true, previewHash: UR_HASH };
+  const UR = { input: { unrecorded: true }, confirm: true, previewHash: UR_HASH, choices: { noBaseline: 'update' } };
   const urDeclined = await confirm(UR, { action: 'decline' });
   const urq = urDeclined.question[0]?.params;
   ok(urDeclined.question.length === 1 && urq?.mode === 'form' && JSON.stringify(urq?.requestedSchema) === '{"type":"object","properties":{}}'
@@ -2512,11 +2512,16 @@ section('elicitation — the person is asked before update-components overwrites
   await confirm({ input: { unrecordedOnly: true }, confirm: false }, null);
   const urNone = await confirm({ input: { unrecordedOnly: true }, confirm: true, previewHash: UR_ONLY_HASH, choices: { noBaseline: 'skip' } }, { action: 'decline' });
   ok(urNone.question.length === 0 && urNone.reached, `unrecorded/nothing-lost (#4688): a confirm that skips the only unrecorded members and marks nothing deprecated is sent unasked (${urNone.question.length} asked)`);
-  const urOnly = await confirm({ input: { unrecordedOnly: true }, confirm: true, previewHash: UR_ONLY_HASH }, { action: 'decline' });
+  // #7098: with no choice made, the plugin's set waits and writes none of them, so there is nothing to ask about.
+  for (const choices of [undefined, { handEdits: 'keep' }, { handEdits: 'accept' }]) {
+    const urWaits = await confirm({ input: { unrecordedOnly: true }, confirm: true, previewHash: UR_ONLY_HASH, ...(choices ? { choices } : {}) }, { action: 'decline' });
+    ok(urWaits.question.length === 0 && urWaits.reached, `unrecorded/waits (#7098): a confirm with ${choices ? choices.handEdits : 'no choice'} writes over no unrecorded member, so it is sent unasked (${urWaits.question.length} asked)`);
+  }
+  const urOnly = await confirm({ input: { unrecordedOnly: true }, confirm: true, previewHash: UR_ONLY_HASH, choices: { handEdits: 'keep', sets: { Card: { handEdits: 'overwrite' } } } }, { action: 'decline' });
   ok(urOnly.question[0]?.params?.message === `Update components in the Figma file "Test file"?\nupdate-components will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: Card (1 variant).\n${UR_TAIL}` && !urOnly.reached,
     `unrecorded/only (#4688): unrecorded members alone are asked about, with no deprecated line (${JSON.stringify(urOnly.question[0]?.params?.message)})`);
   // What the bridge cannot read is said, not guessed (Q3 A): a check it did not run.
-  const urElsewhere = await confirm({ confirm: true, previewHash: 'h-unrecorded-elsewhere' }, { action: 'decline' });
+  const urElsewhere = await confirm({ confirm: true, previewHash: 'h-unrecorded-elsewhere', choices: { noBaseline: 'update' } }, { action: 'decline' });
   ok(urElsewhere.question[0]?.params?.message === `Update components in the Figma file "Test file"?\nupdate-components may bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated. That check didn't run through this bridge, so it can't list them here.\n${UR_TAIL}` && !urElsewhere.reached,
     `unrecorded/no-check (#4688): a confirm whose check this bridge did not run is asked about, and says it can't list them (${JSON.stringify(urElsewhere.question[0]?.params?.message)})`);
   const urElsewhereSkip = await confirm({ confirm: true, previewHash: 'h-unrecorded-elsewhere', choices: { noBaseline: 'skip' } }, { action: 'decline' });
@@ -2533,7 +2538,7 @@ section('elicitation — the person is asked before update-components overwrites
     `unrecorded/task (#4688): a task-augmented confirm is asked about first, and a decline makes no task (${JSON.stringify(urTask.r.result).slice(0, 160)})`);
   // update-file hands its choices to the same update, so the same writes are asked about, from its own check's sets.
   await confirm({ input: { unrecorded: true } }, null, false, 'update-file');
-  const ufUr = await confirm({ input: { unrecorded: true }, confirm: true, previewHash: UF_UR_HASH }, { action: 'decline' }, false, 'update-file');
+  const ufUr = await confirm({ input: { unrecorded: true }, confirm: true, previewHash: UF_UR_HASH, choices: { noBaseline: 'update' } }, { action: 'decline' }, false, 'update-file');
   ok(ufUr.question[0]?.params?.message === `Update components in the Figma file "Test file"?\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: button (1 variant).\nupdate-file will mark variants the plan no longer has as deprecated, and keep them, in 1 set: wallet-button (2 variants).\n${UR_TAIL}` && !ufUr.reached
     && ufUr.value?.error === "The person declined, so update-file wasn't sent and nothing was written. Don't send it again unless they ask.",
     `unrecorded/update-file (#4688): an update-file confirm is asked about the same way, from updateFile.sets (${JSON.stringify(ufUr.question[0]?.params?.message)})`);

@@ -334,7 +334,7 @@ export type UiToMain =
 /** #5484 (Q-HE3 A): one edited layer of one variant. `id`: the layer to show in Figma, the variant itself where the layer is gone. `variant`: its
  *  values, as a person says them. `layer`: absent for the variant's own box. `did`: a layer added or removed. `left`: an update leaves
  *  this variant as it is whatever is chosen, for such a layer. `fields`: each setting that differs, and, where they can be put in a word, both values, a color with its hex. */
-export type ListedEdit = { id: string; variant: string; layer?: string; did?: 'added' | 'removed'; left?: true;
+export type ListedEdit = { id: string; variant: string; layer?: string; did?: 'added' | 'removed'; left?: true; /** #7098: a whole variant Prism3 has no record of, so it can't be checked. */ unchecked?: true;
   fields: { what: string; yours?: string; prism3?: string; yoursColor?: string; prism3Color?: string }[] };
 /** One set as the scoped check reads it (#2909): its members, what an update would do to them, and whether it is blocked. */
 export type CheckedSet = {
@@ -364,7 +364,7 @@ export type CheckedSet = {
   rebuilds?: string;
   /** #6823 — the sentence in `rebuilds` that says the set waits, where choosing Overwrite ends the wait, and the sets it
    *  must be chosen for. Absent otherwise. */
-  overwriteEnds?: { line: string; needs: string[] };
+  overwriteEnds?: { line: string; needs: string[]; /** #7098: so does Accept as baseline, chosen for this set. */ accept?: true };
   /** #3711 (Q-UF2 A) — the same changes, each named (`consumerLines`, capped as the check's section is), and how many
    *  in all, for the callout above Update file's button. Absent where `breaks` is. */
   changes?: { count: number; lines: string[]; kinds: ChangeKinds };

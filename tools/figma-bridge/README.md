@@ -357,9 +357,10 @@ that found nothing stale isn't asked about, and a task is made only after an acc
 `prune/…` arms hold this.
 
 **So is an update confirm's other work** (#4688, the owner's Q-A1 A on #4683). Any `update-components` or
-`update-file` confirm, whatever its hand-edit choice, also brings each variant with no as-built record to the plan
-(the default, `noBaseline: "update"`), where a hand edit can't be told from the plan, and keeps and marks deprecated
-each variant the plan no longer has (the check's `drop`). The question names each set with unrecorded variants it
+`update-file` confirm can also bring each variant with no as-built record to the plan, where a hand edit can't be told from
+the plan: with `noBaseline: "update"`, or with `handEdits: "overwrite"` and no `noBaseline`. With neither, its whole set waits and nothing in it is
+written (#7098); `noBaseline: "skip"` leaves those variants and writes the rest, and `handEdits: "accept"` keeps them as they are and records
+them. Every confirm also keeps and marks deprecated each variant the plan no longer has (the check's `drop`). The question names each set with unrecorded variants it
 brings to the plan, each set's `noBaseline` choice resolved as the plugin resolves it, and each set where it marks
 variants deprecated, with counts from the same check. `update-file`'s check names a set only by its def id, while the
 plugin resolves a per-set choice by the Figma set name (#5114), so for `update-file` a per-set `skip` leaves no set out

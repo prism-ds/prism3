@@ -174,6 +174,8 @@ const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: Read
 };
 
 const editsOf = (v: EditedVariant, layers: ReadonlyMap<string, string>, ports: Ports, brand: string): ListedEdit[] => {
+  // #7098: Prism3 built it and has no record of it, so nothing can say what on it is an edit.
+  if (!v.baseline && !v.edits.length) return [{ id: v.id, variant: variantWords(v.name), unchecked: true, fields: [] }];
   const variant = variantWords(v.name), nodes = nodesByPath(v.snap), causes = v.baseline ? handEditCauses(v.baseline, v.now) : [];
   const parts = v.plan ? nodesByPath(v.plan.root as unknown as SnapNode) as unknown as Map<string, Part> : new Map<string, Part>();
   const layered = v.edits.filter((e) => e.layer), top = layered.filter((e) => !layered.some((o) => o.layer === e.layer && e.path.startsWith(`${o.path}/`)));
