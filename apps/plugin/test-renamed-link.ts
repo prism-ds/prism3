@@ -15,7 +15,10 @@
  */
 import { componentDefs } from '@prism3/engine/components';
 import { prebuildDependencies } from './src/build-deps';
-import { writeBaseline } from './src/member-baseline';
+import { BASELINE_KEY, writeBaseline } from './src/member-baseline';
+import { NS } from './src/persist-figma';
+import { recordKeepsNow } from './src/update-plan';
+import { sizesLeftOut } from './src/size-removal';
 import { check, finish, flat, j, keep, make, ofSize, ok, project, set, update, w } from './size-removal-world';
 
 const ID = 'search-field', IDS = [ID];
@@ -65,6 +68,16 @@ other.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
 }
 other.fills = fills;
 
+/* A record marked as one a person changed keeps that through a change of the record's format. */
+{
+  const x = large().filter((c) => linked(c).length)[2];
+  await recordedAsValue('large');
+  const was = x.getSharedPluginData(NS, BASELINE_KEY);
+  x.setSharedPluginData(NS, BASELINE_KEY, JSON.stringify({ ...JSON.parse(was), asNamed: 1, fv: 0 }));
+  const c = await check(IDS);
+  ok(j(c.sizes?.kept) === j(['search-field large kept (28 variants): edited by hand (1 variant).']), `format/marked: an older format's upgrade carries the mark (${j(c.sizes?.kept)})`);
+  x.setSharedPluginData(NS, BASELINE_KEY, was);
+}
 {
   const c = await check(IDS);
   ok(j(c.sizes?.offer) === j([{ def: ID, sizes: ['large'], variants: 28 }]) && !c.sizes?.kept?.length, `turned off/offered: a size nobody edited is offered, though 12 records name the property \`value\` (${j(c.sizes)})`);

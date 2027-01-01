@@ -1692,6 +1692,7 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   if (stored.place) record.place = stored.place;   // never added to an older record: nothing proves it (#6294)
   if (stored.settings) record.settings = stored.settings;
   if (stored.accepted) record.accepted = stored.accepted;
+  if (stored.asNamed) record.asNamed = stored.asNamed;   // #6968: or the next format change reads the variant as nobody's
   record.fields = fields;
   record.fv = FIELDS_V;
   if (unproven.size) record.unproven = [...unproven];
