@@ -33,6 +33,7 @@
  *      it and nothing has changed since it last wrote it; one a designer touched is left in place and reported.
  */
 import { contrast, composite, type RGB } from '@prism3/engine';
+import { asWritten as byWrittenModes, ofHost } from './written-modes';
 import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, BRAND_COLLECTION, SCRIPT_COLLECTION, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
 import { HEADINGS_SET, SECTION_HEADER_SET, isTemplateSet, type FNode } from './file-components';
 import { LABEL_SET } from './furniture-templates';
@@ -1849,7 +1850,7 @@ export const readCatalog = async (vars: StyleGuideApi['variables'], textStyles?:
 };
 const readCatalogOnce = async (vars: StyleGuideApi['variables'], textStyles?: () => Promise<readonly unknown[]>,
   styles: { effect?: () => Promise<readonly unknown[]>; paint?: () => Promise<readonly unknown[]>; grid?: () => Promise<readonly unknown[]>; animation?: () => Promise<readonly unknown[]> } = {}, tick?: () => Promise<void>): Promise<{ catalog: SgCatalog; collectionById: Map<string, unknown>; variableById: Map<string, unknown> }> => {
-  const cols = (await vars.getLocalVariableCollectionsAsync()) as readonly (SgCollection & { id: string })[];
+  const cols = ((await vars.getLocalVariableCollectionsAsync()) as readonly (SgCollection & { id: string })[]).map((c) => byWrittenModes(c));
   const vs = (await vars.getLocalVariablesAsync()) as readonly (SgVariable & { hiddenFromPublishing?: boolean })[];
   const ts = (textStyles ? await textStyles() : []) as readonly SgTextStyle[];
   const es = (styles.effect ? await styles.effect() : []) as readonly SgEffectStyle[];
@@ -1890,7 +1891,7 @@ const readCatalogOnce = async (vars: StyleGuideApi['variables'], textStyles?: ()
       return { id: t.id, name: t.name, description: t.description, entries: (t.animationEntries ?? []).map(animationKindLabel), ...(notCarried.length ? { notCarried } : {}) };
     }),
   };
-  return { catalog: latinOf(catalog), collectionById: new Map(collections.map((c, i) => [c.id, cols[i]])), variableById: new Map(variables.map((v, i) => [v.id, vs[i]])) };
+  return { catalog: latinOf(catalog), collectionById: new Map(collections.map((c, i) => [c.id, ofHost(cols[i])])), variableById: new Map(variables.map((v, i) => [v.id, vs[i]])) };
 };
 
 /** The file's catalog, with every kind of style this host has a read for, handing the thread back as it reads. */

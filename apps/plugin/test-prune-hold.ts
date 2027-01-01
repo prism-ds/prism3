@@ -195,6 +195,8 @@ const plant = (tag: string): Record<string, () => boolean> => {
 {
   const color = file.collections.find((c: any) => c.name === 'color');
   const dark = color.modes.find((m: any) => m.name === 'dark');
+  // In a file last themed before the record of its modes' names, where that still happens (#7104). With the record `Night` is updated, and no mode is stale.
+  color.setSharedPluginData('prism3', 'modes:names', '');
   color.renameMode(dark.modeId, 'Night');
   await send({ type: 'apply-theme', input: THREE }, ['apply-result']);
   const pv = await send({ type: 'prune', input: THREE, confirm: false }, ['prune-result']);
