@@ -10622,8 +10622,14 @@
     "motion.duration.longest": {
       "$description": "motion duration longest — 1300ms (tempo: standard)",
       "meaning": "Motion duration role — longest",
-      "when_to_use": "A whole-screen change that needs longer than `motion.duration.longer`, the longest step. Under reduced motion, use `motion.duration-reduced.longest`.",
+      "when_to_use": "A whole-screen change that needs longer than `motion.duration.longer`. Under reduced motion, use `motion.duration-reduced.longest`.",
       "resolves_to": "{pds3.motion.duration-ms.1300}"
+    },
+    "motion.duration.slowest": {
+      "$description": "motion duration slowest — 1500ms (tempo: standard)",
+      "meaning": "Motion duration role — slowest",
+      "when_to_use": "A whole-screen change that needs longer than `motion.duration.longest`, the longest step. Under reduced motion, use `motion.duration-reduced.slowest`.",
+      "resolves_to": "{pds3.motion.duration-ms.1500}"
     },
     "motion.duration.spin": {
       "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every tempo",
@@ -10691,6 +10697,12 @@
       "when_to_use": "The duration of `motion.duration.longest` when the user prefers reduced motion.",
       "resolves_to": "{pds3.motion.duration-ms.100}"
     },
+    "motion.duration-reduced.slowest": {
+      "$description": "reduce-motion slowest — 100ms",
+      "meaning": "Reduced-motion duration role — slowest",
+      "when_to_use": "The duration of `motion.duration.slowest` when the user prefers reduced motion.",
+      "resolves_to": "{pds3.motion.duration-ms.100}"
+    },
     "motion.duration-reduced.spin": {
       "$description": "reduce-motion spin — 2600ms per full turn: a slow turn, kept rather than removed, because the spinner is how a sighted user sees work continuing",
       "meaning": "Reduced-motion duration role — one slow turn of a spinner",
@@ -10726,6 +10738,12 @@
       "meaning": "Motion delay — skip",
       "when_to_use": "After one tooltip closes, how long the next shows at once, with no delay and no animation. The same at every tempo.",
       "resolves_to": "{pds3.motion.duration-ms.300}"
+    },
+    "motion.delay.hold": {
+      "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every tempo",
+      "meaning": "Motion delay — hold",
+      "when_to_use": "How long a swapped label, such as a confirmation, stays before the first one returns. The same at every tempo.",
+      "resolves_to": "{pds3.motion.duration-ms.2000}"
     },
     "motion.easing-role.default": {
       "$description": "easing role 'default' → standard — the intent a transition names, so a mode can substitute a curve without redefining one",
@@ -10766,7 +10784,7 @@
     "motion.preset.state.delay": {
       "$description": "preset state delay — none, it starts at once",
       "meaning": "Motion preset state — delay",
-      "when_to_use": "How long a state change waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a state change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.state.duration-reduced": {
@@ -10800,7 +10818,7 @@
     "motion.preset.fade.delay": {
       "$description": "preset fade delay — none, it starts at once",
       "meaning": "Motion preset fade — delay",
-      "when_to_use": "How long a fade change waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a fade change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.fade.duration-reduced": {
@@ -10834,7 +10852,7 @@
     "motion.preset.fade.exit.delay": {
       "$description": "preset fade exit delay — none, it starts at once",
       "meaning": "Motion preset fade, exit — delay",
-      "when_to_use": "How long a fade exit waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a fade exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.fade.exit.duration-reduced": {
@@ -10868,7 +10886,7 @@
     "motion.preset.crossfade.delay": {
       "$description": "preset crossfade delay — none, it starts at once",
       "meaning": "Motion preset crossfade — delay",
-      "when_to_use": "How long a crossfade change waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a crossfade change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.crossfade.duration-reduced": {
@@ -10902,7 +10920,7 @@
     "motion.preset.move.delay": {
       "$description": "preset move delay — none, it starts at once",
       "meaning": "Motion preset move — delay",
-      "when_to_use": "How long a move change waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a move change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.move.duration-reduced": {
@@ -10936,7 +10954,7 @@
     "motion.preset.reveal.delay": {
       "$description": "preset reveal delay — none, it starts at once",
       "meaning": "Motion preset reveal — delay",
-      "when_to_use": "How long a reveal change waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a reveal change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.reveal.duration-reduced": {
@@ -10970,7 +10988,7 @@
     "motion.preset.reveal.exit.delay": {
       "$description": "preset reveal exit delay — none, it starts at once",
       "meaning": "Motion preset reveal, exit — delay",
-      "when_to_use": "How long a reveal exit waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a reveal exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.reveal.exit.duration-reduced": {
@@ -11004,7 +11022,7 @@
     "motion.preset.draw.delay": {
       "$description": "preset draw delay — none, it starts at once",
       "meaning": "Motion preset draw — delay",
-      "when_to_use": "How long a draw change waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a draw change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.draw.duration-reduced": {
@@ -11038,7 +11056,7 @@
     "motion.preset.draw.exit.delay": {
       "$description": "preset draw exit delay — none, it starts at once",
       "meaning": "Motion preset draw, exit — delay",
-      "when_to_use": "How long a draw exit waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a draw exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.draw.exit.duration-reduced": {
@@ -11072,7 +11090,7 @@
     "motion.preset.surface.delay": {
       "$description": "preset surface delay — none, it starts at once",
       "meaning": "Motion preset surface — delay",
-      "when_to_use": "How long a surface change waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a surface change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.surface.duration-reduced": {
@@ -11106,7 +11124,7 @@
     "motion.preset.surface.exit.delay": {
       "$description": "preset surface exit delay — none, it starts at once",
       "meaning": "Motion preset surface, exit — delay",
-      "when_to_use": "How long a surface exit waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a surface exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.surface.exit.duration-reduced": {
@@ -11140,7 +11158,7 @@
     "motion.preset.expand.delay": {
       "$description": "preset expand delay — none, it starts at once",
       "meaning": "Motion preset expand — delay",
-      "when_to_use": "How long a expand change waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a expand change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.expand.duration-reduced": {
@@ -11159,6 +11177,40 @@
         "delay": "{pds3.motion.preset.expand.delay}"
       }
     },
+    "motion.preset.expand.exit.duration": {
+      "$description": "preset expand exit duration — the normal step",
+      "meaning": "Motion preset expand, exit — duration",
+      "when_to_use": "How long a expand exit runs, the same as its entrance by default. Under reduced motion, use `motion.preset.expand.exit.duration-reduced`.",
+      "resolves_to": "{pds3.motion.duration.normal}"
+    },
+    "motion.preset.expand.exit.easing": {
+      "$description": "preset expand exit easing — the default role (standard)",
+      "meaning": "Motion preset expand, exit — easing",
+      "when_to_use": "The easing of a expand exit. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
+      "resolves_to": "{pds3.motion.easing-role.default}"
+    },
+    "motion.preset.expand.exit.delay": {
+      "$description": "preset expand exit delay — none, it starts at once",
+      "meaning": "Motion preset expand, exit — delay",
+      "when_to_use": "How long a expand exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
+      "resolves_to": "{pds3.motion.duration-ms.0}"
+    },
+    "motion.preset.expand.exit.duration-reduced": {
+      "$description": "preset expand exit reduced duration — the normal step's reduced twin, derived from the duration",
+      "meaning": "Motion preset expand, exit — reduced-motion duration",
+      "when_to_use": "The duration of a expand exit when the user prefers reduced motion: a short fade, derived from the exit's duration.",
+      "resolves_to": "{pds3.motion.duration-reduced.normal}"
+    },
+    "motion.preset.expand.exit.transition": {
+      "$description": "preset expand exit — the normal step on the default role (standard), at once",
+      "meaning": "Motion preset expand, exit — its transition composite",
+      "when_to_use": "A whole expand exit, the change that takes the thing away: its duration, easing and delay together. Apply it whole.",
+      "resolves_to": {
+        "duration": "{pds3.motion.preset.expand.exit.duration}",
+        "timingFunction": "{pds3.motion.preset.expand.exit.easing}",
+        "delay": "{pds3.motion.preset.expand.exit.delay}"
+      }
+    },
     "motion.preset.step.duration": {
       "$description": "preset step duration — the moderate step",
       "meaning": "Motion preset step — duration",
@@ -11174,7 +11226,7 @@
     "motion.preset.step.delay": {
       "$description": "preset step delay — none, it starts at once",
       "meaning": "Motion preset step — delay",
-      "when_to_use": "How long a step change waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a step change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.step.duration-reduced": {
@@ -11208,7 +11260,7 @@
     "motion.preset.settle.delay": {
       "$description": "preset settle delay — none, it starts at once",
       "meaning": "Motion preset settle — delay",
-      "when_to_use": "How long a settle change waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a settle change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.settle.duration-reduced": {
@@ -11242,7 +11294,7 @@
     "motion.preset.settle.exit.delay": {
       "$description": "preset settle exit delay — none, it starts at once",
       "meaning": "Motion preset settle, exit — delay",
-      "when_to_use": "How long a settle exit waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a settle exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.settle.exit.duration-reduced": {
@@ -11276,7 +11328,7 @@
     "motion.preset.pop.delay": {
       "$description": "preset pop delay — none, it starts at once",
       "meaning": "Motion preset pop — delay",
-      "when_to_use": "How long a pop change waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a pop change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.pop.duration-reduced": {
@@ -11310,7 +11362,7 @@
     "motion.preset.pop.exit.delay": {
       "$description": "preset pop exit delay — none, it starts at once",
       "meaning": "Motion preset pop, exit — delay",
-      "when_to_use": "How long a pop exit waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a pop exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.pop.exit.duration-reduced": {
@@ -11344,7 +11396,7 @@
     "motion.preset.press.delay": {
       "$description": "preset press delay — none, it starts at once",
       "meaning": "Motion preset press — delay",
-      "when_to_use": "How long a press change waits before it starts. Under reduced motion it doesn't wait.",
+      "when_to_use": "How long a press change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{pds3.motion.duration-ms.0}"
     },
     "motion.preset.press.duration-reduced": {
@@ -11531,6 +11583,19 @@
         "easing": "motion.easing-role.default",
         "delay": "motion.duration-ms.0",
         "duration_reduced": "motion.duration-reduced.normal"
+      },
+      "exit": {
+        "token": "motion.preset.expand.exit.transition",
+        "duration": "motion.preset.expand.exit.duration",
+        "easing": "motion.preset.expand.exit.easing",
+        "delay": "motion.preset.expand.exit.delay",
+        "duration_reduced": "motion.preset.expand.exit.duration-reduced",
+        "resolves_to": {
+          "duration": "motion.duration.normal",
+          "easing": "motion.easing-role.default",
+          "delay": "motion.duration-ms.0",
+          "duration_reduced": "motion.duration-reduced.normal"
+        }
       }
     },
     "step": {
@@ -11880,13 +11945,13 @@
         {
           "element": "panel",
           "property": "size",
-          "preset": "motion.preset.expand",
+          "preset": "motion.preset.expand.exit",
           "reduced": "off"
         },
         {
           "element": "panel",
           "property": "opacity",
-          "preset": "motion.preset.expand",
+          "preset": "motion.preset.expand.exit",
           "reduced": "keep"
         },
         {
@@ -16199,6 +16264,8 @@
         "motion.preset.draw.exit.transition",
         "motion.preset.draw.transition",
         "motion.preset.expand.delay",
+        "motion.preset.expand.exit.delay",
+        "motion.preset.expand.exit.transition",
         "motion.preset.expand.transition",
         "motion.preset.fade.delay",
         "motion.preset.fade.exit.delay",
@@ -16269,11 +16336,13 @@
         "motion.duration-reduced.normal",
         "motion.duration-reduced.slow",
         "motion.duration-reduced.slower",
+        "motion.duration-reduced.slowest",
         "motion.duration.fast",
         "motion.preset.crossfade.duration-reduced",
         "motion.preset.draw.duration-reduced",
         "motion.preset.draw.exit.duration-reduced",
         "motion.preset.expand.duration-reduced",
+        "motion.preset.expand.exit.duration-reduced",
         "motion.preset.fade.duration-reduced",
         "motion.preset.fade.exit.duration",
         "motion.preset.fade.exit.duration-reduced",
@@ -16304,6 +16373,8 @@
         "motion.preset.crossfade.duration",
         "motion.preset.crossfade.transition",
         "motion.preset.expand.duration",
+        "motion.preset.expand.exit.duration",
+        "motion.preset.expand.exit.transition",
         "motion.preset.expand.transition",
         "motion.preset.fade.duration",
         "motion.preset.fade.transition",
@@ -16396,6 +16467,15 @@
         "motion.duration.longest"
       ]
     },
+    "motion.duration-ms.1500": {
+      "$description": "duration primitive — 1500ms (literal; the semantic tier names the use)",
+      "meaning": "Motion duration primitive",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `motion.duration.*` role (or its `motion.duration-reduced.*` twin), not the raw step.",
+      "aliased_by": [
+        "motion.duration.slowest"
+      ]
+    },
     "motion.duration-ms.1600": {
       "$description": "duration primitive — 1600ms (literal; the semantic tier names the use)",
       "meaning": "Motion duration primitive",
@@ -16403,6 +16483,15 @@
       "consume": "Private primitive — reference a `motion.duration.*` role (or its `motion.duration-reduced.*` twin), not the raw step.",
       "aliased_by": [
         "motion.duration.sweep"
+      ]
+    },
+    "motion.duration-ms.2000": {
+      "$description": "duration primitive — 2000ms (literal; the semantic tier names the use)",
+      "meaning": "Motion duration primitive",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `motion.duration.*` role (or its `motion.duration-reduced.*` twin), not the raw step.",
+      "aliased_by": [
+        "motion.delay.hold"
       ]
     },
     "motion.duration-ms.2600": {
@@ -16433,6 +16522,8 @@
         "motion.preset.draw.easing",
         "motion.preset.draw.transition",
         "motion.preset.expand.easing",
+        "motion.preset.expand.exit.easing",
+        "motion.preset.expand.exit.transition",
         "motion.preset.expand.transition",
         "motion.preset.move.easing",
         "motion.preset.move.transition",
