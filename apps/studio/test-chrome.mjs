@@ -38483,6 +38483,52 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]
 }
 } // 5484-weights
 
+if (runs('5484-tiles')) {
+console.log(`\n#5484 — three choices on Surfaces & fills and Interactive are picture tiles, each drawing what it does (Q-CT1 A)\n${'='.repeat(78)}`);
+// EXPECTED is typed: the option names, Light's scrim at 40% and 80% (the engine's steps), and for Hover fill a washed, a
+// filled and an empty button. The choice itself is the control it was.
+// MUTATIONS → by name (choice-pics.ts): the two scrim alphas alike → `standard and strong scrims`; `none` drawn washed →
+// `a washed, a filled and an empty`; a fixed blue for the action color → `follows the action color`; lever-kit.ts not
+// prepending the picture → `each option is a picture`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-tiles ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    const read = (sel) => page.evaluate((s) => [...document.querySelectorAll(`[data-p3="levers-pane"] ${s} [role="radio"]`)].map((b) => {
+      const pic = b.querySelector('.p3-tilepic'), m = pic?.querySelector('.p3-tilepic-btn');
+      return { name: b.textContent, pic: !!pic && pic.getBoundingClientRect().height > 20, on: b.getAttribute('aria-checked'),
+        ground: pic ? getComputedStyle(pic).backgroundImage : null, fill: m ? getComputedStyle(m).backgroundColor : null };
+    }), sel);
+    step = 'the scrim';
+    await goPlace(page, 'color-fills');
+    const scrim = await read('[data-p3="scrim-strength-choice"]');
+    ok(JSON.stringify(scrim.map((o) => [o.name, o.pic])) === '[["Standard",true],["Strong",true]]', `${where}: #5484 each option is a picture over its name, and its text is the name alone (${JSON.stringify(scrim.map((o) => [o.name, o.pic]))})`);
+    ok(scrim[0]?.ground.includes('rgba(0, 0, 0, 0.4)') && scrim[1]?.ground.includes('rgba(0, 0, 0, 0.8)'), `${where}: #5484 standard and strong scrims are drawn at Light's 40% and 80% (${JSON.stringify(scrim.map((o) => o.ground))})`);
+    await hooks.click(page.locator('[data-p3="scrim-strength-choice-strong"] .p3-tilepic'));
+    const picked = await read('[data-p3="scrim-strength-choice"]');
+    ok(picked[1]?.on === 'true' && picked[0]?.on === 'false', `${where}: #5484 pressing a tile's picture picks it (${JSON.stringify(picked.map((o) => o.on))})`);
+    step = 'hover fill';
+    await goPlace(page, 'color-interactive');
+    await openFolds(page);
+    const hover = await read('[data-p3="outline-method-chips"]');
+    const clear = 'rgba(0, 0, 0, 0)';
+    ok(hover.length === 3 && hover[0].fill !== clear && hover[0].fill !== hover[1].fill && hover[1].fill !== clear && hover[2].fill === clear,
+      `${where}: #5484 Hover fill draws a washed, a filled and an empty button (${JSON.stringify(hover.map((o) => [o.name, o.fill]))})`);
+    const gray = await read('[data-p3="neutral-emphasis-chips"]');
+    ok(gray.length === 2 && gray.every((o) => o.pic) && gray[0].fill !== gray[1].fill, `${where}: #5484 the two gray buttons are drawn apart (${JSON.stringify(gray.map((o) => [o.name, o.fill]))})`);
+    step = 'another action color';
+    await hooks.selectOption(page.locator('[data-p3="action-palette-select"]'), 'neutral');
+    await openFolds(page);
+    const after = await read('[data-p3="outline-method-chips"]');
+    ok(after[1]?.fill !== hover[1].fill, `${where}: #5484 the picture follows the action color (${hover[1].fill} then ${after[1]?.fill})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-tiles
+
 if (runs('5484-names')) {
 console.log(`\n#5484 — a Color or Type row leads with its plain name, and its token is one step away\n${'='.repeat(78)}`);
 // Q-CT3 A. No row of these pages draws a token name. Each token a row is for is at the foot of the picker the row opens,

@@ -56,6 +56,7 @@ import { addRowButton, choice, leverBlock, leverOf, paintSwatch, selectField, st
 import { scrollToStart } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 import { tokenNote } from '../ui/token-line';
+import { emphasisPic, hoverPic } from '../ui/choice-pics';
 import { FOLD_COPY, allHead, foldSection, openSection, searchFolds } from '../ui/section-fold';
 import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, resolvedShade, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
@@ -199,7 +200,8 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const L = leverOf(key)!;
     const b = leverBlock(key, { group: true });
     const role = `${b.el.getAttribute('data-p3')!.slice('lever-'.length)}-chips`;
-    const c = choice(L.label, role, (L.options ?? []).map((o) => ({ v: String(o.value), l: o.label })), (v) => edit(key, () => setLever(key, v)));
+    const pic = key === 'neutralEmphasis' ? emphasisPic : null;
+    const c = choice(L.label, role, (L.options ?? []).map((o) => ({ v: String(o.value), l: o.label, ...(pic ? { pic: pic(String(o.value)) } : {}) })), (v) => edit(key, () => setLever(key, v)));
     const { value, word } = leverInUse(key);
     c.set(String(value), !!word);
     b.ctl.append(c.el);
@@ -218,7 +220,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const b = leverBlock('outlineInteraction', { group: true, label: METHOD_COPY.label, alsoSays: words });
     // #3071: leaving the opaque fill drops its step picks, which the engine refuses under another method.
     const write = (m: string): void => edit('outlineInteraction', () => setOutlineInteraction(m));
-    const fill = choice(METHOD_COPY.label, 'outline-method-chips', METHOD_COPY.fill.map(([v, l]) => ({ v, l })), (v) => write(methodOf(v, lastWash)));
+    const fill = choice(METHOD_COPY.label, 'outline-method-chips', METHOD_COPY.fill.map(([v, l]) => ({ v, l, pic: hoverPic(v) })), (v) => write(methodOf(v, lastWash)));
     fill.set(now.fill);
     b.ctl.append(fill.el);
     if (now.fill === 'wash') {

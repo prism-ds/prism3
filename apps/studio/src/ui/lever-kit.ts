@@ -547,7 +547,7 @@ const stackWhenWrapped = (el: HTMLElement): void => {
 };
 
 /** A choice of two to four, as concept v6's chips: a radio group of segment buttons, arrow keys between. */
-export const choice = <V extends string>(label: string, role: string, options: readonly { v: V; l: string }[], onPick: (v: V) => void): {
+export const choice = <V extends string>(label: string, role: string, options: readonly { v: V; l: string; pic?: HTMLElement }[], onPick: (v: V) => void): {
   el: HTMLElement; set: (v: V, auto?: boolean) => void;
 } => {
   /** #6062: the option shown is not the brand's own (a personality word set it), so choosing it stores it. */
@@ -562,6 +562,8 @@ export const choice = <V extends string>(label: string, role: string, options: r
     b.dataset.value = o.v;
     b.dataset.label = o.l;   // the bold width every option reserves (#3115)
     b.textContent = o.l;
+    // #5484: an option with a picture is a tile, the picture over its name.
+    if (o.pic) { b.prepend(o.pic); el.classList.add('p3-pictured'); }
     b.onclick = () => { if (unset || b.getAttribute('aria-checked') !== 'true') onPick(o.v); };
     return b;
   });
