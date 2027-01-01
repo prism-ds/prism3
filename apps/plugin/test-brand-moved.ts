@@ -279,6 +279,9 @@ ok(a2?.ok === false && hueIn(held()) === 51 && versions === 0 && !posted.some((m
 ok(v2?.headline === '✗ not applied' && String(v2?.summary).startsWith("Not saved — Theme has changes that aren't in the file yet. Run Update file or discard them, then send this again.") && a2?.result?.data?.refusals?.[0]?.reason === 'theme-unsaved',
   `#6009 agent/told why: the set-override refusal's words and reason (${JSON.stringify(v2?.summary)}, ${a2?.result?.data?.refusals?.[0]?.reason})`);
 
+// #6615: the refusal says it was declined before anything was written, so the panel reads it as no failed update.
+ok(v2?.declined === true, `#6615 agent/declined: the refused apply is marked as declined (${JSON.stringify(v2?.declined)})`);
+
 // The panel's brand differs from the file's, but the panel holds no edits of its own: a teammate moved the file.
 await due(withHue(51), false);
 await teammate(withHue(80));

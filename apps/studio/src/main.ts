@@ -40,7 +40,7 @@ import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
 import { brandNames, lastChange, type SummaryRead } from './state/start-summary';
 import { badgeParts, badgeSum } from './state/update-file';
-import { activitySteps, fileHistory, onRunsKeptHere, runsKeptHere, kindOf, OP_TITLE, ROW_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
+import { activitySteps, fileHistory, onRunsKeptHere, runsKeptHere, kindOf, ENDING_COPY, OP_TITLE, ROW_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { startSaid, startEnded, startStepOf, NOTHING_DONE, stepsShown, type StartDone, type StartRead } from './state/start-steps';
 import { starterToAdd } from './state/starter-set';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
@@ -78,7 +78,7 @@ import {
 // itself lists it, from `preview/components.ts`; the Button options moved to `domains/components.ts`).
 import { componentCatalog, readRtlListedFrom } from './state/component-catalog';
 import { rtlChosen, rtlListed } from './state/languages-input';
-import { currentOf, failedOf, positionOf, record, runCauses, runVerdict, RUN_COPY, startRun, stopRun, type BuildRun, type RunKind } from './state/build-queue';
+import { currentOf, failedOf, cutAfter, positionOf, record, runCauses, runVerdict, RUN_COPY, startRun, stopRun, type BuildRun, type RunKind } from './state/build-queue';
 import { usageSheetsOf } from './state/docs-page';
 import { CAUSE_WHAT } from '../../plugin/src/causes';
 import { AGENT_RUN_WORDS } from '../../plugin/src/agent-run-notice';
@@ -2150,7 +2150,8 @@ const opReading = (k: OpKey, busy: boolean, settled: Omit<OpReading, 'phase' | '
 };
 /** A write slot's verdict, as a settled reading. */
 const verdictOf = (st: HostSession['applyState']): Omit<OpReading, 'phase' | 'progress' | 'agent'> | null =>
-  st === null || st === 'pending' ? null : { state: st.ok ? 'ok' : 'bad', ref: st, verdict: st.headline, summary: st.summary, lines: st.lines ?? null, publish: st.publish ?? null, causes: st.causes ?? null };
+  st === null || st === 'pending' ? null : { state: st.ok ? 'ok' : 'bad', ref: st, verdict: st.headline, summary: st.summary, lines: st.lines ?? null, publish: st.publish ?? null, causes: st.causes ?? null,
+    ...(st.asked ? { asked: true as const } : {}), ...(st.declined ? { declined: true as const } : {}), ...(st.cut ? { cut: true as const } : {}) };
 /** The short verdicts Read-back and Prune stale show on their rows (owner decision #3 on #1956): a word or
  *  a count, with the host's full sentence in the row's details. The other rows' verdicts are already short
  *  headlines. */
@@ -2187,7 +2188,7 @@ const pruneShort = (v: { ok: boolean; applied: boolean; count: number }): string
  * kept after it ends, until the next one starts: each step that ended, with its verdict and, when the step ended on a
  * verdict of its own operation, that operation's reading as it stood then (its lines, causes and publish description).
  */
-type ActivityRun = { readonly n: number; /** #6801: Docs' own run. */ readonly docs?: true; readonly steps: readonly StepKey[]; readonly ended: readonly { readonly ok: boolean; readonly warn: boolean; readonly headline: string; readonly reading: OpReading | null }[];
+type ActivityRun = { readonly n: number; /** #6801: Docs' own run. */ readonly docs?: true; readonly steps: readonly StepKey[]; readonly ended: readonly { readonly ok: boolean; readonly warn: boolean; readonly headline: string; readonly reading: OpReading | null; readonly asked?: true; readonly cut?: true }[];
   readonly done: boolean; readonly kind: 'ok' | 'warn' | 'bad' | null; readonly verdict: string | null;
   /** #4859: the run's elapsed time, m:ss, once it ended (the panel's own clock). Activity's bar row draws it. */
   readonly took?: string | null;
@@ -2206,6 +2207,7 @@ const runReading = (): UpdateReading | null => {
   if (!r) return null;
   return {
     n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null, say: r.say ?? null, stopped: !!r.stopped, look: !!r.look, results: r.results ?? null, version: r.version ?? null, edits: editsKeptIn(r.results), canvas: r.canvas ?? 0,
+    ...(r.ended.some((x) => x.asked) ? { asked: true as const } : {}),
     steps: r.steps.map((step, i) => {
       const title = r.docs && step === 'update' ? STRIP_COPY.usage : STEP_TITLE[step];
       const op = OP_OF_STEP[step];
@@ -2214,12 +2216,13 @@ const runReading = (): UpdateReading | null => {
       const g = x.reading;
       return {
         title, op,
-        state: g ? kindOf(g.state === 'ok', g.verdict, g.failed) : x.ok ? 'ok' : x.warn ? 'warn' : 'bad',
-        words: g?.verdict ?? x.headline,
+        // #6761, #6724: a step that asked, or that a Stop cut short, is no failure.
+        state: x.asked || x.cut ? 'warn' : g ? kindOf(g.state === 'ok', g.verdict, g.failed) : x.ok ? 'ok' : x.warn ? 'warn' : 'bad',
+        words: x.asked ? ENDING_COPY.asked : g?.verdict ?? x.headline,
         lines: g ? (g.lines?.length ? g.lines : g.summary ? [g.summary] : []) : [x.headline],
         // The step's name is the panel's, so the panel fills a cause's step (`Cause.step`).
-        causes: (g?.causes ?? []).map((c) => ({ ...c, step: c.step ?? title })),
-        publish: g?.publish ?? null, ref: g?.ref ?? null,
+        causes: x.asked ? [] : (g?.causes ?? []).map((c) => ({ ...c, step: c.step ?? title })),
+        publish: g?.publish ?? null, ref: g?.ref ?? null, ...(x.asked ? { asked: true as const } : {}),
       };
     }),
   };
@@ -2493,7 +2496,8 @@ const runAfterResult = (m: Extract<Parameters<typeof reduce>[1], { kind: 'compon
   const verdict = ended.ids.length > 1 ? runVerdict(ended, componentCatalog()) : { ok: m.ok, headline: m.headline, lines: [...(m.lines ?? [])], causes: [...(m.causes ?? [])] };
   lastRun = { run: ended, verdict };
   if (ended.ids.length > 1) {
-    setHost({ componentState: { ok: verdict.ok, headline: verdict.headline, summary: verdict.lines.join(' '), lines: verdict.lines, causes: verdict.causes }, openDetail: verdict.ok ? null : 'components' });
+    // #6724: a run of sets the person stopped is no failure, on its own page either.
+    setHost({ componentState: { ok: verdict.ok, headline: verdict.headline, summary: verdict.lines.join(' '), lines: verdict.lines, causes: verdict.causes, ...(cutAfter(ended) ? { cut: true as const } : {}) }, openDetail: verdict.ok ? null : 'components' });
     // #3309: the run's one result, which only the panel computes, for the agent link's `activity`.
     commit.noteActivity('components', verdict.ok, verdict.headline, verdict.lines, { causes: verdict.causes });
   }
@@ -2686,15 +2690,19 @@ const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string, no
 };
 const updateChanged = (): void => { hostChanged(); invalidate('host:update'); };
 /** The run after the step out ended: record it, then start the next or end the run. */
-const endStep = (ok: boolean, headline: string, warn = false, own = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0): void => {
+const endStep = (ok: boolean, headline: string, warn = false, own = false, sets: number | null = null, usage: number | null = null, missed: StepResult['missed'] | null = null, failed = 0, how: Pick<StepResult, 'asked' | 'cut'> = {}): void => {
   if (!updateRun) return;
   const step = stepOf(updateRun);
   const steps = updateRun.steps;
   // #3326 PR 2: the step as Activity draws it. `own`: it ended on its operation's own verdict, so that reading is the step's.
   const reading = own && step ? activityReading().ops[OP_OF_STEP[step]] : null;
-  if (activityRun) activityRun = { ...activityRun, ended: [...activityRun.ended, { ok, warn: !ok && warn, headline, reading: reading && reading.state !== 'running' && reading.state !== 'idle' ? reading : null }] };
-  updateRun = stepDone(updateRun, ok, headline, warn, sets, usage, missed, failed);
-  if (!ok && !warn && step) updateStopped = { step, headline, ...(failed ? { failed } : {}) };
+  // #6761: a question asked before anything was written leaves nothing for a saved version to undo.
+  if (activityRun && how.asked && !activityRun.ended.length) activityRun = { ...activityRun, version: undefined };
+  if (activityRun) activityRun = { ...activityRun, ended: [...activityRun.ended, { ok, warn: !ok && warn, headline, reading: reading && reading.state !== 'running' && reading.state !== 'idle' ? reading : null, ...(how.asked ? { asked: true as const } : {}), ...(how.cut ? { cut: true as const } : {}) }] };
+  updateRun = stepDone(updateRun, ok, headline, warn, sets, usage, missed, failed, how);
+  // #6615: only a step that failed is kept as where the last run stopped.
+  const ended = updateRun.results[updateRun.results.length - 1];
+  if (step && ended && stepFailed(ended)) updateStopped = { step, headline, ...(failed ? { failed } : {}) };
   if (stripRun) stripRun = stepEnded(stripRun, Date.now());
   if (updateRun.done) {
     const n = activityRuns;
@@ -2711,7 +2719,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     }
     // #3326 PR 2: the run's row reads the run's verdict, its tone and its words (#3170), or, with no clock, its steps'.
     if (activityRun) {
-      const worst = updateRun.results.some((x) => !x.ok && !x.warn) ? 'bad' : updateRun.results.some((x) => x.warn) || activityRun.ended.some((x) => x.reading && kindOf(x.reading.state === 'ok', x.reading.verdict, x.reading.failed) !== 'ok') ? 'warn' : 'ok';
+      const worst = updateRun.results.some(stepFailed) ? 'bad' : updateRun.results.some((x) => !x.ok) || activityRun.ended.some((x) => x.reading && kindOf(x.reading.state === 'ok', x.reading.verdict, x.reading.failed) !== 'ok') ? 'warn' : 'ok';
       const kind = line?.tone ?? worst, stopped = !!line?.stopped;
       const look = !!activityRun.look || updateRun.results.some((x) => x.warn);
       activityRun = { ...activityRun, done: true, kind, verdict: line?.what ?? null, took: stripRun ? elapsed(ended - stripRun.startedAt) : null, look, stopped,
@@ -2789,7 +2797,11 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   if (step === 'setup' && m.kind === 'file-setup-result') { endStep(m.ok, m.headline, m.completed === true, true); return; }
   // #4876: a run that drew every spec, some with a note, did all it was asked (`completed`).
   if (step === 'specs' && m.kind === 'component-update-result') { endStep(m.ok, m.headline, m.completed, true); return; }
-  if (step === 'theme' && m.kind === 'apply-result') { if (!m.ok && m.brandMoved) runAsked = { run: updateRun!, activity: activityRun }; endStep(m.ok, m.headline, false, true); return; }
+  if (step === 'theme' && m.kind === 'apply-result') {
+    if (!m.ok && m.brandMoved) runAsked = { run: updateRun!, activity: activityRun };
+    endStep(m.ok, m.headline, false, true, null, null, null, 0, !m.ok && (m.brandMoved || m.collisions) ? { asked: true } : {});
+    return;
+  }
   if ((step === 'update' || step === 'cover') && updatePhase === 'recheck' && m.kind === 'update-check') {
     const u = inPlaceOf(step)!;
     // #6014: Stop pressed while the sets were checked again. The host's own words for a Stop before the first write.
@@ -2812,7 +2824,8 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   // failed, or a stop that left sets unbuilt, still ends it.
   if (step === 'sets' && m.kind === 'component-result' && prev.componentState === 'pending' && !run) {
     const all = lastRun ? lastRun.run.results.length === lastRun.run.ids.length && lastRun.run.results.every((x) => x.result !== 'failed') : m.completed;
-    endStep(lastRun?.verdict.ok ?? m.ok, lastRun?.verdict.headline ?? m.headline, all, true, null, null, null, lastRun ? failedOf(lastRun.run) : 0);
+    const cut = lastRun && updateRun!.stopping ? cutAfter(lastRun.run) : null;
+    endStep(lastRun?.verdict.ok ?? m.ok, lastRun?.verdict.headline ?? m.headline, all, true, null, null, null, lastRun ? failedOf(lastRun.run) : 0, cut ? { cut } : {});
     return;
   }
   if (step === 'guides' && guidesWait && m.kind === 'style-guide-catalog') {
@@ -3028,7 +3041,7 @@ let updatesOffTheme = false;
 const goToStart = (): void => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), moves: dueCovers, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(), noBrand: noBrand(), brandLoads, savedBrand: lastApplied,
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), moves: dueCovers, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, asking: !!host.brandMoved || !!host.collisions, off: writeOff(), noBrand: noBrand(), brandLoads, savedBrand: lastApplied,
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     layersGone: host.layersGone, handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,

@@ -42669,16 +42669,22 @@ for (const [issue, how] of [['#6738', "after Load the file's brand"], ['#6725', 
       // The refusal's own count has landed before the person presses Load, as it has by the time they read the dialog.
       await page.waitForFunction((n) => window.__h.seq > n, run, WAIT);
       await settle(page);
+      // #6761: the run that asked waits for the person. It isn't a failure, nothing says where it stopped, and with nothing
+      // written it names no saved version. Mutations: `asked` dropped from the theme step (main.ts) → `#6761 waiting`.
+      const waits = await page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'); const t = (s) => d.querySelector(s)?.textContent ?? null; return [t('[data-p3="update-receipt-verdict"]'), [...d.querySelectorAll('[data-p3="update-receipt-word"]')].map((x) => x.textContent), t('[data-p3="update-receipt-version"]'), t('[data-p3="update-stopped"]'), /Failed|Stopped/.test(d.innerText)]; });
+      ok(JSON.stringify(waits) === '["Waiting for your answer",["Waiting"],null,null,false]', `${where}: #6761 waiting: the run that asked reads as waiting for the person ([verdict, row words, saved version, stopped warning, "Failed" or "Stopped" anywhere]: ${JSON.stringify(waits)})`);
       step = 'Load';
       from = await asks();
       await hooks.click(page.locator('[data-p3="brand-moved-load"]'), WAIT);
       await page.waitForFunction(() => window.__saved > 0, null, WAIT);
       // The file's brand is another one than the panel's, and from here the file and the panel agree.
       const asked = await page.evaluate(() => { const H = window.__h; H.theme = false; const input = structuredClone(H.writes.find((m) => m.type === 'apply-theme').input); input.id = 'the-files'; const at = H.seq; H.post({ type: 'saved-input', input, sent: 5 }); return at; });
-      // Its count has landed, over the run's result, before Done brings the Queue back.
       await page.waitForFunction((n) => window.__h.seq > n, asked, WAIT);
       await settle(page);
-      await hooks.click(page.locator('[data-key="receipt-done"]').first(), WAIT);
+      // #6615: loading the file's brand clears the stopped run: the Queue is back by itself. Mutation: the receipt kept once
+      // nothing asks (`receipt?.asked && !r.asking` dropped, shell/update-file.ts) → `#6615 cleared`.
+      const left = await page.evaluate(() => [!!document.querySelector('[data-p3="update-receipt"]'), !!document.querySelector('[data-p3="update-stopped"]'), [...document.querySelectorAll('[data-message="run-failed"], [data-message="run-look"], [data-message="write-failed"]')].map((x) => x.getAttribute('data-message'))]);
+      ok(JSON.stringify(left) === '[false,false,[]]', `${where}: #6615 cleared: Load the file's brand leaves no stopped run behind ([receipt, stopped warning, cards]: ${JSON.stringify(left)})`);
     } else {
       step = "the agent's run";
       from = await asks();

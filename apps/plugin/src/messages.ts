@@ -614,7 +614,7 @@ export type MainToUi =
    *  UI because this is where the counts exist: deriving a headline by re-parsing the prose downstream
    *  would make the summary's wording load-bearing, and the next edit to it would silently change what
    *  the pill claims. */
-  | { type: 'apply-result'; ok: boolean; headline: string; summary: string;
+  | { type: 'apply-result'; /** #6615: declined before anything was written. */ declined?: true; ok: boolean; headline: string; summary: string;
     /** #5484 (Q-FR1 A): the variables and styles this apply created, for Start's finished step. The panel's only, and absent
      *  when nothing was written. */
     added?: { variables: number; styles: number };
@@ -641,7 +641,7 @@ export type MainToUi =
    *  refused). Otherwise a write, `applied` when the Theme write ran and stored the brand. Its own kind and its own Activity
    *  row, "Color override" (Q3394.7 A), never Theme's `apply-result`. `lines`: one per change, before → after, or one per
    *  refusal. */
-  | { type: 'override-result'; ok: boolean; preview: boolean; applied: boolean; headline: string; summary: string; lines: string[] }
+  | { type: 'override-result'; /** #6615: declined before anything was written. */ declined?: true; ok: boolean; preview: boolean; applied: boolean; headline: string; summary: string; lines: string[] }
   /** #5329 (Q5316.1 A): the run of an agent's node write (`set-properties`, and each node write that joins it), as the one
    *  operation "Layer edits", its own Activity row. Sent to the panel only, never into the agent's result: like the reads,
    *  a node write's value to the agent is its `data` (Q3147.14 A). `ok` when every listed edit landed; `lines`, one per
@@ -658,7 +658,7 @@ export type MainToUi =
    *
    *  `headline` obeys the same ≤24-char pill budget (`componentHeadline`, gated in
    *  `test-apply-summary.ts`); `summary` carries the counts and the misses behind it. */
-  | { type: 'component-result'; ok: boolean; headline: string; summary: string;
+  | { type: 'component-result'; /** #6615: declined before anything was written. */ declined?: true; ok: boolean; headline: string; summary: string;
     /** Did the build run to the end (UI redesign S8.2, owner decision C1)? `true` when the set was built, its misses
      *  (if any) in the summary; `false` when it stopped before building the set: an unknown or not-standalone def, or a
      *  throw. The Components page tells "Built with problems" from "Build failed" by this, never by the headline's
@@ -679,7 +679,7 @@ export type MainToUi =
    *  shape, its own kind for the one-kind-per-fact reason: "what would an update change" is not "did my build
    *  land", and must not overwrite the build's verdict on the Components page. The agent link sends the dry run
    *  and the capture; the panel's Update file › Due sends `update-sets`, whose verdict this kind carries too. */
-  | { type: 'component-update-result'; ok: boolean; headline: string; summary: string;
+  | { type: 'component-update-result'; /** #6615: declined before anything was written. */ declined?: true; ok: boolean; headline: string; summary: string;
     /** #5866: the applied update left something to look at (edits kept over changes, changes that reach other files). */
     look?: true;
     /** The summary's items, one per line (#2177; see `apply-result`): one per set, then each closing line. */
