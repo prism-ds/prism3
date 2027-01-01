@@ -11,7 +11,8 @@
  * Mutations, in `write-components.ts`, each failing by name:
  *   · the kept shapes not looked for (`mine` empty) → every `…, keep` and `…, accept`; looked for under a path with no root of its own → `icon/…`;
  *   · the color written over one → `…/a color, …`; the defaults → `…/an opacity, …`, `…/a shape hidden, …`, `…/a shadow, …`;
- *   · its drawing replaced all the same → `…, drawn again/…`; every shape of the drawing left, not the one alone → `beside it`.
+ *   · its drawing replaced all the same → `…, drawn again/…`; every shape of the drawing left, not the one alone → `beside it`; an
+ *     edited shape not counted before it is passed over, so the next takes its opacity → `beside it`.
  */
 import './fast-yield';
 import { makeShim, type Node, type Page } from './component-shim';
@@ -70,7 +71,7 @@ for (const [id, drawn] of [['spinner', false], ['tooltip', false], ['icon', fals
   const plans = plansOf('spinner'), w = await world('spinner', plans), g = w.glyph(w.members[0]);
   g.children[0].opacity = 0.4;
   await w.run(next(plans, false));
-  ok(g.children.length === 2 && g.children[0].opacity === 0.4 && inkOf(g.children[1]) === CHANGED, `#7139 beside it: the ring's other shape takes the new color (${inkOf(g.children[1])})`);
+  ok(g.children.length === 2 && g.children[0].opacity === 0.4 && inkOf(g.children[1]) === CHANGED && g.children[1].opacity === 1, `#7139 beside it: the ring's other shape takes the new color, and keeps the opacity its own path declares (${inkOf(g.children[1])}; ${g.children[1].opacity})`);
 }
 console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
