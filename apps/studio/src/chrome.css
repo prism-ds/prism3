@@ -1082,7 +1082,7 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
    longer than the whole row ("Strong (bold near-black/white)" at 640) wraps inside its option. */
 .p3-choice > .p3-seg-tab { min-width: fit-content; white-space: normal; }
 /* #5484 (Q-CT1 A): a choice with pictures. Each option is a tile, its picture over its name. */
-.p3-choice.p3-pictured > .p3-seg-tab { flex-direction: column; justify-content: flex-start; gap: var(--p3-space-050); padding-block: var(--p3-space-075); }
+.p3-choice.p3-pictured > .p3-seg-tab { flex-direction: column; gap: var(--p3-space-050); padding-block: var(--p3-space-075); }
 .p3-tilepic { display: grid; place-items: center; align-self: stretch; height: calc(var(--p3-space-400) + var(--p3-space-200)); border-radius: var(--p3-radius-md); border: var(--p3-bw-hairline) solid var(--p3-line-1); forced-color-adjust: none; }
 .p3-tilepic-panel { width: 55%; height: 50%; border-radius: var(--p3-radius-md); }
 .p3-tilepic-btn { display: grid; place-items: center; width: 60%; height: var(--p3-space-300); border: var(--p3-bw-hairline) solid; border-radius: var(--p3-radius-md); }
