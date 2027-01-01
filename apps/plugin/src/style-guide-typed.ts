@@ -7,7 +7,8 @@
  * and each time would leave a copy in Earlier docs. What a row says moves only when somebody types.
  *
  * BY LAYER, so typing one row's value on another is told. A layer the record doesn't name is a copy of a row, or a row of a
- * duplicated page: it is nobody's words while it says exactly what some row said.
+ * duplicated page: it is nobody's words while it says exactly what some row said. One that says nothing is a shape or an image
+ * somebody put there, and is theirs (#7050, #6494).
  *
  * A heading is left out: it moves to the new section with its words, and a copy of one is asked by what Prism3 wrote on it.
  */
@@ -24,19 +25,25 @@ const whole = (words: readonly string[]): string => JSON.stringify(words);
 const rowsIn = (block: SgNode, part: (n: SgNode) => string): SgNode[] =>
   kids(block).filter((k) => part(k) !== 'header').flatMap((k) => (part(k) === 'stage' ? kids(k) : [k]));
 
+/** How many layers a shape on the stage holds, which is a frame, so somebody can put one in it. An instance can take none. */
+const held = (n: SgNode): number => (n.type === 'INSTANCE' ? 0 : n.findAll?.(() => true).length ?? 0);
+/** A shape's count is kept beside what it said, by its layer's id. One recorded before the counts were (#7050) has none. */
+const countOf = (id: string): string => `${id} holds`;
+
 export type Said = Readonly<Record<string, string>>;
 export const saidIn = (block: SgNode, part: (n: SgNode) => string, hash: (s: string) => string): Said =>
-  Object.fromEntries(rowsIn(block, part).map((n) => [String(n.id), hash(whole(says(n)))]));
+  Object.fromEntries(rowsIn(block, part).flatMap((n) => { const id = String(n.id), k = held(n); return [[id, hash(whole(says(n)))], ...(k ? [[countOf(id), String(k)]] : [])]; }));
 export const recordSaid = (block: SgNode, said: Said): void => writeRecord(block, SAID_KEY, JSON.stringify(said));
 /** What a block's rows said when it was drawn; null on one an earlier build drew, or whose record doesn't read. */
 export const readSaid = (block: SgNode): Said | null => {
   try { const v = JSON.parse(readRecord(block, SAID_KEY)) as unknown; return v && typeof v === 'object' ? v as Said : null; } catch { return null; }
 };
-/** Whether a row of `block` says something it didn't when `was` was read. */
+/** Whether a row of `block` says something it didn't when `was` was read, or somebody put a layer among the rows or in a shape. */
 export const typedOn = (block: SgNode, was: Said, part: (n: SgNode) => string, hash: (s: string) => string): boolean => {
   const all = new Set(Object.values(was));
   return rowsIn(block, part).some((n) => {
     const now = says(n), id = String(n.id);
-    return id in was ? was[id] !== hash(whole(now)) : now.some(Boolean) && !all.has(hash(whole(now)));
+    if (id in was) return was[id] !== hash(whole(now)) || (countOf(id) in was && held(n) > Number(was[countOf(id)]));
+    return !now.some(Boolean) || !all.has(hash(whole(now)));
   });
 };
