@@ -13,6 +13,7 @@
  *   · Accept keeping the variant's own box alone (`work.whole` not filled in) → `accept/kept …`;
  *   · `restructured` only for a hand-edited one → `accept/restructured`;
  *   · no note of what a run adds (`noteAdding`) → `adding/close …`; its new variants not recorded at a stop (`settleAdded`) → `adding/stop, an edit after`;
+ *   · the note never cleared (`noteAdding(on, open)`) → `adding/finished`;
  *   · the row without the edits it knows of, or without `stuckIn` → `both/said before`, `accept/restructured, said before`;
  *   · a variant's links not among what Accept keeps → `accept/link`; one kept whole counted as updated → `accept/kept …`, `accept/all, the next version`;
  *   · the print without these variants, in the check or in the pass after load → `choice/…`.
@@ -201,6 +202,13 @@ say('An update that stops, or closes, while it adds variants');
   const whole = await world(['tag'], FIVE), names = NINE.map((p) => planComponentName(p)), fresh = names.slice(5);
   await whole.run(t, { handEdits: 'keep' });
   const WANT = new Map(whole.members().map((m) => [m.name, links(m)]));
+  {
+    // Once they are all recorded the note has nothing on it. So one of them that loses its record later is somebody's like any other: its set waits, and the color on it stays.
+    const m = whole.at(fresh[0]!), noted = whole.set().getSharedPluginData('prism3', 'adding');
+    whole.forget(m); part(m, 'labelCheck').fills = clone(RED);
+    const { o } = await whole.run(tag(gap(NINE, 'space/999')), { handEdits: 'keep' });
+    ok(noted === '' && o.waits === true && red(m), `adding/finished: the note of what a run adds is cleared, so a new one that loses its record later waits, and keeps its color (${JSON.stringify(noted)}; ${o.waits}; ${red(m)})`);
+  }
   const cut = async (at: number, how: 'stop' | 'close') => {
     const w = await world(['tag'], FIVE);
     part(w.members()[0], 'labelCheck').fills = clone(RED);
