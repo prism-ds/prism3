@@ -25,7 +25,7 @@ On a file that isn't set up yet, the same run sets it up first. See [Set up a fi
 
 ## What a build does
 
-For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#9b08f4ba -->
+For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#cbe146b1 -->
 
 - builds any set the chosen one contains first, such as the icon and focus ring inside a button, and Scrim before Dialog, whose examples are drawn on one;
 - creates the set's page if the file does not have it, and switches Figma to that page;
@@ -64,6 +64,8 @@ A set that can't be built for this brand is listed with the reason: "Can't be bu
 Adding a set never replaces one the file already holds. The plugin finds the set by name and adds only what is missing. <!-- src: apps/plugin/src/apply-summary.ts@"* same outcomes. The".."* (`applyComponentPlan"#68cb2d2d -->
 A set already in the file is brought up to date in place instead, also under **Components**, with your hand edits kept unless you choose otherwise. See [Update sets in place](update-a-file-safely.md#update-sets-in-place). <!-- src: apps/studio/src/state/update-file.ts@"  components: 'Components'," -->
 
+Something you change on a variant while its set is still being added is kept, and the set's result names the variant. The next check lists it as edited by hand. <!-- src: apps/plugin/src/apply-summary.ts@"export const buildMeanwhileLines"#4a4af1ff -->
+
 Only one write runs at a time, from the panel or an agent: a build asked for while another write runs reads "is already running. Try again when it finishes." <!-- src: apps/plugin/src/run-guard.ts@"/** The refusal's words".."export const busyMessage" -->
 
 ## Where each set goes
@@ -75,7 +77,7 @@ Icons and provider logos build onto `↳ Icons & assets` under Foundations. <!--
 
 <!-- DRAFT copy for the owner (#2996, Q2996.1 hybrid A): the wording, where it sits and the file's path are the owner's to decide. -->
 
-**Docs** › **Specs** draws "Measured drawings of the components you choose." <!-- src: apps/studio/src/shell/documentation.ts@"specs: 'Measured drawings" --> Choose the components there, then **Update file** at the foot of the page draws their specs. <!-- src: apps/studio/src/state/docs-page.ts@"go: 'Update file'," --> Each component set gets a sheet of its own, under the set and beside its usage. **Draw sheet for selection** draws the same sheet for the component you select in Figma, even one Prism3 didn't make. <!-- src: apps/studio/src/shell/documentation.ts@"sheetDraw: 'Draw sheet for selection'" --> On the same page, **Export manifest** downloads the file's component sets and their properties as JSON, for agents to read. <!-- src: apps/studio/src/shell/documentation.ts@"manifestExport: 'Export manifest'" -->
+**Docs** › **Specs** draws "Measured drawings of the components you choose." <!-- src: apps/studio/src/shell/documentation.ts@"specs: 'Measured drawings" --> Choose the components there, then **Update file** at the foot of the page draws their specs. <!-- src: apps/studio/src/state/docs-page.ts@"go: 'Update file'," --> Each component set gets a sheet of its own, under the set and beside its usage. Select a component in Figma, even one Prism3 didn't make, and the top of Docs names it. It says how the component's usage and specs stand, and its button, such as "Draw specs for Button", draws the same sheet. <!-- src: apps/studio/src/shell/selection-sheet.ts@"draw: (name: string)" --> One Prism3 built here joins the components you chose, so Update file keeps its specs up to date. <!-- src: apps/plugin/src/main.ts@"const pickDrawn"#909bd8b8 --> On the same page, **Export manifest** downloads the file's component sets and their properties as JSON, for agents to read. <!-- src: apps/studio/src/shell/documentation.ts@"manifestExport: 'Export manifest'" -->
 
 For a written spec of any component, use Spectacular. It reads a component set in your Figma file and writes its anatomy, props and styles.
 

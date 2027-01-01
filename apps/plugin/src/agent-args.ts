@@ -19,7 +19,7 @@ export const ARG_KEYS: { [C in Exclude<AgentCmd, 'run-code'>]: ArgKeys<C> } = {
   status: {}, context: {}, 'file-setup': {}, readback: {}, 'panels-add': {},
   'apply-theme': { input: 1, collisions: 1 },
   'build-components': { def: 1 }, 'capture-baseline': { def: 1 }, 'adopt-members': { def: 1 }, 'draw-specs': { def: 1 },
-  'style-guide': { collections: 1, types: 1, valueFormat: 1, header: 1, display: 1, aliases: 1, description: 1, tables: 1, rem: 1, dimensionDisplay: 1, fontDisplay: 1, paragraphSpacing: 1, textDecoration: 1, titleCell: 1, tokenNames: 1 },
+  'style-guide': { collections: 1, types: 1, valueFormat: 1, display: 1, aliases: 1, tables: 1, rem: 1, fontDisplay: 1 },
   prune: { input: 1, confirm: 1, previewHash: 1 },
   'update-components': { def: 1, confirm: 1, previewHash: 1, choices: 1 },
   'update-file': { confirm: 1, previewHash: 1, choices: 1 },
@@ -46,9 +46,8 @@ export const ARG_KEYS: { [C in Exclude<AgentCmd, 'run-code'>]: ArgKeys<C> } = {
   'scan-facts': { op: 1, scope: 1, budgetMs: 1, sliceBytes: 1, run: 1, k: 1 },
 };
 
-/** Keys let past the table because the parser answers them itself: `pixels` is accepted and ignored (owner decision 20),
- *  and `titles` is refused in its own words (#5404). */
-const PARSER_ANSWERS: Record<string, string> = { 'style-guide': 'pixels', 'style-guide-select': 'titles' };
+/** A key let past the table because the parser answers it itself: `titles` is refused in its own words (#5404). */
+const PARSER_ANSWERS: Record<string, string> = { 'style-guide-select': 'titles' };
 /** The commands that write as soon as they run: a `confirm` sent to one is refused with that said. */
 const NO_PREVIEW = ['apply-theme', 'build-components', 'file-setup', 'style-guide', 'capture-baseline', 'adopt-members', 'draw-specs', 'panels-add', 'add-queue', 'updates-off', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text'];
 /** Names that mean one thing across the commands and the engine's MCP tools. */

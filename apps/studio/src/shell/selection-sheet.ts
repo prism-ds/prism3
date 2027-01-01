@@ -1,7 +1,7 @@
 /**
  * ONE SHEET FOR THE COMPONENT SELECTED IN FIGMA (#4365 PR 3; #4882, build brief PR 11), in Docs: the strip that names the
- * component and draws its specs, the switch for the sections nobody has written, and the last draw's result. Docs' own page
- * draws the last two on its Specs row, and a file that only uses the library shows all three (`library-docs.ts`).
+ * component and draws its specs, the switch for the sections nobody has written, and the last draw's result. The strip and the
+ * result stand at the top of Docs' own page (Q-DX5 A), and in a file that only uses the library (`library-docs.ts`).
  *
  * THE STRIP HOLDS STILL WHILE A SHEET IS DRAWN. The draw ends by selecting the new sheet, which is no component, so the strip goes
  * with it. A button that leaves while it has focus hands it to the result.
@@ -24,17 +24,17 @@ type Part = { readonly el: HTMLElement; readonly paint: () => void };
 
 export const SHEET_COPY = {
   busy: 'Drawing the sheet',
-  /** #4365, Q4365.4 A: on by default. DRAFT wording. */
-  unwritten: 'Show sections that need an author',
+  /** #4365, Q4365.4 A: on by default. #4882 (Q-DX10 A): the design's name. DRAFT wording. */
+  unwritten: 'Sections that need an author',
   unwrittenDesc: 'Turned off, the sheet says how many it leaves out. Anything somebody wrote stays.',
   /** #4882 (PR 11), DRAFT for the owner, after the design's own words. */
   strip: 'Selected in Figma',
   selected: (name: string): string => `Selected: ${name}`,
   draw: (name: string): string => `Draw specs for ${name}`,
-  /** Where it is from, and whether this page has its sheet. */
-  about: (p: NonNullable<SheetPick['picked']>, leaveOut: boolean): string => [
+  /** Where it is from, and how its docs stand (`status`), or else whether this page has its sheet. */
+  about: (p: NonNullable<SheetPick['picked']>, leaveOut: boolean, status: string | null): string => [
     p.ours ? (p.library ? 'From a Prism3 library.' : 'Built by Prism3.') : `Not a Prism3 component. Its specs are drawn from its layers${leaveOut ? '.' : '; sections nobody has written read “Needs an author”.'}`,
-    p.drawn ? 'Specs drawn on this page. Drawing again replaces them, and keeps what somebody changed.' : 'Specs not drawn on this page.',
+    status ?? (p.drawn ? 'Specs drawn on this page. Drawing again replaces them, and keeps what somebody changed.' : 'Specs not drawn on this page.'),
   ].join(' '),
 } as const;
 
@@ -62,11 +62,12 @@ export const unwrittenSwitch = (leaveOut: () => boolean, off: () => string | nul
   } };
 };
 
-/** The strip. `after`: what takes the focus of a button that goes; it is painted first. */
-export const selectionStrip = (lend: SheetLend, leaveOut: () => boolean, after: () => HTMLElement): Part => {
-  const el = hook(h('section', 'p3-docs-card'), 'docs-strip');
+/** The strip. `after`: what takes the focus of a button that goes; it is painted first. `status`: how the docs of a component this
+ *  file builds stand, by the id Docs lists it under. */
+export const selectionStrip = (lend: SheetLend, leaveOut: () => boolean, after: () => HTMLElement, level: 'h2' | 'h3' = 'h3', status?: (lead: string) => string): Part => {
+  const el = hook(h('section', 'p3-docs-card p3-docs-strip'), 'docs-strip');
   el.setAttribute('aria-label', SHEET_COPY.strip);
-  const name = hook(h('h3', 'p3-lsec-title', ''), 'docs-strip-name'), about = hook(h('p', 'p3-sub', ''), 'docs-strip-about');
+  const name = hook(h(level, 'p3-lsec-title', ''), 'docs-strip-name'), about = hook(h('p', 'p3-sub', ''), 'docs-strip-about');
   const go = hook(h('button', 'p3-btn p3-btn-page'), 'docs-strip-draw');
   go.type = 'button';
   go.onclick = () => { if (go.getAttribute('aria-disabled') !== 'true') lend.draw(); };
@@ -78,7 +79,7 @@ export const selectionStrip = (lend: SheetLend, leaveOut: () => boolean, after: 
     if (!shown && el.contains(document.activeElement)) { const to = after(); to.tabIndex = -1; to.focus({ preventScroll: true }); }
     el.hidden = !shown;
     if (!shown) return;
-    const said = [SHEET_COPY.selected(shown.name), SHEET_COPY.about(shown, leaveOut())];
+    const said = [SHEET_COPY.selected(shown.name), SHEET_COPY.about(shown, leaveOut(), shown.lead && status ? status(shown.lead) : null)];
     [name, about].forEach((n, i) => { if (n.textContent !== said[i]) n.textContent = said[i]; });
     if (drawn !== shown.name) { drawn = shown.name; go.replaceChildren(pendingLabel(SHEET_COPY.draw(shown.name), SHEET_COPY.busy)); }
     setBusy(go, pending);

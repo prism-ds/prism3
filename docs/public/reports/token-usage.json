@@ -8,9 +8,9 @@
   ],
   "note": "tokens: every token a definition declares or the design-file projection binds, keyed by path below the root. components.<id>.keys are the definition binding keys that name it; keysNotDrawn lists those of them no member draws, when another key draws the same token; parts.<part>.where lists, per axis, the values the part is bound at — an axis bound at every value is left out, so an empty where means every member; parts.<part>.hiddenAt names the axis values where the part is there and built hidden. byComponent is the inverse. unused lists emitted tokens nothing binds.",
   "summary": {
-    "emitted": 954,
-    "used": 315,
-    "unusedSemantic": 317,
+    "emitted": 957,
+    "used": 317,
+    "unusedSemantic": 318,
     "unusedPrimitive": 322,
     "components": 78
   },
@@ -177,7 +177,7 @@
           ],
           "parts": {
             "control": {
-              "members": 15,
+              "members": 30,
               "where": {}
             }
           }
@@ -831,7 +831,7 @@
           ],
           "parts": {
             "control": {
-              "members": 9,
+              "members": 18,
               "where": {
                 "appearance": [
                   "ghost"
@@ -1703,6 +1703,9 @@
                 ],
                 "state": [
                   "focus-visible"
+                ],
+                "surface": [
+                  "default"
                 ]
               }
             }
@@ -2552,7 +2555,7 @@
           "keys": [],
           "parts": {
             "control": {
-              "members": 9,
+              "members": 18,
               "where": {
                 "appearance": [
                   "ghost"
@@ -3150,6 +3153,9 @@
                 ],
                 "state": [
                   "disabled"
+                ],
+                "surface": [
+                  "default"
                 ]
               }
             }
@@ -3564,6 +3570,9 @@
                 ],
                 "state": [
                   "disabled"
+                ],
+                "surface": [
+                  "default"
                 ]
               }
             }
@@ -4444,6 +4453,9 @@
                 ],
                 "state": [
                   "disabled"
+                ],
+                "surface": [
+                  "default"
                 ]
               }
             },
@@ -4455,6 +4467,9 @@
                 ],
                 "state": [
                   "disabled"
+                ],
+                "surface": [
+                  "default"
                 ]
               }
             },
@@ -4466,6 +4481,9 @@
                 ],
                 "state": [
                   "disabled"
+                ],
+                "surface": [
+                  "default"
                 ]
               }
             }
@@ -4939,6 +4957,9 @@
                 ],
                 "state": [
                   "disabled"
+                ],
+                "surface": [
+                  "default"
                 ]
               }
             }
@@ -5519,6 +5540,9 @@
                 ],
                 "state": [
                   "rest"
+                ],
+                "surface": [
+                  "default"
                 ]
               }
             }
@@ -5908,6 +5932,9 @@
                 "state": [
                   "focus-visible",
                   "rest"
+                ],
+                "surface": [
+                  "default"
                 ]
               }
             }
@@ -7031,6 +7058,21 @@
               "where": {
                 "type": [
                   "slash"
+                ]
+              }
+            }
+          }
+        },
+        "banner": {
+          "keys": [
+            "neutral.indicator"
+          ],
+          "parts": {
+            "neutralGlyph": {
+              "members": 2,
+              "where": {
+                "tone": [
+                  "neutral"
                 ]
               }
             }
@@ -14186,6 +14228,25 @@
     "color.inverse.border.focus": {
       "type": "color",
       "components": {
+        "counter": {
+          "keys": [],
+          "parts": {
+            "control": {
+              "members": 3,
+              "where": {
+                "appearance": [
+                  "outline"
+                ],
+                "state": [
+                  "focus-visible"
+                ],
+                "surface": [
+                  "inverse"
+                ]
+              }
+            }
+          }
+        },
         "focus-ring": {
           "keys": [],
           "parts": {
@@ -14286,6 +14347,25 @@
                 ],
                 "inset": [
                   "default"
+                ],
+                "state": [
+                  "disabled"
+                ],
+                "surface": [
+                  "inverse"
+                ]
+              }
+            }
+          }
+        },
+        "counter": {
+          "keys": [],
+          "parts": {
+            "control": {
+              "members": 3,
+              "where": {
+                "appearance": [
+                  "outline"
                 ],
                 "state": [
                   "disabled"
@@ -14433,6 +14513,25 @@
                 ],
                 "inset": [
                   "default"
+                ],
+                "state": [
+                  "disabled"
+                ],
+                "surface": [
+                  "inverse"
+                ]
+              }
+            }
+          }
+        },
+        "counter": {
+          "keys": [],
+          "parts": {
+            "control": {
+              "members": 3,
+              "where": {
+                "appearance": [
+                  "outline"
                 ],
                 "state": [
                   "disabled"
@@ -14896,6 +14995,53 @@
             }
           }
         },
+        "counter": {
+          "keys": [],
+          "parts": {
+            "decrement": {
+              "members": 3,
+              "where": {
+                "appearance": [
+                  "outline"
+                ],
+                "state": [
+                  "disabled"
+                ],
+                "surface": [
+                  "inverse"
+                ]
+              }
+            },
+            "increment": {
+              "members": 3,
+              "where": {
+                "appearance": [
+                  "outline"
+                ],
+                "state": [
+                  "disabled"
+                ],
+                "surface": [
+                  "inverse"
+                ]
+              }
+            },
+            "value": {
+              "members": 3,
+              "where": {
+                "appearance": [
+                  "outline"
+                ],
+                "state": [
+                  "disabled"
+                ],
+                "surface": [
+                  "inverse"
+                ]
+              }
+            }
+          }
+        },
         "icon-button": {
           "keys": [],
           "parts": {
@@ -15010,6 +15156,74 @@
                 ],
                 "state": [
                   "disabled"
+                ],
+                "surface": [
+                  "inverse"
+                ]
+              }
+            }
+          }
+        },
+        "counter": {
+          "keys": [],
+          "parts": {
+            "value": {
+              "members": 3,
+              "where": {
+                "appearance": [
+                  "ghost"
+                ],
+                "state": [
+                  "disabled"
+                ],
+                "surface": [
+                  "inverse"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "color.inverse.field.border.rest": {
+      "type": "color",
+      "components": {
+        "counter": {
+          "keys": [],
+          "parts": {
+            "control": {
+              "members": 3,
+              "where": {
+                "appearance": [
+                  "outline"
+                ],
+                "state": [
+                  "rest"
+                ],
+                "surface": [
+                  "inverse"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "color.inverse.field.fill": {
+      "type": "color",
+      "components": {
+        "counter": {
+          "keys": [],
+          "parts": {
+            "control": {
+              "members": 6,
+              "where": {
+                "appearance": [
+                  "outline"
+                ],
+                "state": [
+                  "focus-visible",
+                  "rest"
                 ],
                 "surface": [
                   "inverse"
@@ -18121,6 +18335,23 @@
             }
           }
         },
+        "counter": {
+          "keys": [],
+          "parts": {
+            "value": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ],
+                "surface": [
+                  "inverse"
+                ]
+              }
+            }
+          }
+        },
         "title": {
           "keys": [],
           "parts": {
@@ -18651,6 +18882,14 @@
                   "warning"
                 ]
               }
+            },
+            "neutralIconLine": {
+              "members": 2,
+              "where": {
+                "tone": [
+                  "neutral"
+                ]
+              }
             }
           }
         },
@@ -18739,6 +18978,9 @@
                 "state": [
                   "focus-visible",
                   "rest"
+                ],
+                "surface": [
+                  "default"
                 ]
               }
             }
@@ -21488,7 +21730,7 @@
           ],
           "parts": {
             "focusRing": {
-              "members": 3,
+              "members": 6,
               "where": {
                 "appearance": [
                   "ghost"
@@ -21940,7 +22182,7 @@
           ],
           "parts": {
             "control": {
-              "members": 3,
+              "members": 6,
               "where": {
                 "appearance": [
                   "outline"
@@ -21951,7 +22193,7 @@
               }
             },
             "focusRing": {
-              "members": 3,
+              "members": 6,
               "where": {
                 "appearance": [
                   "ghost"
@@ -23456,6 +23698,22 @@
                   "info",
                   "success",
                   "warning"
+                ]
+              }
+            },
+            "neutralGlyph": {
+              "members": 2,
+              "where": {
+                "tone": [
+                  "neutral"
+                ]
+              }
+            },
+            "neutralIconCell": {
+              "members": 2,
+              "where": {
+                "tone": [
+                  "neutral"
                 ]
               }
             },
@@ -26368,7 +26626,7 @@
           ],
           "parts": {
             "control": {
-              "members": 18,
+              "members": 36,
               "where": {}
             }
           }
@@ -27258,7 +27516,7 @@
           ],
           "parts": {
             "control": {
-              "members": 6,
+              "members": 12,
               "where": {
                 "size": [
                   "large"
@@ -27683,7 +27941,7 @@
           ],
           "parts": {
             "control": {
-              "members": 6,
+              "members": 12,
               "where": {
                 "size": [
                   "medium"
@@ -28233,7 +28491,7 @@
           ],
           "parts": {
             "control": {
-              "members": 6,
+              "members": 12,
               "where": {
                 "size": [
                   "small"
@@ -28831,11 +29089,11 @@
           ],
           "parts": {
             "control": {
-              "members": 15,
+              "members": 30,
               "where": {}
             },
             "entry": {
-              "members": 18,
+              "members": 36,
               "where": {}
             }
           }
@@ -29468,7 +29726,7 @@
           ],
           "parts": {
             "entry": {
-              "members": 12,
+              "members": 24,
               "where": {
                 "size": [
                   "medium",
@@ -30614,11 +30872,11 @@
           ],
           "parts": {
             "container": {
-              "members": 18,
+              "members": 36,
               "where": {}
             },
             "entry": {
-              "members": 6,
+              "members": 12,
               "where": {
                 "size": [
                   "large"
@@ -31412,7 +31670,7 @@
           ],
           "parts": {
             "control": {
-              "members": 4,
+              "members": 8,
               "where": {
                 "appearance": [
                   "outline"
@@ -31857,7 +32115,7 @@
           ],
           "parts": {
             "control": {
-              "members": 2,
+              "members": 4,
               "where": {
                 "appearance": [
                   "outline"
@@ -32848,7 +33106,7 @@
           ],
           "parts": {
             "value": {
-              "members": 6,
+              "members": 12,
               "where": {
                 "size": [
                   "large"
@@ -33296,6 +33554,14 @@
                   "warning"
                 ]
               }
+            },
+            "neutralIconLine": {
+              "members": 2,
+              "where": {
+                "tone": [
+                  "neutral"
+                ]
+              }
             }
           }
         },
@@ -33409,7 +33675,7 @@
           ],
           "parts": {
             "value": {
-              "members": 6,
+              "members": 12,
               "where": {
                 "size": [
                   "medium"
@@ -34214,7 +34480,7 @@
           ],
           "parts": {
             "value": {
-              "members": 6,
+              "members": 12,
               "where": {
                 "size": [
                   "small"
@@ -37799,6 +38065,7 @@
         "color.foreground.warning-subtle",
         "color.icon.danger",
         "color.icon.info",
+        "color.icon.primary",
         "color.icon.success",
         "color.icon.warning",
         "color.text.primary",
@@ -38707,7 +38974,7 @@
       "drawnNotDeclared": []
     },
     "counter": {
-      "members": 18,
+      "members": 36,
       "axes": {
         "appearance": [
           "ghost",
@@ -38722,6 +38989,10 @@
           "disabled",
           "focus-visible",
           "rest"
+        ],
+        "surface": [
+          "default",
+          "inverse"
         ]
       },
       "tokens": [
@@ -38735,6 +39006,14 @@
         "color.disabled.text",
         "color.field.border.rest",
         "color.field.fill",
+        "color.inverse.border.focus",
+        "color.inverse.disabled.border",
+        "color.inverse.disabled.fill",
+        "color.inverse.disabled.on-fill",
+        "color.inverse.disabled.text",
+        "color.inverse.field.border.rest",
+        "color.inverse.field.fill",
+        "color.inverse.text.primary",
         "color.text.primary",
         "focus.ring.offset",
         "focus.ring.width",
@@ -38753,7 +39032,15 @@
       ],
       "declaredNotDrawn": [],
       "drawnNotDeclared": [
-        "color.border.transparent"
+        "color.border.transparent",
+        "color.inverse.border.focus",
+        "color.inverse.disabled.border",
+        "color.inverse.disabled.fill",
+        "color.inverse.disabled.on-fill",
+        "color.inverse.disabled.text",
+        "color.inverse.field.border.rest",
+        "color.inverse.field.fill",
+        "color.inverse.text.primary"
       ]
     },
     "dialog": {
@@ -41560,9 +41847,7 @@
       "color.inverse.border.tertiary",
       "color.inverse.border.warning",
       "color.inverse.field.border.hover",
-      "color.inverse.field.border.rest",
       "color.inverse.field.caret",
-      "color.inverse.field.fill",
       "color.inverse.field.placeholder",
       "color.inverse.foreground.brand",
       "color.inverse.foreground.brand-subtle",
@@ -41763,14 +42048,17 @@
       "motion.spring-duration.effects",
       "motion.spring-duration.gentle",
       "motion.spring-duration.snappy",
+      "motion.spring-duration.soft",
       "motion.spring-easing.bouncy",
       "motion.spring-easing.effects",
       "motion.spring-easing.gentle",
       "motion.spring-easing.snappy",
+      "motion.spring-easing.soft",
       "motion.spring.bouncy",
       "motion.spring.effects",
       "motion.spring.gentle",
       "motion.spring.snappy",
+      "motion.spring.soft",
       "motion.stagger",
       "opacity.0",
       "opacity.10",

@@ -23,7 +23,7 @@ import { answerSheets } from './sheet-answer';
 import { makeShim, type Node } from './component-shim';
 import { settleRtl } from './src/rtl-block';
 import { componentDefs, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
-import { COMPONENT_RENAMES, EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput, type ComponentRename } from '@prism3/engine';
+import { COMPONENT_RENAMES, DEF_RENAMES, EXAMPLE_BRANDS_JSON as exampleBrands, PERSIST_VERSION, type BrandInput, type ComponentRename, type DefRename } from '@prism3/engine';
 import { catalogFor } from './src/catalog';
 import { persistInput } from './src/persist-figma';
 import { LEDGER_KEY, readLedger, recordSets } from './src/as-built-ledger';
@@ -499,6 +499,13 @@ console.log('\nL. a component renamed since the file was built (#6529)');
   persistInput(root as never, withRtl(['text-field']));
   const off = await send({ type: 'file-sets-request' }, ['file-sets']);
   ok(JSON.stringify(off?.due?.[`rtl/${now}`]) === '{"state":"off","by":"list"}', `L one the brand doesn't list is named, not lost (${JSON.stringify(off?.due?.[`rtl/${now}`])})`);
+  // #6653: and a brand saved before the rename, which lists the component by its old id, still lists it. Written as an older build left it.
+  const rows = DEF_RENAMES as DefRename[];
+  rows.push({ def: was, kind: 'def', to: now, issue: 6653 });
+  root.setSharedPluginData('prism3', 'brandInput', JSON.stringify({ v: PERSIST_VERSION, input: withRtl(['text-field', was]) }));
+  const old = await send({ type: 'file-sets-request' }, ['file-sets']);
+  ok(!!old?.present && old.due?.[`rtl/${now}`]?.state !== 'off', `L one the brand lists by its old id is still its own (${JSON.stringify(old?.due?.[`rtl/${now}`] ?? old?.headline)})`);
+  rows.pop();
   ledger.pop();
 }
 
@@ -561,6 +568,11 @@ console.log('\nN. three places a right-to-left set can be caught (#6815)');
   await build('text-field');
   await build('rtl/text-field');
   const set = setOf('text-field') as any, lowest = (page: ShimPage): number => Math.max(...page.children.filter(inBlock).map((n) => Number(n.y) + Number(n.height)));
+  // #7009: a right-to-left set is seated with its labels, whose records then hold where it is. Mutation: `seatRtl` moving them
+  // without their records → this.
+  const stoodAt = (n: Node): { on: string; x: number; y: number } | undefined => JSON.parse(data(n, 'furniture') || 'null')?.as?.at;
+  const mirror = setOf('rtl/text-field') as any, marks = unit(field, 'rtl/text-field').map(stoodAt).filter((a) => !!a);
+  ok(marks.length > 0 && marks.every((a) => a!.x === mirror.x && a!.y === mirror.y), `N each of the ${marks.length} labels of a seated right-to-left set records where the set is (${mirror.x},${mirror.y}; ${JSON.stringify(marks[0])})`);
   shift(field.children.filter(inBlock), set.x + 40, set.y + set.height + 160);
   leave(panel(field)!);
   const put = places(field.children.filter(inBlock));
@@ -589,8 +601,12 @@ console.log('\nN. three places a right-to-left set can be caught (#6815)');
   await build('rtl/checkbox-group');
   const row = setOf('checkbox-row') as any, old = unit(boxes, 'rtl/checkbox-row');
   shift(old, row.x + 40, row.y + row.height - 20);
+  const was = old.map(stoodAt);
   const [wasOld, wasNew] = [places(old), places(unit(boxes, 'rtl/checkbox-group'))], far = settleRtl(boxes);
   ok(far > 0 && places(old) !== wasOld && places(unit(boxes, 'rtl/checkbox-group')) === wasNew, `N a component that grew over one right-to-left set moves that one, and not the other (${far}, ${places(unit(boxes, 'rtl/checkbox-group')) === wasNew ? 'the other stayed' : 'both moved'})`);
+
+  // #7009: and its labels' records move as far. Mutation: `settleRtl` moving them without → this.
+  ok(old.some((n) => stoodAt(n)) && old.every((n, i) => !was[i] || (stoodAt(n)!.y === was[i]!.y + far && stoodAt(n)!.x === was[i]!.x)), `N the labels of the set that moved record a place ${far} lower (${JSON.stringify([was.find((a) => a), old.map(stoodAt).find((a) => a)])})`);
 
   // 4. Update file moves a component's sheets out of the way of a set beside it, though that component isn't in the run (#4488).
   for (const n of boxes.children.filter(inBlock)) leave(n);

@@ -939,9 +939,9 @@ const evalBounds = await boundEvaluates(browser, {
   where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check'),
   onUnwatched: (at) => ok(false, `#5082: test:smoke opened a page it never gave watchStalls, so a stall on it could not say where it stopped — its first bounded call, at ${at}`),
 });
-/** #4465 (owner decision 2A, 2026-12-22): the preview's glide is off on every page this suite opens (`GLIDE_DUR`,
- *  test-hooks.mjs), so an edit's reveal is one script scroll, not 12 to 18: nothing here tests the glide, test:chrome's
- *  sections 15, 21 and 4465 do. Arm 39 counts the scrolls and fails by name if the glide comes back. */
+/** #4465 (owner decision 2A, 2026-12-22): the preview's movement is off on every page this suite opens (`GLIDE_DUR`,
+ *  test-hooks.mjs), so an edit's reveal is its one script scroll with no movement drawn: nothing here tests the movement, test:chrome's
+ *  sections 15, 21 and 4465 do. Arm 39 counts the scrolls. */
 const glideOff = (b) => {
   const make = b.newContext.bind(b);
   b.newContext = async (o) => { const ctx = await make(o); await settleMotion(ctx, [GLIDE_DUR]); return ctx; };
@@ -1238,12 +1238,15 @@ async function tabClick(page, id) {
  *  rail's Theme tile comes first. */
 /** #5484: the settings that measure contrast are in a closed group on Color › Contrast. */
 const openHow = async (page) => { const t = page.locator('[data-p3="contrast-how-toggle"][aria-expanded="false"]'); if (await t.count()) await hooks.click(t); };
+/** #5484: and Surfaces & fills' and Interactive's sections are closed groups. */
+const openFolds = async (page) => { for (const f of (await page.locator('[data-p3="section-fold"][aria-expanded="false"]').all()).reverse()) if (await f.isVisible()) await hooks.click(f); };
 const goPlace = async (page, place) => {
   const away = await page.evaluate(() => { const f = document.querySelector('[data-p3="frame"]'); return f?.dataset.place === 'components' || f?.dataset.layout === 'page'; });
   if (place !== 'components' && away) await hooks.click(page.locator('[data-p3="rail-theme"]'));
   for (const sel of SWEEP_PLACES[place]) await hooks.click(page.locator(sel));
   await page.waitForFunction((p) => document.querySelector('[data-p3="frame"]')?.dataset.place === p, place);
   if (place === 'color-contrast') await openHow(page);
+  if (place === 'color-fills' || place === 'color-interactive') await openFolds(page);
   await page.evaluate(() => document.fonts.ready);
 };
 /** The places the rendered tab row offers, by the same spelling (`tab-<id>`, then `<id>-sub-<sub>` for a tab with a
@@ -1858,6 +1861,7 @@ for (const [bi, brand] of BRANDS.entries()) {
   // is entered from it: the ramps are the emission's, and every strip sits on Light's background.primary.
   for (const mode of modes) {
     await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+    await openFolds(page);
     await hooks.need(page, '[data-p3="fills-levers"]');
     await pickModeAny(page, mode);
     await hooks.click(page.locator('[data-p3="color-sub-palettes"]'));
@@ -2279,6 +2283,7 @@ for (const brand of BRANDS) {
   ok(!!expectRoots, `${brand} / Surfaces & fills: the suite lists the specimen roots this brand's preview draws (EXPECT_FILLS_ROOTS)`);
   await tabClick(page, 'color');
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="fills-levers"]');
   await hooks.need(page, SG_FILLS);
   const modes = (await page.locator('[data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode)));
@@ -2547,6 +2552,7 @@ for (const brand of BRANDS) {
       const { ctx, page } = await openBrand(brand, undefined, { on: barred });
       await tabClick(page, 'color');
       await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+      await openFolds(page);
       await hooks.need(page, SG_FILLS);
       const where = `${brand} / Surfaces & fills / light, scrollbars drawn`;
       const bar = await page.evaluate((sel) => { let w = 0; for (let n = document.querySelector(sel); n; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowY)) w = Math.max(w, n.offsetWidth - n.clientWidth); return w; }, SG_FILLS);
@@ -2570,6 +2576,7 @@ console.log(`  ${fillsStates} + ${sgStates} states, ${fillsPaint} swatches and $
 const gotoInteractive = async (page) => {
   await tabClick(page, 'color');
   await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="interactive-levers"]');
   await page.evaluate(() => document.fonts.ready);
 };
@@ -2761,6 +2768,7 @@ for (const brand of BRANDS) {
     const disabledPainted = con.paint.filter((n) => /^(inverse\.)?disabled\./.test(n.role)).length;
     ok(disabledPainted >= 1 && offCon.length === 0, `${cw}: every painted card is its emitted hex, ${disabledPainted} disabled among them${offCon.length ? ` — ${offCon.slice(0, 3).join(' | ')}` : ''}`);
     await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+    await openFolds(page);
     await hooks.need(page, SG_INTERACTIVE);
   }
   await ctx.close();
@@ -2928,6 +2936,7 @@ const surfPage = async (page, k) => {
   const [sub, levers] = k === 'floor' ? ['[data-p3="color-sub-contrast"]', '[data-p3="contrast-levers"]'] : ['[data-p3="color-sub-fills"]', '[data-p3="fills-levers"]'];
   if (await page.locator(levers).count()) return;
   await hooks.click(page.locator(sub));
+  if (k !== 'floor') await openFolds(page);
   await hooks.need(page, levers);
   if (k === 'floor') await openHow(page);
 };
@@ -2947,6 +2956,7 @@ s4cArm: for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await tabClick(page, 'color');
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="fills-levers"]');
   const modes = await page.locator('[data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode));
   // One set of controls, whichever mode is previewed (Q22: Light and Dark are no longer side by side).
@@ -3075,6 +3085,7 @@ s4eArm: for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
   await tabClick(page, 'color');
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="fills-levers"]');
   if (!await previewMode(page, 'light')) { if (!deadPages.has(page)) await ctx.close(); continue s4eArm; }
   const emission = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
@@ -3221,6 +3232,7 @@ s4dArm: for (const brand of BRANDS) {
   const b = brand.toLowerCase();
   await tabClick(page, 'color');
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="fills-levers"]');
   if (!await previewMode(page, 'light')) { if (!deadPages.has(page)) await ctx.close(); continue s4dArm; }
   ok(b in ICONS_PAIRED, `S4d ${brand}: the suite says whether this brand loads with icons paired (ICONS_PAIRED)`);
@@ -4796,7 +4808,7 @@ await hooks.arm('smoke arm 15 of 42', async () => {
   // #3687: the 4:1 click timed out because the 3.5:1 click before it started the edit-reveal's glide, and a glide's script
   // scroll can wait forever on a commit that never completes (#4465, #5463): the page renders no frame and takes no input.
   // Contrast opens on By ground, which has no section to reveal, so no chip here starts one. Count the scripted scrolls
-  // over the clicks and hold them at none: with the glide off (`glideOff`) a chip that reveals still makes one.
+  // over the clicks and hold them at none: with the movement off (`glideOff`) a chip that reveals makes one (#4465).
   // MUTATION: `preview/contrast.ts` opening on `sections` → the #3687 check below, by name.
   await page.evaluate(() => {
     const own = Element.prototype.scrollTo;
@@ -4835,6 +4847,7 @@ await hooks.arm('smoke arm 15 of 42', async () => {
   const cf = await chipFit('contrast-levers');
   ok(cf.tier === 'narrow' && cf.groups >= 1 && cf.over === 0, `${brand} / Contrast at 380: every chip group fits its panel (${cf.groups} group(s), ${cf.over} overflow, frame tier ${cf.tier})`);
   await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="interactive-levers"]');
   const { tier, over } = await chipFit('interactive-levers');
   ok(tier === 'narrow' && over === 0, `${brand} / Interactive at 380: every chip group fits its panel (${over} overflow, frame tier ${tier})`);
@@ -6925,9 +6938,9 @@ await hooks.arm('smoke arm 39 of 42', async () => {
   const ORDER = ['both', 'only', 'upright'];
   for (const [k, chip] of ORDER.entries()) {
     const { ctx, page, drain } = await openBrand(brand);
-    // #5463, #4465 decision 2A: each chip's reveal is one jump, because `glideOff` settles the glide on every page of this
-    // suite. Gliding, these clicks made about 25 script scrolls, and a script scroll can wait forever on a commit that never
-    // completes. This is the suite's guard on that. Mutation this fails by name: `glideOff(browser)` dropped → `#5463 …`.
+    // #5463, #4465: each chip's reveal is one scroll, and `glideOff` leaves its movement undrawn. A scroll a frame made these
+    // clicks about 25 script scrolls, and a script scroll can wait forever on a commit that never completes. This is the
+    // suite's guard on that. A scroll per frame back in the app is section 4465's to catch, in test:chrome.
     await gotoType(page);
     await page.evaluate(() => {
       const own = Element.prototype.scrollTo;
@@ -6948,7 +6961,7 @@ await hooks.arm('smoke arm 39 of 42', async () => {
     await page.waitForTimeout(500);
     const scrolls = await page.evaluate(() => window.__p3Scrolls);
     ok(scrolls <= clicks.length,
-      `#5463 italics chips up to "${WORDS[chip]}" reveal by a jump, the glide off: at most one script scroll per click (${scrolls} for ${clicks.length})`);
+      `#5463 italics chips up to "${WORDS[chip]}" reveal by one scroll: at most one script scroll per click (${scrolls} for ${clicks.length})`);
     const ls = await exported(page);
     ok(pressed && !!ls && RULE[chip](ls), `italics chip "${WORDS[chip]}" on ${G} exports ${SAYS[chip]} (${pressed ? '' : 'a chip never read pressed; '}${ls ? ls.map((l) => `${l.key.split('.').slice(2).join('.')}${l.italic ? '*' : ''}`).join(' ') : 'no export: the base file never arrived'})`);
     errs.push(...drain());
@@ -7212,6 +7225,7 @@ await hooks.arm('smoke arm 42 of 42', async () => {
   const { ctx, page, drain } = await openBrand(fits);
   // On Surfaces & fills: on the opening Palettes the mode control is held (PM1 B, #2321).
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  await openFolds(page);
   await hooks.need(page, '[data-p3="fills-levers"]');
   await hooks.need(page, '[data-p3="mode-control"]');
   const first = page.locator('[data-p3="mode-control"] [data-p3="mode-option"][aria-checked="true"]');
@@ -7298,6 +7312,7 @@ await hooks.arm('#6058 the Gradients switch', async () => {
   const { ctx, page, drain } = await openBrand('prism3');
   const held = async () => (await inputAt(page))?.gradients;
   await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  await openFolds(page);
   const sw = page.locator('[data-p3="gradients-switch"]');
   await hooks.need(page, sw);
   if ((await sw.getAttribute('aria-checked')) !== 'true') await hooks.click(sw);
@@ -7337,10 +7352,11 @@ await hooks.arm('#6055 two tabs', async () => {
 {
   const { ctx, page: a, drain } = await openBrand('harbor');
   const tab = async () => { const p = await ctx.newPage(); await hooks.watch(p); await p.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' }); await watchStalls(p); await hooks.need(p, '[data-p3="frame"]'); await tabClick(p, 'brand'); return p; };
-  const strip = (p) => p.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  // On a card since #5484 step 7; the strip keeps a refused edit.
+  const strip = (p) => p.evaluate(() => document.querySelector('[data-message="other-tab-saved"]')?.textContent ?? '');
   const nameOf = async (p) => (await inputAt(p))?.name;
   const nameField = (p) => p.locator('[data-p3="brand-name"]');
-  const said = (p) => p.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).then(() => true, () => false);
+  const said = (p) => p.waitForFunction(() => !!document.querySelector('[data-message="other-tab-saved"]'), null, { timeout: 5000 }).then(() => true, () => false);
   const b = await tab();
   await tabClick(a, 'brand');
   await hooks.fill(nameField(b), 'Made in B');
@@ -7364,7 +7380,7 @@ await hooks.arm('#6055 two tabs', async () => {
   ok(told && kept === 'Made in B' && await nameField(b).inputValue() === 'One edit in A',
     `#6055 the other tab is told, keeps its own brand, and Undo load gives the other back (stored ${kept}, then ${await nameField(b).inputValue()})`);
   // The other tab's brand is one this tab can't open: keeping this one downloads it first, and a refused edit made
-  // meanwhile keeps its reason, behind the strip's Details.
+  // meanwhile says why on a card of its own.
   const foreign = '{"v":99,"input":{"name":"From a newer Studio"}}';
   await b.evaluate((v) => localStorage.setItem('prism3:brandInput', v), foreign);
   await said(a);
@@ -7373,9 +7389,11 @@ await hooks.arm('#6055 two tabs', async () => {
   const pin = a.locator('[data-p3="lever-primary-pins"] [data-p3="pin-hex"]');
   await hooks.fill(pin, '#ff0000');
   await pin.press('Enter');
-  await a.waitForFunction(() => !!document.querySelector('[data-p3="error-detail-text"]'), null, { timeout: 5000 }).catch(() => {});
-  const why = await a.evaluate(() => document.querySelector('[data-p3="error-detail-text"]')?.textContent ?? '');
-  ok(/#FF0000 is too far/.test(why) && /this tab has stopped saving/.test(await strip(a)), `#6055 a refusal made while the question is up keeps its reason, behind Details ("${why.slice(0, 80)}")`);
+  // The refusal's card is the newer, so it stands first, and the question is behind "1 more".
+  await a.waitForFunction(() => !!document.querySelector('[data-message="change-refused"]'), null, { timeout: 5000 }).catch(() => {});
+  const why = await a.evaluate(() => document.querySelector('[data-message="change-refused"]')?.textContent ?? '');
+  await hooks.click(a.locator('[data-p3="message-more"]'));
+  ok(/#FF0000 is too far/.test(why) && /this tab has stopped saving/.test(await strip(a)), `#6055 a refusal made while the question is up has a card of its own, and the question stays behind it ("${why.slice(0, 80)}")`);
   const [copy] = await Promise.all([a.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(a.locator('[data-p3="saving-keep-this"]'))]);
   const text = copy ? await readFile(await copy.path(), 'utf8') : '';
   ok(text === foreign && /"v":3/.test(await a.evaluate(() => localStorage.getItem('prism3:brandInput'))), `#6055 keeping this one downloads a brand this tab can't open before replacing it (${copy?.suggestedFilename()}, ${text})`);
@@ -7397,7 +7415,7 @@ await hooks.arm('#6055 the other tab saves again', async () => {
   await b.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
   await watchStalls(b);
   const nameField = (p) => p.locator('[data-p3="brand-name"]');
-  const asked = () => a.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const asked = () => a.waitForFunction(() => !!document.querySelector('[data-message="other-tab-saved"]'), null, { timeout: 5000 }).catch(() => {});
   const undo = () => a.evaluate(() => { const u = document.querySelector('[data-p3="undo-load"]'); return u && !u.hidden ? u.title || u.getAttribute('aria-label') || u.textContent : null; });
   // Tab B saves `name`. After Undo load in A, B is the one asked, and saves once it keeps its own.
   const saves = async (name) => {
@@ -7462,7 +7480,7 @@ for (const [how, button, first] of [['Open the newer brand', 'saving-open-other'
   await tabClick(a, 'brand');
   await tabClick(b, 'brand');
   await hooks.fill(nameField(b), 'Made in B');
-  await a.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await a.waitForFunction(() => !!document.querySelector('[data-message="other-tab-saved"]'), null, { timeout: 5000 }).catch(() => {});
   await hooks.fill(nameField(a), 'Work in A');
   await b.close();
   await hooks.click(a.locator(`[data-p3="${button}"]`));
@@ -7496,17 +7514,17 @@ for (const [how, breakIt] of [
   const drain = watchErrors(page);
   await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
   await watchStalls(page);
-  const strip = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  const strip = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'), c = document.querySelector('[data-message="not-saving"]'); return `${e && !e.hidden ? e.textContent : ''}${c ? c.querySelector('[data-p3="message-title"]').textContent + '. ' + c.querySelector('[data-p3="message-body"]').textContent : ''}`; });
   const chip = page.locator('[data-p3="start-example"]').first();
   const drew = await chip.waitFor({ timeout: 10000 }).then(() => true, () => false);
   ok(drew && await strip() === '', `#6060 with ${how}, Studio opens on Start, with nothing to say yet (${drew ? 'drawn' : 'a blank page'})`);
   if (drew) {
     await hooks.click(chip);
-    await page.waitForFunction(() => /isn’t saving/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => !!document.querySelector('[data-message="not-saving"]'), null, { timeout: 5000 }).catch(() => {});
     const line = await strip();
     const [file] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(page.locator('[data-p3="saving-download"]'))]);
-    ok(/^This browser isn’t saving your edits\. Download design\.md to keep them\./.test(line) && /\.design\.md$/.test(file?.suggestedFilename() ?? ''),
-      `#6060 with ${how}, the strip says edits aren't saved, and offers the design.md ("${line}", ${file?.suggestedFilename()})`);
+    ok(line === 'Your edits aren’t being saved. This browser is blocking storage, or it is full. Download a copy to keep your work.' && /\.design\.md$/.test(file?.suggestedFilename() ?? ''),
+      `#6060 with ${how}, a card, and no strip, says edits aren't saved, and offers the design.md ("${line}", ${file?.suggestedFilename()})`);
   }
   const errs = drain();
   ok(errs.length === 0, `#6060 0 console errors with ${how}${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);

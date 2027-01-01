@@ -22,7 +22,7 @@ import type { OutputChoice } from '../../../plugin/src/output-choice';
 import type { SheetPick } from '../../../plugin/src/component-sheet-model';
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import type { BrandMoved, IconOfferView, MovesView, SizesOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
-import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups, DocsState } from '../../../plugin/src/messages';
+import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups, DocsOutput, DocsRow, DocsState } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { joinSeed, withRecovered, type SeedOutcome } from '../provenance';
 import type { HostTopic } from './store';
@@ -289,6 +289,8 @@ export interface HostSession {
   /** #4882: what each Docs output is in the file, as the host last read it, with that answer's `seq`. `state` is the last one
    *  read, kept while a write holds the file; `error`, why the last read gave none. `null` until the first answer. */
   readonly docsState: { readonly seq: number; readonly state: DocsState | null; readonly error: string | null } | null;
+  /** #4882: the drawings Show on canvas found deleted, by layer id, until the hand edits are read again. */
+  readonly layersGone: readonly string[];
   /** What Update file's checklist read when it opened (#2909): the def ids whose set the file holds, and whether Set up
    *  file has run. `null` until the first answer; `error` is the host's words when it could not read the file. */
   readonly fileSets: { readonly present: readonly string[]; readonly setUp: boolean; readonly error: string | null;
@@ -401,6 +403,7 @@ export const initialHostSession = (): HostSession => ({
   refused: null,
   docSettings: null,
   docsState: null,
+  layersGone: [],
   fileSets: null,
   liveDue: null,
   panelsClean: { busy: false, count: null, verdict: null },
@@ -619,15 +622,21 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return s.specLeads.join() === m.leads.join() ? s : { ...s, specLeads: m.leads };
     // #4808: Reset's read is the brand session's, not the host's (`main.ts` resets with it), so the session is unchanged.
     // Q5976.4.5: the work kept on this computer is `main.ts`'s to offer.
-    case 'saved-input': case 'kept-edits': case 'edits-kept': case 'version-saved':
+    case 'saved-input': case 'kept-edits': case 'edits-kept': case 'version-saved': case 'file-first-seen':
       return s;
     case 'docs-state': {
       // An answer older than the one held is dropped. While a write holds the file it reads nothing, so the last one stands; with
       // none yet, the rows go on reading, and the host answers once the write is over.
       const was = s.docsState;
       if ((was && m.seq < was.seq) || m.busy) return s;
-      return { ...s, docsState: { seq: m.seq, state: m.state ?? was?.state ?? null, error: m.error } };
+      // The hand edits come in a second answer. Until it lands, a row keeps the ones it had, so its line doesn't leave and come back.
+      const held = was?.state, next = m.state, read = !!next?.guides.edited;
+      const row = (o: DocsOutput): DocsRow => { const r = next![o], e = held?.[o].edited; return !r.edited && e ? { ...r, edited: e } : r; };
+      const state = next && held ? { guides: row('guides'), usage: row('usage'), specs: row('specs'), cover: row('cover') } : next ?? held ?? null;
+      return { ...s, docsState: { seq: m.seq, state, error: m.error }, ...(read && s.layersGone.length ? { layersGone: [] } : {}) };
     }
+    case 'layers-gone':
+      return { ...s, layersGone: [...new Set([...s.layersGone, ...m.ids])] };
     case 'doc-settings':
       return { ...s, docSettings: { panels: m.panels, cover: m.cover, styleGuide: m.styleGuide, ...(m.specs ? { specs: m.specs } : {}), ...(m.usage ? { usage: m.usage } : {}), ...(m.sheetLeaveOut ? { sheetLeaveOut: true } : {}), error: m.error } };
     case 'file-sets':
@@ -664,7 +673,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'hand-edits-done':
       return { ...s, handPass: 'done' };
     case 'update-check':
-      return { ...s, updateCheck: { previewHash: m.previewHash, sets: m.sets, missing: m.missing, error: m.error, refused: m.refused, ...(m.retire ? { retire: m.retire } : {}), ...(m.sizes ? { sizes: m.sizes } : {}), ...(m.moves ? { moves: m.moves } : {}) }, updateProgress: null };
+      // #5484: a layer this check listed is in the file, whatever an earlier press found: a deletion undone gives the same layer back.
+      return { ...s, ...(s.layersGone.length ? { layersGone: s.layersGone.filter((id) => !m.sets.some((c) => c.list?.some((e) => e.id === id))) } : {}), updateCheck: { previewHash: m.previewHash, sets: m.sets, missing: m.missing, error: m.error, refused: m.refused, ...(m.retire ? { retire: m.retire } : {}), ...(m.sizes ? { sizes: m.sizes } : {}), ...(m.moves ? { moves: m.moves } : {}) }, updateProgress: null };
     case 'update-check-progress':
       // Only while a check is out: a reading that lands after its answer says nothing the answer does not.
       if (s.updateCheck !== 'pending') return s;
@@ -743,10 +753,11 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'seed-info': return ['host'];
     case 'doc-settings': return ['host:docs'];
     case 'docs-state': return next === prev ? [] : ['host:docstate'];
+    case 'layers-gone': return ['host:docstate', 'host:update'];   // #5484: a set's edits show layers too
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
     case 'docs-leads': return next === prev ? [] : ['host'];
     case 'sheet-pick': return ['host'];
-    case 'kept-edits': case 'edits-kept': case 'version-saved': return [];
+    case 'kept-edits': case 'edits-kept': case 'version-saved': case 'file-first-seen': return [];
     case 'saved-input': return [];   // #4808: the reset `main.ts` runs with it tells the store's own topics
     case 'file-sets': return ['host:update', 'host:components'];
     case 'file-due': return next === prev ? [] : JSON.stringify(next.addQueue) === JSON.stringify(prev.addQueue) ? ['host:update'] : ['host:update', 'host:components'];

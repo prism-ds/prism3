@@ -22,6 +22,7 @@
  *
  * HOW IT REPAINTS: by store subscription only (`brand`, `mode`, `search`), as Depth does.
  */
+import { MODE_NOTE } from '../state/mode-label';
 import {
   durationTargetsFor, easingSourceOf, presetAdvisories, presetSlotTargets, slotPathsOf,
   type SlotTarget,
@@ -80,7 +81,7 @@ export const MOTION_COPY = {
     fixed: 'fixed',
     followsEntrance: 'Follows the entrance until set: one step shorter, on the exit role.',
     reset: 'Reset',
-    brandWide: 'Presets are brand-wide. Preview Light to edit them.',
+    brandWide: MODE_NOTE.same('Presets'),
     advisory: {
       // Rendered after the half's name ("Exit: plays as long as…"), so it does not name the exit again (owner, 2026-11-27).
       'exit-not-shorter': 'plays as long as its entrance or longer. Leaving usually runs one step shorter.',
@@ -97,7 +98,7 @@ export const MOTION_COPY = {
     taken: (n: string): string => `The brand already has a curve named '${n}'.`,
     remove: 'Remove',
     handle: (curve: string, i: number): string => `${curve}, handle ${i}`,
-    brandWide: 'Curves are brand-wide. Preview Light to edit them.',
+    brandWide: MODE_NOTE.same('Curves'),
   },
 } as const;
 

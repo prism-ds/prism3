@@ -46,6 +46,11 @@ export const DOCS_ROW_COPY = {
     component: 'the component or the brand’s settings changed', version: 'it shows an earlier Prism3 version', name: 'it shows an earlier brand name',
     theme: 'the theme arrived after it', retry: 'the last draw failed',
   } as Record<DocsWhy, string>,
+  /** #4882 (Q-DX5 A), DRAFT: one component's usage or specs, in the strip for the selected one. */
+  one: {
+    notDrawn: 'not drawn', toDraw: 'to draw', upToDate: 'up to date', drawn: 'drawn', unknown: 'not checked yet', off: 'left alone: updates are off',
+    stale: (why: string): string => `out of date: ${why}`, failed: (why: string): string => `couldn’t be drawn: ${why}`,
+  },
 } as const;
 
 /** The foot (build brief PR 4): what its one button, Update file, draws, or why it draws nothing. */
@@ -60,6 +65,22 @@ export const DOCS_FOOT_COPY = {
   busy: 'Another run is writing to this file.',
   waits: (n: number): string => `Usage for ${n} component${n === 1 ? '' : 's'} waits: the component${n === 1 ? ' is' : 's are'} out of date too. Update ${n === 1 ? 'it' : 'them'} in Updates.`,
   theme: 'Your theme changes aren’t in this file yet, so sheets are drawn from the theme it has. Apply them in Updates.',
+} as const;
+
+/** #4882 (build brief PR 9): people's own work on a row's drawings, counted by drawing, and the way to each. DRAFT for the owner. */
+export const DOCS_EDIT_COPY = {
+  edited: (n: number): string => `${n} edited by hand`,
+  written: (n: number): string => `${n} with notes written in`,
+  writtenStays: ' A redraw never touches them.',
+  earlier: (n: number): string => `${n} edited by hand, kept in Earlier docs`,
+  unsure: (n: number): string => `${n} drawn by an earlier version, so Prism3 can’t tell whether anybody edited ${n === 1 ? 'it' : 'them'}`,
+  cover: 'Edited by hand',
+  show: 'Show on canvas',
+  showName: (name: string): string => `Show on canvas: ${name}`,
+  list: 'Show list',
+  hide: 'Hide list',
+  listName: (row: string, text: string): string => `List for ${row}: ${text}`,
+  gone: 'No longer in this file',
 } as const;
 
 /** One line of a row: `due` asks for a run, `bad` says one failed, `none` is only information. `retry`: the line offers
@@ -132,6 +153,14 @@ const whyOf = (stale: DocsRow['stale']): string => {
   return [...n].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([w]) => DOCS_ROW_COPY.why[w]).join(', and ');
 };
 
+/** #4882 (Q-DX5 A): how component `id`'s usage and specs stand, in a sentence each. */
+export const docsOf = (s: DocsState, id: string): string => (['usage', 'specs'] as const).map((o) => {
+  const c = DOCS_ROW_COPY.one, r = s[o], failed = r.failed?.find((f) => f.id === id), stale = r.stale.find((x) => x.id === id);
+  const said = failed ? c.failed(failed.reason) : stale ? c.stale(whyOf([stale])) : r.toDraw.includes(id) ? c.toDraw : r.drawn.includes(id) ? (r.choice === 'none' ? c.drawn : c.upToDate)
+    : r.unknown?.includes(id) ? c.unknown : r.off?.includes(id) ? c.off : c.notDrawn;
+  return `${DOCS_ROW_COPY.name[o]} ${said.replace(/[.]$/, '')}.`;
+}).join(' ');
+
 /** A row's lines, in the order they matter: what failed, what is due, then what stands. `r` is already in sheets for the style guides. */
 export const docsLines = (o: DocsOutput, r: DocsRow, last: DocsLast | null = null): DocsLine[] => {
   const c = DOCS_ROW_COPY, out: DocsLine[] = [], failed = (r.failed ?? []).filter((f) => f.id !== undefined), run = (r.failed ?? []).find((f) => f.id === undefined);
@@ -156,8 +185,24 @@ export const docsLines = (o: DocsOutput, r: DocsRow, last: DocsLast | null = nul
   if (r.drawn.length && last?.noted?.[o]) out.push({ tone: 'none', text: sentence(last.noted[o]!) });
   if (r.unknown?.length) out.push({ tone: 'none', text: c.unknown(count(o, r.unknown.length)) });
   if (r.off?.length) out.push({ tone: 'none', text: c.off(count(o, r.off.length), r.off.length) });
-  if (r.choice === 'none' && r.drawn.length) out.push({ tone: 'none', text: r.stays ? c.stays : c.noneKeeps });
+  // Said beside its Show on canvas instead, once the cover's edits are read (`docsEdits`).
+  if (r.choice === 'none' && r.drawn.length && !(r.stays && r.edited?.length)) out.push({ tone: 'none', text: r.stays ? c.stays : c.noneKeeps });
   return out.length ? out : [{ tone: 'none', text: c.notDrawn }];
+};
+
+/** #4882 (build brief PR 9): what a row holds of people's own, said apart by what becomes of it, each with the drawings to go to. */
+export type DocsEdits = { readonly key: 'edited' | 'written' | 'earlier' | 'unsure'; readonly text: string; readonly items: readonly { readonly layer: string; readonly name: string }[] };
+export const docsEdits = (o: DocsOutput, r: DocsRow): DocsEdits[] => {
+  const c = DOCS_EDIT_COPY, all = r.edited ?? [];
+  const group = (key: DocsEdits['key'], text: (n: number) => string): DocsEdits[] => {
+    // One set aside that somebody moved out of Earlier docs is not said to be there.
+    const items = all.filter((e) => (e.unsure ? 'unsure' : e.written ? 'written' : e.aside && !e.elsewhere ? 'earlier' : 'edited') === key).map(({ layer, name }) => ({ layer, name }));
+    if (!items.length) return [];
+    // One is named on the line itself.
+    const said = o === 'cover' ? (r.stays ? DOCS_ROW_COPY.stays : c.cover) : `${text(items.length)}${items.length === 1 ? `: ${items[0].name}` : ''}`;
+    return [{ key, text: key === 'written' ? `${said}.${c.writtenStays}` : said, items }];
+  };
+  return [...group('edited', c.edited), ...group('written', c.written), ...group('earlier', c.earlier), ...group('unsure', c.unsure)];
 };
 
 /** The components whose usage sheet is behind and whose component is not, which Docs' Update file updates (`DocsRow.waits`). */

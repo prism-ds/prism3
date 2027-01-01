@@ -40,13 +40,14 @@
         "properties": {
           "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Custom mode name — a lowercase slug (letters/digits/hyphen, starts with a letter or digit). Must not collide with a built-in mode (light/dark/hc-light/hc-dark/wireframe) or another custom mode; brandTheme() rejects those." },
           "base": { "type": "string", "enum": ["light", "dark"], "description": "The mode this one started from, kept for reference, and the appearance it derives with. Only 'light' or 'dark' (hc/wireframe cannot be a base). It need not be a mode this brand generates: the custom mode carries its own copy of that mode's per-mode input." },
-          "brand": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Set only on a mode that belongs to an added brand: that brand's name as a lowercase slug. An added brand is held as one mode per appearance, and this field marks them as one brand, so the file can switch brand with one mode change. A brand's modes each have a different base and share the same non-color settings. It can't name the file's own brand. Omitted, the mode is a brand of its own, named after the mode." }
+          "brand": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Set only on a mode that belongs to an added brand: that brand's name as a lowercase slug. An added brand is held as one mode per appearance, and this field marks them as one brand, so the file can switch brand with one mode change. A brand's modes each have a different base and share the same non-color settings. It can't name the file's own brand. Omitted, the mode is a brand of its own, named after the mode." },
+          "brandName": { "type": "string", "description": "An added brand's name as it was typed, such as \"BrightCo & Sons\", for a panel to show in place of the name read off `brand`. Figma and code use `brand`; nothing built reads this. Held on each of the brand's modes." }
         }
       }
     },
     "overrides": {
       "type": "object",
-      "description": "Per-mode color overrides, keyed by mode name (a customizable mode — light/dark or a `customModes` name). Each mode maps a resolved role path (e.g. `text.primary`) to an EXISTING primitive step `{ palette, step }` (no raw colors). Applied AFTER generation; a tuned pick that misses the role's contrast min still applies but is WARNED (never blocked). Deep-validated by brandTheme() at resolve time (mode is customizable + generated; palette/step exist). A role path this brand has no color for is refused by the CLI, the MCP and Studio's import. Omit for none (byte-identical).",
+      "description": "Per-mode color overrides, keyed by mode name (a customizable mode — light/dark or a `customModes` name). Each mode maps a resolved role path (e.g. `text.primary`) to an EXISTING primitive step `{ palette, step }` (no raw colors). Applied AFTER generation; a tuned pick that misses the role's contrast min still applies but is WARNED, not blocked. The focus ring is the exception: a pick for `border.focus` or `inverse.border.focus` under 3:1 on a surface the ring is drawn on is refused. Deep-validated by brandTheme() at resolve time (mode is customizable + generated; palette/step exist). A role path this brand has no color for is refused by the CLI, the MCP and Studio's import. Omit for none (byte-identical).",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": {
@@ -488,23 +489,12 @@
               "additionalProperties": false,
               "properties": {
                 "preset": { "type": "string", "pattern": "^preset\\.[a-z0-9-]+(\\.exit)?$", "description": "preset.<name>, or preset.<name>.exit for an arriving preset's closing half." },
-                "distance": { "oneOf": [{ "type": "string", "pattern": "^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$" }, { "type": "number", "exclusiveMinimum": 0 }], "description": "A slide's distance: distance.<name>, space.<step>, or a number of px above 0." },
+                "distance": { "type": "string", "pattern": "^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$", "description": "A slide's distance: distance.<name> or space.<step>." },
                 "scale": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "A scale's start scale, above 0 and at most 1." },
                 "reduced": { "type": "string", "enum": ["fade", "keep", "off"], "description": "What the track does under reduced motion: fade (its movement becomes a fade), keep (it plays on the reduced duration) or off (it jumps to its end)." }
               }
             }
           }
-        },
-        "brandOnly": {
-          "type": "object",
-          "additionalProperties": {
-            "oneOf": [
-              { "type": "object", "additionalProperties": false, "required": ["kind", "damping", "stiffness"], "properties": { "kind": { "const": "spring" }, "damping": { "type": "number", "minimum": 0 }, "stiffness": { "type": "number", "minimum": 0 } } },
-              { "type": "object", "additionalProperties": false, "required": ["kind", "baseMs", "msPerPx"], "properties": { "kind": { "const": "distance" }, "baseMs": { "type": "number", "minimum": 0 }, "msPerPx": { "type": "number", "minimum": 0 }, "minMs": { "type": "number", "minimum": 0 }, "maxMs": { "type": "number", "minimum": 0 } } },
-              { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "gesture" }, "coastTauMs": { "type": "number", "minimum": 0 }, "rubberBand": { "type": "number", "minimum": 0, "maximum": 1 }, "parallax": { "type": "number", "minimum": 0 } } }
-            ]
-          },
-          "description": "The brand-only motion group: one-offs this brand needs that are not guaranteed names. Each entry is emitted under motion.brand.<name> for this brand only, as a custom-typed leaf: a spring (damping, stiffness), a duration scaled by the distance moved (baseMs plus msPerPx, clamped to minMs and maxMs), or gesture physics (a coast time constant coastTauMs, a rubber-band coefficient, a parallax ratio). The fields are DRAFT."
         }
       }
     },
@@ -758,7 +748,7 @@
     "searchFieldStyle": { "type": "string", "enum": ["follow", "outline", "underline"], "default": "follow", "description": "The search field's own edge. 'follow' takes fieldStyle; 'outline' or 'underline' sets the search field apart from the other fields. Default 'follow'." },
     "tagStyle": { "type": "string", "enum": ["pill", "underline"], "default": "pill", "description": "The shape every tag draws. 'pill' is a rounded outline; 'underline' is one line under the tag, 1px at rest and 2px when selected or under the pointer, with square corners and no fill in any state. Default 'pill'." },
     "dialogTitleSize": { "type": "string", "enum": ["large", "medium", "small"], "default": "large", "description": "The title size of every dialog, centered or a sheet: 'large' binds type.label.lg.emphasis, 'medium' type.label.md.emphasis, 'small' type.label.sm.emphasis. Default 'large'." },
-    "bannerStyle": { "type": "string", "enum": ["tinted", "outlined"], "default": "tinted", "description": "The surface every banner draws: 'tinted' fills it with the tone's tint (color.foreground.{tone}-subtle); 'outlined' fills it with the page color (color.background.primary). Both keep the 1px edge in the tone (color.border.{tone}). Default 'tinted'." },
+    "bannerStyle": { "type": "string", "enum": ["tinted", "outlined", "bold"], "default": "tinted", "description": "The surface every banner draws: 'tinted' fills it with the tone's tint (color.foreground.{tone}-subtle); 'outlined' fills it with the page color (color.background.primary). Both keep the 1px edge in the tone (color.border.{tone}). 'bold' fills the four status tones with their solid color (color.foreground.{tone}), draws everything on it in color.text.on-{tone} and color.icon.on-{tone}, and shows no edge; the neutral tone keeps its Tinted look. Default 'tinted'." },
     "componentSizes": {
       "type": "object",
       "additionalProperties": { "type": "array", "items": { "type": "string", "enum": ["x-small", "small", "medium", "large", "x-large"] }, "minItems": 1 },

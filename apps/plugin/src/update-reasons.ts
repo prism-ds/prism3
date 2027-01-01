@@ -20,6 +20,8 @@ const all = {
   // #5895, DRAFT: a second property under one of Prism3's names, and one of another type under a name the plan needs.
   twin: (name: string) => `the set has a property named "${name}" that Prism3 didn't make, and Prism3 uses that name here. Rename yours, then check again`,
   ownProperty: (name: string) => `Prism3 needs a property named "${name}", and the set has one of another type that Prism3 can't tell it made. Rename or delete that one, then check again`,
+  // #6417, DRAFT: words typed over a text whose property the update takes away. `was`: Prism3's own, where known.
+  losesWords: (name: string, was?: string) => `It waits, because the update removes the property "${name}", and would lose the words typed there. Copy the words you need, then ${was === undefined ? 'delete that property' : `set it back to "${was}"`} and run Update file again`,
   sameCoordinate: (k: number, coord: string, ids: string) => `${k} variants share the coordinate ${coord} (${ids}) — the set is refused rather than one picked`,
   unlikeAxes: (lists: string) => `the variants disagree on the axis list (${lists}), so Figma cannot read the set's properties (#1780)`,
   noDefinitions: () => "the set's property definitions could not be read",
@@ -31,6 +33,8 @@ const all = {
   notPrism3s: (name: string) => `The set named ${name} isn't one Prism3 built, so it was left as it is. Rename it to have Prism3 build its own`,
   // #6824, DRAFT: the check a person saw no longer describes this set.
   changed: () => 'It changed in the file since the check, so it was left as it is. Open Update file again to see what changes now',
+  // #7086, DRAFT.
+  breaksMore: () => 'After Theme ran, this update would break more in files that use this library than was listed before, so it was left as it is. Open Update file again to see the changes and decide',
   // What the file lacks for the plans.
   theme: () => 'Waits for Theme: this file has no Arabic type yet',
   earlier: (name: string) => `It nests ${name}, which this file holds as an earlier component. Update ${name} in the same run`,
@@ -45,6 +49,7 @@ const all = {
   unread: (e: unknown) => `It waits, because Prism3 couldn't read it (${failureDetail(e)})`,
   unreadIn: (name: string, e: unknown) => `It waits for ${name}, because Prism3 couldn't read it (${failureDetail(e)})`,
   losesBanners: (some: string) => `It waits, because it would lose text edited by hand on the banners in ${some}. Reset that text, then run Update file again`,
+  losesToasts: (some: string) => `It waits, because it would lose text edited by hand on the toasts in ${some}. Reset that text, then run Update file again`,
   losesItems: (some: string) => `It waits, because it would lose text edited by hand on the items in ${some}. Reset that text, then run Update file again`,
   losesLines: (k: number, some: string) => `It waits, because it would lose lines on ${k === 1 ? 'a sheet' : 'sheets'} edited by hand: ${some}. Copy the words you need, delete ${k === 1 ? 'that sheet' : 'those sheets'}, then run Update file again`,
   // Prism3's own faults. Nothing a person did or can put right.

@@ -8,6 +8,8 @@
  */
 import { addBrandAsModes, type BrandInput, type BrandModes } from '@prism3/engine';
 import { assertEngineTakes } from './engine-takes';
+import { customModeLabel } from './mode-label';
+import { brandNameOf } from './file-brands';
 import { START_COPY } from './start-review';
 
 /** What an add did, for the screen that says it. `input` is the file's brand with the new modes in. */
@@ -25,6 +27,13 @@ export type Added = {
   readonly dropped: BrandModes['dropped'];
 };
 
+/** `input` with the added brand's name as its design.md wrote it kept on its `modes` (Q-AM2 A), where that says more than
+ *  the brand's slug does: neither the slug itself nor the words read off it. */
+const withTypedName = (input: BrandInput, modes: readonly string[], typed: string): BrandInput => ({
+  ...input,
+  customModes: input.customModes?.map((c) => (modes.includes(c.name) && c.brand !== undefined && typed !== c.brand && typed !== customModeLabel(c.brand)
+    ? { ...c, brandName: typed } : c)),
+});
 /** Add `incoming` to `file` as modes, or the engine's refusal. `engine` is a seam for a test. */
 export const addToFile = (
   file: BrandInput, incoming: BrandInput, engine: (f: BrandInput, i: BrandInput) => BrandModes = addBrandAsModes,
@@ -32,9 +41,14 @@ export const addToFile = (
   let r: BrandModes;
   try {
     r = engine(file, incoming);
+    r = { ...r, input: withTypedName(r.input, r.modes.map((m) => m.name), incoming.name?.trim() || incoming.id.trim()) };
     assertEngineTakes(r.input);   // as the store asks it: a brand the engine refuses is never put in the file
   } catch (e) { return { refused: (e as Error).message }; }
-  return { added: { input: r.input, name: incoming.name ?? incoming.id, modes: r.modes.map((m) => m.name), updated: r.updated, recolored: r.recoloredPalettes, dropped: r.dropped } };
+  // Q-AM3 A: where another brand shows the name, the result names the brand as the panel does.
+  const added = r.input.customModes?.find((c) => c.name === r.modes[0]?.name) as { brand?: string; brandName?: string } | undefined;
+  const shown = added?.brand ? brandNameOf(added.brand, r.input) : undefined;
+  const name = shown !== undefined && (added!.brandName || shown !== customModeLabel(added!.brand!)) ? shown : incoming.name ?? incoming.id;
+  return { added: { input: r.input, name, modes: r.modes.map((m) => m.name), updated: r.updated, recolored: r.recoloredPalettes, dropped: r.dropped } };
 };
 
 /** The result screen's rows for the fields the brand's modes could not hold, one line each, in the engine's order.

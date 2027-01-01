@@ -132,6 +132,22 @@ ok(eq((p1.selection as N[]).map((n) => n.id), ['1:5']) && of('scan-scope').lengt
   send({ type: 'select-layers', ids: ['1:1', '9:9', '1:5'] });
   await settle(20);
   ok(eq((p1.selection as N[]).map((n) => n.id), ['1:1', '1:5']) && eq(viewed, [['1:1', '1:5']]), '#5563 show/a value\'s layers are selected together and brought into view, without the ones that have gone', [(p1.selection as N[]).map((n) => n.id), viewed]);
+  // Another page (#4882, PR 9): Figma refuses to select on a page that isn't open, so the page is opened first. (mutations: the page not
+  // opened → `another page`; a read that failed called deleted → `not read`)
+  const moves: string[] = [], byId = fig.getNodeByIdAsync, old = (p2.children as N[])[0];
+  fig.getNodeByIdAsync = async (id: string) => (id === '2:1' ? old : byId(id));
+  fig.setCurrentPageAsync = async (p: Record<string, unknown>) => { moves.push(`open ${String(p.id)}`); fig.currentPage = p; };
+  Object.defineProperty(p2, 'selection', { configurable: true, get: () => [], set: (v: N[]) => { moves.push(`${fig.currentPage === p2 ? 'select' : 'refused'} ${v.map((n) => n.id).join()}`); } });
+  viewed.length = 0; posted.length = 0;
+  send({ type: 'select-layers', ids: ['2:1'] });
+  await settle(20);
+  ok(eq(moves, ['open p2', 'select 2:1']) && eq(viewed, [['2:1']]) && !of('layers-gone').length, '#4882 show/another page: a layer\'s page is opened, then it is selected and brought into view', [moves, viewed]);
+  fig.getNodeByIdAsync = async () => { throw new Error('in getNodeByIdAsync: refused'); };
+  send({ type: 'select-layers', ids: ['2:1'] });
+  await settle(20);
+  ok(!of('layers-gone').length && viewed.length === 1, '#4882 show/not read: a layer Figma wouldn\'t read isn\'t said to be deleted', of('layers-gone'));
+  Object.defineProperty(p2, 'selection', { configurable: true, writable: true, value: [] });
+  fig.getNodeByIdAsync = byId; fig.currentPage = p1;
   send({ type: 'select-frame', id: '1:5' });
 }
 send({ type: 'scan-scope-watch', on: false });

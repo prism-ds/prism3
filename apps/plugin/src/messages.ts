@@ -147,7 +147,7 @@ export type UiToMain =
    *  Dropped while a write holds the file. A frame that has gone is answered with a fresh `scan-scope`. */
   | { type: 'select-frame'; id: string }
   /** #5563: the layers that hold one of a remap's values, selected on the canvas and brought into view. On one page: the one in
-   *  view if it has any of them. Dropped while a write holds the file. */
+   *  view if it has any of them. Dropped while a write holds the file. The ones that have been deleted are named in `layers-gone`. */
   | { type: 'select-layers'; ids: string[] }
   /** Stop the running style guide AFTER THE TABLE IT IS DRAWING (owner decision P7, 2026-10-05). The tables already
    *  drawn stay. Nothing to cancel is not an error: the message is dropped. Only the panel posts it; an agent's run
@@ -156,8 +156,9 @@ export type UiToMain =
   /** THE STYLE-GUIDE CLEANUP, CONFIRMED (Q412 A, #2816): remove the tables the designer confirmed from a run's offer
    *  (`style-guide-result`'s `retired`), by node id. The Prune stale pattern: the run's result is the dry list, the page
    *  asks, and the main thread re-reads the file and removes only a listed table the generator still does not draw.
+   *  `untouched`: the ones of `ids` listed because nobody had changed them (#5411), each of which goes only while that is so.
    *  Answered with one `style-guide-cleanup-result`. */
-  | { type: 'style-guide-cleanup'; ids: string[] }
+  | { type: 'style-guide-cleanup'; ids: string[]; untouched: string[] }
   /** OPT-IN PRUNE (#1521) — remove the styles/variables/collections a config change dropped.
    *
    *  A SEPARATE ACTION FROM `apply-theme`, never a flag on it, for the #479 / #1152 reason: a theme apply
@@ -304,6 +305,9 @@ export type UiToMain =
       /** #6824: the sets that check couldn't update, by def, so they aren't in this run: one that waits for such a set says so, rather
        *  than to update both together. */
       blocked?: string[];
+      /** #7086: the sets that, checked again after Theme, would break more for files using the library than the person was shown, by
+       *  def. Each waits by itself, named, and the rest are written. */
+      more?: string[];
       /** #4100: the icons, by node id, ticked to remove once nothing uses them. Absent unless the person ticked it. */
       retire?: string[];
       /** #5556: the sets, by def, ticked to remove their turned-off sizes once nothing uses them. Absent unless ticked. */
@@ -330,6 +334,11 @@ export type UiToMain =
        *  that wasn't ticked, is never removed. */
       take?: string[] };
 
+/** #5484 (Q-HE3 A): one edited layer of one variant. `id`: the layer to show in Figma, the variant itself where the layer is gone. `variant`: its
+ *  values, as a person says them. `layer`: absent for the variant's own box. `did`: a layer added or removed. `left`: an update leaves
+ *  this variant as it is whatever is chosen, for such a layer. `fields`: each setting that differs, and, where they can be put in a word, both values, a color with its hex. */
+export type ListedEdit = { id: string; variant: string; layer?: string; did?: 'added' | 'removed'; left?: true;
+  fields: { what: string; yours?: string; prism3?: string; yoursColor?: string; prism3Color?: string }[] };
 /** One set as the scoped check reads it (#2909): its members, what an update would do to them, and whether it is blocked. */
 export type CheckedSet = {
   /** `hash`: the set's own share of the check's hash (`SetPreview.previewHash`), so an update of fewer sets than were
@@ -339,6 +348,8 @@ export type CheckedSet = {
   def: string; hash: string; drawn: string; members: number; update: number; add: number; drop: number; handEdited: number; noBaseline: number;
   /** #6631 — which hand edits those are (`editsPrintOf`), so a choice made over them is told from one made over others. */
   edits: string;
+  /** #5484 (Q-HE3 A) — each of those edits, for the set's row to open (`edit-list.ts`). Never cut. Absent when none. */
+  list?: ListedEdit[];
   blocked: boolean; upToDate: boolean;
   /** #6351 — what the row says beside its counts of variants (`besideOf`): the sizes turned off, and, when the update redraws
    *  no variant, what it does instead. Absent when there is none. */
@@ -349,7 +360,7 @@ export type CheckedSet = {
    *  them. Absent when the set is not blocked. */
   reasons?: string[];
   /** #2831 — on a published set, what this update breaks for library consumers, as one line (`breakingSummary`).
-   *  Absent for a set that is not published, or where nothing breaks. */
+   *  Absent for a set that is not published, or where nothing breaks. #7086: a `themeBlocked` set's is what a run with Theme in breaks. */
   breaks?: string;
   /** #5466 (owner decision C) — the layers this update rebuilds with a new id, as one line (`rebuiltLine`), on any set,
    *  published or not. Absent when none, or when the set is blocked. */
@@ -359,7 +370,9 @@ export type CheckedSet = {
   overwriteEnds?: { line: string; needs: string[] };
   /** #3711 (Q-UF2 A) — the same changes, each named (`consumerLines`, capped as the check's section is), and how many
    *  in all, for the callout above Update file's button. Absent where `breaks` is. */
-  changes?: { count: number; lines: string[]; kinds: ChangeKinds };
+  changes?: { count: number; lines: string[]; kinds: ChangeKinds;
+    /** #7086 — each change that breaks files using the library, hashed and uncut, so a run can tell one nobody was shown. */
+    breaking: string[] };
 };
 /** #4878 (owner decision A): what a prune preview would remove, by kind, as Update file › Clean up lists it: each style
  *  kind's names (and those admitted by their description alone, `renamed`), the variables and the modes by collection,
@@ -418,10 +431,6 @@ export type ChangeKinds = { breaks: number; retired: number; leaves: number };
 export type SwatchType = 'default' | 'text' | 'icon' | 'border' | 'transparency';
 /** How a style-guide value cell prints a color. */
 export type ValueFormat = 'hex' | 'rgba' | 'hsl' | 'hsb';
-/** The spacing specimen's style for the WHOLE run (owner decision, 2026-09-29: a stylistic choice, never chosen by
- *  role): `filled` a filled bar at the value's width (the default, the first member of the owner's cell set), `line` the
- *  bracket. `auto` is kept for the agent link and means the default, `filled`; it never varies by row. */
-export type DimensionDisplay = 'auto' | 'filled' | 'line';
 /** A font-variable row's specimen (#259 phase 2): "Abc 123" with the one named property bound to the variable;
  *  `generic` binds none. `auto` binds the property the variable is for. */
 export type FontDisplay = 'auto' | 'generic' | 'family' | 'size' | 'weight' | 'letterSpacing' | 'lineHeight';
@@ -436,39 +445,19 @@ export interface StyleGuideOptions {
    *  dimension, the five font-variable kinds and `typography`, the text styles). */
   types?: string[];
   valueFormat?: ValueFormat;
-  /** Table header: `dark` (default) or `light`. */
-  header?: 'dark' | 'light';
-  /** Show each value's alias chip. Default on. */
+  /** Say the token each value comes from. Default on. */
   aliases?: boolean;
-  /** Show the description column. Default on. */
-  description?: boolean;
   /** Override the COLOR specimen chosen from each token's role. `auto` (default) chooses per row. */
   display?: 'auto' | SwatchType;
   /** Draw only these tables (#1778), each named by its title as drawn ("Primary — refds") or its key, in any
    *  case; absent means every table. A name that matches no table is reported by name. A filtered run covers
    *  only the tables it draws: no other table is stale, replaced or deleted by it. */
   tables?: string[];
-  /** Args an older agent-link caller sent that no longer do anything (owner decision 20 removed `pixels`): accepted,
-   *  ignored, and each said in the result's notes. Set by the agent link, never by the panel. */
-  retired?: 'pixels'[];
   /** Print lengths in REM as well, at a 16px base. On when left out, which only an agent-link caller does: the Build
    *  style guides page always sends it, off by default (owner decision Q107 A). */
   rem?: boolean;
-  /** The spacing specimen for every dimension row: `filled` (default) or `line`. `auto` means `filled`. */
-  dimensionDisplay?: DimensionDisplay;
   /** The font-variable specimen; `auto` (default) binds the property each variable is for. */
   fontDisplay?: FontDisplay;
-  /** Add a paragraph-spacing column to the text-style table. Default off. */
-  paragraphSpacing?: boolean;
-  /** Add a text-decoration column to the text-style table. Default off. */
-  textDecoration?: boolean;
-  /** Add a leading "Name" column on every table: a readable name per row ("Text Primary") a designer can edit, kept
-   *  on rerun (owner decision 15). Default off (proposed). */
-  titleCell?: boolean;
-  /** What the Token column prints (#2372, owner decision Q135 B): `full` (default), the whole Figma variable or style
-   *  name, `refds/color/text/primary`, the form the alias chips print; or `short`, the name below the table's shared
-   *  prefix, `primary` under Text. Absent means `full`. */
-  tokenNames?: 'full' | 'short';
 }
 
 /** The kinds of table the Build style guides page groups by (owner decision H8): color; spacing and size (every
@@ -508,8 +497,10 @@ export type DocsStale = { readonly id: string; readonly why: readonly DocsWhy[] 
 /** Why an item could not be drawn; with no `id`, the whole output's run ended before any. */
 export type DocsFailure = { readonly id?: string; readonly reason: string };
 /** Something somebody edited by hand: the layer's id and name, the item it is or was, and whether it is a copy set aside. `unsure`: an
- *  earlier build drew it without recording all its words, so it can't be told, and it is kept as an edited one is (#6881). */
-export type DocsEdited = { readonly layer: string; readonly name: string; readonly id: string; readonly aside?: true; readonly unsure?: true };
+ *  earlier build drew it without recording all its words, so it can't be told, and it is kept as an edited one is (#6881). `written`:
+ *  all that is new on it is what somebody wrote in its frames for that, which a redraw carries on. `elsewhere`: a copy set aside
+ *  that isn't in Earlier docs, since somebody moved it. */
+export type DocsEdited = { readonly layer: string; readonly name: string; readonly id: string; readonly aside?: true; readonly unsure?: true; readonly written?: true; readonly elsewhere?: true };
 /**
  * #4882: one output in this file (`docs-state.ts`). An item is a table key for the style guides, a component's id for usage
  * and specs, and `cover`. `drawn` are up to date (under None: drawn, and kept until Clean up); `toDraw` and `stale` are what
@@ -864,6 +855,8 @@ export type MainToUi =
    *  file's shared-data. The UI loads it wholesale so it opens on the persisted brand, not defaults.
    *  Sent only when a trusted blob exists (genuine absence → not sent → UI keeps defaults; a
    *  stored-but-untrusted blob sends `restore-input-error` below instead, never this). */
+  /** #5484 (Q-FR4 A): the file holds a brand this person hasn't met on this computer. Sent once, after `restore-input`. */
+  | { type: 'file-first-seen' }
   | { type: 'restore-input'; input: BrandInput; /** #6009: what `brand-taken` answers with; none at open. */ sent?: number }
   /** Boot knob-rehydration found NOTHING (#1197): the file's shared-data holds no brand blob at all.
    *
@@ -1019,6 +1012,8 @@ export type MainToUi =
   /** #4882: the answer to `docs-state-request`, by its `seq`. `state` is null while a write holds the file (`busy`), and when
    *  the file could not be read (`error`): the panel then keeps the last one it has, or says why. */
   | { type: 'docs-state'; seq: number; state: DocsState | null; busy?: true; error?: string }
+  /** #4882: of the layers `select-layers` named, the ones the file no longer holds. Not sent when it holds them all. */
+  | { type: 'layers-gone'; ids: string[] }
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */

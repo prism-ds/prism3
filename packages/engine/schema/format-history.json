@@ -6,7 +6,8 @@
       {"version":"0.8","by":"feat/motion-preset-tier","shape":"ab2c664672b14a8a","note":"motion_presets names each preset's motion.preset.<name> tokens, with what each slot resolves to (#2857)"},
       {"version":"0.9","by":"feat/motion-patterns","shape":"f435cf25b622dd4c","note":"motion_presets: each arriving preset's exit half; motion_patterns: the motion patterns, each a list of tracks on named presets (#2857 phase 2)"},
       {"version":"0.10","by":"claude/5123-icon-manifest","shape":"aaf0b3385614dbb6","note":"icons.coverage: which Prism3 icons a brand's art draws and which it leaves on Prism3's default; icons.map includes each optional icon filled from its fallback (#5123)"},
-      {"version":"0.11","by":"claude/metadata-pages-agree","shape":"182e98d2c6f8d49f","note":"contrast_with.composited_over may list several surfaces: a see-through status tint is held to its minimum over each (#6001)"}
+      {"version":"0.11","by":"claude/metadata-pages-agree","shape":"182e98d2c6f8d49f","note":"contrast_with.composited_over may list several surfaces: a see-through status tint is held to its minimum over each (#6001)"},
+      {"version":"0.12","by":"claude/6777-motion-distance","shape":"a2d76f08254090e5","note":"a pattern track's distance is a token path or self, no longer a number of px"}
     ],
     "prism3-component-defs": [
       {"version":"1.7","by":"seed (#4458)","shape":"54ffeb373c4328f0","note":"The version on main when this record began (#4458). Earlier versions predate it."},
@@ -16,13 +17,16 @@
       {"version":"1.11","by":"claude/exact-brand-color","shape":"d44b7bd16aa53ef4","note":"The brand settings' optional `fillEdges` (#5976): the button sets whose filled button draws an edge, each with its weight."},
       {"version":"1.12","by":"claude/specs-hit-target-3917","shape":"c2a9885e9ec2a8ec","note":"spec.hitTarget: the smallest area a press reaches, by binding, for the sizes the brand keeps (#3917)"},
       {"version":"2.0","by":"claude/radio-dot-1px-6677","shape":"68c51dd3ef6624e0","note":"80 removed from the brand settings' radioDot; no field moves (#6677)"},
-      {"version":"2.1","by":"claude/2934-card-row","shape":"1819368d3a5177ec","note":"a part's optional columnGap: the space across a grid (#2934)"}
+      {"version":"2.1","by":"claude/2934-card-row","shape":"1819368d3a5177ec","note":"a part's optional columnGap: the space across a grid (#2934)"},
+      {"version":"2.2","by":"claude/6741-rtl-reference","shape":"29f1663f7a7d6abf","note":"a component's optional rightToLeft: its right-to-left Figma set and what code uses (#6741)"},
+      {"version":"2.3","by":"claude/3038-banner-bold","shape":"e00ace39f9ff856b","note":"`bold` added to the values of the brand settings' `bannerStyle` (#3038)"}
     ],
     "prism3-component-docs": [
       {"version":"1.2","by":"seed (#4458)","shape":"885b169d98506e43","note":"The version on main when this record began (#4458). Earlier versions predate it."},
       {"version":"1.3","by":"feat/motion-patterns","shape":"60348d54f6333cc6","note":"motion.patterns: the motion patterns a def plays, by name, beside the prose generated from them (#2857 phase 2)"},
       {"version":"1.4","by":"claude/822-content-model","shape":"184ebdff5eb42d54","note":"the optional contentModel: each content prop's kind, budget and overflow, joined with what the def states (#822)"},
-      {"version":"1.5","by":"claude/4250-iconbutton-aria","shape":"18f37099e3d91099","note":"a prop's optional requiredOneOf: the required choice it belongs to, of which a consumer sets exactly one prop (#4250)"}
+      {"version":"1.5","by":"claude/4250-iconbutton-aria","shape":"18f37099e3d91099","note":"a prop's optional requiredOneOf: the required choice it belongs to, of which a consumer sets exactly one prop (#4250)"},
+      {"version":"1.6","by":"claude/6741-rtl-reference","shape":"43e4e96985e26bad","note":"a component's optional rightToLeft: its right-to-left Figma set and what code uses (#6741)"}
     ],
     "prism3-file-facts": [
       {"version":"0.1","by":"seed (#4458)","shape":"ba9956b6b3faf7e5","note":"The version on main when this record began (#4458). Earlier versions predate it."},

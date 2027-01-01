@@ -28,11 +28,13 @@
 import { brandTheme, buildTree, renameClashingModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { migrateStoredInput } from './src/state/legacy-input';
-import { lineOf, message } from './src/state/messages';
+import { lineOf, message, type Message } from './src/state/messages';
 
 /** The strip's line, as the list words it (#5484). */
-const migratedLine = (notes: readonly string[]): string => lineOf(message('file-brand-updated', [notes]));
-const migratedWebLine = (notes: readonly string[], saved = true): string => lineOf(message('saved-brand-updated', [notes, saved]));
+/** A card's title and sentence, then its Details (#5484 step 7). */
+const whole = (m: Message): string => `${lineOf(m)} | ${m.detail}`;
+const migratedLine = (notes: readonly string[]): string => whole(message('file-brand-updated', [notes]));
+const migratedWebLine = (notes: readonly string[], saved = true): string => whole(message('saved-brand-updated', [notes, false, saved]));
 import { initialHostSession, reduce } from './src/state/host-session';
 import { validateDesignMd } from './src/state/start-input';
 import { savedFrom } from './src/state/reset-brand';
@@ -119,14 +121,25 @@ console.log('\n4. #4206: an anchor step off its ramp (fell back to 500 before #3
     `#4206 off-ramp interactivePalettes[0].anchorStep: 610 moves to 600 and loads (${JSON.stringify((im.input as { interactivePalettes: unknown }).interactivePalettes)})`);
 }
 
-console.log('\n5. #4206: every legacy shape at once, and the strip line');
+console.log('\n4b. #5484: a setting that is gone, or a name that is another one now, is to be looked at');
+{
+  // Typed: which of the shapes above loses or renames something. Mutation: `looksDifferent` false for one of them → its row.
+  const CASES: readonly (readonly [string, object, boolean])[] = [
+    ['an empty link list', { typography: { links: [] } }, false], ['an icon renamed', { icons: { map: { home: 'eye' } } }, false], ['a viewport of 0', { typography: { responsive: { minViewport: 0 } } }, false],
+    ['an anchor for no button set', { modeAnchors: { dark: { secondary: 500 } } }, true],
+    ['a custom mode renamed', { modes: ['light', 'hc-light'], customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }] }, true],
+  ];
+  for (const [what, change, look] of CASES) { const m = migrateStoredInput(plant(change as never)); ok(m.notes.length > 0 && !!m.look === look, `#5484 ${what}: ${look ? 'a Warning' : 'Info'} (${JSON.stringify([m.look, m.notes])})`); }
+}
+
+console.log('\n5. #4206: every legacy shape at once, and the card');
 {
   const b = plant({ typography: { ...(aurora as { typography?: object }).typography, links: [] }, modeAnchors: { dark: { secondary: 500, primary: 520 } } });
   const m = migrateStoredInput(b);
   ok(refusal(m.input) === null && restores(m.input) && m.notes.length === 3, `#4206 all: the three fixes together load, with three notes (${JSON.stringify(m.notes)})`);
   const line = migratedLine(m.notes);
-  ok(line.startsWith("This file's saved brand was updated to load") && m.notes.every((n) => line.includes(n)) && /Update file/.test(line),
-    `#4206 all: the strip line carries every note and names Update file ("${line}")`);
+  ok(line.startsWith('This file’s brand was updated for this version') && m.notes.every((n) => line.includes(n)) && /Update file/.test(line),
+    `#4206 all: the card carries every note and names Update file ("${line}")`);
 }
 
 console.log('\n6. #5068: typography.links without bare body or caption (written by the Studio before #5069)');
@@ -184,12 +197,12 @@ console.log('\n6. #5068: typography.links without bare body or caption (written 
   // #4206's empty list still takes #4206's path, with #4206's note alone.
   const e = migrateStoredInput(withLinks([]));
   ok(linksOf(e.input) === undefined && e.notes.length === 1 && /default text types/.test(e.notes[0]), `#5068 []: the empty list is #4206's, dropped with its own note only (${JSON.stringify(e.notes)})`);
-  // The strip lines carry the note: the file's names Update file, the web's names no save step.
+  // The cards carry the note: the file's names Update file, the web's names no save step.
   const m = migrateStoredInput(withLinks(['title']));
-  ok(migratedLine(m.notes) === `This file's saved brand was updated to load in this version: ${LINKS} Update file saves the change to the file.`,
-    `#5068 the file's strip line carries the links note ("${migratedLine(m.notes)}")`);
-  ok(migratedWebLine(m.notes) === `The saved brand was updated to load in this version: ${LINKS}`,
-    `#5068 the web's strip line carries the links note and no save step ("${migratedWebLine(m.notes)}")`);
+  ok(migratedLine(m.notes) === `This file’s brand was updated for this version Details lists what changed. Update file saves the change to the file. | ${LINKS}`,
+    `#5068 the file's card carries the links note ("${migratedLine(m.notes)}")`);
+  ok(migratedWebLine(m.notes) === `Your saved brand was updated for this version Details lists what changed. | ${LINKS}`,
+    `#5068 the web's card carries the links note and no save step ("${migratedWebLine(m.notes)}")`);
 }
 
 console.log('\n7. #5642: a stored brand that spells one font two ways, by case or spacing');
@@ -213,6 +226,18 @@ console.log('\n7. #5642: a stored brand that spells one font two ways, by case o
   const two = plant({ typography: { ...rest, families: { display: 'DM Sans', body: 'DM-Sans' } } });
   const said = refusal(migrateStoredInput(two).input) ?? '';
   ok(said.includes("'DM Sans'") && said.includes("'DM-Sans'") && !restores(two), `#5642 DM Sans and DM-Sans: a stored brand stays refused, both named (${said})`);
+}
+
+console.log('\n7b. #1756: a saved brand that still holds its own stored motion numbers');
+{
+  const stored = plant({ motionPersonality: { tempo: 'relaxed', brandOnly: { coast: { kind: 'gesture', coastTauMs: 325 }, swipe: { kind: 'spring', damping: 0.7, stiffness: 300 } } } });
+  const was = JSON.stringify(stored), m = migrateStoredInput(stored), mp = (m.input as { motionPersonality?: unknown }).motionPersonality;
+  ok(JSON.stringify(mp) === '{"tempo":"relaxed"}' && m.held === true && m.look === true && JSON.stringify(stored) === was
+    && JSON.stringify(m.notes) === JSON.stringify(["Stored motion values are gone: 'coast', 'swipe'. A brand holds no spring, distance or gesture numbers of its own, and no motion changes."]),
+    `#1756 a stored group is dropped with one line naming what went, held from saving until an edit, the stored blob unchanged (${JSON.stringify(mp)}, ${String(m.held)}, ${JSON.stringify(m.notes)})`);
+  const empty = migrateStoredInput(plant({ motionPersonality: { brandOnly: {} } }));
+  ok(!('motionPersonality' in (empty.input as object)) && empty.held === undefined && empty.notes.length === 0,
+    `#1756 an empty group goes with nothing said, and nothing is held (${String(empty.held)}, ${empty.notes.length} notes)`);
 }
 
 console.log('\n8. #5729: an icon name #5131 removed');
@@ -240,7 +265,7 @@ console.log('\n8. #5729: an icon name #5131 removed');
       const m = migrateStoredInput(b);
       const again = migrateStoredInput(m.input);
       ok(refusal(b) !== null && !restores(b) && iconsOf(m.input) === JSON.stringify(want) && refusal(m.input) === null && restores(m.input)
-        && JSON.stringify(m.notes) === JSON.stringify([`Icons use their new names: '${from}' is now '${to}'.`]) && m.icons === true
+        && JSON.stringify(m.notes) === JSON.stringify([`Icons use their new names: '${from}' is now '${to}'.`]) && m.held === true
         && JSON.stringify(b) === before && again.input === m.input && again.notes.length === 0,
         `#5729 ${from} as a ${where}: refused as stored, loads as ${to} with one note, the stored blob unchanged, and once only (${iconsOf(m.input)}, ${JSON.stringify(m.notes)}, ${refusal(m.input)})`);
     }
@@ -257,8 +282,8 @@ console.log('\n8. #5729: an icon name #5131 removed');
   // Mutation: `savedFrom` (`reset-brand.ts`) not migrating → null, and `#5729 Reset` fails by name.
   const reset = savedFrom(plant({ icons: { map: { home: 'eye' } } }));
   ok(iconsOf(reset) === JSON.stringify({ map: { home: 'show' } }), `#5729 Reset: the saved brand it returns to is migrated (${iconsOf(reset)})`);
-  ok(migrateStoredInput(plant({ typography: { links: ['title'] } })).icons === undefined, '#5729 a brand migrated for another reason is not marked as an icon move');
-  ok(migratedWebLine(['N.'], false) === 'The saved brand was updated to load in this version: N. Your next edit saves the change in this browser.',
+  ok(migrateStoredInput(plant({ typography: { links: ['title'] } })).held === undefined, '#5729 a brand migrated for another reason is not marked as an icon move');
+  ok(migratedWebLine(['N.'], false) === 'Your saved brand was updated for this version Details lists what changed. Your next edit saves the change in this browser. | N.',
     `#5729 the web's line says what saves a brand that was not written back ("${migratedWebLine(['N.'], false)}")`);
 }
 

@@ -374,7 +374,7 @@ export const switchRow: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — the label-leading row mirrors AND the thumb travel flips (`on` sits at the inline-END). Logical properties make that automatic in CSS; a Figma projection would need it stated, and nothing does.',
+          'RTL — the label-leading row mirrors AND the thumb travel flips (`on` sits at the inline-END). Logical properties make that automatic in CSS. Figma members are drawn left to right; a brand that lists `switch-row` also gets `rtl/switch-row`, with both mirrored.',
       },
     ],
   },

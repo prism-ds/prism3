@@ -9,7 +9,7 @@
  * script. Every write is asked of the engine first (`commitAtomic`): refused, it returns the engine's
  * message and leaves the brand as it was. The caller rebuilds.
  */
-import type { BrandInput, Theme } from '@prism3/engine';
+import { currentRtlComponents, type BrandInput, type Theme } from '@prism3/engine';
 import { brandState, getPath, setPath } from './store';
 import { commitAtomic } from './name-refs';
 import { RTL_CHOICES_DATA } from './rtl-choices-data';
@@ -42,7 +42,7 @@ export const rtlVariants = (c: RtlChoice): number => {
 };
 
 /** The components the brand lists to mirror (`rtlComponents`, #5877), or none. */
-export const rtlListed = (): readonly string[] => (getPath(brandState, 'rtlComponents') as readonly string[] | undefined) ?? [];
+export const rtlListed = (): readonly string[] => currentRtlComponents((getPath(brandState, 'rtlComponents') as readonly string[] | undefined) ?? []);
 
 /** The ones it gets: those it lists and the ones they bring, in the list's order, each with the names of the listed ones that
  *  need it. A held one stays while its holder is listed, whether or not it is listed itself. */

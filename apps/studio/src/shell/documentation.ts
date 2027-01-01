@@ -5,7 +5,7 @@
  *
  * A ROW IS THE SAME THINGS, ALWAYS: its name; its state in this file, from the host (`docs-state`, worded in
  * `state/docs-page.ts`); and the choice None, All or Chosen (#5410). Chosen opens one list with a search, the same for sheets
- * and for components. Style guides keeps its options behind Options. Cover is one frame, so its choice is None or Cover
+ * and for components. Style guides and Specs keep theirs behind Options. Cover is one frame, so its choice is None or Cover
  * (Q-DX9 A); Clean up offers the drawn one while it is None.
  *
  * A FILE WITH NO DOCS is offered the recommended ones (Q-DX3 A): one press chooses All style guides, All usage and the cover,
@@ -13,8 +13,13 @@
  *
  * CHOOSING DRAWS NOTHING. The one button at the foot, Update file, draws what the rows say is to draw or out of date (Q-DX2 A):
  * it opens Updates on a run of the Docs rows alone (`openUpdateFile`), so there is still one write. The components, Theme and
- * the add queue are left to Updates. An option changed asks for the drawn sheets again (`withOption`). Specs also has Draw
- * sheet for selection (#4365), for a component this file doesn't keep. It and the foot's button hold each other.
+ * the add queue are left to Updates. An option changed asks for the drawn sheets again (`withOption`). The strip at
+ * the top is for the component selected in Figma (Q-DX5 A), whoever made it: how its usage and specs stand, and Draw specs, which
+ * adds it to Chosen. It and the foot's button hold each other.
+ *
+ * PEOPLE'S OWN WORK (build brief PR 9): under a row's state, how many of its drawings hold hand edits or notes, and Show on canvas
+ * for each. The host reads them after the state, so the lines arrive a moment later. Showing one moves the view and the
+ * selection, and writes nothing; one deleted since the read says so in its place.
  *
  * HOW IT TALKS TO THE REST. It reads the file's settings through `lend.read` and saves through `lend.save`; the state is
  * asked for as the page opens and after each recount (`lend.state.open`). It draws its elements once and paints them in
@@ -25,11 +30,11 @@
 import { subscribe } from '../state/store';
 import type { DocSettingsView } from '../state/host-session';
 import type { DocsOutput, DocsState, StyleGuideCatalog } from '../../../plugin/src/messages';
-import { DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsFoot, docsLines, offersRecommended, type DocsLast, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
+import { DOCS_EDIT_COPY, DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsEdits, docsFoot, docsLines, docsOf, offersRecommended, type DocsLast, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
 import { changedOf, addOf, guidesChoiceOf, guidesRunOf, readSaved, type SavedStyleGuide } from '../state/style-guides';
 import { glyph, h, hook, pageHead, pendingLabel, setBusy, type Glyph } from './dom';
 import { guideOptions, segment } from './style-guides';
-import { SHEET_COPY, sheetResult, unwrittenSwitch, type SheetLend } from './selection-sheet';
+import { selectionStrip, sheetResult, unwrittenSwitch, type SheetLend } from './selection-sheet';
 import { keeps, usageOf, withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
 
 /** #4864: which Docs add a save is (`doc-settings-save`'s `add`): `new` changes what Update file has to draw, `again` re-adds what it holds. */
@@ -40,6 +45,8 @@ export type DocumentationLend = {
   readonly read: () => DocSettingsView | null;
   /** #4882: what each output is in the file, as last read, and whether this page is on screen, which asks for it. */
   readonly state: { readonly read: () => { readonly state: DocsState | null; readonly error: string | null } | null; readonly open: (on: boolean) => void };
+  /** #4882 (build brief PR 9): go to one drawing on the canvas, and the ones found deleted when somebody did. */
+  readonly canvas: { readonly show: (layer: string) => void; readonly gone: () => readonly string[] };
   /** #3170 Q3170.3 A: why a save to the file is off now (Update file's run is out, or the brand did not restore), or null. */
   readonly off: () => string | null;
   /** Keep the record in the file. #4864: `add` marks a choice that gives Update file something to draw, which the plugin
@@ -49,7 +56,7 @@ export type DocumentationLend = {
   readonly leads: () => readonly DocsItem[];
   /** The style guides' tables in this file, and the ask for them. */
   readonly guides: { readonly read: () => { readonly catalog: StyleGuideCatalog; readonly error: string | null } | null; readonly ask: () => void };
-  /** #4365 PR 3: Specs' Draw sheet, one sheet for the component selected in Figma, whoever made it. Its own state and
+  /** #4365 PR 3: the strip's Draw specs, one sheet for the component selected in Figma, whoever made it. Its own state and
    *  result, apart from Update file's: `busy`, a write holds the file, this one's or another's. */
   readonly sheet: SheetLend;
   /** Ask the host for `leads`. */
@@ -109,9 +116,6 @@ export const DOCS_COPY = {
    *  drawn on that page whatever the choice (#5414, 2026-12-22), so the line says so. */
   coverChoice: { none: 'None', all: 'Cover' },
   coverNone: 'Update file draws no cover, and leaves the file thumbnail alone. It still draws “About this library” on the Cover page.',
-  /** #4365 PR 3, DRAFT for the owner: the sheet for any one component, on the Specs row. */
-  sheetDesc: 'Or select any component in Figma, even one Prism3 didn’t make, and draw one sheet with its status, properties and specs.',
-  sheetDraw: 'Draw sheet for selection',
   saveError: 'Couldn’t save the setting in this file. Check you can edit this file, then try again.',
   /** #4469 (owner decision A). DRAFT, for owner approval. */
   manifest: 'Component manifest',
@@ -184,6 +188,64 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
   /** Set `el`'s words only when they change, so nothing is announced or redrawn twice. */
   const say = (el: HTMLElement, text: string): void => { if (el.textContent !== text) el.textContent = text; el.hidden = !text; };
 
+  /** #4882 (build brief PR 9): the lines for people's own work on a row, after its state. One drawing is named on the line; more
+   *  open as a list. */
+  const edits = (o: DocsOutput, after: HTMLElement): (() => void) => {
+    const list = hook(h('ul', 'p3-docs-state'), `docs-${o}-edits`), open = new Set<string>();
+    after.after(list);
+    let said = '';
+    const show = (e: { readonly layer: string; readonly name: string }): HTMLElement => {
+      if (lend.canvas.gone().includes(e.layer)) {
+        const gone = h('span', 'p3-docs-gone', DOCS_EDIT_COPY.gone);
+        gone.dataset.key = e.layer;
+        gone.tabIndex = -1;   // takes the focus of the button it replaces, so the words are read
+        return gone;
+      }
+      const b = hook(h('button', 'p3-btn p3-btn-ghost p3-docs-retry', DOCS_EDIT_COPY.show), `docs-${o}-show`);
+      b.type = 'button';
+      b.dataset.key = b.dataset.show = e.layer;
+      b.setAttribute('aria-label', DOCS_EDIT_COPY.showName(e.name));
+      b.onclick = () => lend.canvas.show(e.layer);
+      return b;
+    };
+    const paint = (): void => {
+      const r = lend.state.read()?.state?.[o], groups = r && !lend.update.run()?.rows?.[o] ? docsEdits(o, r) : [];
+      // The host refuses to move the view while a write holds the file.
+      const off = (): void => { const held = !!lend.update.run() || lend.sheet.read().busy; for (const b of list.querySelectorAll<HTMLButtonElement>('[data-show]')) b.disabled = held; };
+      const now = JSON.stringify([groups, lend.canvas.gone(), [...open]]);
+      if (now === said) { off(); return; }
+      said = now;
+      list.hidden = !groups.length;
+      const at = document.activeElement instanceof HTMLElement && list.contains(document.activeElement) ? document.activeElement.dataset.key : undefined;
+      list.replaceChildren(...groups.map((g) => {
+        const li = h('li', 'p3-docs-line'), mark = glyph(TONE.none), words = h('div', 'p3-docs-linetext'), one = g.items.length === 1;
+        li.dataset.tone = 'none';
+        mark.setAttribute('aria-hidden', 'true');
+        li.append(mark, words);
+        const line = h('div', 'p3-docs-edit');
+        line.append(h('span', undefined, g.text));
+        words.append(line);
+        if (one) { line.append(show(g.items[0])); return li; }
+        const more = hook(h('button', 'p3-btn p3-btn-ghost p3-docs-retry', open.has(g.key) ? DOCS_EDIT_COPY.hide : DOCS_EDIT_COPY.list), `docs-${o}-edits-list`);
+        more.type = 'button';
+        more.dataset.key = g.key;
+        more.setAttribute('aria-expanded', String(open.has(g.key)));
+        more.setAttribute('aria-label', DOCS_EDIT_COPY.listName(DOCS_ROW_COPY.name[o], g.text));
+        more.onclick = () => { if (!open.delete(g.key)) open.add(g.key); paint(); };
+        line.append(more);
+        if (open.has(g.key)) {
+          const ul = h('ul', 'p3-docs-edits');
+          ul.append(...g.items.map((e) => { const x = h('li', 'p3-docs-edit'); x.append(h('span', undefined, e.name), show(e)); return x; }));
+          words.append(ul);
+        }
+        return li;
+      }));
+      off();
+      if (at) list.querySelector<HTMLElement>(`[data-key="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
+    };
+    return paint;
+  };
+
   /** A row's card: its name, what it is, and its state in this file. */
   const row = (o: DocsOutput): { readonly card: HTMLElement; readonly headRow: HTMLElement; readonly desc: HTMLElement } => {
     const card = hook(h('section', 'p3-docs-card'), `docs-${o}`);
@@ -229,6 +291,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
       }));
       off();
     });
+    paints.push(edits(o, list));
     return { card, headRow, desc };
   };
 
@@ -304,6 +367,16 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     paints.push(paint);
   };
 
+  // ── The selected component (#4882, Q-DX5 A) ── Any one, whoever made it. Update file can't draw it, since it draws what the file
+  // keeps, so the strip has its own button, busy state and result line.
+  {
+    const result = sheetResult(lend.sheet), heading = head.querySelector('h1')!;
+    const strip = selectionStrip(lend.sheet, () => !!known().sheetLeaveOut, () => (result.el.hidden ? heading : result.el), 'h2', (lead) => { const r = lend.state.read(); return r?.state ? docsOf(r.state, lead) : r ? DOCS_COPY.stateError : DOCS_COPY.reading; });
+    // In the page only while something is selected, as the offer's card is.
+    page.append(result.el);
+    paints.push(() => { result.paint(); strip.paint(); if (strip.el.hidden) strip.el.remove(); else if (!strip.el.isConnected) result.el.before(strip.el); });
+  }
+
   // ── The offer (#4882, Q-DX3 A): a file with no docs ──
   /** Set by the offer's press, which takes its own card away: focus goes on to Update file as soon as it can be pressed. */
   let follow = false;
@@ -326,6 +399,22 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     if (off) offerGo.title = off; else offerGo.removeAttribute('title');
   });
 
+  /** Options on a row (#4882): the button by its name, and the box it opens. `paint` draws the box when it opens and with the page. */
+  const optionsOf = (o: DocsOutput, card: HTMLElement, headRow: HTMLElement, paint: (box: HTMLElement, open: boolean) => void): void => {
+    const more = hook(h('button', 'p3-btn p3-btn-ghost'), `docs-${o}-options`), box = h('div', 'p3-docs-options');
+    more.type = 'button';
+    more.append(h('span', 'p3-btn-label', DOCS_COPY.options), glyph('chev'));
+    more.setAttribute('aria-label', DOCS_COPY.optionsName(DOCS_ROW_COPY.name[o]));
+    box.id = `p3-docs-${o}-options`;
+    more.setAttribute('aria-controls', box.id);
+    let open = false;
+    const all = (): void => { more.setAttribute('aria-expanded', String(open)); box.hidden = !open; paint(box, open); };
+    more.onclick = () => { open = !open; all(); };
+    headRow.append(more);
+    card.append(box);
+    paints.push(all);
+  };
+
   // ── Style guides ──
   {
     const { card, headRow } = row('guides');
@@ -333,30 +422,18 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     chooser('guides', card, () => { const cat = catalog(); return cat ? sheetItems(cat) : []; }, read,
       (v) => { const cat = catalog(); if (cat) saveGuides(withSheetChoice(cat, guideRec(), v), true); },
       (id, on) => { const cat = catalog(); if (cat) saveGuides(withSheetPicked(cat, guideRec(), id, on), true, true); });
-    const more = hook(h('button', 'p3-btn p3-btn-ghost'), 'docs-guides-options');
-    more.type = 'button';
-    more.append(h('span', 'p3-btn-label', DOCS_COPY.options), glyph('chev'));
-    more.setAttribute('aria-label', DOCS_COPY.optionsName(DOCS_ROW_COPY.name.guides));
-    const box = h('div', 'p3-docs-options');
-    box.id = 'p3-docs-guides-options';
-    more.setAttribute('aria-controls', box.id);
-    let open = false, drawn = '';
-    more.onclick = () => { open = !open; paint(); };
-    headRow.append(more);
-    card.append(box);
-    const paint = (): void => {
+    let drawn = '';
+    const paint = (box: HTMLElement, open: boolean): void => {
       const cat = catalog(), rec = guideRec(), off = lend.off();
-      more.setAttribute('aria-expanded', String(open));
-      box.hidden = !open;
       const key = open ? JSON.stringify([rec.opt, off, cat && guidesChoiceOf(cat, rec), cat?.tables.length]) : '';
       if (key === drawn) return;
       drawn = key;
       // Redrawn on a change, so focus goes back to the option that made it.
       const at = document.activeElement instanceof HTMLElement && box.contains(document.activeElement) ? document.activeElement.dataset.key : undefined;
-      box.replaceChildren(...(open ? [guideOptions(cat, rec, off, (opt) => { const c = catalog(), now = guideRec(); saveGuides(c ? withOption(c, now, opt) : { ...now, opt }); paint(); })] : []));
+      box.replaceChildren(...(open ? [guideOptions(cat, rec, off, (opt) => { const c = catalog(), now = guideRec(); saveGuides(c ? withOption(c, now, opt) : { ...now, opt }); paint(box, open); })] : []));
       if (at) box.querySelector<HTMLElement>(`[data-key="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
     };
-    paints.push(paint);
+    optionsOf('guides', card, headRow, paint);
   }
 
   // ── Usage ──
@@ -373,26 +450,13 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
 
   // ── Specs ──
   {
-    const { card } = row('specs');
+    const { card, headRow } = row('specs');
     chooser('specs', card, lend.leads, () => (lend.read() ? known().specs ?? null : null),
       (v) => saveComponents('specs', { choice: v, list: known().specs?.list ?? [] }),
       (id, on) => { const c = known().specs; if (c) saveComponents('specs', withPicked(c, [id], on, lend.leads().map((x) => x.id))); });
-    // #4365 PR 3: any one component, by the selection. Update file can't draw it, since it draws what the file keeps, so it
-    // has its own button, busy state and result line here.
-    const sheet = hook(h('button', 'p3-btn p3-btn-page'), 'docs-sheet-draw');
-    sheet.type = 'button';
-    sheet.append(pendingLabel(DOCS_COPY.sheetDraw, SHEET_COPY.busy));
-    sheet.onclick = () => { if (sheet.getAttribute('aria-disabled') !== 'true') lend.sheet.draw(); };
-    const result = sheetResult(lend.sheet);
     const gaps = unwrittenSwitch(() => !!known().sheetLeaveOut, () => (lend.read() ? lend.off() : ''), (leaveOut) => { saveWith({ sheetLeaveOut: leaveOut }); paintAll(); });
-    card.append(h('p', 'p3-sub', DOCS_COPY.sheetDesc), gaps.el, gaps.desc, sheet, result.el);
-    paints.push(() => {
-      const { state, busy } = lend.sheet.read(), pending = state === 'pending';
-      setBusy(sheet, pending);
-      if (!pending && busy) sheet.setAttribute('aria-disabled', 'true');   // another write is out: unavailable, not busy
-      gaps.paint();
-      result.paint();
-    });
+    // Q-DX10 A.
+    optionsOf('specs', card, headRow, (box) => { if (!box.children.length) box.append(gaps.el, gaps.desc); gaps.paint(); });
   }
 
   // ── Cover ── (Q-DX9 A: the same choice as the other rows, of one thing)
@@ -487,7 +551,8 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
   paintAll();
   for (const t of ['host', 'host:docs', 'host:docstate', 'host:sgpage', 'host:run', 'host:update'] as const) cleanups.push(subscribe(t, paintAll));
   lend.state.open(true);
-  cleanups.push(() => lend.state.open(false));
+  lend.sheet.watch(true);
+  cleanups.push(() => { lend.state.open(false); lend.sheet.watch(false); });
   lend.guides.ask();
   lend.askLeads();
 };

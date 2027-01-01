@@ -1,5 +1,5 @@
 /**
- * WHAT A PERSON CHANGED WHILE AN UPDATE RAN (#5890).
+ * WHAT A PERSON CHANGED WHILE AN UPDATE OR A BUILD RAN (#5890, #6139).
  *
  * An update reads the file once, then writes for minutes, handing the thread back as it goes. Whatever a person did to a
  * variant after that read was overwritten, and a layer they added was deleted. This holds how each variant read when Prism3
@@ -19,6 +19,8 @@
  * layer out of the flow, which a build writes too. What Figma derives (a size, a place in auto layout, a layer that
  * follows the middle or the far edge it is pinned to) moves with no edit and is left out. An instance's main can't be read without waiting, so a swap is told by the ids of the layers inside it.
  *
+ * A BUILD (#6139) has one too, for the variants it makes: each is held as it is finished and asked about before its record.
+ *
  * COST: each layer is kept as a few short hashes. A variant's own snapshots give the look before the build and the one before
  * the record; the build adds one read of a variant before its first write, one after its last, and one of a layer beside
  * each wait.
@@ -26,13 +28,13 @@
 import { layerPart } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH } from './reactions';
-import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, filledModes, mainSignature, nodesByPath, ownProps, placeSaid, placeUnlaid, propId, unlikeMoved, type Art, type Baseline, type Spot, type Edits, type SnapNode } from './member-baseline';
+import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, filledModes, mainSignature, nodesByPath, ownProps, placeSaid, placeUnlaid, propId, sameSpot, placeDiffers, unlikeMoved, type Art, type Baseline, type Spot, type Edits, type SnapNode, type Unlike } from './member-baseline';
 
 /** One layer as it read. `own` is what it is, `type` what a text or effect style sets, `place` what its parent writes on it,
  *  `links` its component properties, `driven` what one can drive (shown or hidden, a nested instance's values), `moves` a
- *  variant's prototype links, `art` the drawing of the vectors it holds,
+ *  variant's prototype links, `words` and `shown` what a property's link would set, `art` the drawing of the vectors it holds,
  *  `spot` where it is, out of the flow, `turns` whether a property shows it now, and its place without what Figma works out. */
-type Layer = { name: string; art?: Art; spot?: Spot; turns?: { shown: boolean; place: string }; path: string; live: unknown; under: string; kids: string; own: string; type: string; place: string; links: string; driven: string; moves: string };
+type Layer = { name: string; art?: Art; spot?: Spot; turns?: { shown: boolean; place: string }; path: string; live: unknown; words: unknown; shown: boolean; under: string; kids: string; own: string; type: string; place: string; links: string; driven: string; moves: string };
 export type Look = Map<string, Layer>;
 type Live = { id?: unknown; removed?: unknown; parent?: unknown; children?: readonly unknown[]; type?: unknown; getSharedPluginData?(ns: string, k: string): string };
 
@@ -44,7 +46,7 @@ const partOf = (n: unknown): string => layerPart(n as { name?: string });
 const layerOf = (n: SnapNode, path: string, under: string): Layer => {
   const s = layerSig(n), at = n.at!;
   const turns = (n.componentPropertyReferences as Record<string, string> | null | undefined)?.visible ? { turns: { shown: n.visible !== false, place: hashOf(placeUnlaid(s.place)) } } : {};
-  return { name: partOf(at.live), ...turns, ...(at.art ? { art: at.art } : {}), ...(at.spot ? { spot: at.spot } : {}), path, live: at.live, under, kids: at.kids.join(), own: hashOf(s.own), type: hashOf(s.type), place: hashOf(placeSaid(n, s.place)), links: hashOf(s.links), driven: hashOf(s.driven), moves: at.moves ?? '' };
+  return { name: partOf(at.live), ...turns, ...(at.art ? { art: at.art } : {}), ...(at.spot ? { spot: at.spot } : {}), path, live: at.live, words: n.characters, shown: n.visible !== false, under, kids: at.kids.join(), own: hashOf(s.own), type: hashOf(s.type), place: hashOf(placeSaid(n, s.place)), links: hashOf(s.links), driven: hashOf(s.driven), moves: at.moves ?? '' };
 };
 /** The look a snapshot taken for one holds, with no further read of the host. */
 export const lookOf = (snap: SnapNode): Look => {
@@ -101,7 +103,7 @@ export const changedSince = (was: AsRead, snap: SnapNode, renamed: ReadonlyMap<s
   const now = asRead(was.name, snap), d = baselineDiff(was.base, now.base);
   const changed = d.changed.filter((p) => {
     const a = was.nests.get(p), b = now.nests.get(p);
-    if (!a || !b || (renamed.get(a.main) ?? a.main) !== b.main) return true;
+    if (!a || !b || (renamed.get(a.main) ?? a.main) !== b.main || placeDiffers(was.base, now.base, p)) return true;
     const follows = (x: typeof a, k: string): boolean => (k in x.rest ? x.theirs.has(k) : !x.sized.has(k));
     if (Object.keys({ ...a.rest, ...b.rest }).some((k) => a.rest[k] !== b.rest[k] && !(follows(a, k) && follows(b, k)))) return true;
     if (unlikeMoved(a.unlike, b.unlike)) return true;   // #6900
@@ -129,16 +131,9 @@ const sameArt = (a?: Art, b?: Art): boolean => {
 };
 /** Is the layer itself, whatever its parent writes on it, as it was? */
 const same = (a: Layer, b: Layer): boolean => a.own === b.own && sameArt(a.art, b.art);
-/** THE SAME PLACE. A layer pinned to the middle or the far edge moves by itself when its parent changes size, which Prism3's own
- *  writes do (a padding, a text style). So it is where it was, or where Figma puts it: `d` is how far its parent grew, and `own`
- *  how far it did, which moves it too where Figma holds its far edge. FIGMA PUTS IT ON A WHOLE PIXEL (JOB 172 of #6142: a spinner
- *  due at 26.5 stood at 27), so where either grew, up to a pixel is Figma's: half for where it was, half for where it is.
- *  Compared only across a wait. Prism3's writes between two waits can move a layer by several roundings, and nobody can have
- *  touched it then: `still` reads it after them. */
-const samePlace = (a: Layer, b: Layer): boolean => a.place === b.place && a.spot?.length === b.spot?.length && (a.spot ?? []).every((x, i) => {
-  const y = b.spot![i], d = y.box - x.box, own = y.size - x.size, by = x.pin === 'MAX' ? 1 : x.pin === 'CENTER' ? 0.5 : 0;
-  return [x.at, x.at + d * by, x.at + (d - own) * by, ...(x.pin === 'SCALE' && x.box ? [x.at * y.box / x.box] : [])].some((to) => Object.is(y.at, to) || Math.abs(y.at - to) < (d || own ? 1.02 : 0.02));
-});
+/** THE SAME PLACE (`sameSpot`). Compared only across a wait. Prism3's writes between two waits can move a layer by several roundings,
+ *  and nobody can have touched it then: `still` reads it after them. */
+const samePlace = (a: Layer, b: Layer): boolean => a.place === b.place && a.spot?.length === b.spot?.length && (!a.spot || sameSpot(a.spot, b.spot!));
 const renamed = (a: Layer, b: Layer): boolean => a.path !== '.' && a.name !== b.name;
 /** A layer somebody renamed reads as the as-built record reads one: gone under its old name, and added, with all it holds,
  *  under the new. `true` where `id` is one, or is inside one. */
@@ -160,6 +155,13 @@ const settled = (was: Look, now: Look): ((id: string, a: Layer) => string) => {
     return news.get(a.path) ?? id;
   };
 };
+/** `look` under the ids its layers have now, with what each read as left alone (#6139). */
+const resettle = (look: Look, node: unknown): void => {
+  const now = lookAt(node), at = settled(look, now), to = new Map([...look].map(([id, l]) => [id, at(id, l)] as const));
+  const next = [...look].map(([id, l]) => [to.get(id)!, { ...l, live: now.get(to.get(id)!)?.live ?? l.live, under: to.get(l.under) ?? l.under }] as const);
+  look.clear();
+  for (const [id, l] of next) look.set(id, l);
+};
 const between = (was: Look, now: Look): Edits => {
   const e = none(), at = settled(was, now), met = new Set<string>(), title = retitled(was, now, e);
   for (const [was0, a] of was) {
@@ -172,25 +174,62 @@ const between = (was: Look, now: Look): Edits => {
   return e;
 };
 
+/** PRISM3'S OWN STYLE WRITE (#6260), which the wait just taken was for: the style it gives `node`, `''` to take one off, and how the
+ *  layer's type and effects stood right before. */
+export type StyleWrite = { node: unknown; text: string } | { node: unknown; effect: string };
+const HELD = { text: ['fontSize', 'lineHeight', 'fontName', 'letterSpacing'], effect: ['effects'] } as const;
+type Styles = Record<keyof typeof HELD, { id: unknown; value: string }>;
+const stylesOf = (n: unknown): Styles => {
+  const x = n as Record<string, unknown>, one = (k: keyof typeof HELD, id: string) => ({ id: x[id], value: hashOf(HELD[k].map((f) => x[f])) });
+  return { text: one('text', 'textStyleId'), effect: one('effect', 'effectStyleId') };
+};
+/** Does the layer hold what that write leaves, and nothing else? A size, a font or an effect set by hand takes its style off, so a
+ *  layer that holds the style has none; taking one off leaves its values. What the write wasn't for, or was refused, stands as it did. */
+const asStyled = (w: StyleWrite & { was: Styles }): boolean => {
+  const now = stylesOf(w.node), to = 'text' in w ? { k: 'text', id: w.text } as const : { k: 'effect', id: w.effect } as const;
+  return (['text', 'effect'] as const).every((k) => (k === to.k && to.id && now[k].id === to.id) || (now[k].value === w.was[k].value && (now[k].id === w.was[k].id || (k === to.k && now[k].id === to.id))));
+};
+
+/** #6953: THE LAYERS PRISM3 HAS JUST SWITCHED TO ANOTHER COMPONENT, by id. Moving the default of a swap property switches it in every variant at
+ *  once, and all a layer shows is then the new one's. `swapped` is each property moved and the component it now names. `false` for one that is
+ *  somebody's: it names another component, or holds a look of its own it didn't have before, or can't be read against its component. */
+export const switchedIn = (was: SnapNode, now: SnapNode, swapped: ReadonlyMap<string, string>): Map<string, boolean> => {
+  // By id: the update may have renamed the layer, or one around it, since the first read.
+  const before = new Map([...nodesByPath(was).values()].map((n) => [n.at?.id, n])), out = new Map<string, boolean>();
+  for (const n of nodesByPath(now).values()) {
+    const then = before.get(n.at?.id);
+    const to = swapped.get((n.componentPropertyReferences as Record<string, string> | null | undefined)?.mainComponent ?? '');
+    // One that shows what it did before wasn't switched, and is compared as any other layer.
+    if (n.type !== 'INSTANCE' || to === undefined || idOf(n.main) === idOf(then?.main)) continue;
+    const a = then?.unlike as Unlike | null | undefined, b = n.unlike as Unlike | null | undefined;
+    const read = (u: typeof a): boolean => !!u && Object.keys(u.abs).some((k) => k.startsWith('.|'));
+    // Where the one it showed before can't be read (a library's, or deleted), there is no look to hold this one against.
+    out.set(n.at!.id, idOf(n.main) === to && read(b) && (!read(a) || !Object.keys(b!.look).some((k) => a!.abs[`.|${k}`] !== b!.abs[`.|${k}`])));
+  }
+  return out;
+};
+
 const NO_LINKS = hashOf([]);
 /** What a person changed on a variant while its set's own properties were being changed. Those writes re-link layers and move
  *  what a property drives, so on a layer that had a link neither is compared; `renamed` is the parts the update renames. One a
+ *  property has just switched to another component (`switched`, #6953) isn't compared, and one that is somebody's counts. One a
  *  property has just shown or hidden is compared without its fill or hug, which Figma works out only while it shows (#6864). */
-export const acrossSetWrites = (was: Look, now: Look, renamed: ReadonlyMap<string, string>): Edits | null => {
+export const acrossSetWrites = (was: Look, now: Look, renamed: ReadonlyMap<string, string>, switched?: ReadonlyMap<string, boolean>): Edits | null => {
   const kids = (l: Layer): string => l.kids.split(',').map((k) => renamed.get(k) ?? k).join();
-  const bare = (l: Look, other: Look): Look => new Map([...l].map(([id, x]) => {
+  const bare = (l: Look, other: Look, side: string): Look => new Map([...l].map(([id, x]) => {
     const linked = [x, other.get(id)].some((y) => y && y.links !== NO_LINKS);
     const y = other.get(id), turned = x.turns && y?.turns && x.turns.shown !== y.turns.shown;
-    return [id, { ...x, ...(turned ? { place: x.turns!.place } : {}), name: renamed.get(x.name) ?? x.name, links: '', driven: linked ? '' : x.driven, kids: linked && (x.live as Live).type === 'INSTANCE' ? '' : kids(x) }] as const;
+    return [id, { ...x, ...(turned ? { place: x.turns!.place } : {}), ...(switched?.has(id) ? { own: switched.get(id) ? '' : side, type: '', place: '' } : {}), name: renamed.get(x.name) ?? x.name, links: '', driven: linked ? '' : x.driven, kids: linked && (x.live as Live).type === 'INSTANCE' ? '' : kids(x) }] as const;
   }));
-  const e = between(bare(was, now), bare(now, was));
+  const e = between(bare(was, now, 'was'), bare(now, was, 'now'));
   return any(e) ? e : null;
 };
 
 /** The variant being written: `expect` is each layer as it stood when Prism3 last had it, `dirty` the ones written since,
  *  `mine` the ones Prism3 made or removed. */
 type Writing = { name: string; root: unknown; keep: Set<string>; expect: Look; dirty: Map<string, unknown>; written: Set<string>; mine: Set<string>; edits: Edits; short: boolean;
-  /** How many waits it has had, and the one each layer was last compared after: with none since, nothing can have changed. */ waits: number; seen: Map<string, number> };
+  /** How many waits it has had, and the one each layer was last compared after: with none since, nothing can have changed. */ waits: number; seen: Map<string, number>;
+  /** The style write the last wait was for, if it was for one. */ style?: StyleWrite & { was: Styles } };
 /** What was found on a variant: `left`, not written or not finished; `kept`, finished with the edit kept. */
 export type Found = { how: 'left' | 'kept'; edits: Edits };
 export type RunEdits = ReturnType<typeof createRunEdits>;
@@ -234,6 +273,8 @@ export const createRunEdits = () => {
   const now = (n: unknown): Layer => layerOf(liveLayer(n, n === cur?.root), '', '');
   const rootOf = (node: unknown): Layer | undefined => [...(lookFor(node)?.values() ?? [])].find((l) => l.path === '.');
   const isLeft = (name: string): boolean => found.get(name)?.how === 'left';
+  /** Is what a style sets on this layer as it was, or as Prism3's own style write has just left it? */
+  const typed = (c: Writing, id: string, a: Layer, b: Layer): boolean => a.type === b.type || (!!c.style && idOf(c.style.node) === id && asStyled(c.style));
   /** The edits inside the variant being written. A layer Prism3 has written is compared on what it is alone, since its parent
    *  goes on placing it. */
   const inside = (c: Writing, look: Look): Edits => {
@@ -286,8 +327,8 @@ export const createRunEdits = () => {
       cur.mine.add(idOf(node));
       if ((node as Live).type !== 'INSTANCE') for (const c of kidsOf(node)) this.made(c);
     },
-    /** Right before a wait: each layer written since the last one, as Prism3 left it. */
-    still(): void {
+    /** Right before a wait: each layer written since the last one, as Prism3 left it. `style`: the wait is for that style write. */
+    still(style?: StyleWrite): void {
       const c = cur;
       if (!c) return;
       for (const [id, n] of c.dirty) { const at = c.expect.get(id); if (at && !isGone(n)) c.expect.set(id, { ...now(n), path: at.path, under: at.under }); }
@@ -296,32 +337,32 @@ export const createRunEdits = () => {
       for (const [id, at] of c.expect) if (at.spot && !c.written.has(id) && !isGone(at.live)) c.expect.set(id, { ...at, spot: now(at.live).spot });
       c.dirty.clear();
       c.waits++;
+      c.style = style && { ...style, was: stylesOf(style.node) };
     },
     /** Right after a wait, before anything else runs: what Prism3 had already written, compared whole, and where every other
      *  layer out of the flow stands. */
-    woke(styled?: unknown): void {
+    woke(): void {
       const c = cur;
       if (!c) return;
       for (const [id, a] of c.expect) {
         const done = c.written.has(id);
         if (!(done || a.spot) || isGone(a.live) || c.mine.has(id)) continue;
         const b = now(a.live);
-        const rest = !done || (a.links === b.links && (a.type === b.type || idOf(styled) === id) && ((a.live as Live).type !== 'INSTANCE' || a.kids === b.kids));
+        const rest = !done || (a.links === b.links && typed(c, id, a, b) && ((a.live as Live).type !== 'INSTANCE' || a.kids === b.kids));
         if (samePlace(a, b) && rest) continue;
         c.edits.changed.add(a.path); c.keep.add(a.path); c.short = true;
       }
     },
     knows: (node: unknown): boolean => !!cur?.expect.has(idOf(node)),
-    /** Has somebody changed this layer since Prism3 last had it? Then it is kept from here on. `styled`: the wait was Prism3's
-     *  own style write, so what a style sets isn't compared. `whole`: what it holds counts too, for a glyph, whose drawing
+    /** Has somebody changed this layer since Prism3 last had it? Then it is kept from here on. `whole`: what it holds counts too, for a glyph, whose drawing
      *  is replaced. */
-    theirs(node: unknown, opt: { styled?: true; whole?: true } = {}): boolean {
+    theirs(node: unknown, opt: { whole?: true } = {}): boolean {
       const c = cur, id = idOf(node), was = c?.expect.get(id);
       if (c && was && c.edits.changed.has(was.path)) return true;
       if (!c || !was || c.dirty.has(id) || (c.seen.get(id) ?? 0) === c.waits) return false;
       const b = now(node);
       const inner = (): boolean => { const l = lookAt(node, false); return [...l].some(([k, x]) => { const y = c.expect.get(k); return k !== id && (!y || !same(y, x) || y.name !== x.name); }); };
-      if (same(was, b) && (id === idOf(c.root) || was.name === b.name) && was.driven === b.driven && (opt.styled || was.type === b.type) && (c.written.has(id) || (was.place === b.place && was.links === b.links && was.kids === b.kids)) && !(opt.whole && inner())) { c.seen.set(id, c.waits); return false; }
+      if (same(was, b) && (id === idOf(c.root) || was.name === b.name) && was.driven === b.driven && typed(c, id, was, b) && (c.written.has(id) || (was.place === b.place && was.links === b.links && was.kids === b.kids)) && !(opt.whole && inner())) { c.seen.set(id, c.waits); return false; }
       c.edits.changed.add(was.path); c.keep.add(was.path); c.short = true;
       return true;
     },
@@ -373,14 +414,24 @@ export const createRunEdits = () => {
       if (isGone(node) || (mark !== undefined && (node as Live).getSharedPluginData?.(NS, UPDATING_KEY) !== mark)) { report(name, 'left', none()); return true; }
       return false;
     },
-    /** A property link: written only where nobody has changed the layer's links since, and then held as Prism3's. */
-    link(member: unknown, node: unknown, write: () => void): void {
-      const look = lookFor(member), was = look?.get(idOf(node));
+    /** A property link: written only where nobody has changed the layer's links since, or what the link would set (#6139: words
+     *  somebody typed would go back to the property's). It is then held as Prism3's, with whatever the write moved; what already read
+     *  differently right before it still does. A property a set has just gained can be missing from its instances for a turn (#4900),
+     *  so a layer that reads differently here isn't always somebody's. */
+    link(member: unknown, node: unknown, field: string, write: () => void): void {
+      const look = lookFor(member);
+      if (look && !look.has(idOf(node))) resettle(look, member);
+      const was = look?.get(idOf(node));
       if (!look || !was) { write(); return; }
       if (linksOf(node) !== was.links) return;
-      const before = differ(was, now(node));
+      const pre = now(node);
+      if (field === 'characters' ? pre.words !== was.words : field === 'visible' ? pre.shown !== was.shown : field === 'mainComponent' && pre.kids !== was.kids) return;
       write();
-      if (!before && linksOf(node) !== was.links) look.set(idOf(node), { ...now(node), path: was.path, under: was.under });
+      const post = now(node), next = { ...post, path: was.path, under: was.under };
+      for (const k of ['own', 'type', 'place', 'driven', 'kids'] as const) if (pre[k] !== was[k]) next[k] = was[k];
+      if (!samePlace(was, pre)) next.spot = was.spot;
+      if (!sameArt(was.art, pre.art)) next.art = was.art;
+      look.set(idOf(node), next);
     },
     /** A variant's prototype links: whether somebody changed them, and Prism3's own write of them. */
     moved: (node: unknown): boolean => { const was = rootOf(node); return !!was && was.moves !== liveLayer(node, true).at!.moves; },

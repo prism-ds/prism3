@@ -2301,7 +2301,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       focusMembers++;
       if (f.strokeAlign !== 'INSIDE' || f.strokesIncludedInLayout !== false) off.push(`${at}: stroke ${f.strokeAlign}, in layout ${f.strokesIncludedInLayout}`);
       const paint = nameOf(f.strokes?.[0]?.boundVariables?.color);
-      if (paint !== ROLE[status]) off.push(`${at}: edge ${paint}, want ${ROLE[status]}`);
+      const role = c.surface === 'inverse' ? ROLE[status]!.replace('color/', 'color/inverse/') : ROLE[status];
+      if (paint !== role) off.push(`${at}: edge ${paint}, want ${role}`);
       const rest = members.find((x) => x !== m && JSON.stringify({ ...coordOf(x), state: '' }) === JSON.stringify({ ...c, state: '' }) && coordOf(x).state === (c.state === 'focus-visible' ? 'rest' : 'filled'));
       const restFrame = rest && frameOf(rest);
       for (const corner of ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius']) {
@@ -2312,9 +2313,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     }
   }
   // 6 fields × 3 sizes × 4 statuses × 2 focus states = 144, the Code cell's 4 sizes × 2 statuses × 2 = 16 (its status
-  // axis since Q-CC1 A, #3554), the Counter's outline 3; and Textarea's 24 × 3 more for its `footer` values (#5424), 72.
-  ok(focusMembers === 259 && off.length === 0,
-    `#3399 focus edge as built: in all ${focusMembers} of 259 focus members of the 9 field sets, the frame's four side weights read back focus/ring/width (hairline at rest), drawn inside and out of the layout, in the status role, at the rest member's own corner radius, with no focusRing node${off.length ? ` — ${off.length} off: ${off.slice(0, 4).join(' | ')}` : ''}`);
+  // axis since Q-CC1 A, #3554), the Counter's outline 6, 3 on each surface (#3038); and Textarea's 24 × 3 more for its `footer` values (#5424), 72.
+  ok(focusMembers === 262 && off.length === 0,
+    `#3399 focus edge as built: in all ${focusMembers} of 262 focus members of the 9 field sets, the frame's four side weights read back focus/ring/width (hairline at rest), drawn inside and out of the layout, in the status role, at the rest member's own corner radius, with no focusRing node${off.length ? ` — ${off.length} off: ${off.slice(0, 4).join(' | ')}` : ''}`);
 }
 
 // ── #5637: A BADGE IS ITS CODE SIZE, AND CARRIES NO TRANSPARENT STROKE ────────────────────────────────────────
@@ -2487,7 +2488,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     button: 432, 'button-destructive': 432, 'button-neutral': 432, 'wallet-button': 50, 'sign-in-button': 60,
     'icon-button': 144, 'icon-button-destructive': 144, 'icon-button-neutral': 144,
     'flush-icon-button': 60,
-    'toggle-button': 30, 'toggle-icon-button': 15, 'checkbox-control': 36, 'switch-control': 12, counter: 9,
+    'toggle-button': 30, 'toggle-icon-button': 15, 'checkbox-control': 36, 'switch-control': 12, counter: 18,
     'pagination-item': 81, '_slider-thumb': 12, 'nav-item': 36, 'step-item': 12,
   };
   const edgesOf = (nodesBySet: Map<string, N[]>): { counts: Record<string, number>; off: string[] } => {
@@ -2504,7 +2505,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const sorted = (o: Record<string, number>): string => JSON.stringify(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
   const edges = edgesOf(builtNodes);
   ok(sorted(edges.counts) === sorted(CLEAR_EDGES) && edges.off.length === 0,
-    `#5637 transparent edge: the ${Object.keys(edges.counts).length} of 20 sets that draw one bind it to color/border/transparent at 0% on ${Object.values(edges.counts).reduce((a, b) => a + b, 0)} of 2171 members, and no other stroke is at 0%${edges.off.length ? ` — ${edges.off.length} off: ${edges.off.slice(0, 2).join(' | ')}` : ''}${sorted(edges.counts) !== sorted(CLEAR_EDGES) ? ` — counts ${sorted(edges.counts)}` : ''}`);
+    `#5637 transparent edge: the ${Object.keys(edges.counts).length} of 20 sets that draw one bind it to color/border/transparent at 0% on ${Object.values(edges.counts).reduce((a, b) => a + b, 0)} of 2180 members, and no other stroke is at 0%${edges.off.length ? ` — ${edges.off.length} off: ${edges.off.slice(0, 2).join(' | ')}` : ''}${sorted(edges.counts) !== sorted(CLEAR_EDGES) ? ` — counts ${sorted(edges.counts)}` : ''}`);
   // MUTATION: one filled button's edge left as it was, a black at 0% bound to nothing. The check names that member.
   {
     const plans = built.get('button')!.map((p) => structuredClone(p));
@@ -2568,9 +2569,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     return { n, off };
   };
   const focus = await focusOf();
-  // The same 259 as #3399's (Textarea's `footer` values since #5424).
-  ok(focus.n === 259 && focus.off.length === 0,
-    `#4599 focus: in all ${focus.n} of 259 focus members of the 9 field sets the content sits where it sits at rest — the 2px edge draws inside and the 1px rest border is held as a reserve${focus.off.length ? ` — ${focus.off.length} off: ${focus.off.slice(0, 3).join(' | ')}` : ''}`);
+  // The same 262 as #3399's (Textarea's `footer` values since #5424).
+  ok(focus.n === 262 && focus.off.length === 0,
+    `#4599 focus: in all ${focus.n} of 262 focus members of the 9 field sets the content sits where it sits at rest — the 2px edge draws inside and the 1px rest border is held as a reserve${focus.off.length ? ` — ${focus.off.length} off: ${focus.off.slice(0, 3).join(' | ')}` : ''}`);
   // MUTATION: the flag left ON at focus. The 2px edge then takes layout space on top of the reserve, and the content moves.
   const flagOn = await focusOf((p) => {
     if (!String(p.coord.state).startsWith('focus-visible')) return;
@@ -3386,7 +3387,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const r = await build(counterDef);
     const set = page.children.find((c) => c.name === 'counter' && c.type === 'COMPONENT_SET') as Node | undefined;
     const members = ((set?.children as Node[] | undefined) ?? []) as unknown as HostNode[];
-    ok(members.length === 18 && r.misses.length === 0, `#2427 counter: builds 18 members over its nested sets with 0 misses (${members.length}; ${r.misses[0] ?? 'none'})`);
+    ok(members.length === 36 && r.misses.length === 0, `#2427 counter: builds 36 members over its nested sets with 0 misses (${members.length}; ${r.misses[0] ?? 'none'})`);
     const SHAPE: Record<string, string> = { outline: 'flush', ghost: 'round' };
     const find = (n: HostNode | undefined, name: string): HostNode | undefined => {
       if (!n) return undefined;
@@ -3399,7 +3400,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const spacing: number[] = [];
     for (const m of members) {
       const c = coordOf(String(m.name));
-      const want = `shape=${SHAPE[c.appearance]}, surface=default, tone=neutral, size=${c.size}, state=${c.state === 'disabled' ? 'disabled' : 'rest'}`;
+      const want = `shape=${SHAPE[c.appearance]}, surface=${c.surface}, tone=neutral, size=${c.size}, state=${c.state === 'disabled' ? 'disabled' : 'rest'}`;
       const centers: number[] = [];
       for (const side of ['decrement', 'increment']) {
         const inst = find(m, side);
@@ -3414,14 +3415,14 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       }
       if (centers.length === 2) spacing.push(centers[1] - centers[0]);
     }
-    ok(members.length === 18 && off.length === 0,
-      `#2427 counter: in all 18 members both buttons are exposed instances of neutral FlushIconButton at the decided member — outline → flush, ghost → round (Q287 A), the size followed, disabled only on the Counter's disabled members (${off.length ? off.slice(0, 4).join('; ') : 'none off'})`);
+    ok(members.length === 36 && off.length === 0,
+      `#2427 counter: in all 36 members both buttons are exposed instances of neutral FlushIconButton at the decided member — outline → flush, ghost → round (Q287 A), the size followed, disabled only on the Counter's disabled members (${off.length ? off.slice(0, 4).join('; ') : 'none off'})`);
     const label = members.map((m) => (find(m, 'label')?.mainComponent as { name?: string } | undefined)?.name ?? '');
     const dimmed = members.filter((m, i) => coordOf(String(m.name)).state === 'disabled' && /state=disabled/.test(label[i])).length;
     const lit = members.filter((m, i) => coordOf(String(m.name)).state !== 'disabled' && /state=rest/.test(label[i])).length;
-    ok(dimmed === 6 && lit === 12, `#2427 counter: the nested FieldLabel dims on the 6 disabled members and rests on the other 12 (${dimmed} dimmed, ${lit} at rest)`);
+    ok(dimmed === 12 && lit === 24, `#2427 counter: the nested FieldLabel dims on the 12 disabled members and rests on the other 24 (${dimmed} dimmed, ${lit} at rest)`);
     const closest = spacing.length ? Math.min(...spacing) : NaN;
-    ok(spacing.length === 18 && closest >= 44,
+    ok(spacing.length === 36 && closest >= 44,
       `#2427 counter: the two buttons' centers are at least 44px apart on every member, read off the shim's layout (Q296 A; closest ${closest}px over ${spacing.length})`);
     // REACTIONS. The Counter's own `state` has no hover or pressed, so its members carry none. Its buttons react through
     // the nested neutral FlushIconButton set, whose members must carry exactly the chain `reactionMap` plans for that
@@ -3441,8 +3442,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       carried += got.length;
       if (JSON.stringify(got) !== JSON.stringify(want)) rxOff.push(`${String(m.name)}: ${got.join('; ') || 'none'}, want ${want.join('; ') || 'none'}`);
     }
-    ok(members.length === 18 && ownRx === 0 && nm.length > 0 && planned.size === nm.length && carried > 0 && rxOff.length === 0,
-      `#2427 counter: the 18 members carry no reaction of their own (${ownRx}), and the nested neutral FlushIconButton set's ${nm.length} members carry exactly the chain reactions.ts plans for it (${carried} reactions; ${rxOff.length ? rxOff.slice(0, 3).join(' | ') : 'none off'})`);
+    ok(members.length === 36 && ownRx === 0 && nm.length > 0 && planned.size === nm.length && carried > 0 && rxOff.length === 0,
+      `#2427 counter: the 36 members carry no reaction of their own (${ownRx}), and the nested neutral FlushIconButton set's ${nm.length} members carry exactly the chain reactions.ts plans for it (${carried} reactions; ${rxOff.length ? rxOff.slice(0, 3).join(' | ') : 'none off'})`);
     // THE GLYPHS (#2645): each button's swap property, read off the built instance, names the icon set's minus or plus.
     const glyphOff: string[] = [];
     for (const m of members) for (const [side, glyph] of [['decrement', 'icon/minus'], ['increment', 'icon/plus']] as const) {
@@ -3452,8 +3453,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       const named = typeof v === 'string' ? ((await (shim as unknown as { getNodeByIdAsync: (id: string) => Promise<{ name: string } | null> }).getNodeByIdAsync(v))?.name ?? v) : v;
       if (named !== glyph) glyphOff.push(`${String(m.name)}/${side}: ${String(named)}, want ${glyph}`);
     }
-    ok(members.length === 18 && glyphOff.length === 0,
-      `#2427 counter: in all 18 members the minus button swaps to icon/minus and the plus button to icon/plus (${glyphOff.length ? glyphOff.slice(0, 3).join('; ') : 'none off'})`);
+    ok(members.length === 36 && glyphOff.length === 0,
+      `#2427 counter: in all 36 members the minus button swaps to icon/minus and the plus button to icon/plus (${glyphOff.length ? glyphOff.slice(0, 3).join('; ') : 'none off'})`);
   }
 }
 
@@ -3601,7 +3602,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   for (const m of (set?.children ?? []) as Node[]) {
     const name = String(m.name);
     if (!/state=disabled/.test(name)) continue;
-    const want = /appearance=outline/.test(name) ? 'color/disabled/on-fill' : 'unbound';
+    const want = /appearance=outline/.test(name) ? (/surface=inverse/.test(name) ? 'color/inverse/disabled/on-fill' : 'color/disabled/on-fill') : 'unbound';
     if (/appearance=outline/.test(name)) outline++; else ghost++;
     for (const side of ['decrement', 'increment']) {
       const inst = walk(m).find((n) => n.name === side);
@@ -3611,7 +3612,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       if (String(inst?.type) !== 'INSTANCE' || !got.length || got.some((g) => g !== want)) off.push(`${name} ${side}: ${String(inst?.type)} with ${got.length} vector(s) [${[...new Set(got)].join(', ')}], want ${want}`);
     }
   }
-  ok(res.misses.length === 0 && outline === 3 && ghost === 3 && vectors >= 12 && off.length === 0,
+  ok(res.misses.length === 0 && outline === 6 && ghost === 6 && vectors >= 24 && off.length === 0,
     `#3554 counter host ink as built: on every disabled outline member the vectors inside both nested buttons read color/disabled/on-fill, and on every disabled ghost member the host writes no fill, leaving the flush button's own color/disabled/icon (${outline} outline, ${ghost} ghost, ${vectors} vectors, ${res.misses.length} misses${off.length || res.misses.length ? `; OFF: ${[...off, ...res.misses].slice(0, 3).join(' | ')}` : ''})`);
 }
 
@@ -3752,7 +3753,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       placeholder: { kind: 'text', type: 'body-type', paintSlot: 'body', wrap: true, characters: OLD_COPY },
     } },
     composition: { ...banner.composition!, composesWith: ['button', 'flush-icon-button'] },
-    figmaProperties: { ...banner.figmaProperties!, texts: { title: bannerOwnText.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } },
+    figmaProperties: { ...banner.figmaProperties!, panelFirst: ['icon', 'title'], texts: { title: bannerOwnText.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } },
   };
   const before = await build(old);
   const oldMembers = ((before.set?.children ?? []) as Node[]);

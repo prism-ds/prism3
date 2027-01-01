@@ -31,6 +31,7 @@ import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializerFor } from './src/brand-def';
 import { EXECUTOR_REVISION } from './src/executor-revision';
+import { reaches } from './src/executor-reach';
 import { snapshotMember } from './src/member-baseline';
 import { NS } from './src/persist-figma';
 import { hostPorts, previewUpdate, previewVerdict, type UpdateHost, type UpdateTarget } from './src/update-plan';
@@ -398,14 +399,13 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
     ok(pre.blockers.join() === 'Not in this file: title. Build title first, then run Update file again' && (f.set('list-item').children as Node[]).map((m) => String(at(m, 'textCell', 'label')?.id)).join() === was,
       `#2456 list item/no Title in the file: Update names Title as what to build first and leaves every text as it was (${pre.blockers.join('; ')})`);
   }
-  // THE SET'S DEFAULT WORDS CHANGED: they go with the property, as an ordinary update resets them (#5929), so the result says
-  // so and a version is saved first.
+  // THE SET'S DEFAULT WORDS CHANGED: they would go with the property, so the set waits and the result names it (#6417).
   {
     const f = await old(), set = f.set('list-item'), key = Object.keys(set.componentPropertyDefinitions as object).find((k) => k.startsWith('label#'))!;
     (set.editComponentProperty as (k: string, v: { defaultValue: string }) => string)(key, { defaultValue: 'One rule' });
     const u = await both(f), said = applyVerdict(u.res).lines;
-    ok(said.some((l) => l.includes('1 property removed, with its value on every instance: "label"')) && said.some((l) => l.startsWith('Saved a version first')),
-      `#2456 list item/default words changed on the set: the result names the property that went with its value, and a version was saved first (${said.join(' | ').slice(0, 300)})`);
+    ok(said.some((l) => l.startsWith('list-item: not updated. It waits') && l.includes('"label"')) && (set.componentPropertyDefinitions as Record<string, { defaultValue: unknown }>)[key]?.defaultValue === 'One rule',
+      `#2456 list item/default words changed on the set: it waits, with those words on it, and the result names the property (${said.join(' | ').slice(0, 300)})`);
   }
   // EDITED BY HAND ON THE SET. Each edit is still on its node, or the run names it: nothing goes without a word. A variant with
   // an edit anywhere is left whole, the existing rule where an update changes a variant's layers.
@@ -503,7 +503,8 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
     const res = await applyUpdate(f.host, f.api, targetsNow, previewHashOf(pre), more as never);
     return { pre: pre.sets[0], check: pre, res, said: applyVerdict(res).lines, post: (await previewUpdate(f.host as unknown as UpdateHost, targetsNow)).sets[0] };
   };
-  const walk = (n: Node, path = ''): string[] => (n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? [])).filter((c) => c.name !== 'title').flatMap((c) => [`${path}/${String(c.name)}:${String(c.id)}`, ...walk(c, `${path}/${String(c.name)}`)]);
+  // The neutral icon's cell is new to such a file (#3038), so it had no id to keep.
+  const walk = (n: Node, path = ''): string[] => (n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? [])).filter((c) => c.name !== 'title' && c.name !== 'neutralIconCell').flatMap((c) => [`${path}/${String(c.name)}:${String(c.id)}`, ...walk(c, `${path}/${String(c.name)}`)]);
   const ids = (f: File): string => members(f).map((m) => `${String(m.id)} ${walk(m).join()}`).join('\n');
   const titled = (f: File): number => members(f).filter((m) => titleOf(m)?.type === 'INSTANCE').length;
   {
@@ -523,7 +524,7 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
     const f = await old(), set = f.set('banner'), key = Object.keys(set.componentPropertyDefinitions as object).find((k) => k.startsWith('↳ title text#'))!;
     (set.editComponentProperty as (k: string, v: { defaultValue: string }) => string)(key, { defaultValue: 'Our own title' });
     const u = await run(f);
-    ok(u.said.some((l) => l.includes('1 property removed, with its value on every instance: "↳ title text"')) && u.said.some((l) => l.startsWith('Saved a version first')), `#2456 banner/default words changed on the set: the result names the property that went with its value, and a version was saved first (${u.said.join(' | ').slice(0, 300)})`);
+    ok(u.said.some((l) => l.startsWith('banner: not updated. It waits') && l.includes('"↳ title text"')) && (set.componentPropertyDefinitions as Record<string, { defaultValue: unknown }>)[key]?.defaultValue === 'Our own title', `#2456 banner/default words changed on the set: it waits, with those words on it, and the result names the property (${u.said.join(' | ').slice(0, 300)})`);
   }
   // EDITED BY HAND ON THE SET: the edit is still on its node, that variant is left whole and named, and the other 9 get the Title.
   const RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
@@ -531,7 +532,8 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
     ['a recolored title', [...BOX, 'title'], (n: Node) => { n.fills = RED; }],
     ['a hidden title', [...BOX, 'title'], (n: Node) => { n.visible = false; }],
     ['a restyled title', [...BOX, 'title'], (n: Node) => { n.textStyleId = 'S:body/md/default'; }],
-    ['a title with words of its own, unlinked', [...BOX, 'title'], (n: Node) => { n.componentPropertyReferences = {}; n.characters = 'Our own title'; }],
+    // Unlinked, the words are the layer's own. The stand-in would go on writing them to the property, so the layer is given its own here.
+    ['a title with words of its own, unlinked', [...BOX, 'title'], (n: Node) => { n.componentPropertyReferences = {}; Object.defineProperty(n, 'characters', { configurable: true, enumerable: true, writable: true, value: 'Our own title' }); }],
     ['a recolored body', ['content', 'textColumn', 'bodyRow', 'bodyText'], (n: Node) => { n.fills = RED; }],
     ['a recolored banner', [], (n: Node) => { n.fills = RED; }],
   ] as [string, string[], (n: Node) => void][]) {
@@ -561,7 +563,8 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
     ok(stops >= 5 && parts.size >= 3 && !bad.length, `#2456 banner/stopped: stopped at each of its ${stops} pauses (${[...parts].sort((a, b) => a - b).join(', ')} of 10 done by then) and run again, the edited variant keeps its edit and the other 9 finish${list(bad)}`);
   }
 }
-// THE SHIPPED USERS, in a file the revision before this one built: nothing they draw moved, so neither comes due.
+// THE SHIPPED USERS, in a file the revision before this one built: nothing they draw moved, so neither comes due for it, or for any up to 134. 135 reaches both, for an icon a
+// file can hold (#5636), and finds nothing else to change.
 for (const id of ['field-message', 'menu-item']) {
   const def = componentDefs.find((d) => d.id === id)!;
   const f = file([def]);
@@ -569,7 +572,7 @@ for (const id of ['field-message', 'menu-item']) {
   stampBefore(f, f.set(id));
   const count = (f.set(id).children as Node[]).length;
   const s = (await previewUpdate(f.host as unknown as UpdateHost, [{ def: id, plans: plansOf(def) }])).sets[0];
-  ok(EXECUTOR_REVISION > 90 && count > 0 && s.counts.current === count, `#2456 shipped/${id}: a set revision 90 built reads current, all ${count} members (${JSON.stringify(s.counts)})`);
+  ok(EXECUTOR_REVISION > 90 && count > 0 && !reaches(id, 90, 134) && s.counts.update === count && s.changes.every((c) => c.field === 'stamp'), `#2456 shipped/${id}: no revision from 91 to 134 offers a set revision 90 built, and nothing on its ${count} members but the stamp differs (${JSON.stringify(s.changes.map((c) => c.field))})`);
 }
 
 console.log(`\n${failed ? `❌ ${failed} FAILED` : '✅ ALL PASS'} — ${executed} assertions executed`);

@@ -88,7 +88,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { localeFreeCompare } from './locale-free-order';
 import { isEntry } from './entry-point';
@@ -107,8 +107,8 @@ const SOURCES = {
   manifest: 'packages/engine/schema/payload-manifest.json',
 } as const;
 const LEDGER = 'packages/engine/component-renames.ts';
-/** The one file the ledger imports, copied beside it. Absent at a commit older than it, where the ledger imports nothing. */
-const LEDGER_IMPORT = 'packages/engine/rtl-source-id.ts';
+/** The files the ledger imports, copied beside it. Each is absent at a commit older than it, where the ledger doesn't import it. */
+const LEDGER_IMPORTS = ['packages/engine/rtl-source-id.ts', 'packages/engine/def-renames.ts'];
 
 // ---- the data a release carries ------------------------------------------------------------------
 
@@ -210,7 +210,7 @@ export type Snapshot = { axes: Axes; surface: Surface; components: Components; c
 /** Each component's tokens by binding key, e.g. `icon` → `size.x-small` → `icon.size.xs`, as its definition has them. */
 type Bindings = Record<string, Record<string, string>>;
 
-/** The ledger is TypeScript that imports at most `LEDGER_IMPORT`, so a copy of the two at any commit can be loaded as they stood. */
+/** The ledger is TypeScript that imports at most `LEDGER_IMPORTS`, so a copy of them at any commit can be loaded as they stood. */
 const ledgerAt = async (ref: string | null): Promise<Rename[]> => {
   const src = readAt(ref, LEDGER);
   if (!src) return [];
@@ -218,8 +218,10 @@ const ledgerAt = async (ref: string | null): Promise<Rename[]> => {
   try {
     const f = join(dir, 'component-renames.ts');
     writeFileSync(f, src);
-    const dep = readAt(ref, LEDGER_IMPORT);
-    if (dep !== null) writeFileSync(join(dir, 'rtl-source-id.ts'), dep);
+    for (const rel of LEDGER_IMPORTS) {
+      const dep = readAt(ref, rel);
+      if (dep !== null) writeFileSync(join(dir, basename(rel)), dep);
+    }
     const mod = (await import(pathToFileURL(f).href)) as { COMPONENT_RENAMES?: Rename[] };
     return [...(mod.COMPONENT_RENAMES ?? [])];
   } finally {

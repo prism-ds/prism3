@@ -18,7 +18,7 @@ Arabic type works by itself. The components need it turned on first. <!-- src: p
 ## Turn it on
 
 1. In **Theme** › **Brand** › **Languages**, turn on **Arabic**. [Add Arabic type](theme-a-brand.md#add-arabic-type) covers the font and the sizes. <!-- src: apps/studio/src/domains/languages.ts@"arabic: 'Arabic'," -->
-2. Below the Arabic font, tick the components you need in the list of right-to-left components. In the plugin, each one you tick is added to Updates. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#31cc7518 -->
+2. Below the Arabic font, tick the components you need in the list of right-to-left components. In the plugin, each one you tick is added to Updates. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#80d34985 -->
 3. Choose **Updates**, keep **Theme** checked, and choose **Update file**. <!-- src: apps/studio/src/state/update-file.ts@"theme: 'Theme'," --> <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 
 On the web, Studio saves your choices in the brand and builds nothing. Bring the brand into the plugin, then tick each new set on **Components**. Its name ends in "(right to left)". <!-- src: apps/plugin/src/catalog.ts@"const listed = (codeName: string): string =>" -->
@@ -45,7 +45,7 @@ There are thirteen to choose from. A group brings the row or tile it's made of, 
 | Switch row | `switch-row` |
 
 <!-- src: packages/engine/rtl-components.ts@"export const RTL_CHOICES".."'switch-row': {},\n};" -->
-Prism3 refuses any other name, and says which ones it takes. <!-- src: packages/engine/rtl-components.ts@"has no right-to-left version; choose from"#29607f8d -->
+Prism3 refuses any other name, and says which ones it takes. <!-- src: packages/engine/rtl-components.ts@"has no right-to-left version; choose from"#21e5591c -->
 
 If a set isn't added, its row in Updates says why: "Waits for Theme: this file has no Arabic type yet." Check **Theme** and run the update again. <!-- src: apps/studio/src/state/update-file.ts@"waitsForTheme: 'Waits for Theme: this file has no Arabic type yet.'" -->
 

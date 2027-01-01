@@ -372,7 +372,7 @@ try {
   // `states every rule the file holds`; the variant values dropped → `names each of the N components, its page and its variants`.
   {
     const ref = JSON.parse(readFileSync(join(REPO, 'docs/public/reference/figma-conventions.json'), 'utf8')) as Record<string, never> & {
-      pages: { sections: { header: string; order: string; pages: { name: string; usagePanelLead?: string }[] }[] }; components: { list: { figmaName: string; page: string; variantProperties: { name: string; values: string[] }[]; values?: string[]; codeOnly?: { axes?: string[]; states?: string[] } }[] };
+      pages: { sections: { header: string; order: string; pages: { name: string; usagePanelLead?: string }[] }[] }; components: { list: { figmaName: string; page: string; variantProperties: { name: string; values: string[] }[]; values?: string[]; codeOnly?: { axes?: string[]; states?: string[] }; rightToLeftSet?: string }[] };
       canvasFurniture: { fileTemplates: { names: string[] } };
       icons: { glyphs: string[] }; nativeSlots: { slots: { component: string; property: string }[] }; variables: { collections: { name: string; modes?: string[] }[] };
     };
@@ -394,6 +394,7 @@ try {
       ...(c.values ? [`values ${c.values.join(', ')}`] : []),
       ...(c.codeOnly?.axes ? [`codeOnly.axes ${c.codeOnly.axes.join(', ')}`] : []),
       ...(c.codeOnly?.states ? [`codeOnly.states ${c.codeOnly.states.join(', ')}`] : []),
+      ...(c.rightToLeftSet ? [`rightToLeftSet ${c.rightToLeftSet}`] : []),   // #6741
     ];
     ok(ref.components.list.length >= 76 && same('sets', ref.components.list.map((c) => `${c.figmaName} ${c.page} ${beside(c).join(' ')}`)), `figma-conventions.html names each of the ${ref.components.list.length} components, its page, its variants and its code-only axes (floor 76)`);
     // The order is the plugin's own comparison (`file-setup.ts`), not the taxonomy's list: an alphabetical section is sorted in the file.

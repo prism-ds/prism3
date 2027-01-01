@@ -4385,7 +4385,7 @@ section('field and Counter height — a set built at a fixed height hugs above a
   const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
   for (const [DEF, count, WANT, prop, typed] of [
     ['text-field', 84, FIELD, 'entered text', 'Ada'], ['password-field', 84, FIELD, 'entered text', '••••'], ['search-field', 84, FIELD, 'entered text', 'boots'],
-    ['card-number-field', 84, FIELD, 'entered text', '4111'], ['counter', 18, COUNTER, 'value', '7'],
+    ['card-number-field', 84, FIELD, 'entered text', '4111'], ['counter', 36, COUNTER, 'value', '7'],
   ] as const) {
     const plans = plansOf(DEF);
     const control = (p: AnatomyPlan): PlanNode => planChild(p.root, 'control');
@@ -6938,21 +6938,21 @@ section('banner placement — a Banner built before #5047 moves its action and f
 
   const { pre, res } = await confirm(w, [{ def: DEF, plans: planned }]);
   const p0 = pre.sets[0];
-  ok(p0.counts.update === 10 && p0.counts.add === 0 && p0.counts.drop === 0 && p0.counts.handEdited === 0 && p0.replacements.length === 10 && !p0.blockers.length && !p0.properties.add.length && p0.properties.remove.length === 1 && !p0.properties.rename.length && !p0.properties.retype.length,
-    `#5047 update/dry run: 10 members updated in place, only the title text property removed, nothing refused or read as a hand edit (${JSON.stringify(p0.counts)}, ${p0.replacements.length} replacements, ${p0.blockers.join('; ') || 'no blockers'})`);
+  ok(p0.counts.update === 10 && p0.counts.add === 0 && p0.counts.drop === 0 && p0.counts.handEdited === 0 && p0.replacements.length === 10 && !p0.blockers.length && p0.properties.add.map((x) => x.name).join() === 'neutral icon' && p0.properties.remove.length === 1 && !p0.properties.rename.length && !p0.properties.retype.length,
+    `#5047 update/dry run: 10 members updated in place, the title text property removed and the neutral icon's switch added (#3038), nothing refused or read as a hand edit (${JSON.stringify(p0.counts)}, ${p0.replacements.length} replacements, ${p0.blockers.join('; ') || 'no blockers'})`);
   ok(applyVerdict(res).ok, `#5047 update/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
   const after = identityOf(w.set()), layers1 = idName();
   const titles = layers0.flatMap((m, i) => [...m].filter(([id, name]) => name === 'title' && !layers1[i]?.has(id)));
   const lost = layers0.flatMap((m, i) => [...m].filter(([id, name]) => name !== 'title' && layers1[i]?.get(id) !== name).map(([, name]) => `member ${i + 1}: ${name}`));
   const added = layers1.flatMap((m, i) => [...m].filter(([id]) => !layers0[i]?.has(id)).map(([, name]) => name));
-  ok(count0 === 118 && titles.length === 10 && lost.length === 0 && [...new Set(added)].sort().map((n) => `${n} ${added.filter((x) => x === n).length}`).join() === 'closeCell 10,closeLine 10,iconCell 8,iconLine 8,textColumn 10,title 10' && after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key),
+  ok(count0 === 118 && titles.length === 10 && lost.length === 0 && [...new Set(added)].sort().map((n) => `${n} ${added.filter((x) => x === n).length}`).join() === 'closeCell 10,closeLine 10,iconCell 8,iconLine 8,neutralGlyph 2,neutralIconCell 2,neutralIconLine 2,textColumn 10,title 10' && after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key),
     `#5047 update/ids kept: the set, its members and all ${count0} of its layers but the 10 titles keep their ids, the 10 slots included, and the new layers are the nested Titles, the text column and the two cells with their lines (lost: ${lost.slice(0, 3).join('; ') || 'none'}; added: ${[...new Set(added)].join(', ')} ×${added.length})`);
   const kids = (n: Node | undefined): string => ((n?.children as Node[] | undefined) ?? []).map(spelled).join('+');
   const order = (m: Node): string => `${kids(m)} / ${kids(under(m, 'bodyRow'))}`;
   const misplaced = membersOf(w.set()).filter((m) => { const c = under(m, 'content'), t = under(m, 'textColumn'); return !(kids(c) === 'textColumn+actions' && c?.layoutMode === 'HORIZONTAL' && c.layoutWrap === 'WRAP' && c.counterAxisAlignItems === 'CENTER' && t?.minWidth === 200 && t.layoutGrow === 1 && kids(t) === 'titleBox+bodyRow+body content' && !(under(m, 'actions')?.boundVariables as Record<string, unknown> | undefined)?.paddingTop && !under(m, 'actions')?.paddingTop); });
   ok(misplaced.length === 0, `#5047 update/placement: on all 10 members the row wraps, the text column keeps 200px and holds the title, the body and the slot in that order, before the action, and the action's old space above is gone (${misplaced.map((m) => String(m.name)).slice(0, 2).join('; ') || 'none off'})`);
   const orders = [...new Set(membersOf(w.set()).map(order))].sort().join(' | ');
-  ok(orders === 'content+closeCell / bodyText+link | iconCell+content+closeCell / bodyText+link', `#5047 update/layer order: glyph, content, close, and the link after the body text, in every member (${orders})`);
+  ok(orders === 'iconCell+content+closeCell / bodyText+link | neutralIconCell+content+closeCell / bodyText+link', `#5047 update/layer order: glyph, content, close, and the link after the body text, in every member (${orders})`);
   // ONE-LINE CENTERING on a file built before it: the kept glyph and close move into their cells, over the invisible line, and the
   // cell takes the switch each of them has, so a hidden icon or close leaves no gap. The layer keeps its own link to the same
   // switch and agrees with the cell: on a real host, writing a linked layer against its switch may move the switch itself.
@@ -6964,7 +6964,7 @@ section('banner placement — a Banner built before #5047 moves its action and f
   ok(uncentered.length === 0, `#5047 update/first line: on all 10 members the row aligns on the baseline, and the glyph and the close button sit in cells on the same switches (${uncentered.map((m) => String(m.name)).slice(0, 3).join('; ') || 'none off'})`);
   const narrow = membersOf(w.set()).filter((m) => { const t = under(m, 'bodyText'), r = under(m, 'bodyRow'); return typeof t?.maxWidth === 'number' || t?.textAutoResize !== 'HEIGHT' || t?.layoutAlign !== 'STRETCH' || r?.layoutMode !== 'VERTICAL' || r?.layoutWrap === 'WRAP'; });
   ok(narrow.length === 0, `#5047 update/body text: on all 10 members the body text lost its old max width and fills the column, in a row that no longer wraps (${narrow.map((m) => `${String(m.name)}: ${String(under(m, 'bodyText')?.maxWidth)}`).slice(0, 2).join('; ') || 'none off'})`);
-  ok(keptValues().length === 0 && Object.keys(defsOf()).join() === keys0, `#5047 update/overrides kept: the placed banner keeps its typed body, and its action, close and rich body stay on (moved: ${keptValues().join(', ') || 'none'})`);
+  ok(keptValues().length === 0 && Object.keys(defsOf()).filter((k) => !k.startsWith('neutral icon#')).join() === keys0, `#5047 update/overrides kept: the placed banner keeps its typed body, and its action, close and rich body stay on (moved: ${keptValues().join(', ') || 'none'})`);
   const slots1 = membersOf(w.set()).map(slotProp);
   ok(slots1.join() === slots0.join(), `#5047 update/slot property kept: every member's slot still points at the SLOT property and the switch it had, by id (${slots1.filter((s, i) => s !== slots0[i]).length} moved)`);
   const post = (await previewUpdate(w.host, [{ def: DEF, plans: planned }])).sets[0];
@@ -9162,7 +9162,7 @@ section('published — on a set in a team library, what breaks consumer files is
     // (11), the callout's lines the capped 8 plus the count of the rest. Literal. Mutations: `count` read off the capped
     // lines (9), or the lines left uncapped (11) → `uf2/checked set past the cap`.
     const past = checkedSetOf({ ...p, breaking: many }, TAG).changes;
-    ok(JSON.stringify(past) === JSON.stringify({ count: 11, lines: wantCap.slice(1, 10), kinds: { breaks: 0, retired: 11, leaves: 0 } }),
+    ok(JSON.stringify(past) === JSON.stringify({ count: 11, lines: wantCap.slice(1, 10), kinds: { breaks: 0, retired: 11, leaves: 0 }, breaking: [] }),
       `uf2/checked set past the cap: the button counts all 11 changes, the callout lists 8 and counts the other 3 (${JSON.stringify(past && { count: past.count, lines: past.lines.length })})`);
     // #4481 (owner decision A): THE SPLIT BY KIND, for Update file's one-line summary, counted over every change, never
     // the capped lines. A literal mix typed here: 8 members merged and removed, 1 property removed, 1 layer replaced and
@@ -9212,7 +9212,9 @@ section('published — on a set in a team library, what breaks consumer files is
     // removed and never warned of. Mutation: every removed layer read as rebuilt → `rebuild/removed only`.
     ok(p.removedLayers?.length === 1 && p.rebuiltLayers === undefined, `rebuild/removed only: a layer the plan no longer names is removed, not warned of as rebuilt (${JSON.stringify(p.rebuiltLayers ?? null)})`);
     // unpublished set carries none. Literal. Mutation: `changes` dropped from `checkedSetOf` → `uf2/checked set`.
-    ok(JSON.stringify(checkedSetOf(p, TAG).changes) === JSON.stringify({ count: 1, lines: [`${TAG} · ${CHECK} · removed from 15 variants — breaks files that use this library: overrides on it are lost. If checkGlyph is this layer renamed, declare the rename and the update renames it in place.`], kinds: { breaks: 1, retired: 0, leaves: 0 } })
+    // #7086: and each breaking one hashed, here the one.
+    const { breaking: keys, ...named } = checkedSetOf(p, TAG).changes ?? { breaking: [] };
+    ok(keys.length === 1 && JSON.stringify(named) === JSON.stringify({ count: 1, lines: [`${TAG} · ${CHECK} · removed from 15 variants — breaks files that use this library: overrides on it are lost. If checkGlyph is this layer renamed, declare the rename and the update renames it in place.`], kinds: { breaks: 1, retired: 0, leaves: 0 } })
       && !('changes' in checkedSetOf(qp, TAG)),
       `uf2/checked set: the published set's changes are named and counted for the callout, the unpublished set's absent (${JSON.stringify(checkedSetOf(p, TAG).changes)})`);
     const shipped = (await previewUpdate(w.host, [{ def: TAG, plans: planned }])).sets[0];
@@ -11057,9 +11059,10 @@ for (const id of ['tab-item', 'segmented-control-segment'] as const) {
 
   // THE REPAIR: a tab revision 94 left stuck has today's def on record, so only revision 95's reach entry offers it again.
   // MUTATION: `"95": []` in `executor-reach.json`.
+  // Asked of 95 itself: a later revision can reach either (135 does, #5636).
   const stale = dueOf({ [id]: entryFor(def, next, 94) }, [id], () => entryFor(def), () => printOf(next))[id] as { state: string; reason?: string };
-  const want = id === 'tab-item' ? 'due executor' : 'current';
-  ok([stale.state, stale.reason].filter(Boolean).join(' ') === want, `live rule/${id} repair: a set already updated under revision 94 reads ${want} (${JSON.stringify(stale)})`);
+  const want = id === 'tab-item', by95 = reaches(id, 94, 95);
+  ok(by95 === want && (!want || `${stale.state} ${stale.reason}` === 'due executor'), `live rule/${id} repair: revision 95 ${want ? 'offers a set already updated under revision 94 again' : 'leaves a set updated under revision 94 alone'} (${by95}; ${JSON.stringify(stale)})`);
 }
 
 // THE SAME FAULT ACROSS THE WIDTH (#1758). Before #4507, Checkbox.Row's and Radio.Row's `content` and `textStack` grew across
@@ -11089,7 +11092,7 @@ for (const id of ['checkbox-row', 'radio-row'] as const) {
   // MUTATION: the row's name taken out of `"95"` in `executor-reach.json`.
   const def = componentDefs.find((d) => d.id === id)!;
   const stale = dueOf({ [id]: entryFor(def, next, 94) }, [id], () => entryFor(def), () => printOf(next))[id] as { state: string; reason?: string };
-  ok(`${stale.state} ${stale.reason}` === 'due executor', `live rule/${id} repair: a set already updated under revision 94 reads due executor (${JSON.stringify(stale)})`);
+  ok(reaches(id, 94, 95) && `${stale.state} ${stale.reason}` === 'due executor', `live rule/${id} repair: a set already updated under revision 94 reads due executor (${JSON.stringify(stale)})`);
 }
 
 section('Menu item — a set built around an empty trailing cell updates in place, and its shortcut switch hides the cell too (#6198)');

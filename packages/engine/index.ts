@@ -50,7 +50,8 @@ export type { RGB } from './color';
 export { addBrandAsModes, brandHighContrastModes, brandModeName, brandModeSlug, brandPaletteName, fileBrandSlug, modesAsBrands } from './brand-mode';
 export type { BrandModes, DroppedField } from './brand-mode';
 export { shadowColorIn } from './theme-shadow';
-export { BUILTIN_MODES, GROUND_INPUT, contrastChecks, contrastOnSurface, exactColorSets, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
+export { scriptSizesOf, scriptWeightIn, scriptsOf } from './script-type';
+export { BUILTIN_MODES, GROUND_INPUT, focusRingGrounds, contrastChecks, contrastOnSurface, exactColorSets, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
 export type { ContrastCheck, ModeResult, PrimitiveRef } from './modes';
 export { buildTree, deref, familyOf, numOf, pxOf, remPxOf, subNode } from './tree';
 export type { TreeNode } from './tree';
@@ -115,6 +116,8 @@ export {
   slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf, keptSwitch, keptAxisValue,
 } from './component-renames';
 export { sourceIdOf } from './rtl-source-id';
+export { currentRtlComponents } from './rtl-components';
+export { DEF_RENAMES, type DefRename } from './def-renames';
 export type { ComponentRename } from './component-renames';
 // The component-defs export's file names (#3429): no imports, so the web lists them before it loads the definitions.
 export { componentDefsFileNames } from './component-defs-names';

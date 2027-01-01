@@ -41,7 +41,7 @@
  */
 import type { Catalog } from './component-catalog';
 import { displayNameOf, inListOrder, isPrivate, ltrIdOf, neededOf } from './component-groups';
-import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
+import type { ChangeKinds, CheckedSetView, FacetView, ListedEditView, MovedView, SetDueView } from '../write-adapter';
 import type { PruneGroups, PruneHold, PruneWhy, SetResult } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { keeps, type OutputChoice } from '../../../plugin/src/output-choice';
@@ -278,6 +278,13 @@ export const seenOf = (defs: readonly string[], reviewed: readonly CheckedSetVie
  *  says so rather than to update both together. */
 export const blockedOut = (defs: readonly string[], reviewed: readonly CheckedSetView[], refused: readonly string[]): string[] =>
   [...reviewed.filter((c) => c.blocked).map((c) => c.def), ...refused].filter((d) => !defs.includes(d));
+/** #7086: the sets whose last check, made after Theme, breaks something for files using the library that the person's check didn't
+ *  list: the button's count was their acknowledgement, so these wait and are asked about again. */
+export const unshownBreaks = (defs: readonly string[], reviewed: readonly CheckedSetView[], now: readonly CheckedSetView[]): string[] =>
+  defs.filter((id) => {
+    const shown = new Set(reviewed.find((c) => c.def === id)?.changes?.breaking);
+    return !!now.find((c) => c.def === id)?.changes?.breaking?.some((b) => !shown.has(b));
+  });
 /** #6631: the run's choices less any made over other hand edits than its check again reads. A set Theme unblocked is
  *  held to that check (`seenOf`), so only its edits made since are looked for. A dropped choice is Keep's: the edits
  *  stay, and the set's row says so once the run ends. */
@@ -291,6 +298,14 @@ export const choicesHeld = (sets: Readonly<Record<string, HandEditChoice>> | und
 };
 /** A choice dropped, and the hand edits (`CheckedSetView.edits`) the check that dropped it read. */
 export type DroppedChoice = { readonly choice: HandEditChoice; readonly edits: string | null };
+/** #5484: a set's edits, one entry to a variant, in the order they were read. */
+export const editsByVariant = (list: readonly ListedEditView[]): { readonly variant: string; readonly edits: readonly ListedEditView[] }[] => {
+  const by = new Map<string, ListedEditView[]>();
+  for (const e of list) by.set(e.variant, [...(by.get(e.variant) ?? []), e]);
+  return [...by].map(([variant, edits]) => ({ variant, edits }));
+};
+/** #5484: up to this many variants show as the list opens; past it, the rest are one press away, and the press says how many. */
+export const EDITS_INLINE = 8;
 /** #3137 Q3137.5 A: up to this many names show inline in the Usage panels group; past it, under a closed disclosure. */
 export const PANELS_INLINE = 6;
 /** A set's statuses, as Components' list and the checklist show them (Q2909.8 A): Not in file, or To add once it is in
@@ -626,6 +641,18 @@ export const UPDATE_COPY = {
   turnOnName: (name: string): string => `Turn updates back on for ${name}`,
   // #3083 (the owner's Q3083.4 A, 2026-10-28; DRAFT): the short forms, for each set's own select (#5252: the foot's one
   // select went, the owner, 2026-12-10).
+  /** #5484 (Q-HE3 A), DRAFT for the owner: a set's row opens its edits. `n` null: not read yet. Each value stands after whose it is. */
+  editsShow: (n: number | null, open: boolean): string => `${open ? 'Hide' : 'Show'} ${n === null ? 'edits' : `${n} edit${n === 1 ? '' : 's'}`}`,
+  editsReading: 'Reading the edits…',
+  editsNone: 'Nothing here differs from what Prism3 wrote.',
+  editsMine: 'Yours:',
+  editsPrism3: 'Prism3’s:',
+  editsDid: { added: 'Layer added', removed: 'Layer removed' } as Record<'added' | 'removed', string>,
+  editsLeft: 'With a layer added or removed, Prism3 can’t update this variant. It stays as it is, whichever you choose.',
+  editsAll: (n: number): string => `Show all ${n} variants`,
+  editShow: 'Show in Figma',
+  /** Docs' own words for it. */
+  editGone: 'No longer in this file',
   handChoice: { keep: 'Keep', overwrite: 'Overwrite', accept: 'Accept as baseline' } as Record<HandEditChoice, string>,
   /** DRAFT for the owner (#6631): a choice made over other hand edits than the set holds now, and one made before the set's
    *  hand edits had been read. Then the same on the row of the run that dropped it. */
@@ -716,8 +743,7 @@ export const UPDATE_COPY = {
   stripRun: (done: number, of: number, name: string | null): string => `Updating · ${done} of ${of}${name ? ` · ${name}` : ''}`,
   /** #4992 S4 (boards B4, B12), approved by the owner, 2026-12-07: the History tab (the owner's own name for it, #4992); the Done
    *  receipt, its head under the run's verdict, each row's result where it is not a set the update reached (Updated,
-   *  Q3170.2 A) or one that failed or had problems (S2 call 12), its link into History and its Done; and the top bar's
-   *  button while a result is not yet seen, its word and its name. */
+   *  Q3170.2 A) or one that failed or had problems (S2 call 12), its link into History and its Done. */
   tabHistory: TAB_HISTORY,
   receiptSub: receiptSubWords,
   receiptWord: { added: 'Added', theme: 'Applied', setup: 'Set up', drawn: 'Drawn' } as Record<'added' | 'theme' | 'setup' | 'drawn', string>,
@@ -726,11 +752,6 @@ export const UPDATE_COPY = {
   notUpdated: 'Not updated',
   receiptHistory: 'Show in History',
   receiptDone: 'Done',
-  unseen: { ok: 'Done', warn: 'Done', bad: 'Failed' } as Record<'ok' | 'warn' | 'bad', string>,
-  /** #5866, DRAFT: a stopped run that also left something to look at. It never reads "Done". */
-  unseenStopped: 'Stopped',
-  unseenStoppedName: 'Updates, the update was stopped, not seen yet',
-  unseenName: (kind: 'ok' | 'warn' | 'bad'): string => `Updates, the update ${kind === 'ok' ? 'finished' : kind === 'warn' ? 'finished with a warning' : 'failed'}, not seen yet`,
   /** #4992 S5 (boards B8–B10). Approved by the owner, 2026-12-07: the group an agent's run is listed in at the head of the Queue, its
    *  Stop and Stop's name, the row's line once Stop is pressed (an update stops after the set it is on, a style guide
    *  after the table it is drawing), the line on a run with no safe place to stop, the top bar's button's name
@@ -958,6 +979,9 @@ export const blockedWhy = (line: string, nameOf: (id: string) => string = (id) =
     return { why: 'Figma can’t read its properties.', next: 'Fix the variant names in Figma.' };
   if ((m = line.match(/^The set named (.+) isn't one Prism3 built/)))
     return { why: `Prism3 didn’t build the set named ${m[1]}.`, next: 'Rename that set to have Prism3 build its own.' };
+  // #7086, DRAFT.
+  if (/^After Theme ran, this update would break more/.test(line))
+    return { why: 'after Theme ran, its update would break more in files that use this library than was listed before.', next: 'Open Update file again to see the changes and decide.' };
   if (/^It changed in the file since the check/.test(line))
     return { why: 'it changed in the file since the check.', next: 'Open Update file again to see what changes now.' };
   if (/^Waits for Theme: /.test(line))

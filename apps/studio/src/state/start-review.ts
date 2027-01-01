@@ -19,6 +19,7 @@
  * Every user-facing string is in `START_COPY` and is a DRAFT for the owner (Q-SR12 A), with the review model's own
  * DRAFT strings (`BAND_LABEL`, `EVIDENCE_SOURCE`, `NO_EVIDENCE`, `layersLabel`).
  */
+import { plainReason, type Said } from './messages';
 import {
   acceptAll, brandTheme, checkDraft, confirmedInput, canUse, formatRatio, hexToRgb, idFromName, openPicks, requireFactsFormat, resolveAllModes, reviewFromSeed, rgbToOklch, seedFromFacts,
   type ActionPalette, type BrandInput, type DraftCheck, type FileFactsReport, type PickKey, type Review,
@@ -62,6 +63,8 @@ export const START_COPY = {
   importMd: 'Import a design.md',
   // #5345 step 2, the add mode (the owner's DRAFT list, comment 7795302498, A2): the title and the line under it.
   addTitle: 'Add a brand to this file',
+  // #6310 (Q-ST2 A), DRAFT: while an agent's command sets up the file, over the choices that wait for it.
+  agentWorks: 'Your agent is setting up this file. You can choose here when it’s done.',
   addHint: 'Read a scan or a design.md, review what was found, then add it beside the brands already here.',
   // #5345 step 3, the add mode's ending. Every string here is new wording: DRAFT (#5345), asked about on the issue.
   addUse: 'Add to this file',
@@ -71,7 +74,7 @@ export const START_COPY = {
   droppedTitle: "A brand's modes can't hold these, so the file kept its own:",
   droppedRow: (field: string, kept: string): string => `${field} · ${kept}`,
   addAnother: 'Add another brand',
-  addRefused: (why: string): string => `The engine refused this brand: ${why}`,
+  addRefused: (why: string): Said => ({ text: ['This brand couldn’t be added.', / is the file's own brand/.test(why) ? 'It’s already this file’s main brand.' : plainReason(why)].filter(Boolean).join(' '), why }),
   themed: 'This file already has a Prism3 theme.',
   themedLink: 'Open it in Theme',
   reading: 'Reading this file',
@@ -93,9 +96,10 @@ export const START_COPY = {
   previewButton: 'Button',
   previewText: 'Text on the page',
   checksFailed: 'Check these before you use the draft:',
-  refused: (why: string): string => `The engine refused this draft: ${why}`,
-  scanFailed: (why: string): string => (why ? `The scan stopped: ${why}` : 'The scan stopped'),
-  notAReport: (why: string): string => `This file is not a scan Prism3 can read: ${why}`,
+  // #5484 step 6, DRAFT, round one's words: what happened, then what to do; the engine's or the reader's own text is behind Details.
+  refused: (why: string): Said => ({ text: ['This draft couldn’t be made.', plainReason(why)].filter(Boolean).join(' '), why }),
+  scanFailed: (why: string): Said => ({ text: 'The scan stopped. Scan again.', why: why || null }),
+  notAReport: (why: string): Said => ({ text: 'This file isn’t a Prism3 scan.', why }),
   // #4869, DRAFT for the owner: the web fetches the review as a file of its own. It could not be had; and it came from a newer
   // Studio than the page that is open.
   reviewMissing: 'The review didn’t load. Check your connection, then open the scan again.',
@@ -356,7 +360,7 @@ export const paletteSwatches = (rv: Review): Record<ActionPalette, { fill: strin
 
 /** The checks' lines, failures first (Q-SR11 A): a refusal, or each contrast contract that failed. */
 export const checkLines = (c: DraftCheck): string[] =>
-  c.refused ? [START_COPY.refused(c.refused)]
+  c.refused ? [START_COPY.refused(c.refused).text]
     : [...(c.brokenAliases ? [`${plural(c.brokenAliases, 'alias does', 'aliases do')} not resolve`] : []),
       ...c.failures.map((f) => `${f.mode} · ${f.role} · ${formatRatio(f.ratio)} on ${f.against}, needs ${f.min}:1`)];
 

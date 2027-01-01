@@ -12,6 +12,39 @@ const MODE_LABEL: Record<string, string> = { light: 'Light', dark: 'Dark', 'hc-l
  *  modes' "HC" (`brand-b-hc-light` reads "Brand B HC Light"). The slug stays the mode's name everywhere else. */
 export const customModeLabel = (m: string): string => m.split('-').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ').replace(/ Hc (?=(Light|Dark)$)/, ' HC ') || m;
 export const modeLabel = (m: string): string => MODE_LABEL[m] ?? customModeLabel(m);
+/** A name as it goes inside a sentence: without the invisible characters that reorder text (a right-to-left override), so
+ *  it can't reorder the words around it. Alone, in its field or its menu row, a name is shown as typed. */
+export const inSentence = (name: string): string => name.replace(/\p{Bidi_Control}/gu, '');
+/** Whether two brand names read as one on screen: capitals, spacing, invisible characters and the way a letter is encoded
+ *  (NFKC) aside. */
+export const sameName = (a: string, b: string): boolean => folded(a) === folded(b);
+const folded = (n: string): string => n.normalize('NFKC').replace(/\p{Default_Ignorable_Code_Point}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+/** An added brand's name on screen (Q-AM2 A, Q-AM3 A): as it was typed (`customModes[].brandName`) where no other brand of
+ *  the file shows that name, else its slug read as words. `main` is the file's own brand's name, which it always keeps.
+ *  Of two added brands typed alike, the first in the file keeps the name. A name another brand's slug reads as is that
+ *  brand's, as words or as Figma writes it. Where the words are the main brand's name too, it shows its short name as Figma
+ *  writes it, such as `northwind` (Q-AM4 A). Read on every draw and never stored, so a file that holds two opens as it
+ *  is. Each mode of `customModes` carries its `brand`, as a resolved theme's do. */
+export const brandLabel = (slug: string, customModes: readonly { brand?: string; brandName?: string }[] | undefined, main: string): string => {
+  const slugs = [...new Set((customModes ?? []).flatMap((c) => c.brand ?? []))], shown = [main];
+  // The words, unless the main brand is shown by them: then the short name as Figma writes it (Q-AM4 A).
+  const plain = sameName(customModeLabel(slug), main) ? slug : customModeLabel(slug);
+  for (const s of slugs) {
+    const typed = customModes!.find((c) => c.brand === s && c.brandName)?.brandName;
+    const free = typed !== undefined && !shown.some((n) => sameName(n, typed)) && !slugs.some((t) => t !== s && (sameName(customModeLabel(t), typed) || sameName(t, typed)));
+    if (s === slug) return free ? typed : plain;
+    if (free) shown.push(typed);
+  }
+  return plain;
+};
+
+/** A mode that can't be edited, said one way wherever it is said (#5484 step 6). DRAFT, round one's words. `m` and `from` are labels. */
+export const MODE_NOTE = {
+  derived: (m: string, from: string): string => `${m} is made from ${from}. Switch to ${from} to edit.`,
+  go: (from: string): string => `Switch to ${from}`,
+  /** A setting with one value for every mode, looked at in another than Light. */
+  same: (what: string, many = true): string => `${what} ${many ? 'are' : 'is'} the same in every mode. Switch to Light to edit ${many ? 'them' : 'it'}.`,
+} as const;
 
 /** One brand's modes in the mode select (#5368): the brand's name as the heading, and each mode's label under it. */
 export type ModeGroup = { readonly brand: string; readonly modes: readonly { readonly mode: string; readonly label: string }[] };
@@ -21,7 +54,7 @@ export type ModeGroup = { readonly brand: string; readonly modes: readonly { rea
  *  words, as `customModeLabel` reads a mode's. Every mode keeps its own label under the heading ("Brand B
  *  Light", owner decision A, 2026-12-14): a closed select shows only the chosen option's text, so the label has to name
  *  the brand. A custom mode with no brand stays with the file's own modes. Groups in the order their first mode appears; modes in the order given. */
-export const modeGroups = (modes: readonly string[], customModes: readonly { name: string; base: string; brand?: string }[] | undefined,
+export const modeGroups = (modes: readonly string[], customModes: readonly { name: string; base: string; brand?: string; brandName?: string }[] | undefined,
   fileBrand: string): ModeGroup[] | null => {
   const owned = new Map((customModes ?? []).filter((c) => c.brand !== undefined).map((c) => [c.name, c] as const));
   if (!modes.some((m) => owned.has(m))) return null;
@@ -29,7 +62,7 @@ export const modeGroups = (modes: readonly string[], customModes: readonly { nam
   for (const m of modes) {
     const c = owned.get(m);
     const key = c ? `+${c.brand}` : '';
-    if (!groups.has(key)) groups.set(key, { brand: c ? customModeLabel(c.brand!) : fileBrand, modes: [] });
+    if (!groups.has(key)) groups.set(key, { brand: c ? brandLabel(c.brand!, customModes, fileBrand) : fileBrand, modes: [] });
     groups.get(key)!.modes.push({ mode: m, label: modeLabel(m) });
   }
   return [...groups.values()];

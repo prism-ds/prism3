@@ -73,12 +73,13 @@ export const keptRunOf = (t: Pick<Ticks, 'kept'>, kept: readonly string[]): stri
 export const unrecordedOf = (catalog: CatalogOrder, f: ScopeFile): string[] => catalog.filter((e) => f.present.includes(e.id) && (f.due[e.id]?.state ?? 'unrecorded') === 'unrecorded').map((e) => e.id);
 
 /** #3137 Q3137.1 A: the sets the Usage panels group lists, in catalog order: the file's sets with no usage panel, less
- *  the Due sets (`furnishUpdate` draws a Due set's panel) and the queue (its build draws the panel). Empty while
+ *  the Due sets (`furnishUpdate` draws a Due set's panel), the queue (its build draws the panel) and, #6661, the sets
+ *  whose updates are off (the update leaves them as they are, so it would draw none). Empty while
  *  Documentation has panels off, which the host says by sending no list. */
 export const panelSetsOf = (catalog: CatalogOrder, f: (Pick<ScopeFile, 'present' | 'unpaneled'> & Partial<Pick<ScopeFile, 'due'>>) | null, queue: readonly string[] | null = null): string[] => {
   if (!f?.unpaneled?.length) return [];
-  const due = new Set(Object.entries(f.due ?? {}).filter(([, d]) => d.state === 'due').map(([id]) => id));
-  return catalog.filter((e) => f.unpaneled!.includes(e.id) && f.present.includes(e.id) && !due.has(e.id) && !queue?.includes(e.id)).map((e) => e.id);
+  const out = new Set(Object.entries(f.due ?? {}).filter(([, d]) => d.state === 'due' || d.state === 'off').map(([id]) => id));
+  return catalog.filter((e) => f.unpaneled!.includes(e.id) && f.present.includes(e.id) && !out.has(e.id) && !queue?.includes(e.id)).map((e) => e.id);
 };
 
 /** #3467 (Q3 A): the Set up file row, while it is listed: `missing` on a file that is not set up (Q668 A), `incomplete` on

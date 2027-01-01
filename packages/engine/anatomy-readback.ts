@@ -1006,6 +1006,7 @@ export const FIELDS: Record<string, FieldCheck> = {
       return name === p || name?.endsWith(`/${String(p)}`) ? null : name ?? `id ${id} resolves to no variable`;
     },
   },
+  nestCodeInk: { reason: 'the host\'s ink for a focus ring or a spinner the nested member does not draw at rest: a rule for code, never written to the file (#3038)' },
   // #6199: the layers a group fills inside its row. Read off the texts, the innermost of them: one that fills can't sit in a box
   // that hugs, on the host. A text somebody gave a width of its own is theirs, and is left (the executor leaves it too).
   // Not at a fixed size (`textAutoResize` NONE) while the row's own switch hides it: a fill written on a hidden layer leaves that (#6855).

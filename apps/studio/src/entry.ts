@@ -59,13 +59,15 @@ const saver = PRISM3_HOST !== 'figma' ? createSaver(store, savingChanged) : null
 let couldNotOpen: Extract<Saved, { kind: 'refused' | 'unreadable' }> | null = null;
 // #5068: what the migration changed in the saved brand, one line each; null when it changed nothing.
 let bootMigrated: readonly string[] | null = null;
-// #5729: whether step 1 may save that brand back. Not when an icon name moved: opening alone never writes that change.
+let bootLook = false;
+// #5729, #1756: whether step 1 may save that brand back. Not when an icon name moved or a stored motion value was dropped:
+// opening alone never writes over what a person typed.
 let bootSaves = true;
 const bootBrand = (): { input: BrandInput; origin: Origin; baseline?: BrandInput; made?: Made } => {
   if (PRISM3_HOST !== 'figma') {
     const saved = readSaved(store);
     if (saved.kind === 'brand') {
-      if (saved.notes.length) { bootMigrated = saved.notes; bootSaves = !saved.icons; }
+      if (saved.notes.length) { bootMigrated = saved.notes; bootLook = saved.look; bootSaves = !saved.held; }
       return saved;
     }
     if (saved.kind !== 'none') couldNotOpen = saved;
@@ -105,7 +107,7 @@ if (PRISM3_HOST !== 'figma' && saver) {
   window.addEventListener('storage', (e) => { if ((e.key === BRAND_KEY || e.key === null) && !firstRun()) saver.heard(); });
 }
 // #5068: a migrated brand is saved back at once, so the next reload loads it as it is, with no note. A brand that needed
-// no migration is not written here, so its stored copy stays byte-identical. #5729: nor is one whose icon names moved, which
+// no migration is not written here, so its stored copy stays byte-identical. #5729, #1756: nor is one a repair holds back, which
 // the next edit saves, as Update file does in a Figma file (#4206); until then each reload migrates it again, with its note.
 if (PRISM3_HOST !== 'figma' && saver && bootMigrated && bootSaves) saver.save(brandState, provenance);
 
@@ -181,8 +183,8 @@ if (refused) {
 
 // ---- 7b. a saved brand migrated at boot (#5068) ---------------------------------------------------------
 // Web only (`bootMigrated` is never set in the plugin, whose file's brand is migrated in `handleHostMessage`). The note
-// is #4206's: the error strip's line with a Close, gone when it is closed or another brand loads.
-if (bootMigrated) showMigratedNote(bootMigrated, bootSaves);
+// is #4206's: a card, gone when it is dismissed or another brand loads.
+if (bootMigrated) showMigratedNote(bootMigrated, bootLook, bootSaves);
 
 // ---- 8. the smoke suite's edit hook (#388) -------------------------------------------------------------
 // Web only, and only when the page is opened with `?p3-test-hooks`. `test-smoke.mjs` §2d checks that an edit the

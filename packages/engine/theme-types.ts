@@ -452,7 +452,7 @@ export type Theme = {
   // (`modesAsBrands`, #5642). The last entries, marked `generated`, are the appearances a brand wasn't given
   // (`generatedBrandModes`, #4472): `surfaces` is the brand's own mode whose page a high-contrast one measures against.
   // They are never in the input, and nothing may edit them.
-  customModes?: { name: string; base: BuiltinModeName; brand?: string; surfaces?: string; generated?: true }[];
+  customModes?: { name: string; base: BuiltinModeName; brand?: string; brandName?: string; surfaces?: string; generated?: true }[];
   palettes: PaletteBuild[];
   roleToPalette: Record<Role, string>;
   roleAnchorStep: Record<Role, number>;
@@ -677,8 +677,9 @@ export type BrandInput = {
    *  descriptor, same kind/family/mins). The base need NOT be a mode this brand generates. `name` must
    *  be a slug (`/^[a-z0-9][a-z0-9-]*$/`), unique, and NOT a reserved built-in mode. Custom modes ARE
    *  customizable. Omit for none (byte-identical). `brand` marks a mode an added brand owns (#4472, docs/47 §2.16):
-   *  that brand's slug, on each of its modes, so they read as one brand. A mode without it is its own brand (#5642). */
-  customModes?: { name: string; base: BuiltinModeName; brand?: string }[];
+   *  that brand's slug, on each of its modes, so they read as one brand. A mode without it is its own brand (#5642).
+   *  `brandName` is the added brand's name as typed (Q-AM2 A), for a panel to show: nothing built reads it. */
+  customModes?: { name: string; base: BuiltinModeName; brand?: string; brandName?: string }[];
   primary: OKLCH;                    // the exact brand anchor (palette 'primary')
   /** Up to three more colors pinned exactly in the primary palette, beside `primary` (#5534). Each snaps to the step
    *  nearest its CIE L*; one the ramp cannot place is refused with the reason. Omit for none (byte-identical). */
@@ -731,7 +732,8 @@ export type BrandInput = {
    *  customizable modes (`light`/`dark`); targeting a generate-only mode (hc-light/hc-dark/
    *  wireframe) or a mode this brand doesn't generate throws. A role absent in a given mode is
    *  skipped. A tuned override that fails the role's contrast min still applies + emits but is
-   *  recorded as a warning. Distinct from `roleColors`, which rebases a role's whole palette
+   *  recorded as a warning; a focus ring (`border.focus`, `inverse.border.focus`) under 3:1 on a surface it
+   *  is drawn on is refused (#1966). Distinct from `roleColors`, which rebases a role's whole palette
    *  globally; overrides re-point one role to one step in one mode. */
   overrides?: Partial<Record<ModeName, ModeOverrides>>;
   /** Per-mode interactive anchors (A2b): re-anchor an interactive column's fill at a specific palette
@@ -927,7 +929,7 @@ export type BrandInput = {
   searchFieldStyle?: SearchFieldStyle; // 'follow' (default) | 'outline' | 'underline' — the search field's own edge (#2888)
   tagStyle?: TagStyle;               // 'pill' (default) | 'underline' — the shape every tag draws (#2887)
   dialogTitleSize?: DialogTitleSize; // 'large' (default) | 'medium' | 'small' — the title size of every dialog (#2958)
-  bannerStyle?: BannerStyle;         // 'tinted' (default) | 'outlined' — the surface every banner draws (#2924)
+  bannerStyle?: BannerStyle;         // 'tinted' (default) | 'outlined' | 'bold' — the surface every banner draws (#2924)
   icons?: BrandIcons; // which brand icon stands in for each Prism3 icon, and the brand's art (#3076, `icon-map.ts`)
   /** The sizes each component keeps (#5556, `component-sizes.ts`; DRAFT name, owner-approved): component id → sizes.
    *  A component not listed keeps every size. Narrows each def before projection; every size token stays. */

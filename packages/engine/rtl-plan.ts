@@ -30,7 +30,7 @@
 import { ICON_DEF_ID, figmaAnatomySet, iconComponentName, planSetProperties, standaloneComponentName } from './anatomy-figma';
 import type { ComponentDef, PartDef } from './component-schema';
 import { RTL_MIRRORED_GLYPHS } from './icon-set';
-import { RTL_CHOICES } from './rtl-components';
+import { currentRtlComponents, RTL_CHOICES, RTL_PART_PREFIX, RTL_SET_PREFIX } from './rtl-components';
 import { type RtlNodePlan, type RtlPlan, mirrorLayout, outOfFlow } from './rtl-layout';
 
 export type { RtlFields, RtlNodePlan, RtlPlan } from './rtl-layout';
@@ -142,7 +142,7 @@ export type RtlSet = {
 const LISTED: readonly string[] = Object.keys(RTL_CHOICES);
 /** The parts a listed component nests that are hidden, and never listed themselves. Switch control is one because its
  *  thumb sits at a side (#6818): Checkbox control and Radio control look the same from either side, and are used as is. */
-const RTL_PARTS: readonly string[] = ['field-label', 'field-message', 'switch-control'];
+export const RTL_PARTS: readonly string[] = ['field-label', 'field-message', 'switch-control'];
 
 /**
  * The right-to-left sets for the components in `ids`, with everything they need, nested sets before the sets that hold
@@ -160,7 +160,7 @@ export const rtlSets = (ids: readonly string[] | undefined, defs: readonly Compo
   const icon = (glyph: string): string => {
     const mirrors = iconComponentName(glyph);
     if (!sets.has(mirrors)) {
-      const component = `_rtl/${ICON_DEF_ID}`;
+      const component = `${RTL_PART_PREFIX}${ICON_DEF_ID}`;
       const plan = figmaAnatomySet(defOf(ICON_DEF_ID), opts).find((p) => p.coord.name === glyph);
       if (!plan) throw new Error(`rtlSets: '${mirrors}' is not in the icon set`);
       const flip = (n: RtlNodePlan): RtlNodePlan => ({ ...n, ...(n.glyphSvg && n.glyphViewBox ? { glyphSvg: mirrorSvg(n.glyphSvg, n.glyphViewBox[0]) } : {}), children: n.children.map(flip) });
@@ -171,7 +171,7 @@ export const rtlSets = (ids: readonly string[] | undefined, defs: readonly Compo
   /** The name to use for a nested component: its right-to-left set's, made on the way if it can have one, or its own. */
   const nameOf = (id: string): string => (LISTED.includes(id) || RTL_PARTS.includes(id) ? add(id) : id);
   const add = (id: string): string => {
-    const hidden = RTL_PARTS.includes(id), name = `${hidden ? '_rtl' : 'rtl'}/${id}`;
+    const hidden = RTL_PARTS.includes(id), name = `${hidden ? RTL_PART_PREFIX : RTL_SET_PREFIX}${id}`;
     if (sets.has(id)) return name;
     const def = defOf(id), parts = def.anatomy?.parts ?? {};
     const cut = Object.entries(RTL_CHOICES[id]?.cut ?? {});
@@ -198,7 +198,7 @@ export const rtlSets = (ids: readonly string[] | undefined, defs: readonly Compo
     sets.set(id, { name, source: id, mirrors: id, hidden, plans: built });
     return name;
   };
-  for (const id of ids ?? []) {
+  for (const id of currentRtlComponents(ids ?? [])) {
     if (!LISTED.includes(id)) throw new Error(`rtlSets: '${id}' has no right-to-left version`);
     add(id);
   }

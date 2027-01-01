@@ -820,7 +820,7 @@ section('stopped/text — a Banner set that stops part-way still fills each body
       placeholder: { kind: 'text', type: 'body-type', paintSlot: 'body', wrap: true, characters: OLD_COPY },
     } as Record<string, PartDef> },
     composition: { ...banner.composition!, composesWith: ['button', 'flush-icon-button'] },
-    figmaProperties: { ...banner.figmaProperties!, texts: { title: own.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } as never },
+    figmaProperties: { ...banner.figmaProperties!, panelFirst: ['icon', 'title'], texts: { title: own.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } as never },
   };
   // The shim declares no property on the base's nested Button and FlushIconButton, so their overrides report themselves.
   const harness = (m: string): boolean => /^(close|action)\.nestOverrides -> (swap icon|label) \(no (INSTANCE_SWAP|TEXT) property/.test(m);
