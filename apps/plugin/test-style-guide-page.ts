@@ -416,6 +416,7 @@ section('together — an edit each of three fixes protects, over one agent\'s ru
   await toMain({ type: 'style-guide-catalog-request' });
   for (let i = 0; i < 4000 && !ofType('style-guide-catalog').length; i++) await new Promise((r) => realSetTimeout(r, 2));
   const TABLES = { tables: (ofType('style-guide-catalog').at(-1)?.catalog?.tables as { key: string; title: string }[]).filter((t) => ['Text', 'Radius'].includes(t.title)).map((t) => t.key) }, all = (p: (x: Any) => boolean): Any[] => pages.flatMap((x) => x.findAll(p)), at = (t: string): Any => all((x) => x.name === `Style guide — ${t}`)[0];
+  await agent('style-guide-select', { choice: 'all' }); // #5410: an agent draws only what the file keeps
   const drew = await agent('style-guide', TABLES);
   const title = at('Text').children[0].children[0].findAll((x: Any) => x.name === 'Title')[0], shape = live.api.createFrame() as Any, color = live.vars.find((v) => /color\/text\/primary$/.test(v.name)) as Any, mode = Object.keys(color.valuesByMode)[0]!;
   // The file says what Theme last wrote, so the color is the one thing that can stop it: before anybody changes it, the agent's Theme goes on to
