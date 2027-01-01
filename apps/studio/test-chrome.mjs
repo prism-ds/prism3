@@ -45174,6 +45174,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 760], ['light', 380], ['dark
       `${where}: waits: Tag reads "Not checked", its box is off and can't be ticked, and its row says why and both ways out (${JSON.stringify(tag)})`);
     ok(JSON.stringify(uRow(a, 'badge').box) === '["true",false]' && uRow(a, 'badge').badge === null && !a.all.length && a.go[0] === false && /^Updating 1 of 1 change/.test(a.count ?? ''), `${where}: Badge beside it is in the run as before, and one set that waits brings no choice for all (${JSON.stringify([uRow(a, 'badge'), a.go, a.count])})`);
     ok(a.sideways <= 0, `${where}: no sideways scroll (${a.sideways})`);
+    // #6562: the button counts what is known before the full check, so a set that waits is one due item in it, as one the check blocks is. The Queue lists it too, unticked, and leaves it out of "Updating 1 of 1 change".
+    const count = await page.evaluate(() => [document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? document.querySelector('[data-p3="update-file"]')?.textContent, [...document.querySelectorAll('.p3-upd-pick')].filter((r) => ['update-due-row', 'update-left-row'].includes(r.getAttribute('data-p3')) && ['tag', 'badge'].includes(r.dataset.id)).map((r) => `${r.dataset.id}:${r.querySelector('[role="checkbox"]')?.getAttribute('aria-checked')}`).sort().join()]);
+    ok(/\b2 due\b/.test(count[0] ?? '') && count[1] === 'badge:true,tag:false', `${where}: the Updates button counts the set that waits, whose row the Queue lists unticked (${JSON.stringify(count)})`);
     step = 'list';
     await page.locator('[data-key="edits=tag"]').focus();
     await page.keyboard.press('Enter');
