@@ -34,16 +34,18 @@ Patterns `accordion/expand` and `accordion/collapse`.
 
 | Track | Open | Close |
 |---|---|---|
-| Panel height (the R5 exception) and opacity | the `expand` preset | the `expand` preset |
+| Panel height (the R5 exception) and opacity | the `expand` preset | `motion.preset.expand.exit` |
 | Indicator glyph turn | `motion.preset.move` | `motion.preset.move` |
 
-The panel grows and shrinks where it already is, so it opens and closes on one preset, `expand`, on
-the in-place curve (R2). Bind `motion.preset.expand.duration` and `motion.preset.expand.easing`, or
-`motion.preset.expand.transition` for both. A brand can re-point the preset at another step, curve
-or spring, and the panel follows. By default it plays on the `normal` step with the `default` role.
+The panel grows and shrinks where it already is, so it opens on `expand` and closes on `expand`'s exit
+half, both on the in-place curve (R2). Bind `motion.preset.expand.duration` and
+`motion.preset.expand.easing` (or `motion.preset.expand.transition`) to open, and
+`motion.preset.expand.exit.transition` to close. By default both play on the `normal` step with the
+`default` role. A brand can re-point either one at another step, curve or spring, and the panel follows.
 
 **Reduced:** the height changes at once; the panel's fade stays, on
-`motion.preset.expand.duration-reduced` both ways (R3). The indicator swaps without turning.
+`motion.preset.expand.duration-reduced` opening and `motion.preset.expand.exit.duration-reduced`
+closing (R3). The indicator swaps without turning.
 
 ### Tabs indicator
 

@@ -277,6 +277,21 @@ await section('re-theme', async () => {
   for (const [name, pass, why] of arms(snapshot(A), snapshot(B), themePlans(second))) ok(pass, `re-theme: ${name}${why}`);
 });
 
+/* ── #7104: a mode somebody renamed, before a paste ──────────────────────────────────────────────────── */
+await section('renamed', async () => {
+  // Mutation: `modesAsWritten` giving the modes as they are (`write-figma.ts`) → this.
+  const [[, first], [, second]] = [PARITY[1]!, PARITY[1]!], next = { ...second, density: (second as any).density === 'compact' ? 'spacious' : 'compact' } as BrandInput;
+  const A = fresh(), B = fresh();
+  for (const f of [A, B]) if (!(await runApplyTheme(first, f as any)).guarded.ok) throw new Error('premise: Theme runs');
+  const c = (A.collections as any[]).find((x) => x.name === 'color'), id = c.modes.find((m: any) => m.name === 'dark').modeId, n = c.modes.length;
+  c.renameMode(id, 'Night');
+  const res = await runAll(writes(next), A), back = await runAll(readbacks(next), A);
+  await runAll(writes(next), B);
+  const held = (f: FileShim): string => { const k = (f.collections as any[]).find((x) => x.name === 'color'), at = k.modes.find((m: any) => ['dark', 'Night'].includes(m.name)).modeId; return JSON.stringify(f.vars.filter((v) => v.variableCollectionId === k.id).map((v) => { const x: any = v.valuesByMode[at]; return [v.name, x?.type === 'VARIABLE_ALIAS' ? f.vars.find((y) => y.id === x.id)?.name : x?.color ? 'wash' : x]; }).sort()); };
+  ok(c.modes.length === n && c.modes.find((m: any) => m.modeId === id)?.name === 'Night' && held(A) === held(B) && [...res, ...back].every((r) => !r.threw), `renamed/paste: the renamed mode is updated under its new name, and no second one is added (${c.modes.map((m: any) => m.name).join()}; ${[...res, ...back].find((r) => r.threw)?.threw ?? 'no step threw'})`);
+  ok(compareReadback(themePlans(next), back).findings.filter((x) => x.category.includes('mode')).length === 0, `renamed/read back: nor does the paste's own check call a mode missing`);
+});
+
 /* ── #7102: a paste's own words are nobody's ─────────────────────────────────────────────────────────── */
 await section('details', async () => {
   // Radii are in their descriptions, so a paste of other corners rewords them. Mutations: `sure` always true (`variable-details.ts`) → `after a paste`; `openDetails` not called by a step (`mcp-steps.ts`) → `after part of one`.

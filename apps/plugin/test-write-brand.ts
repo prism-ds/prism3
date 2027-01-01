@@ -278,7 +278,8 @@ const main = async () => {
     ok(JSON.stringify(left) === '["pds3/brand/radius/sm"]',
       `C: every orphaned radius twin is removed but the one a variable still reads (${J(left)})`);
     const bl = g.ok ? g.result.bl : null;
-    ok(!!bl && JSON.stringify(bl.removed) === JSON.stringify(radiusTwins.filter((n: string) => n !== 'pds3/brand/radius/sm')) && JSON.stringify(bl.kept) === '["pds3/brand/radius/sm"]',
+    // #6768: aurora's radius moved the large control's corner too, so its twin goes with the others.
+    ok(!!bl && JSON.stringify(bl.removed) === JSON.stringify(['pds3/brand/control/size/lg/radius', ...radiusTwins.filter((n: string) => n !== 'pds3/brand/radius/sm')]) && JSON.stringify(bl.kept) === '["pds3/brand/radius/sm"]',
       `C: the run names what it removed and what it kept (removed ${J(bl?.removed)}, kept ${J(bl?.kept)})`);
     const notes = brandLayerChangeNotes(bl);
     ok(notes.length === 2 && notes[0]!.startsWith(`Removed ${bl!.removed.length} brand variables no brand needs now (`) && notes[1]!.startsWith('⚠ Kept 1 brand variable no brand needs now, because a variable still uses it (pds3/brand/radius/sm'),
@@ -576,13 +577,15 @@ const main = async () => {
   }
 
   // ── M  A BRAND'S OWN GRAYS AND STATUS COLORS (#4472 phase 3) ─────────────────────────────────────────────────────
-  // The old input is what the plugin stored before: harbor's modes swap its primary alone and take the file's shadow tint.
+  // The old input is what the plugin stored before: harbor's modes swap its primary alone and take the file's shadow tint,
+  // with no record of what the add gave them.
   console.log('M — a brand added before its grays came in gets them when it is added again');
   {
     const now = addBrandAsModes(prism3, harbor).input as BrandInput & Record<string, any>;
     const OWN = ['harbor-neutral', 'harbor-success', 'harbor-warning', 'harbor-danger'];   // typed: what harbor's design.md sets
     const old = structuredClone(now);
     old.brandColors = old.brandColors.filter((c: any) => !OWN.includes(c.name));
+    for (const c of old.customModes!) delete c.imported;   // such a file holds no record of the add (#6876)
     for (const m of ['harbor-light', 'harbor-dark']) { old.modePalettes[m] = { primary: 'harbor-primary' }; delete old.modeLevers[m].shadow; }
     const f = fileFor([now]);
     await apply(old, f);
@@ -658,7 +661,7 @@ const main = async () => {
     ok(modes0.length >= 2 && shadows0.length > 0 && pending.length === 1 && J(holds(NEW).filter((x) => !x.startsWith('brand '))) === J(modes0) && holds(NEW).length === modes0.length + 1 && !holds(OLD).length && J(shadows(OLD)) === J(shadows0),
       `#4472 N: the update renames the mode in place under its own id, beside the brand's own mode (#5642), and keeps its shadow styles (${J([modes0, holds(NEW)])})`);
     // The renamed modes keep every value, so a layer on one looks as it did; the run log names them as old brand modes.
-    ok(kept0.length > 250 && J(keptNow()) === J(kept0) && g.ok && J(g.result.ob.map((o) => `${o.collection}/${o.mode}`)) === J([`radius/${NEW}`, `color/${NEW}`]),
+    ok(kept0.length > 250 && J(keptNow()) === J(kept0) && g.ok && J(g.result.ob.map((o) => `${o.collection}/${o.mode}`)) === J([`radius/${NEW}`, `control/${NEW}`, `color/${NEW}`]),
       `#4472 N: the renamed mode's ${kept0.length} values don't move, and the run log offers it to Clean up (${J(g.ok ? g.result.ob : g)})`);
     ok(!pendingModeRenames(f.root as any).length && J(restoreInput(f.root as any)) === J(next), '#4472 N: the file then stores the new name, so nothing is left to rename');
   }
@@ -1101,6 +1104,19 @@ const main = async () => {
       `#5279 S: ${path}: Brand B's spacious 56px comes through brand, prism3's stays 44px, and every id holds (${J(at(f, 'pds3/brand/size/md/height', 'brand-b'))})`);
     await run(f, prism3);
     ok(!v(f, 'pds3/brand/size/md/height') && px(H, 'Default') === 44 && kept(), `#5279 S: ${path}: with Brand B back on the file's density its twin goes and the height stays 44px`);
+  }
+
+  // DARK'S RADIUS MOVED ON A FILE THAT ALREADY HAS THE MODE (#6768): every corner follows it each time, the control's with the others. Typed
+  // here: the control corner is square at 0, and 2px from 0.5 to 1.25. MUTATION: `control` given a mode only where the corner differs
+  // (`controlModes`, emit-figma-dims.ts) → `#6768 S`, at 1.25, where the 0 from before would stay.
+  for (const [path, run] of [['Update file', async (f: FileShim, i: BrandInput) => { await apply(i, f); }], ['the agent paste', (f: FileShim, i: BrandInput) => PASTE(i, f)]] as const) {
+    const f = fileFor([prism3Alone()]), px = (name: string): unknown => { const x = at(f, name, 'dark'); return typeof x === 'string' ? at(f, x, 'Default') : x; };
+    const seen: string[] = [];
+    for (const radius of [0, 1.25, 0.5, 0]) {
+      await run(f, { ...prism3Alone(), modeLevers: { dark: { radius } } } as BrandInput);
+      seen.push(`${radius}: ${px('pds3/control/size/md/radius')}`);
+    }
+    ok(seen.join(', ') === '0: 0, 1.25: 2, 0.5: 2, 0: 0', `#6768 S: ${path}: as Dark's radius moves, the control corner in the file's dark mode moves with it (${seen.join(', ')})`);
   }
 
   // A PERSON'S OWN `dark` MODE on `size`, `control` and `radius`, made by hand before Dark had these in Figma: it steps aside with

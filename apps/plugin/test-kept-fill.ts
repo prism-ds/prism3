@@ -40,11 +40,13 @@ const theme = async (b: BrandInput, f: FileShim, modesWere?: unknown): Promise<{
   catch (e) { return { refused: null, stopped: (e as Error).message }; }
 };
 
-for (const hand of [false, true]) {
+for (const way of ['plain', 'by hand', 'renamed']) {
+  const hand = way === 'by hand', also = way === 'renamed' ? ' (#7104: the main brand\'s mode renamed)' : '';
   const f = new FileShim();
   f.faces = [...plans.textPlan.map((r) => ({ family: r.fontFamilyPrimary, style: r.fontStyle })), ...brandFamilyFaces(plans.brandPlan, plans.textPlan)];
   await theme(before, f);
   const brand = f.collections.find((c: any) => c.name === 'brand'), main = brand.modes[0].modeId, old = brand.modes.find((m: any) => m.name === 'promo').modeId;
+  if (also) brand.renameMode(main, 'Everyday');   // Theme then reads the collection through a stand-in, and the note has to reach the real one
   const had = new Set(f.vars.map((x: any) => x.id));
   let missing = true, hit = '';
   const make = f.createVariable.bind(f);
@@ -60,14 +62,14 @@ for (const hand of [false, true]) {
   const due = (): boolean => themeDue(f.root as any, other, () => emissionOf(plans));
   if (!hand) {
     ok(J(first.refused) === J([{ name: hit, mode: 'promo-2', reason: WHY }]) && fresh.length > 1 && J(unfilled()) === J([hit]),
-      `#6949 refused: the one fill Figma refuses is listed, and the other ${fresh.length - 1} are made (${first.stopped || J([first.refused, unfilled()])})`);
-    ok(J(restoreInput(f.root as any)) === J(other) && (due() || readLeftOut(f.root as any).length > 0), '#6949 refused: the brand is saved, and the file holds that something was left out');
+      `#6949 refused${also}: the one fill Figma refuses is listed, and the other ${fresh.length - 1} are made (${first.stopped || J([first.refused, unfilled()])})`);
+    ok(J(restoreInput(f.root as any)) === J(other) && (due() || readLeftOut(f.root as any).length > 0), `#6949 refused${also}: the brand is saved, and the file holds that something was left out`);
   }
   missing = false;
   if (hand) one?.setValueForMode(old, 7);
   const second = await theme(other, f);
   if (hand) ok(!second.stopped && one?.valuesByMode[old] === 7, `#6949 by hand: a value somebody gave it before the next Theme stays (${second.stopped || J(one?.valuesByMode[old])})`);
-  else ok(J(second.refused) === '[]' && !unfilled().length && !due(), `#6949 later: the next Theme fills what was left, and is then done (${second.stopped || J(unfilled())})`);
+  else ok((!also || brand.modes[0].name === 'Everyday') && J(second.refused) === '[]' && !unfilled().length && !due(), `#6949 later${also}: the next Theme fills what was left, and is then done (${second.stopped || J(unfilled())})`);
 }
 console.log(`\nKept fill test: ${failed === 0 ? 'all passed' : failed + ' FAILED'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

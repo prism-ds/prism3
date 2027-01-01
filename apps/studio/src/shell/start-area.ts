@@ -25,6 +25,7 @@ import { START_COPY, brandPreview, type BrandPreview, nameOfScanFile, scopeLine 
 import { loadReviewView, reviewView } from './start-review-slot';
 import { btn, row } from './start-kit';
 import { STARTER_COPY } from '../state/starter-set';
+import { agentCard, agentDrawn, agentFocus, agentPage, agentSaid, agentSetupOpen, type AgentLend } from './start-agent';
 import { STEPS_COPY, startSteps, type StartRead, type StepView } from '../state/start-steps';
 import { EXAMPLE_DESCRIPTIONS } from '@prism3/engine';
 import type { Origin } from '../provenance';
@@ -60,6 +61,8 @@ export type StartLend = {
   readonly openTheme: () => void;
   /** Make the confirmed draft the working brand (and open Theme). */
   readonly use: (input: BrandInput) => void;
+  /** Say what was changed to read an imported design.md (#7066, #6777). */
+  readonly noted: (notes: readonly string[]) => void;
   readonly download: (name: string, body: Packaged['body'], mime: string) => void;
   /** #5345: the guard's words when loading `choice` would replace somebody's work, or null to load at once. `adding`: on
    *  "Add a brand to this file", where any replacement asks (#5979). */
@@ -82,6 +85,8 @@ export type StartLend = {
     readonly openComponents: () => void;
     readonly openUpdates: () => void;
   };
+  /** #6310 (plugin only): Start's agent card and steps. */
+  readonly agent?: AgentLend;
   /** #5345 step 3: put a brand in as the working brand, an edit of the file (the add's result). */
   readonly put: (input: BrandInput) => void;
 };
@@ -182,6 +187,12 @@ let summaryLend: StartLend | null = null;
 /** The file or its History moved: Start draws again only where that changes what the summary says, so a color being typed
  *  under it stays. */
 export const startSummaryMoved = (): void => { if (summaryLend && JSON.stringify(summaryOf(summaryLend)) !== summaryDrawn) redraw(); };
+/** #6310: the agent card or its steps as last drawn. */
+let agentShown: string | null = null;
+let agentLend: AgentLend | null = null;
+let agentClock: ReturnType<typeof setInterval> | null = null;
+const stopClock = (): void => { if (agentClock !== null) { clearInterval(agentClock); agentClock = null; } };
+export const startAgentMoved = (): void => { if (agentLend && agentDrawn(agentLend) !== agentShown) redraw(); };
 /** Whether Start is on the page the steps are drawn on: not in a scan, its review, or "Add a brand to this file". */
 export const startHasSteps = (): boolean => state.phase === 'pick' && !adding;
 /** Whether Start draws the steps now (Q-FR1 A): in the plugin, with a brand open, in a file that isn't finished. */
@@ -254,7 +265,10 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     }
   };
   page.addEventListener('click', (e) => { if (held() && (e.target as Element).closest(CHOICES)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-  scroll.append(agent, page);
+  // #6310: the agent card's own spoken line, kept over redraws the same way.
+  const agentLine = hook(h('p', 'p3-sr'), 'start-agent-said');
+  agentLine.setAttribute('role', 'status');
+  scroll.append(agent, agentLine, page);
   const head = pageHead(h('h1'));
   into.append(head, scroll, foot);
   // Q5484.2 A: the review's bar holds its finish. Its three quieter buttons join it where they fit, and end the list where
@@ -284,12 +298,18 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     foot.hidden = state.phase !== 'review';
     if (!foot.hidden) place();
     hold();
+    if (PRISM3_HOST === 'figma') {
+      const said = agentLend ? agentSaid(agentLend) : '';
+      if (agentLine.textContent !== said) agentLine.textContent = said;
+    }
     shown = state.phase;
     for (const d of page.querySelectorAll('details')) if (open.has(nameOf(d))) d.open = true;
     const row = pickRow ? page.querySelector<HTMLElement>(`[data-pick="${pickRow}"]`) : null;
     const to = summary ? [...page.querySelectorAll('details')].find((d) => nameOf(d) === summary)?.querySelector('summary')
       : row ? row.querySelectorAll<HTMLElement>(`[data-p3="${had!.getAttribute('data-p3')}"]`)[within] ?? row.querySelector('summary') : again();
     to?.focus({ preventScroll: true });
+    // A press here often takes its own button away: Connect, Turn on, Back, and the wait ending.
+    if (PRISM3_HOST === 'figma' && agentLend && !into.contains(document.activeElement) && had?.dataset.p3?.startsWith('start-agent')) agentFocus(page);
     if (caret && to instanceof HTMLTextAreaElement) to.setSelectionRange(...caret);
     if (!held || into.contains(document.activeElement) || ![from, shown].some((x) => x === 'scanning' || x === 'opening') || from === shown) return;
     const next = { scanning: 'review-stop', opening: 'review-title', review: 'review-title', error: 'review-scan-again', pick: 'review-from-file', added: 'review-title' }[shown];
@@ -339,7 +359,7 @@ const addIt = (lend: StartLend, incoming: BrandInput): Said | null => {
   return null;
 };
 
-/** What an add did: the modes the brand became, then each field a brand mode cannot hold and what the file kept. */
+/** What an add did: the modes the brand became, what stayed of a brand added again (#6876), then each field a brand mode cannot hold and what the file kept. */
 const addedScreen = (lend: StartLend, a: Added): Node[] => {
   const line = hook(h('p', 'p3-review-line', START_COPY.addedLine(a.name, a.modes)), 'start-added');
   line.setAttribute('role', 'status');
@@ -349,9 +369,10 @@ const addedScreen = (lend: StartLend, a: Added): Node[] => {
     changed.setAttribute('role', 'status');
     out.push(changed);
   }
-  if (droppedLines(a).length) {
-    const box = hook(h('section', 'p3-review-section'), 'start-dropped');
-    box.append(h('h2', 'p3-review-sectitle', START_COPY.droppedTitle), ...droppedLines(a).map((l) => hook(h('p', 'p3-review-hint', l), 'start-dropped-row')));
+  for (const [name, title, lines] of [['kept', START_COPY.keptTitle(a.name), a.kept], ['not-kept', START_COPY.notKeptTitle(a.name), a.notKept], ['brought', START_COPY.broughtTitle(a.name), a.brought], ['dropped', START_COPY.droppedTitle, droppedLines(a)]] as const) {
+    if (!lines.length) continue;
+    const box = hook(h('section', 'p3-review-section'), `start-${name}`);
+    box.append(h('h2', 'p3-review-sectitle', title), ...lines.map((l) => hook(h('p', 'p3-review-hint', l), `start-${name}-row`)));
     out.push(box);
   }
   const theme = btn('review-open-theme', START_COPY.themedLink, 'p3-btn p3-btn-primary');
@@ -365,13 +386,14 @@ const addedScreen = (lend: StartLend, a: Added): Node[] => {
 /** The ways to start, as cards: the brand color and the list, with a pending question under the row that asked. */
 const waysOf = (lend: StartLend): HTMLElement => {
   const color = colorCard(lend);
+  const agent = PRISM3_HOST === 'figma' && agentLend && !adding ? agentCard(agentLend, redraw) : null;
   const list = hook(h('div', 'p3-docs-card'), 'start-others');
   const ways = h('ul', 'p3-start-ways');
   const example = exampleWay(lend), md = importWay(lend), blank = blankWay(lend), read = scanWay(lend);
   ways.append(...(adding ? [read, md, example, blank] : [example, md, blank, read]).filter((w): w is HTMLElement => !!w));
   list.append(...(adding ? [] : [h('h2', 'p3-docs-cardtitle', START_COPY.others)]), ways);
   const main = h('div', 'p3-start-main');
-  main.append(...(adding ? [list, color] : [color, list]));
+  main.append(...(adding ? [list, color] : [color, ...(agent ? [agent] : []), list]));
   // Q5484.6 A: the question opens under the row of the button that was pressed, not at the top of the page.
   const back = waiting?.back, asked = waitingCard(lend);
   if (asked && back) main.querySelector(selectorOf(back))?.closest('.p3-start-chips, .p3-start-row, .p3-start-wayhead')?.after(asked);
@@ -380,6 +402,8 @@ const waysOf = (lend: StartLend): HTMLElement => {
 /** The ways to start (Q-FR2 A): the brand color, then the others as one quiet list, then what the color makes. "Add a brand to
  *  this file" puts the list first, since a scan and a design.md are what it adds. */
 const sources = (lend: StartLend): Node[] => {
+  stopClock();
+  agentLend = null; agentShown = null;
   stepsOn = showsSteps(lend);
   if (!stepsOn) endClock();
   // A file read or a run can finish the file, or show that it isn't: Start then draws the other page.
@@ -389,6 +413,12 @@ const sources = (lend: StartLend): Node[] => {
   summaryDrawn = JSON.stringify(summary);
   if (PRISM3_HOST === 'figma' && stepsOn) return stepsPage(lend);
   if (PRISM3_HOST === 'figma' && summary) return summaryPage(lend, summary);
+  // #6310: an empty file's Start offers an agent (Q-AG1 A), and its steps take the page until a brand is chosen.
+  if (PRISM3_HOST === 'figma') {
+    agentLend = !adding && !lend.open() && lend.themed() === false ? lend.agent ?? null : null;
+    agentShown = agentLend ? agentDrawn(agentLend) : null;
+    if (agentLend && agentSetupOpen()) return agentPage(agentLend, redraw, (tick) => { agentClock = setInterval(tick, 1000); });
+  }
   return waysPage(lend);
 };
 const waysPage = (lend: StartLend): Node[] => {
@@ -748,8 +778,10 @@ const importWay = (lend: StartLend): HTMLElement => {
     const r = validatePaste(paste.value);
     if ('error' in r) { showErr(refusedAs(r.error)); return; }
     showErr(null);
-    if (adding) { const refused = addIt(lend, r.input); if (refused) showErr(refused); else { draft.paste = ''; typed(); } return; }
-    pick(lend, { input: r.input, origin: { kind: 'import', label: String(r.input.id ?? 'design.md') } }, { role: 'start-import' });
+    if (adding) { const refused = addIt(lend, r.input); if (refused) showErr(refused); else { draft.paste = ''; typed(); if (r.notes) lend.noted(r.notes); } return; }
+    const choice: StartChoice = { input: r.input, origin: { kind: 'import', label: String(r.input.id ?? 'design.md') } };
+    const back: Back = { role: 'start-import' };
+    pick(lend, choice, back, (add) => { load(lend, choice, back, add); if (r.notes) lend.noted(r.notes); });
   };
   file.onchange = async () => {
     showErr(null);
@@ -762,8 +794,10 @@ const importWay = (lend: StartLend): HTMLElement => {
     if ('error' in read) { showErr({ text: read.error, why: null }); return; }
     const res = validateDesignMd(read.text);
     if ('error' in res) { showErr(refusedAs(res.error)); return; }
-    if (adding) { const refused = addIt(lend, res.input); if (refused) showErr(refused); return; }
-    pick(lend, { input: res.input, origin: { kind: 'import', label: String(res.input.id ?? f.name) } }, { role: 'start-upload' });
+    if (adding) { const refused = addIt(lend, res.input); if (refused) showErr(refused); else if (res.notes) lend.noted(res.notes); return; }
+    const choice: StartChoice = { input: res.input, origin: { kind: 'import', label: String(res.input.id ?? f.name) } };
+    const back: Back = { role: 'start-upload' };
+    pick(lend, choice, back, (add) => { load(lend, choice, back, add); if (res.notes) lend.noted(res.notes); });
   };
   const box = row('p3-start-under', [paste, row('p3-start-row', [imp])]);
   const open = opener('start-paste-open', START_COPY.pasteInstead, box, 'p3-startarea-paste', pasteOpen || adding || !!draft.paste.trim(), (on) => { pasteOpen = on; if (on) paste.focus(); });

@@ -80,7 +80,7 @@ export const TAILWIND_MOTION_PRESETS: readonly string[] = [
  * `motion.preset.<preset>.exit.{duration,easing}` add `--transition-duration-<preset>-exit` and `--ease-<preset>-exit`,
  * so `duration-<preset>-exit` and `ease-<preset>-exit` hold the exit's values. Additive: no enter name changes.
  */
-export const TAILWIND_MOTION_EXIT_PRESETS: readonly string[] = ['fade', 'reveal', 'draw', 'surface', 'settle', 'pop'];
+export const TAILWIND_MOTION_EXIT_PRESETS: readonly string[] = ['fade', 'reveal', 'draw', 'surface', 'settle', 'pop', 'expand'];
 
 /** The motion rows, in preset order: `--transition-duration-<preset>` and `--ease-<preset>` per preset, each followed
  *  by its `-exit` pair where the preset has an exit half. */
@@ -103,6 +103,11 @@ export const TAILWIND_MOTION: Readonly<Record<string, string>> = Object.fromEntr
  * of the shipped `--pds3-*` names.
  */
 export const TAILWIND_REDUCED_MOTION_MEDIA = '@media (prefers-reduced-motion: reduce)';
+
+/** Q-MH7 A (#1756): a phone, as the token CSS has it (`packages/tokens/sd.ship.mjs`, the owner's query of 2026-12-22). */
+export const TAILWIND_PHONE_MEDIA = '@media (max-width: 767.98px)';
+/** The same under reduced motion, for a phone step whose reduced twin is its own. */
+export const TAILWIND_PHONE_REDUCED_MEDIA = '@media (max-width: 767.98px) and (prefers-reduced-motion: reduce)';
 
 /** The `:root` variable a duration row reads: `transition-duration-<preset>[-exit]` → `motion-duration-<preset>[-exit]`. */
 export const motionDurationVar = (key: string): string => key.replace(/^transition-duration-/, 'motion-duration-');

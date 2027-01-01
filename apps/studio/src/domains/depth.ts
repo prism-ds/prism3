@@ -25,7 +25,9 @@
 import { brandState, currentMode, getPath, theme } from '../state/store';
 import { stopNumber } from '../state/named-stop';
 import { isDerived } from '../state/verdict';
-import { authoredTint, inheritedShadow, setShadow, shadowOverride, type ShadowKey } from '../state/depth-motion-input';
+import { authoredTint, inheritedShadow, setShadow, shadowOverride, tintIsLightOnly, type ShadowKey } from '../state/depth-motion-input';
+import { brandNameOf } from '../state/file-brands';
+import { inSentence } from '../state/mode-label';
 import { modeLabel } from '../shell/preview';
 import { h, hook } from '../shell/dom';
 import { leverBlock, leverOf, setText, slider, sliderReadout, stateLine, type LeverBlock, sayPersonality } from '../ui/lever-kit';
@@ -37,6 +39,8 @@ export const DEPTH_COPY = {
   autoLight: (v: string): string => `Auto · follows Light (${v})`,
   /** DRAFT (#5792): a dark mode's tint amount under Auto, where shadows are black. */
   autoBlack: 'Auto · black',
+  /** DRAFT (#6431): an added brand's dark, where its one tint goes to its light alone, so both sliders are off. */
+  brandBlack: (name: string): string => `${name}’s dark shadows are always black. Switch to its Light to set its tint.`,
   toAuto: 'Return to Auto',
   /** DRAFT: the tint info text, in D16's plain words. */
   tintTip: 'How far shadows move off pure black, and toward which hue. 0 is pure black.',
@@ -70,6 +74,8 @@ export const shadowLevers = (edit: (key: string, write: () => void) => void): {
   const drawnBrand: Partial<Record<ShadowKey, number | null>> = {};
   const light = (): boolean => currentMode === 'light';
   const derived = (): boolean => isDerived(currentMode);
+  /** #6431: a tint slider here would change the brand's light and nothing on the page, so it is off. */
+  const off = (key: ShadowKey): boolean => key !== 'softness' && tintIsLightOnly(currentMode);
   /** Auto and Return to Auto, both drawn and one shown, so the line flips in place while a slider is dragged. */
   const autoPair = (role: string, onReset: () => void): { el: HTMLElement; auto: HTMLElement; reset: HTMLButtonElement } => {
     const el = h('div', 'p3-autorow');
@@ -111,7 +117,8 @@ export const shadowLevers = (edit: (key: string, write: () => void) => void): {
     // No hue to follow (a pure-gray pin, no tint hue set): the hue slider is disabled, reads None, and says why
     // (#2184, owner Q58 B). The engine reports it as `tint.hue: null`; it never shows the converter's noise hue.
     let noHue: ShadowCtl['noHue'];
-    if (key === 'tint.hue') {
+    if (off(key)) s.el.disabled = true;
+    else if (key === 'tint.hue') {
       const why = stateLine(DEPTH_COPY.noHuePinned);
       why.hidden = true;
       wrap.append(why);
@@ -126,7 +133,7 @@ export const shadowLevers = (edit: (key: string, write: () => void) => void): {
       };
     }
     const pair = autoPair(role, () => edit(lever, () => { setShadow(currentMode, key, undefined, drawnBrand[key]); }));
-    if (!light() && !derived()) wrap.append(pair.el);
+    if (!light() && !derived() && !off(key)) wrap.append(pair.el);
     shadows.push({ key, set: s.set, readout, auto: pair.auto, reset: pair.reset, fmt, noHue, ...(part || !light() ? {} : { source: () => sayPersonality(b, lever) }) });
     return wrap;
   };
@@ -143,6 +150,7 @@ export const shadowLevers = (edit: (key: string, write: () => void) => void): {
       shadowSlider('tint.hue', 'shadow-tint-hue', DEPTH_COPY.hue, b, { id: 'hue', min: 0, max: 360, step: 1, unit: '°' }),
       shadowSlider('tint.amount', 'shadow-tint-amount', DEPTH_COPY.amount, b, { id: 'amount', min: 0, max: 1, step: 0.05 }),
     );
+    if (off('tint.hue')) b.setState(hook(stateLine(DEPTH_COPY.brandBlack(inSentence(brandNameOf(brandState.customModes!.find((m) => m.name === currentMode)!.brand!)))), 'shadow-tint-black'));
     return { el: b.el, said: `${b.said} ${DEPTH_COPY.hue} ${DEPTH_COPY.amount}`.toLowerCase(), key: 'shadow.tint', block: b };
   };
   /** The value a shadow slider shows: the brand's in Light (the authored tint key, else the resolved), the mode's
@@ -153,7 +161,7 @@ export const shadowLevers = (edit: (key: string, write: () => void) => void): {
       const k = key === 'tint.hue' ? 'hue' : 'amount';
       return authoredTint()?.[k] ?? theme.shadow.tint[k];
     }
-    return shadowOverride(currentMode, key) ?? inheritedShadow(currentMode, key);
+    return (key === 'tint.amount' && off(key) ? undefined : shadowOverride(currentMode, key)) ?? inheritedShadow(currentMode, key);
   };
   const syncShadows = (): void => {
     for (const c of shadows) {

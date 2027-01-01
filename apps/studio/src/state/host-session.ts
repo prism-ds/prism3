@@ -18,6 +18,7 @@
  * The UI's own writes (a button setting a slot to `pending`, a pill toggling `openDetail`) also stay in
  * `main.ts`, as whole-object reassignments of the one `HostSession` value.
  */
+import type { AgentSeen } from './agent-setup';
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import type { SheetPick } from '../../../plugin/src/component-sheet-model';
 import { brandTheme, type BrandInput } from '@prism3/engine';
@@ -275,6 +276,8 @@ export interface HostSession {
    *  to `agent-finished`, whatever operation it is: the Updates drawer shows it as a tagged row, offers Stop where it can
    *  stop (B9), and holds the person's queue behind it (B10). `null` when none is out. */
   readonly agentWrite: { readonly id: string; readonly cmd: string } | null;
+  /** #6310: what the agent link last said, for Start's card; null before the host says. */
+  readonly agentSeen: AgentSeen | null;
   readonly agentRun: { readonly id: string; readonly op: OpKey; readonly cmd: string; readonly settled: boolean; readonly progress: { phase: 'build' | 'wire' | 'retry' | 'table' | 'update' | 'apply-theme'; done: number; total: number; item?: string; /** #6714: a Stop now would skip nothing. */ last?: true | 'usage' } | null;
     /** The set a `build-components` run builds, when its start named one (#2087). */
     readonly def?: string } | null;
@@ -408,6 +411,7 @@ export const initialHostSession = (): HostSession => ({
   docsState: null,
   layersGone: [],
   fileSets: null,
+  agentSeen: null,
   liveDue: null,
   panelsClean: { busy: false, count: null, verdict: null },
   addQueue: null,
@@ -480,6 +484,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'restore-input-reading':
     case 'restore-input-library':
       return s;
+    case 'agent-link-state':
+      return { ...s, agentSeen: m.state };
     case 'agent-started': {
       const op = AGENT_OP[m.cmd];
       // A confirmed update (#2265 PR 2) keeps its own name, so the drawer can say it is updating, not checking.
@@ -780,6 +786,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'update-check': return ['host:update'];
     case 'update-check-progress': return ['host:update'];
     // UI redesign S11: the Activity drawer's agent rows. A start or an end it does not show moves nothing.
+    case 'agent-link-state': return JSON.stringify(next.agentSeen) === JSON.stringify(prev.agentSeen) ? [] : ['host'];
     case 'agent-started': return next === prev ? [] : ['host'];
     case 'agent-finished': return next === prev ? [] : ['host'];
     case 'agent-progress': return next === prev ? [] : ['host:progress'];

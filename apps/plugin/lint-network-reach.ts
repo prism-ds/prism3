@@ -65,6 +65,7 @@ const REFERENCE_ONLY: Record<string, string> = {
   'www.w3.org': 'the SVG and XHTML namespace URIs, an identifier and never fetched',
   'openfontlicense.org': "the embedded chrome fonts' license line, in a comment",
   'github.com': 'license and source lines in comments, Report a problem\'s prefilled issue form (#2069), opened in the browser by `figma.openExternal`, and the README link written into the exported shadcn/ui registry item; never fetched by the plugin',
+  'help.figma.com': 'Figma\'s page on the apps that connect to it, opened in the browser by `figma.openExternal` from Start\'s agent steps (#6310), never fetched',
   'tabler.io': "the icon set's license line, in a comment",
   'prism3-ds.vercel.app': 'the docs site, opened in the browser by `figma.openExternal`, never fetched by the plugin',
   // The shadcn/ui theme export (the lane after #2997): its registry item names its JSON schema, as every registry item does.

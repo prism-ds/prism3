@@ -321,7 +321,7 @@ the identical code path.
 ## Motion axis (duration · easing · spring · delay · preset)
 
 Generated from one personality lever: `motionPersonality.tempo` (snappy/standard/
-relaxed) scales a non-linear **duration** ramp of nine steps. The two loop periods
+relaxed) scales a non-linear **duration** ramp of ten steps. The two loop periods
 (`spin`, `sweep`) and the **delays** don't scale. The values are the same in every
 mode unless a brand gives a mode its own tempo or easing roles.
 
@@ -333,12 +333,17 @@ mode unless a brand gives a mode its own tempo or easing roles.
   first three move things; `effects` moves opacity and color and never overshoots.
 - **Presets** (`motion.preset.<name>`) time one kind of change as a whole. Each has a
   duration, an easing and a delay, `motion.preset.<name>.transition` bundles the
-  three, and an arriving preset has an `exit` half.
+  three, and an arriving preset has an `exit` half. `expand` has one too, timed like
+  its opening until the brand sets it.
 - **Reduced motion is derived, never typed.** Each step's twin in
   `motion.duration-reduced` is the shorter of its full value and 100ms, never 0, so
   movement becomes a short fade and code that waits for the end still hears it. The
   two loops slow to 2600ms instead of stopping. Reduced output also drops a preset's
   delay (all but `hold`), and gives a preset on a spring its default curve.
+- **On a phone** a preset can play another step or curve (`motionPersonality.phonePresets`, #1756). Below
+  768px wide the token CSS, the Tailwind theme and the shadcn/ui theme point the same names at it, so a
+  component changes nothing. The values are in `out/<brand>.mobile.media.tokens.json`, and reduced motion
+  still wins. Figma has no phone motion yet: its motion modes already serve the color modes.
 
 A brand re-points a preset or a role by name, never by a number. Grounded in KB
 `18-motion-foundations` + a 7-system survey; how to use the tokens is the

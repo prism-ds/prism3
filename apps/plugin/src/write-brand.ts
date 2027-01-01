@@ -36,7 +36,7 @@
  */
 import type { VarCollectionPlan } from '@prism3/engine/figma';
 import { withFaces } from './stand-in-faces';
-import { applyVarCollectionPlan, type LoadFace, type VarCollection, type Variable, type VariablesApi, type Migration, type Tick, type VarCollectionApplyResult } from './write-figma';
+import { applyVarCollectionPlan, modesAsWritten, type LoadFace, type VarCollection, type Variable, type VariablesApi, type Migration, type Tick, type VarCollectionApplyResult } from './write-figma';
 
 /** What the layer writer did, for the run's report. `null` from a file with one brand: nothing was written. */
 export type BrandLayerResult = {
@@ -71,8 +71,8 @@ const leftIn = (col: VarCollection): string[] => { try { const x: unknown = JSON
  *  one that stepped aside (`resolveModes`), kept until Clean up. Null when it holds none. */
 export const keptModesOf = async (plans: readonly VarCollectionPlan[], vars: VariablesApi): Promise<{ had: ReadonlySet<string>; modeIds: readonly string[]; house: string } | null> => {
   const plan = plans[0], col = plan && (await vars.getLocalVariableCollectionsAsync()).find((c) => c.name === plan.name);
-  const modeIds = col ? col.modes.filter((m) => !plan!.modes.includes(m.name)).map((m) => m.modeId) : [];
-  const house = col?.modes.find((m) => m.name === plan!.modes[0])?.modeId;
+  const modes = col ? modesAsWritten(col) : [], modeIds = modes.filter((m) => !plan!.modes.includes(m.name)).map((m) => m.modeId);
+  const house = modes.find((m) => m.name === plan!.modes[0])?.modeId;
   return modeIds.length && house ? { had: new Set((await vars.getLocalVariablesAsync()).map((v) => v.id)), modeIds, house } : null;
 };
 /** #5828: a twin made by this run holds Figma's blank value (0, white) on each kept mode, and the row it stands behind reads it

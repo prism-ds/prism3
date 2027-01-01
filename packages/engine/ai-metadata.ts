@@ -16,6 +16,7 @@
  * backticked and resolvable, facts in structured fields as well as prose, and a versioned JSON Schema
  * (`schema/ai-metadata.schema.json`, `$id` === `AI_METADATA_SCHEMA`) documenting every field.
  */
+import { EVEN_EXIT_PRESETS } from './theme-motion';
 import { brandIconNames, iconCoverage, withIconFallbacks } from './icon-map';
 import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
@@ -794,7 +795,8 @@ const DURATION_USE: Record<string, string> = {
   slower: 'A whole-screen change that needs longer than `motion.duration.slow`.',
   long: 'A whole-screen change that needs longer than `motion.duration.slower`.',
   longer: 'A whole-screen change that needs longer than `motion.duration.long`.',
-  longest: 'A whole-screen change that needs longer than `motion.duration.longer`, the longest step.',
+  longest: 'A whole-screen change that needs longer than `motion.duration.longer`.',
+  slowest: 'A whole-screen change that needs longer than `motion.duration.longest`, the longest step.',
 };
 /** #689 (Option A): which corner, stroke, ring part, curve or shadow to pick. One sentence per token, from the components
  *  that bind it. A component is named only where its def binds the token (or binds it under the brand setting the sentence
@@ -899,16 +901,16 @@ const thinRole = (path: string): { tier: 'layout' | 'motion' | 'typography'; mea
     // An arriving preset's exit half (#2857, Q-PT3 A): the same slots, for the change that takes the thing away.
     if (s[1] === 'preset' && s[3] === 'exit' && s.length === 4) return undefined;
     if (s[1] === 'preset' && s[3] === 'exit' && last === 'transition') return { tier: 'motion', meaning: `Motion preset ${s[2]}, exit — its transition composite`, when: `A whole ${s[2]} exit, the change that takes the thing away: its duration, easing and delay together. Apply it whole.` };
-    if (s[1] === 'preset' && s[3] === 'exit' && last === 'duration') return { tier: 'motion', meaning: `Motion preset ${s[2]}, exit — duration`, when: `How long a ${s[2]} exit runs, shorter than its entrance by default. Under reduced motion, use \`motion.preset.${s[2]}.exit.duration-reduced\`.` };
+    if (s[1] === 'preset' && s[3] === 'exit' && last === 'duration') return { tier: 'motion', meaning: `Motion preset ${s[2]}, exit — duration`, when: `How long a ${s[2]} exit runs, ${EVEN_EXIT_PRESETS.includes(s[2]!) ? 'the same as its entrance' : 'shorter than its entrance'} by default. Under reduced motion, use \`motion.preset.${s[2]}.exit.duration-reduced\`.` };
     if (s[1] === 'preset' && s[3] === 'exit' && last === 'duration-reduced') return { tier: 'motion', meaning: `Motion preset ${s[2]}, exit — reduced-motion duration`, when: `The duration of a ${s[2]} exit when the user prefers reduced motion: a short fade, derived from the exit's duration.` };
     if (s[1] === 'preset' && s[3] === 'exit' && last === 'easing') return { tier: 'motion', meaning: `Motion preset ${s[2]}, exit — easing`, when: `The easing of a ${s[2]} exit. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.` };
-    if (s[1] === 'preset' && s[3] === 'exit' && last === 'delay') return { tier: 'motion', meaning: `Motion preset ${s[2]}, exit — delay`, when: `How long a ${s[2]} exit waits before it starts. Under reduced motion it doesn't wait.` };
+    if (s[1] === 'preset' && s[3] === 'exit' && last === 'delay') return { tier: 'motion', meaning: `Motion preset ${s[2]}, exit — delay`, when: `How long a ${s[2]} exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.` };
     if (s[1] === 'preset' && last === 'transition') return { tier: 'motion', meaning: `Motion preset ${s[2]} — its transition composite`, when: `A whole ${s[2]} change: its duration, easing and delay together. Apply it whole.` };
     if (s[1] === 'preset' && last === 'duration') return { tier: 'motion', meaning: `Motion preset ${s[2]} — duration`, when: `How long a ${s[2]} change runs. Under reduced motion, use \`motion.preset.${s[2]}.duration-reduced\`.` };
     if (s[1] === 'preset' && last === 'duration-reduced') return { tier: 'motion', meaning: `Motion preset ${s[2]} — reduced-motion duration`, when: `The duration of a ${s[2]} change when the user prefers reduced motion: a short fade, derived from the preset's duration.` };
     if (s[1] === 'preset' && last === 'easing') return { tier: 'motion', meaning: `Motion preset ${s[2]} — easing`, when: `The easing of a ${s[2]} change. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.` };
-    if (s[1] === 'preset' && last === 'delay') return { tier: 'motion', meaning: `Motion preset ${s[2]} — delay`, when: `How long a ${s[2]} change waits before it starts. Under reduced motion it doesn't wait.` };
-    if (s[1] === 'delay') return { tier: 'motion', meaning: `Motion delay — ${last}`, when: last === 'min-show' ? 'The least time a shown busy indicator stays, so it does not flash. The same at every tempo.' : last === 'hide' ? 'How long a tooltip stays after the pointer leaves, so the pointer can move onto it. The same at every tempo.' : last === 'skip' ? 'After one tooltip closes, how long the next shows at once, with no delay and no animation. The same at every tempo.' : 'How long a tooltip or a busy indicator waits before it shows, so a fast result shows nothing. The same at every tempo.' };
+    if (s[1] === 'preset' && last === 'delay') return { tier: 'motion', meaning: `Motion preset ${s[2]} — delay`, when: `How long a ${s[2]} change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.` };
+    if (s[1] === 'delay') return { tier: 'motion', meaning: `Motion delay — ${last}`, when: last === 'min-show' ? 'The least time a shown busy indicator stays, so it does not flash. The same at every tempo.' : last === 'hide' ? 'How long a tooltip stays after the pointer leaves, so the pointer can move onto it. The same at every tempo.' : last === 'skip' ? 'After one tooltip closes, how long the next shows at once, with no delay and no animation. The same at every tempo.' : last === 'hold' ? 'How long a swapped label, such as a confirmation, stays before the first one returns. The same at every tempo.' : 'How long a tooltip or a busy indicator waits before it shows, so a fast result shows nothing. The same at every tempo.' };
     if (s[1] === 'distance') return { tier: 'motion', meaning: `Motion distance — ${last}`, when: 'The small offset an element travels as it enters or leaves, such as a toast sliding in.' };
     if (s[1] === 'stagger') return { tier: 'motion', meaning: 'Stagger delay role', when: 'The delay between items that animate in sequence.' };
   }
@@ -1115,6 +1117,8 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     const refs = [...refsIn(node.$value)];
     const modeOv = node.$extensions?.prism3?.modes;
     if (modeOv && typeof modeOv === 'object' && !Array.isArray(modeOv)) for (const mv of Object.values(modeOv)) refs.push(...refsIn((mv as any)?.$value));
+    const phone = node.$extensions?.prism3?.phone?.aliasOf;   // what a preset's slot points at on a phone (#1756)
+    if (phone) refs.push(phone);
     const resp = node.$extensions?.prism3?.responsive;
     if (resp?.fluid) for (const e of [resp.min, resp.max]) { const m = String(e?.ref ?? '').match(/^\{(.+)\}$/); if (m) refs.push(m[1]); }
     return refs;
@@ -1265,6 +1269,12 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
       e.mode_overrides = { light: node.$value };
       for (const [m, v] of Object.entries<any>(modeOv)) if (v?.$value !== undefined) e.mode_overrides[m] = v.$value;
     }
+    // A preset that plays differently on a phone (Q-MH7 A, #1756), said on the slot it changes. DRAFT copy.
+    const phone = node.$extensions?.prism3?.phone?.aliasOf;
+    if (phone) e.when_to_use += ` Below 768px wide it follows \`${strip(phone)}\` instead, and the exported CSS switches by itself.`;
+    // The transition is what an agent binds first, and it has no slot of its own to mark.
+    const half = /^motion\.preset\..+\.transition$/.test(path) ? nodeAt(path.slice(0, -'.transition'.length)) : undefined;
+    if (half?.duration?.$extensions?.prism3?.phone || half?.easing?.$extensions?.prism3?.phone) e.when_to_use += ' Below 768px wide it plays differently, and the exported CSS switches by itself.';
     (thin.tier === 'motion' ? motion : thin.tier === 'typography' ? typography : layout)[path] = e;
   }
 

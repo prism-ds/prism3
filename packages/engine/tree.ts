@@ -1318,7 +1318,7 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
   for (const [k, v] of Object.entries(m.duration)) motion.duration[k] = durSemantic(v as number, (ms, tempo) => ({ description: k === SPIN_ROLE ? `motion duration spin — ${ms}ms per full turn of a spinner, linear, the same at every tempo` : k === SWEEP_ROLE ? `motion duration sweep — ${ms}ms per pass of an indeterminate progress bar's segment across its track, the same at every tempo` : `motion duration ${k} — ${ms}ms (tempo: ${tempo})` }), (mm) => mm.duration[k]);
   for (const [k, v] of Object.entries(m.durationReduced)) motion['duration-reduced'][k] = durSemantic(v as number, (ms) => ({ description: k === SPIN_ROLE ? `reduce-motion spin — ${ms}ms per full turn: a slow turn, kept rather than removed, because the spinner is how a sighted user sees work continuing` : k === SWEEP_ROLE ? `reduce-motion sweep — ${ms}ms per pass: a slow sweep, kept rather than removed, because the moving segment is how a sighted user sees the work continuing` : `reduce-motion ${k} — ${ms}ms${ms === 0 ? ' (eliminated — substitute a cross-fade)' : ''}` }), (mm) => mm.durationReduced[k]);
   // The delays (G6 B): each aliases its ms primitive and is the same at every tempo, so no mode re-points it.
-  for (const [k, v] of Object.entries(m.delay)) motion.delay[k] = durSemantic(v, () => ({ description: k === 'show' ? `delay show — ${v}ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every tempo` : k === 'min-show' ? `delay min-show — ${v}ms, the least time a shown busy indicator stays, so it does not flash; the same at every tempo` : k === 'hide' ? `delay hide — ${v}ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every tempo` : k === 'skip' ? `delay skip — ${v}ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every tempo` : `delay ${k} — ${v}ms` }), () => undefined);
+  for (const [k, v] of Object.entries(m.delay)) motion.delay[k] = durSemantic(v, () => ({ description: k === 'hold' ? `delay hold — ${v}ms a swapped label stays before the first one returns; the same at every tempo` : k === 'show' ? `delay show — ${v}ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every tempo` : k === 'min-show' ? `delay min-show — ${v}ms, the least time a shown busy indicator stays, so it does not flash; the same at every tempo` : k === 'hide' ? `delay hide — ${v}ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every tempo` : k === 'skip' ? `delay skip — ${v}ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every tempo` : `delay ${k} — ${v}ms` }), () => undefined);
   for (const [k, v] of Object.entries(m.easing))
     motion.easing[k] = m.brandCurves.includes(k)
       ? { ...bezierLeaf(v, `easing ${k} — the brand's own curve, a primitive a role or a preset may use`), $extensions: { prism3: { generated: true, brandCurve: true } } }
@@ -1366,26 +1366,34 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
   const mp = `${root}.motion`;
   // An arriving preset's closing half (#2857, Q-PT3 A) is the same five aliases one level down, at
   // `motion.preset.<name>.exit.*`: one step shorter on the `exit` role by default, re-pointed like any slot.
-  const half = (base: string, label: string, h: MotionPresetHalf): Record<string, Token> => {
+  const targetsOf = (h: MotionPresetHalf): { duration: string; easing: string; 'duration-reduced': string } => ({
+    duration: 'step' in h.duration ? `${mp}.duration.${h.duration.step}` : `${mp}.spring-duration.${h.duration.spring}`,
+    easing: 'role' in h.easing ? `${mp}.easing-role.${h.easing.role}` : 'curve' in h.easing ? `${mp}.easing.${h.easing.curve}` : `${mp}.spring-easing.${h.easing.spring}`,
+    'duration-reduced': 'step' in h.reduced ? `${mp}.duration-reduced.${h.reduced.step}` : msPath(h.reduced.ms),
+  });
+  const half = (base: string, label: string, h: MotionPresetHalf, phone?: MotionPresetHalf): Record<string, Token> => {
     const spring = 'spring' in h.easing;
-    const dTarget = 'step' in h.duration ? `${mp}.duration.${h.duration.step}` : `${mp}.spring-duration.${h.duration.spring}`;
-    const eTarget = 'role' in h.easing ? `${mp}.easing-role.${h.easing.role}` : 'curve' in h.easing ? `${mp}.easing.${h.easing.curve}` : `${mp}.spring-easing.${h.easing.spring}`;
+    const { duration: dTarget, easing: eTarget, 'duration-reduced': rTarget } = targetsOf(h);
+    // On a phone (Q-MH7 A, #1756): the target each slot that differs takes there. `buildMobileMedia` reads it.
+    const there = phone && targetsOf(phone);
+    const onPhone = (slot: 'duration' | 'easing' | 'duration-reduced', own: string): Record<string, unknown> =>
+      (there && there[slot] !== own ? { phone: { $type: slot === 'easing' ? 'cubicBezier' : 'duration', aliasOf: there[slot] } } : {});
     const delayTarget = h.delay === null ? msPath(0) : `${mp}.delay.${h.delay}`;
-    const rTarget = 'step' in h.reduced ? `${mp}.duration-reduced.${h.reduced.step}` : msPath(h.reduced.ms);
     const durSays = 'step' in h.duration ? `the ${h.duration.step} step` : `the ${h.duration.spring} spring's settle time`;
     const easeSays = 'role' in h.easing ? `the ${h.easing.role} role (${roleCurveOf.get(h.easing.role)})` : 'curve' in h.easing ? `the ${h.easing.curve} curve` : `the ${h.easing.spring} spring`;
     return {
-      duration: presetSlot('duration', dTarget, `${label} duration — ${durSays}`),
-      easing: presetSlot(spring ? 'linearEasing' : 'cubicBezier', eTarget, `${label} easing — ${easeSays}`),
+      duration: presetSlot('duration', dTarget, `${label} duration — ${durSays}`, onPhone('duration', dTarget)),
+      easing: presetSlot(spring ? 'linearEasing' : 'cubicBezier', eTarget, `${label} easing — ${easeSays}`, onPhone('easing', eTarget)),
       delay: presetSlot('duration', delayTarget, `${label} delay — ${h.delay === null ? 'none, it starts at once' : `the ${h.delay} delay`}`),
-      'duration-reduced': presetSlot('duration', rTarget, `${label} reduced duration — ${'step' in h.reduced ? `the ${h.reduced.step} step's reduced twin` : `a ${h.reduced.ms}ms fade, the short fade a spring becomes`}, derived from the duration`, { derived: true }),
+      'duration-reduced': presetSlot('duration', rTarget, `${label} reduced duration — ${'step' in h.reduced ? `the ${h.reduced.step} step's reduced twin` : `a ${h.reduced.ms}ms fade, the short fade a spring becomes`}, derived from the duration`, { derived: true, ...onPhone('duration-reduced', rTarget) }),
       transition: presetComposite(base, spring, `${label} — ${durSays} on ${easeSays}, ${h.delay === null ? 'at once' : `after the ${h.delay} delay`}`),
     };
   };
   for (const pr of m.presets) {
     const base = `${mp}.preset.${pr.preset}`;
-    motion.preset[pr.preset] = half(base, `preset ${pr.preset}`, pr);
-    if (pr.exit) motion.preset[pr.preset].exit = half(`${base}.exit`, `preset ${pr.preset} exit`, pr.exit);
+    const phone = m.phonePresets?.find((x) => x.preset === pr.preset);
+    motion.preset[pr.preset] = half(base, `preset ${pr.preset}`, pr, phone);
+    if (pr.exit) motion.preset[pr.preset].exit = half(`${base}.exit`, `preset ${pr.preset} exit`, pr.exit, phone?.exit);
   }
 
   // ---- typography axis — primitive tier (Phase 1) ----
