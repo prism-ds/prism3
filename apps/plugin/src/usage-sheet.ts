@@ -321,7 +321,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     const words = (into: PartNode, id: PlaceId, name: string, ours: string, width: number): { at: PartNode; sealed(): Promise<void> } => {
       const at = add(into, k.frame(`Brand words: ${name}`, 'VERTICAL', { itemSpacing: 24 }));
       k.wide(at, width);
-      markPlace(at as unknown as PNode, id, ours);
+      markPlace(at as unknown as PNode, id, ours, ours && name);
       const says = (t: string): string => String(textIn(at, t)?.characters ?? '');
       return { at, sealed: async () => {
         const n = at as unknown as PNode, print = await panelPrint(n, false, w.mains);

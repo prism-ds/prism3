@@ -50,11 +50,15 @@ The place holds one copy of the `_Docs-text` part. Load the fonts its texts use,
 
 ```js
 const at = place('about'), note = at.children[0];
-for (const t of note.findAllWithCriteria({ types: ['TEXT'] })) await figma.loadFontAsync(t.fontName);
+for (const t of note.findAllWithCriteria({ types: ['TEXT'] })) {
+  const fonts = t.fontName === figma.mixed ? t.getStyledTextSegments(['fontName']).map((s) => s.fontName) : [t.fontName];
+  for (const f of fonts) await figma.loadFontAsync(f);
+}
 const key = Object.keys(note.componentProperties).find((k) => k.startsWith('Description'));
 note.setProperties({ [key]: 'Buttons start an action, like booking a berth. To take someone to another page, use a link.' });
 ```
 
+- **A text can be in two fonts,** because code in the definition's words is drawn in a code font. `fontName` is then `figma.mixed`.
 - **A list:** put each point on its own line, then call `setRangeListOptions(0, length, { type: 'UNORDERED' })` on the text named `Description`.
 - **Leave the heading,** so every component's sheet reads the same.
 - **Where a font couldn't be loaded** when the sheet was drawn, the place holds plain texts named `Title` and `Description`. Set the
@@ -75,7 +79,8 @@ properties. Bind every color and text style to the brand's. Nothing else on the 
 |---|---|
 | Words in one or more places | Moves each place to the new sheet, the very same layers, and draws the rest again |
 | The definition's words for that place changed | Keeps the brand's words, puts the new ones in `brandWordsOurs`, and says so once |
-| A place was emptied | Draws the definition's words again, and says so. This is how to take a brand's words back |
+| The words under a heading were cleared, or everything in a place was deleted | Draws the definition's words again, and says so. This is how to take a brand's words back |
+| A heading was retyped, or something else was put in a place, like a picture | Keeps it, as the brand's. Only a place with nothing of anybody's in it is drawn again |
 | The sheet was moved, or its component was | The words go with it |
 | Something else on the sheet was edited | The whole sheet goes to Earlier docs, as any edited sheet does, with its words. The new sheet has a copy of them |
 | A place was deleted or copied | That is an edit of the sheet, so the row above |
@@ -84,6 +89,8 @@ Clean up doesn't offer a sheet with a brand's words on it. Docs lists it as writ
 in use, like any copy a designer placed, when a size is turned off.
 
 ## Not covered
+
+A file has one set of words for each component. If the file holds two brands, or its brand is changed, the same words show for both.
 
 A sheet copied to another file isn't reached by an update, and a second copy doesn't know about words written on the first. The marks go
 with the copy, so an agent can read each place's words from the old copy and write them on the new one. #7135 tracks it.

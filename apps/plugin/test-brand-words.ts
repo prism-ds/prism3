@@ -16,6 +16,8 @@
  *   don't put a place back when Figma refuses                         → `refused/…`
  *   take the drawn words for the brand's where somebody typed meanwhile → `while/…`
  *   forget that a place was taken away                                → `taken away/…`
+ *   take a place for empty by its words alone (`isBlank`)             → `not empty/…`
+ *   load one font for a text in two, in the guide                     → `guide/…`
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -54,7 +56,7 @@ const file = async (id = 'button'): Promise<F> => {
 /** What an agent does: find the place by its mark, load the fonts its words are in, and set the words. */
 const write = (f: F, id: Place, words: string, root: Any = f.sheets()): Any => {
   const at = root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: ['brandWords'] } }).find((n: Any) => n.getSharedPluginData('prism3', 'brandWords') === id);
-  for (const t of at.findAll((n: Any) => n.type === 'TEXT')) f.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`);
+  for (const t of at.findAll((n: Any) => n.type === 'TEXT')) for (const { fontName: face } of t._faces()) f.host.loaded.add(`${face.family}|${face.style}`);
   f.host.loaded.add('Inter|Regular');
   if (id === 'examples') { const t = f.host.node('TEXT'); t.characters = words; at.appendChild(t); at.visible = true; return at; }
   const note = at.children[0], key = Object.keys(note.componentProperties).find((k) => k.startsWith('Description'))!;
@@ -125,6 +127,50 @@ console.log('\nkept when the definition’s words change\n');
   const f = await file(); await f.draw(); fill(f, ['about', 'use']); await f.draw(); write(f, 'about', ' ');
   const o = await f.draw();
   is([there(f), says(f.place('about'), oursIn(f.place('about'))), panelItems(o)], [['use'], 1, ['About on button had no words left, so it has the definition’s again']], 'emptied/a place somebody cleared has the definition’s words again, and the run says so');
+}
+
+{
+  // Emptied is certain or it isn't emptied: whatever else is in a place is somebody's, and a draw that took it for nothing would delete it.
+  const named = (p: Any, name: string): Any => p.findAll((n: Any) => n.name === name)[0], own = (f: F, type: string, more: object): Any => Object.assign(f.host.node(type), more);
+  const picture = [{ type: 'IMAGE', imageHash: 'ours' }];
+  const acts: [string, (p: Any, f: F) => Any][] = [
+    ['words typed in the heading, and none under it', (p) => { const h = named(p, 'Title'); h.characters = 'Our own words'; return h; }],
+    ['a text of their own named Title, in place of ours', (p, f) => { p.children[0].remove(); const t = own(f, 'TEXT', { name: 'Title', characters: 'Our own words' }); p.appendChild(t); return t; }],
+    ['a picture in place of our text', (p, f) => { p.children[0].remove(); const r = own(f, 'RECTANGLE', { name: 'Photo', fills: picture }); p.appendChild(r); return r; }],
+    ['a frame with a shape in it, in place of our text', (p, f) => { p.children[0].remove(); const g = f.host.node('FRAME'), r = f.host.node('ELLIPSE'); g.appendChild(r); p.appendChild(g); return r; }],
+    ['a copy of a component in place of our text', (p, f) => { p.children[0].remove(); const c = f.set.children[0].createInstance(); p.appendChild(c); return c; }],
+    ['a picture behind our text', (p) => { p.fills = picture; return p; }],
+  ];
+  const lost: string[] = [];
+  for (const id of ['about', 'use', 'avoid'] as const) for (const [what, act] of acts) {
+    const f = await file(); await f.draw(); const p = write(f, id, ''), thing = act(p, f), o = await f.draw();
+    if (thing.removed || !within(thing, f.sheets()) || panelItems(o).length) lost.push(`${id}: ${what}`);
+  }
+  is(lost, [], `not empty/${acts.length} things somebody may leave in a place with our words gone are on the new sheet, in each of three places`);
+  const back: string[] = [];
+  for (const [what, act] of [['the words cleared', () => undefined], ['the heading cleared too', (p: Any) => { named(p, 'Title').characters = ''; }], ['all of it deleted', (p: Any) => p.children[0].remove()]] as [string, (p: Any) => void][]) {
+    const f = await file(); await f.draw(); act(write(f, 'about', '')); const o = await f.draw();
+    if (says(f.place('about'), oursIn(f.place('about'))) !== 1 || panelItems(o).length !== 1) back.push(what);
+  }
+  is(back, [], 'emptied/the words cleared, the heading too, or all of it deleted: the definition’s words again, and the run says so');
+}
+
+console.log('\nthe guide\n');
+{
+  // `docs/50`'s own code, run as an agent runs it, with no font loaded but the ones it loads.
+  const [find, fillIn] = [...readFileSync(join(HERE, '../../docs/50-brand-words-on-docs-sheets.md'), 'utf8').matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]);
+  const wrong: string[] = []; let two = 0;
+  for (const d of componentDefs.filter((x) => leadsPanel(x.id))) {
+    const f = await file(d.id); await f.draw();
+    for (const id of ['about', 'use', 'avoid'] as const) {
+      f.host.loaded.clear();
+      if (f.place(id).findAll((n: Any) => n.type === 'TEXT').some((t: Any) => t.fontName === (f.host.api as Any).mixed)) two++;
+      const code = `${find}${fillIn}`.replace("t.def === 'button'", `t.def === '${d.id}'`).replace("place('about')", `place('${id}')`).replace(/'Buttons start an action[^\n]*'/, JSON.stringify(WORDS[id]));
+      try { await new Function('page', 'figma', `return (async () => { ${code} })();`)(f.page, f.host.api); } catch (e) { wrong.push(`${d.id} ${id}: ${(e as Error).message}`); }
+    }
+    if (there(f).length !== 3) wrong.push(`${d.id}: ${there(f)}`);
+  }
+  is([wrong, two > 0], [[], true], `guide/its code fills About, When to use and When not to use on every component, ${two} of them in two fonts`);
 }
 
 console.log('\nkept wherever the sheet is\n');

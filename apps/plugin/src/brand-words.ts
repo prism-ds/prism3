@@ -18,6 +18,8 @@ export const WORDS_KEY = 'brandWords';
 export const WORDS_PRINT = 'brandWordsPrint';
 /** On a place: the definition's words for it, for whoever writes over them, and to tell when they change. */
 export const WORDS_OURS = 'brandWordsOurs';
+/** On a place: its heading as drawn, so words typed over it are somebody's. */
+const WORDS_HEAD = 'brandWordsHeading';
 /** Never change one: a file holds them. */
 export type PlaceId = 'about' | 'use' | 'avoid' | 'examples';
 
@@ -25,7 +27,7 @@ const data = (n: PNode, k: string): string => n.getSharedPluginData?.(NS, k) ?? 
 export const placeOf = (n: PNode): string => data(n, WORDS_KEY);
 export const oursIn = (n: PNode): string => data(n, WORDS_OURS);
 export const setOurs = (n: PNode, words: string): void => n.setSharedPluginData?.(NS, WORDS_OURS, words);
-export const markPlace = (n: PNode, id: PlaceId, ours: string): void => { n.setSharedPluginData?.(NS, WORDS_KEY, id); setOurs(n, ours); };
+export const markPlace = (n: PNode, id: PlaceId, ours: string, heading: string): void => { n.setSharedPluginData?.(NS, WORDS_KEY, id); n.setSharedPluginData?.(NS, WORDS_HEAD, heading); setOurs(n, ours); };
 
 /** A place is this far down at most: the sheets, a sheet, its body, a column, the place. Nothing deeper is asked. */
 const DEPTH = 4;
@@ -45,8 +47,20 @@ export const apart = (n: PNode, depth = 1): PNode => {
     return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(n) : v;
   } }) as PNode;
 };
-/** Whether a place holds nothing to keep: no words but its heading, and nothing beside them. */
+/** A picture or a video laid on a layer. */
+const pictured = (n: PNode): boolean => { const f = (n as { fills?: unknown }).fills; return Array.isArray(f) && f.some((x: { type?: string }) => x.type === 'IMAGE' || x.type === 'VIDEO'); };
+/**
+ * Whether a place holds nothing to keep, so that the next draw may put the definition's words back. Only two things are: a place with no
+ * layers, and our own text part with nothing under its heading and nobody's words in it. Whatever else is there is somebody's, known or not:
+ * a draw takes an empty place away with its sheet, so a wrong yes here loses what they made.
+ */
 export const isBlank = (place: PNode): boolean => {
-  const kids = place.children ?? [], words = (n: PNode): boolean => (n.type === 'TEXT' ? n.name !== 'Title' && !!String(n.characters).trim() : (n.children ?? []).some(words));
-  return !kids.length || (placeOf(place) !== 'examples' && kids.length === 1 && !words(kids[0]));
+  const kids = place.children ?? [];
+  if (pictured(place)) return false;
+  if (!kids.length) return true;
+  if (placeOf(place) === 'examples' || kids.length !== 1) return false;
+  const under = (n: PNode): PNode[] => [n, ...(n.children ?? []).flatMap(under)], all = under(kids[0]), texts = all.filter((n) => n.type === 'TEXT');
+  const bare = (name: string, or = ''): boolean => texts.some((n) => n.name === name && [or, ''].includes(String(n.characters).trim()));
+  return texts.length === 2 && bare('Title', data(place, WORDS_HEAD)) && bare('Description')
+    && all.every((n) => !pictured(n) && (n.type === 'TEXT' || n.type === 'FRAME' || n === kids[0] && n.type === 'INSTANCE'));
 };
