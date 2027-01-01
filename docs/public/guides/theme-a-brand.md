@@ -119,7 +119,7 @@ If a stored brand can't be opened, the web Studio offers it as a download instea
 ## Import and export a design.md brief
 
 A `design.md` is a brand written as a short document: settings at the top, prose below. <!-- src: packages/engine/mcp.ts@"description: 'Generate a token" -->
-Studio reads both the Prism3 form and the standard design.md form, <!-- src: apps/studio/src/state/start-input.ts@"export const validateDesignMd".."try { const md = parseDesignMd(text); input = md.input; notes = md.notes; }\n    catch (e) { return parseRefusal(text, e); }"#36e1a738 --> which lists colors as a flat `colors:` map. <!-- src: packages/engine/standard-design-md.ts@"export const isStandardDesignMd".."Object.keys(std.colors" -->
+Studio reads both the Prism3 form and the standard design.md form, <!-- src: apps/studio/src/state/start-input.ts@"export const validateDesignMd".."try { const md = parseDesignMd(text); input = md.input; notes = md.notes; look = md.look; }\n    catch (e) { return parseRefusal(text, e); }"#604367e6 --> which lists colors as a flat `colors:` map. <!-- src: packages/engine/standard-design-md.ts@"export const isStandardDesignMd".."Object.keys(std.colors" -->
 
 - Import: **Import a design.md** on Start: choose **Upload…**, or **Paste** the brief and choose **Import**. <!-- src: apps/studio/src/shell/start-area.ts@"const importWay = (lend: StartLend)".."START_COPY.importMd, START_COPY.importHint" -->
 - Export: open **Export** in the rail and choose **Download** on **Brand brief**, under **Keep or move this brand**. The file is named `<brand>.design.md`. <!-- src: apps/studio/src/export-settings.ts@"label: 'Brand brief'" --> <!-- src: apps/studio/src/export-settings.ts@"title: 'Keep or move this brand'" -->

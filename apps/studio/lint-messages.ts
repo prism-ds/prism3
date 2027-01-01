@@ -74,7 +74,7 @@ const CARD = 'the words are the owner\'s, and change with the card (step 7)';
 const TODAY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   action: {
     'change-refused': 'the change has gone back by itself (#6053), so there is nothing to do',
-    'file-brand-updated': 'the change is made, and what to look at differs by brand: Details lists it', 'saved-brand-updated': 'the same', 'imported-brand-updated': 'the same',
+    'file-brand-updated': 'the change is made, and what to look at differs by brand: Details lists it', 'saved-brand-updated': 'the same',
     'kept-work-unread': 'closing Prism3 is the way out, and no button can do it',
   },
   // Read with raw text only: its own words are held to [plain] like any other's.
