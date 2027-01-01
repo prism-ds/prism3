@@ -24,7 +24,10 @@
  *     earlier icon → `own variant/Prism3's earlier icon`; let go for any icon of Prism3's → `own variant/another of Prism3's, picked`;
  *   · a variant with no record not asked, kept or skipped (`ownSwaps`) → `no record/…`;
  *   · one the plan no longer has asked too → `no record/retired, …`;
- *   · only the variants the run writes asked for an icon of somebody's → `chosen/a layer …`.
+ *   · only the variants the run writes asked for an icon of somebody's → `chosen/a layer …`;
+ *   · a library's icon swapped for the file's of the same name (`libraryStays` false) → `library/one variant`, `library/a part's own icon, keep`; the default moved over one → `library/untouched,
+ *     Keep mine`; over one no variant shows → `library/start alone`; kept under Use Prism3's as well (`keepsLibrary` true) → `library/no record, Use Prism3's`, `library/a part's own icon, overwrite`, and the default alone → `library/start alone, Use Prism3's`;
+ *     any component of the name taken for a library's → `library/not a library's`; not said in the result → `library/…, named`.
  */
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
@@ -290,6 +293,77 @@ for (const how of ['renamed', 'still there', 'Prism3\'s', 'another core name'] a
   search.plans = WAS;
   const s = await w.check(), named = s.handEdits.filter((h) => h.path.endsWith('/leadingVisual')).map((h) => h.member);
   ok(same(named, [a.name]), `renamed/and accepted: a fade accepted before the icon was renamed is still named and kept, on that variant alone (${named.length})`);
+}
+
+console.log("A library's icon, where the file holds one of the same name (#7061, owner decision A)");
+{
+  // The library's `icon/search` and the file's have one name. What tells them apart is the component each variant shows, read here by its id.
+  const LINE = (on: string): string => `search-field: your library's "${SEARCH}" stays ${on}. This file has a component of the same name, which wasn't put in.`, START = 'as the icon the set starts with';
+  const libWorld = async (on: 'all' | 'one' | 'start') => {
+    const w = await world(), lib = { id: 'LIB:search', key: 'library key', name: SEARCH, type: 'COMPONENT', remote: true, parent: null, children: [], getSharedPluginData: () => '' } as unknown as Comp;
+    (w.host as unknown as { getNodeByIdAsync(id: string): Promise<unknown> }).getNodeByIdAsync = async (id) => (id === lib.id ? lib : null);
+    if (on !== 'one') w.set.editComponentProperty(w.key, { defaultValue: lib.id });
+    for (const [k, m] of w.set.children.entries()) w.show(m, on === 'all' || (on === 'one' && k === 0) ? lib : w.comp(SEARCH));
+    await w.record();
+    const ids = (): string => [...new Set(w.set.children.map((m) => w.icon(m).mainComponent!.id))].join(), starts = (): unknown => w.set.componentPropertyDefinitions[w.key].defaultValue;
+    const again = (): void => { const t = w.targets.find((x) => x.def === 'search-field')!; t.plans = t.plans === WAS ? PLANS : WAS; };
+    return { ...w, w, lib, ids, starts, again };
+  };
+  for (const how of ['untouched', 'one faded', 'no record, kept'] as const) {
+    const x = await libWorld('all'), [a] = x.set.children;
+    if (how === 'one faded') x.icon(a).opacity = 0.4;
+    if (how === 'no record, kept') for (const m of x.set.children) (m as unknown as { setSharedPluginData(a: string, b: string, c: string): void }).setSharedPluginData('prism3', 'memberAsBuilt', '');
+    const before = (await x.check()).states.filter((s) => s.state === 'handEdited').length, said: string[] = [], kept: boolean[] = [];
+    for (const turn of [0, 1]) {
+      if (turn) x.again();
+      const r = await x.w.run(how === 'no record, kept' && !turn ? { noBaseline: 'accept' } : { handEdits: 'keep' });
+      said.push(r.lines); kept.push(x.ids() === x.lib.id && x.starts() === x.lib.id && r.updated === 6 && !r.left.length && !r.misses.length);
+    }
+    ok(before === (how === 'one faded' ? 1 : 0) && kept.every(Boolean), `library/${how}, Keep mine: every variant still shows the library's icon, the set still starts with it, and the rest is written, twice (${kept.join()}; ${x.ids()}; ${String(x.starts())})`);
+    ok(said.every((l) => l.includes(LINE(`on 6 variants and ${START}`))), `library/${how}, named: the result names it both times (${said.map((l) => l.split('\n').find((z) => z.includes('library')) ?? 'not named').join(' | ')})`);
+  }
+  for (const choice of [{ handEdits: 'overwrite' }, { handEdits: 'keep', noBaseline: 'update' }] as UpdateChoices[]) {
+    const x = await libWorld('all');
+    if (choice.noBaseline) for (const m of x.set.children) (m as unknown as { setSharedPluginData(a: string, b: string, c: string): void }).setSharedPluginData('prism3', 'memberAsBuilt', '');
+    const r = await x.w.run(choice), own = x.comp(SEARCH).id;
+    ok(x.ids() === own && x.starts() === own && r.updated === 6 && !r.lines.includes('library'), `library/${choice.noBaseline ? 'no record' : 'untouched'}, Use Prism3's: the file's goes in, on every variant and as the one the set starts with (${x.ids()}; ${String(x.starts())})`);
+  }
+  {
+    const x = await libWorld('one'), [a, ...rest] = x.set.children, own = x.comp(SEARCH).id, r = await x.w.run();
+    ok(x.icon(a).mainComponent!.id === x.lib.id && rest.every((m) => x.icon(m).mainComponent!.id === own) && x.starts() === own && r.lines.includes(LINE('on 1 variant')), `library/one variant #7061: it stays on that one alone, and is named (${x.ids()}; ${r.lines.split('\n').find((z) => z.includes('library')) ?? 'not named'})`);
+  }
+  {
+    const x = await libWorld('start'), own = x.comp(SEARCH).id, r = await x.w.run();
+    ok(x.starts() === x.lib.id && x.ids() === own && r.lines.includes(LINE(START)), `library/start alone: where no variant shows it, the set still starts with it, and that is named (${String(x.starts())}; ${r.lines.split('\n').find((z) => z.includes('library')) ?? 'not named'})`);
+  }
+  for (const choice of ['keep', 'overwrite'] as const) {
+    // An icon a part is made of, and no swap property picks: Tag's close.
+    const CLOSE = 'icon/close', now = figmaAnatomySet(componentDefs.find((d) => d.id === 'tag')!, { swapTarget: SWAP_TARGET }).filter((p) => nodes(p.root as unknown as P).some((n) => n.nestTarget === CLOSE)).slice(0, 3);
+    const was = now.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root as unknown as P).bound = { ...(q.root as unknown as P).bound, itemSpacing: 'space/0' }; return q; });
+    const page: Page = { children: [] }, every = [...now, ...was];
+    const shim = makeShim({
+      vars: [...new Set([...every.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])], styles: [...new Set(every.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(every.flatMap((p) => planEffectStyles(p.root)))],
+      comps: [...new Set([SWAP_TARGET, ...every.flatMap((p) => nodes(p.root as unknown as P).flatMap((n) => [n.swapTarget, n.nestTarget]))])].filter((c): c is string => !!c), page, liveRoot: true, identities: true, scaleConstrained: true, pinsFollow: true, wrapNode: figmaInstances(page),
+    }) as any;
+    await applyComponentPlan(was, shim);
+    const host = { ...shim, saveVersionHistoryAsync: async () => undefined, root: { ...shim.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n) => n.type === 'COMPONENT_SET') : shim.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
+    const set = page.children.find((n) => n.type === 'COMPONENT_SET') as unknown as SetNode, targets: UpdateTarget[] = [{ def: 'tag', plans: now }], lib = { id: 'LIB:close', key: 'library key', name: CLOSE, type: 'COMPONENT', remote: true, visible: true, opacity: 1 } as unknown as Comp;
+    const glyph = (m: Layer): Layer => deep(m).find((n) => n.type === 'INSTANCE' && n.mainComponent?.name === CLOSE)!;
+    for (const m of set.children) { glyph(m).mainComponent = lib; await writeBaseline(m); }
+    const r = await applyUpdate(host, shim, targets, previewHashOf(await previewUpdate(host, targets)), { chunk: 1, choices: { handEdits: choice } }), o = r.outcomes[0]!, kept = set.children.filter((m) => glyph(m).mainComponent!.id === lib.id).length, says = applyVerdict(r).lines.join('\n').includes(`your library's "${CLOSE}" stays on 3 variants. `);
+    ok(o.updated.length === 3 && kept === (choice === 'keep' ? 3 : 0) && says === (choice === 'keep'), `library/a part's own icon, ${choice} #7061: ${choice === 'keep' ? 'it stays on every variant, and is named' : "the file's goes in"} (${kept} of 3 kept, ${o.updated.length} updated, named: ${says}; ${r.refusedAll ?? o.refused ?? o.stopped ?? ''})`);
+  }
+  {
+    const x = await libWorld('start'), own = x.comp(SEARCH).id, r = await x.w.run({ handEdits: 'overwrite' });
+    ok(x.starts() === own && x.ids() === own && !r.lines.includes('library'), `library/start alone, Use Prism3's: the set starts with the file's (${String(x.starts())})`);
+  }
+  {
+    // A library's icon under another name is an edit, as before, and a local one of this name is the file's.
+    const x = await libWorld('all');
+    (x.lib as { remote?: boolean }).remote = false;
+    await x.w.run();
+    ok(x.ids() === x.comp(SEARCH).id, `library/not a library's: a second component that isn't from a library is replaced, as before (${x.ids()})`);
+  }
 }
 console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

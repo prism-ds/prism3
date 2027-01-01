@@ -68,7 +68,7 @@ import { heldInside, keepShown, notKept, putBack, showingNested, type HeldInside
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
-import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, liveSnap, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
+import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, liveSnap, isLibraryIcon, liveMainOf, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { partsOf, strokesKept } from './strokes-in';
 import { withSettings } from './layer-settings';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
@@ -726,7 +726,11 @@ export type ComponentUpdate = {
   members: ReadonlyMap<string, { keep: ReadonlySet<string>; accept?: boolean;
     /** #2595 — every path the dry run read as edited by hand, whatever the choice: a node at or above one is never
      *  moved into a new frame (`adoptions`), so the dry run, which runs before the choice, says what the apply does. */
-    edited?: ReadonlySet<string> }>;
+    edited?: ReadonlySet<string>;
+    /** #7061: an icon from a library stays where the plan names one of the same name that this file holds. */
+    library?: true }>;
+  /** #7061: told each icon of a library's that stayed so, and on which member. */
+  libraryKept?: (member: string, icon: string) => void;
   /** Members the plan no longer has, kept in the set and marked deprecated (Q2). The layout pass leaves them
    *  where they are, as it leaves any child it has no cell for, and does not report them as strays. */
   retained?: ReadonlySet<string>;
@@ -2328,6 +2332,14 @@ const writeComponentSet = async (
    *  new slot (`toSlots`), which no parent pass follows. */
   const byParent = (n: FigmaNodePlan): ReadonlySet<string> => new Set([...(n.layoutAlign ? ['layoutAlign'] : []),
     ...(n.pin || n.absoluteCenter || n.glyphInset || n.footPin || [n.absoluteInset, n.cornerInset].some((v) => v && byName.has(v)) ? ['constraints'] : [])]);
+  /** #7061: the member being written, where a library's icon on it stays. */
+  let keepsLibrary: string | null = null;
+  /** #7061 (owner decision, 2027-01-01, A): does this instance show a library's icon of the name the plan asks for? It stays, and is told. */
+  const libraryStays = async (ex: Wr, name: string | undefined): Promise<boolean> => {
+    if (keepsLibrary === null || !name || !isLibraryIcon(await asked(() => liveMainOf(ex as unknown as Parameters<typeof liveMainOf>[0])), name)) return false;
+    opts.update?.libraryKept?.(keepsLibrary, name);
+    return true;
+  };
   const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void; attach: (frame: Wr) => void }): Promise<Wr | null> => {
     let node: Wr;
     /** The component a nested instance was made from or points at, when this file resolves it (#6882), and the colors it draws by itself (#3038). */
@@ -2367,7 +2379,7 @@ const writeComponentSet = async (
         // target for never reaches here: `fitsHost` sends it down the replace path, as a type change.
         node = ex;
         // Whichever it points at, somebody may have changed it during the wait (#5890).
-        const right = !target || kept || await asked(() => mainIs(ex, target));
+        const right = !target || await libraryStays(ex, n.swapTarget) || kept || await asked(() => mainIs(ex, target));
         if (!changed() && !right) ex.swapComponent?.(target!);
       } else node = wr(target ? target.createInstance() : api.createFrame());
     } else if (n.type === 'NESTED_INSTANCE') {
@@ -2413,7 +2425,7 @@ const writeComponentSet = async (
         // IN PLACE: the nested instance stays and is swapped to the member the plan now resolves to. A target the
         // file cannot resolve is reported below, as on a build, and the instance is left pointing where it did.
         const to = res ? res.member : nested;
-        const right = !to || kept || await asked(() => mainIs(ex, to));
+        const right = !to || (!res && await libraryStays(ex, n.nestTarget)) || kept || await asked(() => mainIs(ex, to));
         // #3038: a swap to ANOTHER SET (Banner's action, from Button.Neutral to Button) is where Figma may drop what was typed or
         // colored on the placed copies. So that is read first, and put back in the same turn as the swap, with no wait between.
         const held = opts.update?.nested && !changed() && !right ? await asked(() => heldInside(component, ex as KeepNode, to as KeepNode, loadFace)) : null;
@@ -3890,6 +3902,7 @@ const writeComponentSet = async (
     const inPlace = existing ? opts.update?.members.get(spec.name) : undefined;
     // #5890: the paths kept as hand edits, and any a person changes while this member is written, which `during` adds.
     const keep = new Set(inPlace?.keep);
+    keepsLibrary = inPlace?.library ? spec.name : null;
     if (during && inPlace && !during.begin(spec.name, existing, keep, opts.emitAsComponents ? null : set)) {
       // Somebody changed it since it was read: left whole, and named.
     } else if (during && !existing && opts.update && !opts.update.during!.adds.has(spec.name)) {

@@ -371,6 +371,12 @@ export const liveMainOf = async (n: LiveNode): Promise<Record<string, unknown> |
   return main && typeof main === 'object' ? (main as Record<string, unknown>) : null;
 };
 
+/** #7061: is this component an icon called `name` that comes from a library? The file can hold one of its own by that name, and the record holds a name
+ *  alone, so this is what tells the two apart. */
+export const isLibraryIcon = (main: unknown, name: string): boolean => {
+  const m = main as { name?: unknown; remote?: unknown } | null | undefined;
+  try { return !!m && name.startsWith('icon/') && m.remote === true && m.name === name; } catch { return false; }
+};
 /** The main component an instance points at, as plain data. */
 export const mainOf = async (n: LiveNode): Promise<Record<string, unknown> | null> => describeMain(await liveMainOf(n));
 
