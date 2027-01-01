@@ -452,7 +452,7 @@ export type Theme = {
   // (`modesAsBrands`, #5642). The last entries, marked `generated`, are the appearances a brand wasn't given
   // (`generatedBrandModes`, #4472): `surfaces` is the brand's own mode whose page a high-contrast one measures against.
   // They are never in the input, and nothing may edit them.
-  customModes?: { name: string; base: BuiltinModeName; brand?: string; surfaces?: string; generated?: true }[];
+  customModes?: { name: string; base: BuiltinModeName; brand?: string; brandName?: string; surfaces?: string; generated?: true }[];
   palettes: PaletteBuild[];
   roleToPalette: Record<Role, string>;
   roleAnchorStep: Record<Role, number>;
@@ -677,8 +677,9 @@ export type BrandInput = {
    *  descriptor, same kind/family/mins). The base need NOT be a mode this brand generates. `name` must
    *  be a slug (`/^[a-z0-9][a-z0-9-]*$/`), unique, and NOT a reserved built-in mode. Custom modes ARE
    *  customizable. Omit for none (byte-identical). `brand` marks a mode an added brand owns (#4472, docs/47 §2.16):
-   *  that brand's slug, on each of its modes, so they read as one brand. A mode without it is its own brand (#5642). */
-  customModes?: { name: string; base: BuiltinModeName; brand?: string }[];
+   *  that brand's slug, on each of its modes, so they read as one brand. A mode without it is its own brand (#5642).
+   *  `brandName` is the added brand's name as typed (Q-AM2 A), for a panel to show: nothing built reads it. */
+  customModes?: { name: string; base: BuiltinModeName; brand?: string; brandName?: string }[];
   primary: OKLCH;                    // the exact brand anchor (palette 'primary')
   /** Up to three more colors pinned exactly in the primary palette, beside `primary` (#5534). Each snaps to the step
    *  nearest its CIE L*; one the ramp cannot place is refused with the reason. Omit for none (byte-identical). */

@@ -106,7 +106,7 @@ import type { OutputChoice } from '../../../plugin/src/output-choice';
 import type { PruneGroups, PruneHold, SetResult } from '../../../plugin/src/messages';
 import type { ThemeDetail, ValueKind } from '../../../plugin/src/theme-detail';
 import { armEnter, entering, glyph, h, holdInert, holdPressed, hook, keepSpins, marked, drawInto, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
-import { ROW_TILES, type RowTileName } from '@prism3/engine';
+import { ROW_TILES, type BrandInput, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
   /** #5484: whether the page on screen is Start, drawing its steps. */
@@ -132,6 +132,8 @@ export type UpdateFileLend = {
     readonly noBrand: 'none' | 'reading' | null;
     /** #6631: how many brands have been loaded over the working one; a change forgets what the person chose here. */
     readonly brandLoads: number;
+    /** The file's saved brand, where the panel holds it: a brand Update file stops writing is named from it (Q-AM2 A). */
+    readonly savedBrand?: BrandInput | null;
     readonly prune: {
       readonly busy: false | 'preview' | 'delete';
       readonly preview: { readonly count: number; readonly summary: string; readonly groups?: PruneGroups } | null;
@@ -1559,7 +1561,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // #4472 (Q-AM1 A): the brands this Theme step adds or stops writing, by name, and what becomes of frames set to one
       // that goes. A row left out of this update draws no lines, since nothing then changes; nor while the count is out, since
       // the brands in the one held may be from before a write.
-      const brandLines = themeChanges && !countOut && !liveAtOpen?.error ? brandChangeLines(liveAtOpen?.brands ?? null, shownName()).map((l) => line('update-theme-brand', l)) : [];
+      const brandLines = themeChanges && !countOut && !liveAtOpen?.error ? brandChangeLines(liveAtOpen?.brands ?? null, shownName(), undefined, undefined, lend.read().savedBrand).map((l) => line('update-theme-brand', l)) : [];
       const row = pickRow({ role: 'update-row-theme', id: 'theme', tile: { row: 'theme' }, name: UPDATE_COPY.themeRow,
         line: themeState !== null && themeState !== UPDATE_COPY.themeCurrent ? hook(h('p', 'p3-sub p3-upd-setline', themeState), 'update-theme-state') : null,
         word: state, held: !on && !!themeChanges, end: chev, extra: brandLines,

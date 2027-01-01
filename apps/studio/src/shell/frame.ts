@@ -50,8 +50,9 @@
  */
 import { redrawKept, setText } from '../ui/lever-kit';
 import { brandState, currentMode, firstRun, page, rp, searchHits, searchQuery, searchSets, setCurrentMode, setPage, setSearch, subscribe, theme as builtTheme } from '../state/store';
-import { appearanceSegments, customModeLabel, MODE_NOTE, modeGroups } from '../state/mode-label';
+import { appearanceSegments, brandLabel, inSentence, MODE_NOTE, modeGroups } from '../state/mode-label';
 import { isDerived, madeFrom } from '../state/verdict';
+import { shownName } from '../state/brand-input';
 import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
 import { escapeTip, glyph, h, hook, linkTile, menuButton, pageHead, tile } from './dom';
 import { messageCards, type MessageCards } from './message-cards';
@@ -749,7 +750,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     // The brand as the INPUT holds it, which is what `setModeLever` writes by: an older custom mode names none there.
     const brand = brandState.customModes?.find((m) => m.name === currentMode)?.brand;
     const why = pageNow?.perMode && !isDerived(currentMode) && currentMode !== lightOf(currentMode)
-      ? pageNow.perMode(modeLabel(currentMode), brand === undefined ? null : customModeLabel(brand)) : null;
+      ? pageNow.perMode(modeLabel(currentMode), brand === undefined ? null : inSentence(brandLabel(brand, builtTheme.customModes, shownName(brandState)))) : null;
     const same = mounted === 'palettes' && keptMode !== null;
     if (why === null && !same) { modeLine.remove(); return; }
     setText(modeLineLead, why !== null ? MODE_LINE_COPY.lead(modeLabel(currentMode)) : MODE_LINE_COPY.same);
