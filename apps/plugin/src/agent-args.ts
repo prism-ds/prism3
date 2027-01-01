@@ -17,7 +17,7 @@ const PREVIEWED = { ...LAYER, confirm: 1, previewHash: 1 } as const;
 /** `run-code` is not here: a release build must not hold its name, so `dev-commands.ts` passes its own keys. */
 export const ARG_KEYS: { [C in Exclude<AgentCmd, 'run-code'>]: ArgKeys<C> } = {
   status: {}, context: {}, 'file-setup': {}, readback: {}, 'panels-add': {},
-  'apply-theme': { input: 1, collisions: 1 },
+  'apply-theme': { input: 1, collisions: 1, replace: 1 },
   'build-components': { def: 1 }, 'capture-baseline': { def: 1 }, 'adopt-members': { def: 1 }, 'draw-specs': { def: 1 },
   'style-guide': { collections: 1, types: 1, valueFormat: 1, display: 1, aliases: 1, tables: 1, rem: 1, fontDisplay: 1 },
   prune: { input: 1, confirm: 1, previewHash: 1 },

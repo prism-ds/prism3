@@ -2771,7 +2771,7 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-upd-pick > .p3-upd-runmain > .p3-upd-qtext > :is(.p3-upd-setname, .p3-upd-setline) { min-width: auto; overflow-wrap: break-word; }
 .p3-upd-pick[data-tall="true"] { align-items: flex-start; }
 .p3-upd-pick[data-tall="true"] > :is(.p3-upd-boxgap, .p3-upd-tile) { margin-block-start: var(--p3-space-075); }
-.p3-upd-pick[data-tall="true"] > :is(.p3-upd-box, .p3-upd-more, .p3-upd-keptsel) { margin-block-start: var(--p3-space-050); }
+.p3-upd-pick[data-tall="true"] > :is(.p3-upd-box, .p3-upd-more, .p3-upd-choice) { margin-block-start: var(--p3-space-050); }
 .p3-upd-pick > :is(.p3-upd-word, .p3-upd-chev) { display: inline-flex; align-items: center; min-height: var(--p3-ctl-h-xs); }
 .p3-upd-pick .p3-upd-setname { font-size: var(--p3-fs-16); font-weight: var(--p3-fw-emphasis); line-height: var(--p3-lh-compact); color: var(--p3-text); overflow-wrap: anywhere; }
 /* #5770, #5867 (owner decision Q5867.2 A): a held row steps back by its name's ink and weight alone; nothing is faded. */
@@ -2810,13 +2810,12 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-upd-more > .p3-upd-menu { inset-inline-end: 0; inset-inline-start: auto; z-index: 46; min-width: 0; width: max-content;
   max-width: calc(var(--p3-dlg-unit) * 2); }
 .p3-upd-menu > .p3-menu-item { white-space: normal; }
-/* A set's hand-edits choice (#3421, #5200, #5252) hugs the words it shows, before ⋯. #5867: at the narrow tier it stands on
-   its own line under the name, so ⋯ keeps the drawer's one end edge and the Queue never scrolls sideways at 380. */
-.p3-upd-pick > .p3-selwrap.p3-upd-keptsel { flex: none; max-width: 100%; }
-.p3-upd-keptsel > .p3-select { field-sizing: content; width: auto; max-width: 100%; min-height: var(--p3-ctl-h-xs); padding-inline: var(--p3-space-100) var(--p3-space-300); color: var(--p3-text-2); font-size: var(--p3-fs-12); }
-.p3-upd-keptsel > .p3-ico { right: var(--p3-space-075); }
-.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-keptsel) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; row-gap: var(--p3-space-075); }
-.p3-frame[data-w="narrow"] .p3-upd-pick > .p3-selwrap.p3-upd-keptsel { grid-column: 3 / -1; grid-row: 2; justify-self: start; margin-block-start: 0; }
+/* A set's two choices (#5484, Q-HE2 A), before ⋯. #5867: at the narrow tier they stand on their own line under the name, so ⋯ keeps the drawer's one end edge
+   and the Queue never scrolls sideways at 380. */
+.p3-upd-pick > .p3-seg.p3-upd-choice { flex: none; width: auto; max-width: 100%; }
+.p3-upd-choice > .p3-seg-tab { min-height: calc(var(--p3-ctl-h-xs) - 2 * var(--p3-space-025)); padding-inline: var(--p3-space-150); font-size: var(--p3-fs-12); }
+.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-choice) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; row-gap: var(--p3-space-075); }
+.p3-frame[data-w="narrow"] .p3-upd-pick > .p3-seg.p3-upd-choice { grid-column: 3 / -1; grid-row: 2; justify-self: start; margin-block-start: 0; }
 /* #5484 (Q-HE3 A): a set's edits, opened under its row, from its name's edge; at the narrow tier, from the card's. */
 .p3-btn.p3-upd-editlink { justify-self: start; flex: none; min-height: var(--p3-ctl-h-xs); padding: 0; border-width: 0; font-size: var(--p3-fs-12); text-decoration: underline; text-underline-offset: var(--p3-space-025); }
 .p3-upd-editlink[aria-disabled="true"] { color: var(--p3-disabled-ink); cursor: not-allowed; }
@@ -2827,6 +2826,8 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-upd-edits > .p3-upd-setline { padding-left: 0; }
 .p3-upd-editlist { display: grid; margin: 0; padding: 0; list-style: none; }
 .p3-upd-edit { display: grid; gap: var(--p3-space-025); min-width: 0; padding-block: var(--p3-space-075); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); color: var(--p3-text-2); }
+.p3-upd-editfoot { margin-block-start: var(--p3-space-050); display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-050) var(--p3-space-150); }
+.p3-btn.p3-upd-unlist { color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
 .p3-upd-editname { margin: 0; color: var(--p3-text); font-weight: var(--p3-fw-emphasis); overflow-wrap: anywhere; }
 .p3-upd-editrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--p3-space-200); }
 .p3-upd-editwhat { flex: 1 1 calc(var(--p3-space-500) * 5); min-width: 0; }
