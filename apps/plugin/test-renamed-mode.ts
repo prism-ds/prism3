@@ -215,7 +215,7 @@ console.log('A variable somebody made under a name Theme writes (#7105)');
     ok(g.ok && theirs(v) && f.vars.filter((x) => x.name.startsWith(name)).length === 1, 'theirs/skip: theirs stays as it was, and none is written');
   }
   {
-    // Theme run after Theme: no answer is kept, so each asks. Mutation: `stampHeld` holding every variable it read (`file-moved.ts`) → these three.
+    // Theme run after Theme: no answer is kept, so each asks. Mutation: `heldIds` taking every variable in the stamp (`held-ids.ts`) → these three.
     const { f, v } = await fresh(), one = await run(f), two = await run(f), skip = await run(f, BRAND, { [key]: 'skip' }), after = await run(f);
     ok(!one.ok && !two.ok && skip.ok && !after.ok && theirs(v), `theirs/after Skip: the next Theme asks again, and theirs stays (${js([one.ok, two.ok, skip.ok, after.ok])})`);
     const w = await fresh(), beside = await run(w.f, BRAND, { [key]: 'rename' }), next = await run(w.f);
@@ -226,10 +226,10 @@ console.log('A variable somebody made under a name Theme writes (#7105)');
     ok(sat.ok && !g.ok && theirs(v), `theirs/there through a Theme: one made before Prism3 used the name is asked about when it does (${js([sat.ok, g.ok])})`);
   }
   {
-    // The stamp an earlier version left: every variable in the collection, and no word on whose. Mutation: `own` not asked (`held-ids.ts`) → this.
+    // The stamp an earlier version left: every variable in the collection, and no word on whose. Mutation: one with no list taken as all Theme's (`held-ids.ts`) → this.
     const { f, v } = await fresh(), at = (k: string): string => f.root.getSharedPluginData('prism3', k), ix = JSON.parse(at('themeHeld'));
     let text = ''; for (let i = 0; i < ix.parts; i++) text += at(`themeHeld.${i}`);
-    const all = JSON.parse(text); all.r[v.id] = Object.values(all.r)[0]; delete ix.own;
+    const all = JSON.parse(text); all.r[v.id] = Object.values(all.r)[0]; delete all.o;
     f.root.setSharedPluginData('prism3', 'themeHeld.0', js(all)); f.root.setSharedPluginData('prism3', 'themeHeld', js({ ...ix, parts: 1 }));
     const g = await run(f);
     ok(!g.ok && theirs(v), `theirs/an earlier version's stamp: it says nothing of whose, so Theme asks (${js(g.ok)})`);

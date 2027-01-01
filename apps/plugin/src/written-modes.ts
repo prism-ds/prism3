@@ -56,9 +56,8 @@ export const asWritten = <C extends Named>(c: C, of?: ReadonlySet<string>): C =>
   real.set(out, c);
   return out as unknown as C;
 };
-/** `host` for a Theme run, its collections as Prism3 wrote them: itself, where nobody renamed a mode. */
-export const hostAsWritten = async (host: ThemeHost, of: ReadonlySet<string>): Promise<ThemeHost> => {
-  const cols = await host.variables.getLocalVariableCollectionsAsync();
+/** `host` for a Theme run, its collections (`cols`) as Prism3 wrote them: itself, where nobody renamed a mode. */
+export const hostAsWritten = (host: ThemeHost, cols: readonly VarCollection[], of: ReadonlySet<string>): ThemeHost => {
   if (!cols.some((c) => asWritten(c, of) !== c)) return host;
   // One reading a collection for the run, so a rename Theme makes is seen by what reads it next.
   const seen = new Map<string, VarCollection>();

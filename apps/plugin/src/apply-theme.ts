@@ -129,8 +129,9 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
   const plans = built ?? themePlans(input);
   // #7104: a mode somebody renamed, by the name Prism3 wrote it under, where this run looks for it.
   const sought = new Set([...modeNamesIn(plans), ...[...modeNamesOf(file.root, input, modesWere)].flat(2)]);
-  let host = await hostAsWritten(file, sought);
-  const modesBefore = new Map((await file.variables.getLocalVariableCollectionsAsync()).flatMap((c) => c.modes.map((m) => [m.modeId, m.name] as const)));
+  const inFile = await file.variables.getLocalVariableCollectionsAsync();
+  let host = hostAsWritten(file, inFile, sought);
+  const modesBefore = new Map(inFile.flatMap((c) => c.modes.map((m) => [m.modeId, m.name] as const)));
   // THE COLLISION CHOICE (#1909, Q112 A): with the person's Skip or Rename for every collision, the plans below are the
   // ones the choice made, and the pre-flight runs again over them. Without a choice for each, they stay as built, so the
   // pre-flight refuses exactly as before: refusal is the default. The choice is this apply's alone; nothing keeps it.
@@ -210,7 +211,8 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       // The rename pass below is a write too. A host that refuses throws here and nothing is written.
       await beforeWrite?.(notes);
       // #7104: a version takes seconds to save, and somebody may have renamed a mode in them. Not with a rename of Theme's own to make, which was found over the collections as they read then.
-      if (!moves.length && (await file.variables.getLocalVariableCollectionsAsync()).some((c) => c.modes.some((m) => (modesBefore.get(m.modeId) ?? m.name) !== m.name))) host = await hostAsWritten(file, sought);
+      // With no wait: `beforeWrite` ended on whether another window wrote, and nothing may come between that and the first write (#6009).
+      if (!moves.length && inFile.some((c) => c.modes.some((m) => (modesBefore.get(m.modeId) ?? m.name) !== m.name))) host = hostAsWritten(file, inFile, sought);
       // #6009: what the file holds as the write starts, known only when it is the saved brand's (`fileAgrees`).
       if (!notes.started) {
         const { mark } = brandMark(host.root), now = await readValues(host, tick);

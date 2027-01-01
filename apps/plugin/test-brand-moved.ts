@@ -1100,7 +1100,7 @@ ok(marks === 0, `#6009 cost/reads: a variable already known is asked for its val
 
 console.log('\na mode somebody renamed, and a variable they made, through the panel and an agent (#7104, #7105)');
 {
-  // Mutations: either note out of `main.ts` → `result/renamed`, `result/added again`; `stampHeld` holding every variable it read (`file-moved.ts`) → `panel/…`, `agent/…`.
+  // Mutations: either note out of `main.ts` → `result/renamed`, `result/added again`; `heldIds` taking every variable in the stamp (`held-ids.ts`) → `panel/…`, `agent/…`.
   const apply = async (more: object = {}): Promise<any> => { const r = await send({ type: 'apply-theme', input: withHue(75), ...more }, 'apply-result'); return r?.brandMoved ? send({ type: 'apply-theme', input: withHue(75), replace: true, ...more }, 'apply-result') : r; };
   const has = (r: any, line: string): boolean => [...(r?.lines ?? []), r?.summary ?? ''].some((l: string) => l.includes(line));
   await apply();
