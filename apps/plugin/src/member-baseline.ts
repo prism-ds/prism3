@@ -238,7 +238,7 @@ const sizeOf = (n: SnapNode): Size => {
   return [at('width', down ? n.counterAxisSizingMode : n.primaryAxisSizingMode), at('height', down ? n.primaryAxisSizingMode : n.counterAxisSizingMode)];
 };
 /** #6294: the spot of a layer its parent doesn't lay out, or `undefined`. `main` is an instance's component, where it was read. */
-const spotOf = (n: Record<string, unknown>, up: Record<string, unknown> | null | undefined, main?: Record<string, unknown> | null): Spot | undefined => {
+export const spotOf = (n: Record<string, unknown>, up: Record<string, unknown> | null | undefined, main?: Record<string, unknown> | null): Spot | undefined => {
   if (n.layoutPositioning !== 'ABSOLUTE' && !(n.type === 'INSTANCE' && up && (up.layoutMode ?? 'NONE') === 'NONE')) return undefined;
   const pins = (n.constraints ?? {}) as { horizontal?: string; vertical?: string }, bound = (n.boundVariables ?? {}) as Record<string, unknown>;
   return ([['x', 'width', pins.horizontal, n.layoutSizingHorizontal], ['y', 'height', pins.vertical, n.layoutSizingVertical]] as const).map(([k, side, pin = 'MIN', sizing]) => {
@@ -960,6 +960,8 @@ const signatureOf = (n: SnapNode, lean = false): Record<string, unknown> => {
   return sig;
 };
 
+/** #7101: every field a layer's record can hold, at the value it has: what `recorded-edits.ts` asks of a variant Prism3 adopted, one by one. */
+export const heldFields = (n: SnapNode): Record<string, unknown> => signatureOf(n);
 /** What a parent goes on writing on a child after it is built, and what only a placed layer has. */
 const PLACE = ['layoutAlign', 'layoutGrow', 'layoutPositioning', 'constraints', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'layoutSizingHorizontal',
   'layoutSizingVertical', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'width', 'height', 'isExposedInstance', 'targetAspectRatio'];

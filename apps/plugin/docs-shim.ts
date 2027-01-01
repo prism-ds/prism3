@@ -129,7 +129,7 @@ export class DocsHost {
       findOne: (p: (n: Any) => boolean) => raw.findAll(p)[0] ?? null,
       findAllWithCriteria: (c: { types: string[]; sharedPluginData?: { namespace: string; keys: string[] } }) => raw.findAll((n: Any) => c.types.includes(n.type) && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => n._data[`${c.sharedPluginData!.namespace}/${k}`]))),
       setExplicitVariableModeForCollection: (c: Any, mode: string) => {
-        if (!c || typeof c !== 'object' || !c.id) throw new Error('in setExplicitVariableModeForCollection: Expected a collection');
+        if (!c || typeof c !== 'object' || !c.id || !host.cols.includes(c)) throw new Error('in setExplicitVariableModeForCollection: Expected a collection');
         if (!host.cols.find((x) => x.id === c.id)?.modes.some((m) => m.modeId === mode)) throw new Error(`in setExplicitVariableModeForCollection: no mode ${mode}`);
         if (host.standIn?.mode === mode && !host.loaded.has(host.standIn.face)) throw new Error(`in setExplicitVariableModeForCollection: unloaded font "${host.standIn.face.replace('|', ' ')}"`);
         host.writes++; modes = { ...modes, [c.id]: mode };
