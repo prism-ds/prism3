@@ -721,11 +721,12 @@ export const mountFrame = (app: HTMLElement, opts: {
   function toSetting(part: HTMLElement): void {
     const target = part.dataset.opens!, to = settingOf(target);
     const from = { page, target, nth: partsFor(target).indexOf(part) }, y = part.getBoundingClientRect().top;
+    if (searchQuery.trim()) search.querySelector<HTMLElement>('.p3-search-close')!.click();   // a search hides what it doesn't match
     pane = 'settings';
     if (page !== to.page) setPage(to.page); else render();
     visit = 'sample';
     syncSides();
-    if (!openSetting(levers, to.sel)) { leversRegion.querySelector<HTMLElement>(':is(button, select, input):not(:disabled)')?.focus(); }
+    if (!openSetting(levers, to.sel, () => { if (holding) holdSettings(); })) { leversRegion.querySelector<HTMLElement>(':is(button, select, input):not(:disabled)')?.focus(); }
     setPressed({ sel: to.sel, target, nth: from.nth });
     const now = partsFor(target)[from.nth];
     if (now && drawn(now) && from.page !== page) { cancelEasedScroll(previewBody); previewBody.scrollTop += now.getBoundingClientRect().top - y; }

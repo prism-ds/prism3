@@ -148,7 +148,8 @@ export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground
     if (ls !== undefined) text.style.letterSpacing = `${ls}em`;
     if (italicIn(comp, mode)) text.style.fontStyle = 'italic';
     if (comp.textCase !== 'none') text.style.textTransform = comp.textCase;
-    if (more) opens(text, comp.group === 'code' ? '@family-select [data-group="code"]' : `type.${comp.group}.${comp.variant}`);   // Code has one size, so no row sets it
+    const named = comp.group.charAt(0).toUpperCase() + comp.group.slice(1);
+    if (more) opens(text, comp.group === 'code' ? '@family-select [data-group="code"]' : `type.${comp.group}.${comp.variant}`, `${named}${comp.group === 'code' ? '' : ` ${comp.variant}`}, ${words}`);   // Code has one size, so no row sets it
     row.append(tokenPillCopy(`type.${comp.path}`), text);
     // #4186: the line under a sample drawn smaller than its style, inked and sized as the face note below it.
     const size = c.painted(specimen(hook(el('p', 'tsm-note'), 'type-sample-size')), ground.ink, 'color');

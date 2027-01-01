@@ -5,8 +5,8 @@
  * size (`type.title.md`), or another control by its hook (`@link-rung-visited`). `settingOf` says which page holds it, and the
  * frame goes there, opens the group it is in and marks its row (`shell/open-setting.ts`).
  *
- * The parts are one Tab stop, a toolbar: the arrow keys, Home and End move between them, since a stop for each would put
- * about 45 between the preview's header and what follows. None holds another, so a card's label stands for the card.
+ * The parts are one Tab stop, a toolbar, with any other button among them (Type's token names, which copy): the arrow keys,
+ * Home and End move between them, since a stop for each would put about 45 between the preview's header and what follows. None holds another, so a card's label stands for the card.
  */
 import { stepKey } from '../shell/preview';
 import type { NewPageKey } from '../shell/pages';
@@ -35,6 +35,15 @@ export const settingOf = (target: string): { readonly page: NewPageKey; readonly
   return { page, sel: `[data-role="${target}"]` };
 };
 
+/** Drop the key's repeats until it comes up, or another is pressed: the press moves focus to a setting, and a held Enter would
+ *  press that too. */
+const holdRepeats = (): void => {
+  const end = (): void => { window.removeEventListener('keydown', drop, true); window.removeEventListener('keyup', end, true); };
+  const drop = (e: KeyboardEvent): void => { if (e.repeat) { e.preventDefault(); e.stopPropagation(); } else end(); };
+  window.addEventListener('keydown', drop, true);
+  window.addEventListener('keyup', end, true);
+};
+
 /** Make the parts in `box` one toolbar, and run `open` with the one pressed. `said` is the line that says what a press does. */
 export const pressParts = (box: HTMLElement, name: string, said: HTMLElement | null, open: (part: HTMLElement) => void): void => {
   const parts = [...box.querySelectorAll<HTMLElement>('[data-opens]')];
@@ -42,16 +51,18 @@ export const pressParts = (box: HTMLElement, name: string, said: HTMLElement | n
   box.setAttribute('role', 'toolbar');
   box.setAttribute('aria-label', name);
   if (said) { said.id = 'p3-sample-said'; box.setAttribute('aria-describedby', said.id); }
-  const stop = (n: HTMLElement): void => { for (const p of parts) p.tabIndex = p === n ? 0 : -1; };
+  const all = [...box.querySelectorAll<HTMLElement>('[data-opens], button')];
+  const stop = (n: HTMLElement): void => { for (const p of all) p.tabIndex = p === n ? 0 : -1; };
   stop(parts[0]);
+  const inAll = (e: Event): HTMLElement | undefined => all.find((n) => n.contains(e.target as Node));
   const partOf = (e: Event): HTMLElement | null => (e.target as Element).closest<HTMLElement>('[data-opens]');
-  box.addEventListener('focusin', (e) => { const p = partOf(e); if (p) stop(p); });
+  box.addEventListener('focusin', (e) => { const n = inAll(e); if (n) stop(n); });
   box.addEventListener('click', (e) => { const p = partOf(e); if (p) { stop(p); open(p); } });
   box.addEventListener('keydown', (e) => {
-    const p = partOf(e);
-    if (!p || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(p); return; }
-    const to = stepKey(parts, p, e.key);
+    const n = inAll(e), p = partOf(e);
+    if (!n || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); holdRepeats(); open(p); return; }
+    const to = stepKey(all, n, e.key);
     if (to) { e.preventDefault(); to.focus(); }
   });
 };

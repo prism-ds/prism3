@@ -41642,8 +41642,8 @@ const COLOR = [
 ];
 const LINE = 'The quick brown fox jumps over the lazy dog';
 const TYPE = [
-  ['display', size('desktop', 'display', '3xl')], [LINE, size('desktop', 'title', 'md'), 0], [LINE, row('type', 'type.body.md'), 1], [LINE, row('type', 'type.label.md'), 2], [LINE, ['type', '[data-p3="caption-size"]'], 3], ['New this week', size('desktop', 'eyebrow', 'md')],
-  ['npm install prism3', ['type', '[data-p3="family-select"][data-group="code"]']], ...['Subtle', 'Default', 'Emphasis', 'Strong', 'Max'].map((w) => [w, weight(w.toLowerCase())]),
+  [`Display 3xl, ${LINE}`, size('desktop', 'display', '3xl')], [`Title md, ${LINE}`, size('desktop', 'title', 'md')], [`Body md, ${LINE}`, row('type', 'type.body.md')], [`Label md, ${LINE}`, row('type', 'type.label.md')], [`Caption md, ${LINE}`, ['type', '[data-p3="caption-size"]']], ['Eyebrow md, New this week', size('desktop', 'eyebrow', 'md')],
+  ['Code, npm install prism3', ['type', '[data-p3="family-select"][data-group="code"]']], ...['Subtle', 'Default', 'Emphasis', 'Strong', 'Max'].map((w) => [w, weight(w.toLowerCase())]),
   ['An italic phrase', ['type', '[data-p3="italic-row"][data-group="body"] [data-p3="italic-choice-upright"]']], ['An underlined link', ['type', '[data-p3="type-underline-switch"]']],
   ['Display 3xl 48px', size('mobile', 'display', '3xl')], ['Title md 20px', size('mobile', 'title', 'md')], ['Body md 16px', row('type', 'type.body.md')],
 ];
@@ -41651,7 +41651,7 @@ const PART = '[data-p3="preview-body"] [data-opens]';
 /** The part named `name`, the `nth` of them, pressed as a person would: a click in its middle, or in the scrim's corner, since a
  *  dialog is drawn over its middle. */
 const pressPart = async (page, name, nth = 0) => {
-  const i = await page.evaluate(([q, n, k]) => { const all = [...document.querySelectorAll(q)], said = (x) => (x.getAttribute('aria-label') ?? x.textContent).trim(); return n === 'display' ? 0 : all.indexOf(all.filter((x) => said(x) === n)[k]); }, [PART, name, nth]);
+  const i = await page.evaluate(([q, n, k]) => { const all = [...document.querySelectorAll(q)], said = (x) => (x.getAttribute('aria-label') ?? x.textContent).trim(); return all.indexOf(all.filter((x) => said(x) === n)[k]); }, [PART, name, nth]);
   if (i < 0) return false;
   const part = page.locator('[data-p3="preview-body"] [data-opens]').nth(i);
   await hooks.click(part, name === 'Scrim' ? { position: { x: 4, y: 4 } } : {});
@@ -41661,7 +41661,7 @@ const LANDED = ([sel, role]) => {
   const a = document.activeElement, pane = document.querySelector('[data-p3="levers-pane"]').getBoundingClientRect(), hit = document.querySelectorAll('[data-p3="levers-pane"] [data-hit]'), b = a.getBoundingClientRect();
   const bar = document.querySelector('[data-p3="sample-back-row"]')?.getBoundingClientRect();
   return { place: document.querySelector('[data-p3="frame"]').dataset.place, on: sel ? a.matches(sel) : a.contains(document.querySelector(`[data-p3="levers-pane"] [data-role="${role}"]`)) && a !== document.body && a === hit[0],
-    at: a.dataset.p3 ?? a.tagName, y: [b.top, b.bottom, pane.top, bar?.bottom, innerHeight].map(Math.round), seen: b.height > 0 && b.top >= Math.max(pane.top, bar?.height ? bar.bottom : 0) - 1 && b.bottom <= innerHeight + 1, marked: hit.length === 1 && hit[0].contains(a) };
+    at: a.dataset.p3 ?? a.tagName, y: [b.top, b.bottom, pane.top, bar?.bottom, innerHeight].map(Math.round), seen: b.height > 0 && b.top >= Math.max(pane.top, bar?.height ? bar.bottom : 0) - 1 && b.bottom <= innerHeight + 1, marked: hit.length === 1 && hit[0].contains(a) && hit[0].querySelectorAll(`[data-p3="${a.dataset.p3}"]`).length <= 1 };   // one row, not the box that holds them all
 };
 const LISTS = JSON.stringify(STAGES.flatMap((s) => [...(s.settings ?? []), ...(s.shades ?? [])].map(([, sel]) => sel)));
 const unlisted = [...COLOR, ...TYPE].map(([n, [, sel]]) => [n, sel]).filter(([, sel]) => sel && !(sel.includes("gradient-editor") || sel.includes("italic-row")) && !LISTS.includes(JSON.stringify(sel).slice(1, -1)) && !LISTS.includes(JSON.stringify(sel.replace(/\[data-role=.*$/, '')).slice(1, -1)));
@@ -41679,6 +41679,13 @@ for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['figma', 380, 6
     for (const [place, table] of [['color-fills', COLOR], ['type', TYPE]]) {
       await openSample(page, w, place);
       const n = await page.locator('[data-p3="preview-body"] [data-opens]').count();
+      const bar = await page.evaluate(() => { const b = document.querySelector('[data-p3="preview-body"] [role="toolbar"]'), all = [...b.querySelectorAll('button, [role="button"]')], said = all.map((x) => (x.getAttribute('aria-label') ?? x.textContent).trim());
+        return { stops: all.filter((x) => x.tabIndex >= 0).length, all: all.length, twice: said.filter((x, i) => said.indexOf(x) !== i) }; });
+      ok(bar.stops === 1 && bar.twice.length === 0, `${where}: ${place}: the sample is one Tab stop, and no two of its buttons have the same name (${JSON.stringify(bar)})`);
+      await page.evaluate(() => document.querySelector('[data-p3="preview-body"] [role="toolbar"] [tabindex="0"]').focus());
+      const walked = new Set();
+      for (let i = 0; i < bar.all; i++) { walked.add(await page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] [role="toolbar"] :is(button, [role="button"])')].indexOf(document.activeElement))); await page.keyboard.press('ArrowRight'); }
+      ok(walked.size === bar.all && !walked.has(-1), `${where}: ${place}: the arrow keys reach every one of its ${bar.all} buttons (${walked.size})`);
       ok(n === table.length, `${where}: ${place}: every part the sample has is typed here (${n} drawn, ${table.length} typed)`);
       const off = [];
       for (const [name, [to, sel, role], nth] of table) {
@@ -41738,6 +41745,8 @@ for (const [host, w, h, theme] of [['web', 1280, 900, 'dark'], ['web', 760, 900,
 }
 // What can hide a setting: a search, a filter, and a mode whose settings are held.
 {
+  /** Run `f` on a page of its own, where nothing has been opened yet. */
+  const ctx2 = async (f) => { const o = await open({ host: 'web', theme: 'light', w: 1280, h: 900, samples: true }); try { await f(o.page); } finally { await o.ctx.close(); } };
   const where = 'web light 1280 / #5484 press';
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, samples: true });
   try {
@@ -41746,6 +41755,42 @@ for (const [host, w, h, theme] of [['web', 1280, 900, 'dark'], ['web', 760, 900,
     await pressPart(page, 'Success');
     const a = await page.evaluate(LANDED, ['[data-p3="fill-pick"][data-role="foreground.success"]', null]);
     ok(a.on && a.seen, `${where}: a press opens a setting a filter was hiding (${JSON.stringify(a)})`);
+    // A search hides what it doesn't match. Mutation: the search not cleared → this.
+    await hooks.click(page.locator('[data-p3="search-open"]'));
+    await hooks.fill(page.locator('[data-p3="search-input"]'), 'glass');
+    await settle(page);
+    const hid = await page.evaluate(() => !document.querySelector('[data-p3="fill-pick"][data-role="foreground.success"]')?.getClientRects().length);
+    await pressPart(page, 'Success');
+    await settle(page);
+    const found = await page.evaluate(LANDED, ['[data-p3="fill-pick"][data-role="foreground.success"]', null]);
+    const shut = await page.evaluate(() => [document.querySelector('[data-p3="search-open"]').getAttribute('aria-expanded'), document.querySelector('[data-p3="search-input"]').value]);
+    ok(hid && found.on && found.seen && found.marked && JSON.stringify(shut) === '["false",""]', `${where}: a press opens a setting a search was hiding, and closes the search (${JSON.stringify([hid, found, shut])})`);
+    // An added glass fill has Remove first in its row. Mutation: Remove let back into what a press lands on → this.
+    await hooks.click(page.locator('[data-p3="glass-role-add"]'));
+    await hooks.fill(page.locator('[data-p3="glass-name-input"]'), 'header');
+    await hooks.click(page.locator('[data-p3="glass-name-add"]'));
+    await settle(page);
+    await page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] [data-opens]')].find((n) => n.textContent === 'Glass header').focus());
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await settle(page);
+    const glass = await page.evaluate(LANDED, ['[data-p3="glass-role-source"]', null]);
+    ok(glass.on && glass.marked && await page.evaluate(() => document.querySelectorAll('[data-p3="glass-role-row"]').length) === 1, `${where}: an added glass fill opens on its color, and holding Enter doesn't remove it (${JSON.stringify(glass)})`);
+    // Holding Enter mustn't press the switch it lands on. Mutation: the repeats let through → this.
+    await goPlace(page, 'type');
+    await pressPart(page, 'An underlined link');
+    const wasOn = await page.evaluate(() => document.activeElement.getAttribute('aria-checked'));
+    await page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] [data-opens]')].find((n) => n.textContent === 'An underlined link').focus());
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await settle(page);
+    const sw = await page.evaluate(() => [document.activeElement.dataset.p3, document.activeElement.getAttribute('aria-checked')]);
+    ok(sw[0] === 'type-underline-switch' && !!wasOn && sw[1] === wasOn, `${where}: holding Enter leaves the switch it lands on as it was (${wasOn}, then ${JSON.stringify(sw)})`);
+    await goPlace(page, 'color-fills');
+    await pressPart(page, 'Success');
     // The marks outlast a redraw, and go when the person moves to another setting. Mutation: the observer dropped → this.
     const marks = () => page.evaluate(() => [document.querySelector('[data-p3="levers-pane"] [data-hit]')?.dataset.role ?? null, document.querySelector('[data-p3="preview-body"] [data-picked]')?.textContent ?? null]);
     await pickMode(page, 'dark');
@@ -41759,6 +41804,15 @@ for (const [host, w, h, theme] of [['web', 1280, 900, 'dark'], ['web', 760, 900,
     await pressPart(page, 'Success');
     const b = await page.evaluate(LANDED, [null, 'foreground.success']);
     ok(b.on && b.seen && b.marked, `${where}: in a mode made from another, whose settings are held, the row itself is shown (${JSON.stringify(b)})`);
+    await ctx2(async (p2) => {
+      await goPlace(p2, 'type');
+      await pickMode(p2, 'hc-light');
+      await settle(p2);
+      await pressPart(p2, 'An italic phrase');
+      await settle(p2);
+      const held = await p2.evaluate(() => [document.activeElement.dataset.p3 ?? document.activeElement.tagName, document.activeElement.hasAttribute('data-hit')]);
+      ok(JSON.stringify(held) === '["italic-row",true]', `${where}: in a held mode, a setting that Show advanced settings brings in shows its row, with focus on it (${JSON.stringify(held)})`);
+    });
     await goPlace(page, 'brand');
     ok(await page.evaluate(() => document.querySelectorAll('[data-opens]').length) === 0, `${where}: Brand's Style guide, which shares the type sample, has no parts to press`);
     // The one part that leads to Brand: the Arabic line, while Arabic is on.

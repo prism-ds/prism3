@@ -16,3 +16,7 @@ settings and goes back to the page, the place and the part.
   centered at the press is off screen by the next frame. It is centered again after that frame (`showHit`).
 - **Trap: a page redraws its rows whole,** on an edit, a mode change, or a font check answering, which only happens on a machine
   without the brand's font. The marks are put back after each redraw, until another setting has focus.
+- **Found in review:** a press lands on a control that sets the value, never on one that removes, resets or adds (an added glass
+  fill has Remove first in its row, and a second Enter deleted it). A held key's repeats are dropped until it comes up. In a mode
+  whose settings are held, they are held before focus is placed. A press closes a search, which hid the setting. Type's token
+  names are in the sample's arrow order, and each type line is named by its style.

@@ -3,13 +3,14 @@
  * what a person would: a page's rows stay in the document while their group is closed, each names its token in `data-role`, and
  * the group's own button opens it. So no second list of settings is kept here.
  */
-import { setSearch, searchQuery } from '../state/store';
 
 /** The row a control or a token's name stands in. */
 const rowOf = (n: HTMLElement): HTMLElement =>
-  n.closest<HTMLElement>('.p3-fillrow, .p3-fillrow-wrap, .p3-gedit, .p3-glassrow, [data-variant]:not(button), .p3-titalic, .p3-tweight, .p3-field, .p3-lever') ?? (n.matches('.p3-fill-name') ? n.parentElement! : n);
+  n.closest<HTMLElement>('.p3-fillrow, .p3-fillrow-wrap, .p3-gedit, .p3-glassrow, [data-variant]:not(button), .p3-titalic, .p3-wtile, .p3-field, .p3-lever') ?? (n.matches('.p3-fill-name') ? n.parentElement! : n);
 
-const CONTROL = ':is(button, select, input):not(:disabled):not([data-p3="lever-info"]):not([aria-disabled="true"])';
+/** What a press may land on: a control that sets the value. Never one that takes the row away, resets it or adds another, since a
+ *  second Enter there would act. */
+const CONTROL = ':is(button, select, input):not(:disabled, [aria-disabled="true"], [data-p3="lever-info"], [data-p3$="-remove"], [data-p3$="-reset"], .p3-addrow)';
 const shows = (n: Element): boolean => n.getClientRects().length > 0;
 
 /** The row of the setting at `sel`, or null while the page draws none. */
@@ -22,9 +23,9 @@ export const markSetting = (pane: HTMLElement, sel: string | null): void => {
   if (row) row.dataset.hit = 'true';
 };
 
-/** Show the setting at `sel` in `pane`, focus it and mark its row. False when the page has none. */
-export const openSetting = (pane: HTMLElement, sel: string): boolean => {
-  if (searchQuery.trim()) setSearch('');   // a search hides what it doesn't match
+/** Show the setting at `sel` in `pane`, focus it and mark its row. False when the page has none. `hold` holds what a press here
+ *  has just drawn, in a mode whose settings are held, so that focus isn't put on a control about to be disabled. */
+export const openSetting = (pane: HTMLElement, sel: string, hold: () => void): boolean => {
   const find = (): HTMLElement | null => pane.querySelector<HTMLElement>(sel);
   const press = (b: HTMLElement | null): void => b?.click();
   if (!find()) press(pane.querySelector<HTMLElement>('[data-p3="type-advanced"][aria-checked="false"]'));
@@ -35,6 +36,7 @@ export const openSetting = (pane: HTMLElement, sel: string): boolean => {
     if (!b || find()!.closest('.p3-lsec[data-open="false"]') === g) break;
   }
   if (!shows(find()!)) press(pane.querySelector<HTMLElement>('[data-p3="changed-filter-all"]'));   // Changed by you, or Below contrast
+  hold();
   const n = find()!, row = rowOf(n);
   markSetting(pane, sel);
   const to = n.matches(CONTROL) ? n : [...row.querySelectorAll<HTMLElement>(CONTROL)].find(shows) ?? row;
