@@ -325,6 +325,8 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
       ok(v.ok && !o.content.length && !pre.sets[0].changes.some((c) => c.field === 'characters'), `typed/no fault #6417 (${record ? 'recorded' : 'no record'}, ${turn} update, ${choice}): no variant is said to change its words, or to have the wrong ones (${v.headline}; ${o.content[0] ?? 'nothing amiss'})`);
       ok(premise && defOf(w.set, 'label') === 'Buy now' && labelIn(w.set, 0).characters === 'Buy now' && labelIn(w.set, 5).characters === 'Buy now' && o.updated.length > 0,
         `typed/kept #6417 (${record ? 'recorded' : 'no record'}, ${turn} update, ${choice}): the words typed over a label are still there, and the variants are updated (${String(defOf(w.set, 'label'))}; ${o.updated.length} updated)`);
+      // MUTATION: `defaults` off `checkedSetOf` → this line.
+      ok(JSON.stringify(checkedSetOf(pre.sets[0], 'tag').defaults) === '["label"]', `#7203 typed/default (${record ? 'recorded' : 'no record'}, ${turn}, ${choice}): the row is told which default stays (${JSON.stringify(checkedSetOf(pre.sets[0], 'tag').defaults)})`);
       ok(previewVerdict(pre).lines.some((l) => l.includes(line)) && String(checkedSetOf(pre.sets[0], 'tag').rebuilds).includes(line) && v.lines.some((l) => l.includes(line)) && setResults(res)[0].edits === 1 && !o.misses.some((x) => x.includes('DRIFTED')),
         `typed/named #6417 (${record ? 'recorded' : 'no record'}, ${turn} update, ${choice}): the check, its row and the result name the property, and the receipt counts one edit (${v.lines[0]})`);
     }

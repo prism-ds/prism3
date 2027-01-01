@@ -308,7 +308,7 @@ export type UiToMain =
       sets?: Record<string, 'keep' | 'overwrite' | 'accept' | /** #7098: the variants with no record are written, and every edit Prism3 knows of is kept. */ 'unrecorded' | { readonly unlist: readonly string[] }>;
       /** #6824: each set as the person's check read it, by def: its `hash`, and the last check's `drawn`. One that isn't so any more waits
        *  by itself, named, and the rest are written. Absent, any change refuses the whole update. */
-      seen?: Record<string, readonly [string, string]>;
+      seen?: Record<string, readonly [string, string, (readonly string[])?]>;
       /** #6824: the sets that check couldn't update, by def, so they aren't in this run: one that waits for such a set says so, rather
        *  than to update both together. */
       blocked?: string[];
@@ -325,7 +325,7 @@ export type UiToMain =
    *  next set boundary; the sets already done keep their changes. Nothing running, nothing to stop. */
   | { type: 'update-stop' }
   /** #6722: Update file's run `n` starts (`on`) or has ended, each part of it posted in between: one undo step. */
-  | { type: 'update-run'; n: number; on: boolean; /** #6801: the run's parts, and `docs` for Docs' own, for its one version. */ steps?: string[]; docs?: true }
+  | { type: 'update-run'; n: number; on: boolean; /** #6801: the run's parts, and `docs` for Docs' own, for its one version. */ steps?: string[]; docs?: true; /** #7206: the sets the run adds, for that version's count. */ adds?: string[] }
   /** #4992 S5 (board B9): a person's Stop on the agent's run `id`, from the Updates drawer. The run stops at its next safe
    *  place (`agent-stop.ts` `STOPPABLE`), and the agent's result says a person stopped it. A Stop for a run that is no
    *  longer out, or one with no safe place to stop, is dropped. */
@@ -358,6 +358,8 @@ export type CheckedSet = {
   edits: string;
   /** #5484 (Q-HE3 A) — each of those edits, for the set's row to open (`edit-list.ts`). Never cut. Absent when none. */
   list?: ListedEdit[];
+  /** #7203: the properties whose default somebody set, which every choice leaves (`SetPreview.ownDefaults`). Absent when none. */
+  defaults?: string[];
   blocked: boolean; upToDate: boolean;
   /** #6351 — what the row says beside its counts of variants (`besideOf`): the sizes turned off, and, when the update redraws
    *  no variant, what it does instead. Absent when there is none. */
@@ -629,6 +631,8 @@ export type MainToUi =
     /** #5484 (Q-FR1 A): the variables and styles this apply created, for Start's finished step. The panel's only, and absent
      *  when nothing was written. */
     added?: { variables: number; styles: number };
+    /** #7203: what this apply kept of somebody's own, in a sentence, for the finished row. Absent when nothing. */
+    kept?: string;
     /** The summary's items, one per line, for the Activity drawer (#2177): the same words as `summary`, split where
      *  the builder joins them (per axis, per note), without the joining separator. Built from the one list `summary`
      *  is joined from (`fromClauses` in `apply-summary.ts`), so the drawer never re-parses the prose. The agent link's
@@ -732,6 +736,8 @@ export type MainToUi =
     /** #6865: set when everything asked for was drawn and the only shortfall is unbound specimens: why, in a sentence.
      *  `ok` is false, and Update file goes on. */
     short?: string;
+    /** #7203: the tables this run kept because somebody changed them, named, for the finished row. Absent when none. */
+    kept?: string;
     /** The summary's items, one per line (#2177; see `apply-result`): each failed table, each count, each note. */
     lines: string[];
     /** The cleanup offer (Q412 A, #2816): tables the generator no longer draws that the run left in place, by node id

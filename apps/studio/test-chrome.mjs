@@ -38238,8 +38238,8 @@ for (const [w, theme, how] of [[1280, 'light', 'through'], [380, 'dark', 'throug
     await page.keyboard.press('Enter');
     await page.waitForTimeout(1300);
     const b = await steps(page);
-    ok(b.titles[1] === 'running: Setting up this file' && b.filled.length === 0 && b.focus === 'start-step-setup' && b.lines[1].endsWith('Keep this window open until it finishes.') && (await page.locator('[data-p3="start-stop"]').isVisible()),
-      `${where}: the run is in its step, with Stop, no other filled button, and focus on its name (${JSON.stringify([b.titles[1], b.filled, b.focus, b.lines[1]])})`);
+    ok(b.titles[1] === 'running: Setting up this file' && b.filled.length === 0 && b.focus === 'start-step-setup' && b.lines[1].endsWith('Keep this window open until it finishes.') && (await page.locator('[data-p3="start-stop"]').count()) === 0,
+      `${where}: the run is in its step, with no Stop (#7206: nothing there is left to stop), no other filled button, and focus on its name (${JSON.stringify([b.titles[1], b.filled, b.focus, b.lines[1]])})`);
     ok(/ · 0:0[1-9]\. /.test(b.lines[1]), `${where}: its clock moves (${b.lines[1]})`);
     ok(!b.rail, `${where}: no run rail beside the step that draws the run`);
     if (how === 'fails') {
@@ -38273,10 +38273,13 @@ for (const [w, theme, how] of [[1280, 'light', 'through'], [380, 'dark', 'throug
       const back = await steps(page);
       ok(away && !back.rail && back.titles[1] === 'running: Setting up this file', `${where}: on another page the run rail shows it, and on Start the step does (${JSON.stringify([away, back.rail, back.titles[1]])})`);
       step = 'the file set up';
-      await page.locator('[data-p3="start-stop"]').focus();
+      // #7203: the style guides are read, so a write has something to read again.
+      await page.evaluate(() => { window.__sg = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'style-guide-catalog-request') window.__sg.push(1); }); });
+      await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
+      await page.locator('[data-p3="start-step-setup"]').focus();
       await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'pages: 9 created', pages: 9 });
       await page.waitForTimeout(150);
-      await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'x', lines: ['x'], added: { variables: 1817, styles: 81 } });
+      await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'x', lines: ['x'], added: { variables: 1817, styles: 81 }, kept: 'Kept the description somebody set on 1 variable: color/x' });
       await page.waitForTimeout(150);
       await postMsg(page, fileSets([], true));
       await page.waitForTimeout(500);
@@ -38284,10 +38287,28 @@ for (const [w, theme, how] of [[1280, 'light', 'through'], [380, 'dark', 'throug
       ok(c.lead === '2 of 3 done. The file has your brand.' && c.titles[1] === 'done: File set up' && /^9 pages, 1,817 variables and 81 styles added\. Took \d:\d\d\.$/.test(c.lines[1]), `${where}: the finished step says what it added (${JSON.stringify([c.lead, c.titles[1], c.lines[1]])})`);
       ok(c.focus === 'start-step-sets' && JSON.stringify(c.filled) === '["start-add"]', `${where}: focus moves to the next step's name, which has the one filled button (${JSON.stringify([c.focus, c.filled])})`);
       ok(/^File set up\. 9 pages, 1,817 variables and 81 styles added\. Took/.test(c.heard ?? '') && !c.toast, `${where}: a screen reader hears it once, with no toast beside it (${JSON.stringify([c.heard, c.toast])})`);
+      // #7203. MUTATIONS: the catalog not asked for as the run ends (main.ts `endStep`) → the first; `keptOf` not read in `noteOf` → the second.
+      ok((await page.evaluate(() => window.__sg.length)) >= 1, `${where}: #7203 a run that wrote Theme reads the style guides again`);
+      step = 'what Theme kept';
+      await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+      await hooks.need(page, '[data-p3="update-receipt"]', WAIT);
+      const note = await page.evaluate(() => document.querySelector('[data-p3="update-drawer"]').textContent);
+      ok(note.includes('Kept the description somebody set on 1 variable: color/x.'), `${where}: #7203 the finished Theme row names what it kept`);
+      await hooks.click(page.locator('[data-p3="update-drawer"] button').filter({ hasText: /^Done$/ }), WAIT);
+      await updatesClosed(page);
+      await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
       step = 'the starter set';
       await page.evaluate(() => { window.__posted = []; const was = window.parent.postMessage.bind(window.parent); window.parent.postMessage = (m, ...r) => { if (m?.pluginMessage) window.__posted.push(m.pluginMessage); return was(m, ...r); }; });
       await hooks.click(page.locator('[data-p3="start-add"]'), WAIT);
-      for (let i = 0; i < 12; i++) { await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'built', lines: ['built'] }); await page.waitForTimeout(60); }
+      await page.waitForTimeout(150);
+      const early = await page.locator('[data-p3="start-stop"]').count();
+      for (let i = 0; i < 11; i++) { await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'built', lines: ['built'] }); await page.waitForTimeout(60); }
+      await page.waitForTimeout(400);
+      // MUTATION: `r.running.last` not read (start-area.ts) → this arm.
+      const final = await page.locator('[data-p3="start-stop"]').count(), adds = await page.evaluate(() => window.__posted.find((m) => m.type === 'update-run' && m.on)?.adds?.length ?? 0);
+      ok(early === 1 && final === 0, `${where}: #7206 Stop is there while sets are left after this one, and gone on the last (${JSON.stringify([early, final])})`);
+      ok(adds === 12, `${where}: #7206 the run says all 12 sets it adds, for its saved version (${adds})`);
+      await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'built', lines: ['built'] });
       await postMsg(page, fileSets(['button', 'text-field'], true));
       await page.waitForTimeout(400);
       const d = await steps(page), built = await page.evaluate(() => window.__posted.map((m) => m.def ?? m.component ?? null).filter((x) => typeof x === 'string'));
@@ -38323,6 +38344,15 @@ for (const [w, theme, how] of [[1280, 'light', 'through'], [380, 'dark', 'throug
       await hooks.click(page.locator('[data-p3="start-another"]'), WAIT);
       const e = await steps(page);
       ok(e.ways && e.filled.length === 0 && (await page.locator('[data-p3="start-another"]').textContent()) === 'Hide the ways to start another brand', `${where}: Start another brand opens the ways to start, with no filled button (${JSON.stringify([e.ways, e.filled])})`);
+      // #7203. MUTATION: the page subscriber dropped from `searchControl` (frame.ts) → this arm.
+      step = 'a search';
+      await hooks.click(page.locator('[data-p3="rail-components"]'), WAIT);
+      await hooks.click(page.locator('[data-p3="search-open"]'), WAIT);
+      await hooks.fill(page.locator('[data-p3="search-input"]'), 'button');
+      await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+      await settle(page);
+      const q = await page.evaluate(() => [document.querySelector('[data-p3="search-input"]').value, document.querySelector('[data-p3="search"]').dataset.open]);
+      ok(JSON.stringify(q) === '["","false"]', `${where}: #7203 a search on Components doesn't follow to Theme (${JSON.stringify(q)})`);
     }
     ok(errors.length === 0, `${where}: 0 page errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -45601,7 +45631,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 760], ['dar
     await hooks.click(page.locator('[data-p3="update-file"]'));
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await postMsg(page, E_FILE);
-    await postMsg(page, C_CHECK);
+    // #7203: Tag has a default somebody typed, which no choice replaces.
+    await postMsg(page, { ...C_CHECK, sets: C_CHECK.sets.map((s) => (s.def === 'tag' ? { ...s, defaults: ['label'] } : s)) });
     await hooks.need(page, '[data-key="edits=tag"]', WAIT);
     await settle(page);
     await shot('keep');
@@ -45619,6 +45650,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 760], ['dar
     await shot('use');
     ok(J(b.opts.map((o) => o[2])) === '["false","true"]' && b.focus === 'Use Prism3’s', `${where}: arrow keys: Right picks Use Prism3’s, and focus goes with it (${J([b.opts, b.focus])})`);
     ok(b.why === `This update replaces 3 edits and leaves 2. ${C_LAST}`, `${where}: Use Prism3’s says what it replaces, and what it can't (${J(b.why)})`);
+    // MUTATION: the `update-use-stays` line dropped from `useLine` → this arm.
+    const stays = await page.evaluate(() => document.querySelector('[data-p3="update-drawer"] [data-p3="update-use-stays"]')?.textContent ?? null);
+    ok(stays === 'The default value of label stays as you set it.', `${where}: #7203 and says the typed default stays (${J(stays)})`);
     step = 'its list under Use Prism3’s';
     await hooks.click(page.locator('[data-key="edits=tag"]'));
     await settle(page);

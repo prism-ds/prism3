@@ -25,7 +25,8 @@ import { figmaAnatomySet, componentDefs } from '@prism3/engine/components';
 import { FileShim } from './file-shim';
 import { makeShim } from './component-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
-import { saveBeforeBuild, saveVersion, versionOf } from './src/version-title';
+import { onVersion, saveBeforeBuild, saveVersion, versionOf } from './src/version-title';
+import { saveBeforeRunBuild, type RunPress } from './src/run-version';
 import { brandFromDesignMd } from './mcp-paste';
 
 let failures = 0;
@@ -119,6 +120,16 @@ console.log('\n3. build: one version, the def and the sets it adds');
   const bare = await run('tag');
   ok(bare.versions.length === 1 && bare.versions[0] === 'Saved before Prism3 added 3 sets' && bare.notes[0] === `${E} Sets: icon, focus-ring, tag (3).` && bare.children === 0,
     `build/sets: the def and the sets it nests, nested first (${JSON.stringify(bare.versions)} ${JSON.stringify(bare.notes)})`);
+  // #7206: a run adding Tag and Divider posts Tag first, and the one version counts all four sets.
+  // MUTATION: `adds` not read (run-version.ts) → this line.
+  const press: RunPress = { steps: ['sets'], docs: false, adds: ['tag', 'divider'] };
+  onVersion.press = () => press;
+  const api = makeShim({ page: { children: [] }, liveRoot: true, comps: [] }) as any;
+  await saveBeforeRunBuild(api, def('tag'), { defs: componentDefs, project }, press.adds);
+  const both = { versions: api._versions as string[], notes: api._versionNotes as string[] };
+  onVersion.press = null;
+  ok(both.versions.length === 1 && both.versions[0] === 'Saved before Prism3 added 4 sets' && both.notes[0].includes(def('divider').id),
+    `#7206 build/run: the version counts every set the run adds (${JSON.stringify(both.versions)} ${JSON.stringify(both.notes)})`);
 }
 
 console.log('\n4. bypass: no second caller, and each command reaches the builder');
@@ -147,7 +158,7 @@ console.log('\n4. bypass: no second caller, and each command reaches the builder
   ok(JSON.stringify(callers) === JSON.stringify(['version-title.ts']), `bypass/no second caller: ${JSON.stringify(callers)}`);
   const has = (file: string, needle: string): boolean => (text.get(file) ?? '').includes(needle);
   ok(has('update-apply.ts', "run: 'update'"), 'bypass/update: Update saves through the builder');
-  ok(has('main.ts', 'saveBeforeBuild(figma as unknown'), 'bypass/build: Build saves through the builder');
+  ok(has('main.ts', 'saveBeforeRunBuild(figma as unknown') && has('run-version.ts', 'saveBeforeBuild(host, root, ctx)'), 'bypass/build: Build saves through the builder');
   ok(has('main.ts', "run: 'style-guide'") && has('style-guide.ts', 'run.beforeWrite?.('), 'bypass/style guide: Style guide saves through the builder');
   ok(has('main.ts', "run: 'apply-theme'") && has('apply-theme.ts', 'await beforeWrite?.(notes)'), 'bypass/apply theme: Apply theme saves through the builder');
   ok(has('main.ts', "run: 'prune'"), 'bypass/prune: a confirmed prune saves through the builder (#3697 R6)');

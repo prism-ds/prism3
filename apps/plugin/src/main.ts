@@ -62,7 +62,9 @@ import { styleRenamedNote } from './rename-styles';
 import { applyComponentPlan, partialWriteOf, type ComponentApplyResult } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { rereadAfter } from './run-read';
-import { onVersion, saveBeforeBuild, saveVersion, type Press } from './version-title';
+import { onVersion, saveVersion } from './version-title';
+import { saveBeforeRunBuild, type RunPress } from './run-version';
+import { guidesKept } from './guides-kept';
 import { createBrandWatch } from './brand-watch';
 import { applyUpdate, applyVerdict, fallbackLine, updateLog, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type ApplyResult, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageFor, fileComponentsPageOf, removeFirstPageOnBuild } from './file-setup';
@@ -946,7 +948,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       variables: r.paletteCreated + r.colorCreated + floatCreated + fontVarCreated + motionCreated + (bl?.created ?? 0),
       styles: ts.created + s.effects.created + s.paints.created + gs.created + as.created,
     };
-    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines, added, ...(sink === uiSink ? { modes: 'written' as const } : {}) }, sink);
+    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines, added, ...(sink === uiSink ? { modes: 'written' as const } : {}), ...(details.kept.length ? { kept: keptDetailsNote(details.kept) } : {}) }, sink);
   } catch (e) {
     if (e instanceof ThemeStop) {
       if (e.refusal) sink.data({ refusals: [e.refusal] });
@@ -1545,7 +1547,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     // A NAMED VERSION BEFORE THE FIRST WRITE (#2828), for the def and the sets it adds first. A host that refuses
     // lands in the catch below with nothing written.
     tried.add(def.id); linksOwed = true;
-    await saveBeforeBuild(figma as unknown as Parameters<typeof saveBeforeBuild>[0], def, { defs: cat.defs, project });
+    await saveBeforeRunBuild(figma as unknown as Parameters<typeof saveBeforeRunBuild>[0], def, { defs: cat.defs, project }, undo.kept()?.adds);
     // Every reading kept, for the end-of-run summary. 54 objects for a 648 build — the memory is nothing
     // and the alternative is a running aggregate that cannot report a distribution.
     const reports: ComponentProgress[] = [];
@@ -3659,7 +3661,8 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
     const notes = [...(docsParts?.built.length ? [`Built ${docsParts.built.join(', ')}`] : []), ...(contractNote ? [contractNote] : [])];
     const summary = [v.summary, ...notes].join('. ');
     const lines = withBuildLine([...v.lines, ...notes]);
-    sink.post({ type: 'style-guide-result', ok: v.ok, headline: v.headline, summary: appendBuildNote(summary, BUILD_LABEL), lines, ...(result.stopped ? { stopped: result.stopped } : {}), ...(v.short ? { short: v.short } : {}),
+    const kept = guidesKept(result);   // #7203
+    sink.post({ type: 'style-guide-result', ok: v.ok, headline: v.headline, summary: appendBuildNote(summary, BUILD_LABEL), lines, ...(result.stopped ? { stopped: result.stopped } : {}), ...(v.short ? { short: v.short } : {}), ...(kept ? { kept } : {}),
       ...(result.retired?.length ? { retired: result.retired } : {}) });
   } catch (e) {
     docsFailed.whole('guides', failureDetail(e)); // #4882
@@ -4007,7 +4010,7 @@ const newerRefusal = (cmd: WriteCmd, agent: boolean): (MainToUi & { type: 'refus
 /** #4158: close the undo step the plugin's earlier actions are in. A host without it (a Node shim) has nothing to close. */
 const commitUndo = (): void => { try { (figma as { commitUndo?: () => void }).commitUndo?.(); } catch { /* no undo history to close */ } };
 /** #6717: and the step a write leaves, so a person's next edit is its own (`undo-step.ts`). */
-const undo = createUndoStep<Press>(commitUndo, () => guard.busy());
+const undo = createUndoStep<RunPress>(commitUndo, () => guard.busy());
 onVersion.press = () => undo.kept(); // #6801: one press, one version
 const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<void>, confirm?: (...a: A) => boolean) =>
   (...a: A): Promise<void> => {
@@ -4711,7 +4714,7 @@ onUiMessage((msg: UiToMain) => {
     case 'update-run':
       // #6722: one press of Update file, from its start to its end, is one undo step.
       if (msg.on) pressed = msg.n; else if (msg.n === pressed) pressed = null;   // #7012
-      if (msg.on) undo.begin(msg.n, { steps: Array.isArray(msg.steps) ? msg.steps.filter((x) => typeof x === 'string') : [], docs: msg.docs === true }); else undo.finish(msg.n);
+      if (msg.on) undo.begin(msg.n, { steps: Array.isArray(msg.steps) ? msg.steps.filter((x) => typeof x === 'string') : [], docs: msg.docs === true, ...(Array.isArray(msg.adds) ? { adds: msg.adds.filter((x) => typeof x === 'string') } : {}) }); else undo.finish(msg.n);
       return;
     case 'update-stop':
       // #3170 Q3170.4 A: read by the panel's running update at its next set boundary; nothing running, nothing to stop.

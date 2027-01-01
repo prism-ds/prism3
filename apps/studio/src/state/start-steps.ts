@@ -9,6 +9,7 @@
 import type { Origin } from '../provenance';
 import type { StepKey, UpdateRun } from './update-file';
 import { STARTER_COPY, STARTER_SET } from './starter-set';
+import { elapsed } from './status-strip';
 
 /** The pages Set up file makes in an empty file, its dividers aside. Held to the plugin's taxonomy by `test-start-steps.ts`. */
 export const SETUP_PAGES = 9;
@@ -20,6 +21,8 @@ export type StartDone = {
   readonly setUp: string | null;
   readonly sets: number;
   readonly setsTook: string | null;
+  /** #7206: how long the runs that added those sets ran, together. */
+  readonly setsMs?: number;
   readonly failed: { readonly step: 'setup' | 'sets'; readonly stopped: boolean; readonly why: string } | null;
 };
 export const NOTHING_DONE: StartDone = { pages: 0, variables: 0, styles: 0, setUp: null, sets: 0, setsTook: null, failed: null };
@@ -27,8 +30,9 @@ export const NOTHING_DONE: StartDone = { pages: 0, variables: 0, styles: 0, setU
 /** Which of Start's steps a step of Update file's run belongs to; null for one Start doesn't show. */
 export const startStepOf = (k: StepKey | null): 'setup' | 'sets' | null => (k === 'setup' || k === 'theme' ? 'setup' : k === 'sets' ? 'sets' : null);
 
-/** A run ended: what Start says of it. `built` is how many sets its queue built. */
-export const startEnded = (d: StartDone, run: Pick<UpdateRun, 'steps' | 'results' | 'stopping'>, took: string, built: number): StartDone => {
+/** A run ended: what Start says of it. `built` is how many sets its queue built, and `ms` how long it ran. #7206: the sets
+ *  are counted over every run, so their time is too. */
+export const startEnded = (d: StartDone, run: Pick<UpdateRun, 'steps' | 'results' | 'stopping'>, took: string, built: number, ms = 0): StartDone => {
   const mine = run.steps.filter((k) => startStepOf(k));
   if (!mine.length) return d;
   const did = (k: StepKey): boolean => run.results.some((r) => r.step === k && (r.ok || r.warn));
@@ -39,7 +43,8 @@ export const startEnded = (d: StartDone, run: Pick<UpdateRun, 'steps' | 'results
     ...d,
     setUp: ended('setup') ? took : d.setUp,
     sets: d.sets + built,
-    setsTook: ended('sets') && built ? took : d.setsTook,
+    setsTook: ended('sets') && built ? (d.setsMs ? elapsed(d.setsMs + ms) : took) : d.setsTook,
+    ...(built ? { setsMs: (d.setsMs ?? 0) + ms } : {}),
     failed: left ? { step: startStepOf(left)!, stopped: run.stopping, why: (run.results.find((r) => !r.ok && !r.warn)?.headline ?? '').replace(/^[^\p{L}\p{N}]+/u, '') } : null,
   };
 };
@@ -56,7 +61,7 @@ export type StartRead = {
   readonly total: number;
   readonly done: StartDone;
   /** The run out now: the step it is on, its words, its clock, how far it has got, and Stop's name. */
-  readonly running: { readonly step: 'setup' | 'sets'; readonly line: string; readonly clock: string; readonly at: number; readonly of: number; readonly stopping: boolean; readonly stop: string } | null;
+  readonly running: { readonly step: 'setup' | 'sets'; readonly line: string; readonly clock: string; readonly at: number; readonly of: number; readonly stopping: boolean; readonly stop: string; /** #7206: the step is on its last part, which Stop can't cut. */ readonly last?: boolean } | null;
   /** Why nothing can be written now, or null. */
   readonly off: string | null;
 };
@@ -115,7 +120,8 @@ export const startSteps = (r: StartRead): { readonly lead: string; readonly step
   const setUp = r.themed && busy !== 'setup' && r.done.failed?.step !== 'setup';
   const added = setUp && !busy && r.done.failed?.step !== 'sets' && (r.done.sets > 0 || (r.present ?? 0) > 0);
   const failed = (k: 'setup' | 'sets'): string | null => (!busy && r.done.failed?.step === k ? (r.done.failed.stopped ? STEPS_COPY.stopped : STEPS_COPY.failed(r.done.failed.why)) : null);
-  const words = r.running ? STEPS_COPY.running(r.running.line, r.running.clock) : '';
+  // #7206: a Stop that was pressed says what it waits for, in place of the set being built.
+  const words = r.running ? STEPS_COPY.running(r.running.stopping ? r.running.stop : r.running.line, r.running.clock) : '';
   const count = 1 + Number(setUp) + Number(added);
   return {
     lead: added ? 'This file is set up.' : `${count} of 3 done.${busy ? '' : setUp ? ' The file has your brand.' : r.done.failed ? '' : ' Nothing is in the Figma file yet.'}`,

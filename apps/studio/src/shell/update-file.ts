@@ -155,6 +155,8 @@ export type UpdateFileLend = {
     readonly guides: number | null;
     /** #4882: the style guides' tables as last listed: another object once the host has listed them again. */
     readonly guidesRead?: object | null;
+    /** #7203: what the run's step kept of somebody's own, said on its finished row. */
+    readonly keptOf: (step: StepKey) => string | null;
     /** #4882: the components whose usage sheet alone is behind (`usageSheetsOf`), which Docs' Update file updates. */
     readonly usageSheets?: readonly string[];
     /** Q2909.8 A: the background pass's hand edits by set, and the scoped check's last answer (`pending` while out). */
@@ -1019,7 +1021,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const own = setOf(x);
       const lost = x.key.startsWith('due=') ? unused.get(x.ids[0]) : undefined;
       const short = x.step === 'guides' ? lend.read().docs?.noted('guides') : null;
-      return [short ? `${short}.` : '', lost ? UPDATE_COPY.choiceUnused(lost.choice) : '', own?.edits ? UPDATE_COPY.editsKept(own.edits) : '', own?.turnedOff || own?.did === 'off' ? SET_STATUS_WORD.off : ''].filter(Boolean).join(' · ') || null;
+      const kept = lend.read().keptOf(x.step);   // #7203
+      return [short ? `${short}.` : '', kept ? `${kept}.` : '', lost ? UPDATE_COPY.choiceUnused(lost.choice) : '', own?.edits ? UPDATE_COPY.editsKept(own.edits) : '', own?.turnedOff || own?.did === 'off' ? SET_STATUS_WORD.off : ''].filter(Boolean).join(' · ') || null;
     };
     // #5207: the run now draws in the Queue's groups, with its held rows and the sets it can't update; the receipt keeps
     // its own (S4's, until #5198 slice 5 redraws it): the rows the run touched, grouped by the step that wrote them.
@@ -1397,7 +1400,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     /** What Use Prism3's replaces, once it is chosen and the check has listed the edits. A variant with no record is no edit it knows of (#7098). */
     const useLine = (id: string, c: CheckedSetView | undefined): HTMLElement[] => {
       const all = (t.kept.get(id) === 'overwrite' ? c?.list ?? [] : []).filter((e) => !e.unchecked), left = all.filter((e) => e.left).length;
-      return all.length ? [line('update-use-why', UPDATE_COPY.useWhy(all.length - left, left))] : [];
+      const stays = t.kept.get(id) === 'overwrite' ? c?.defaults : undefined;
+      return [...(all.length ? [line('update-use-why', UPDATE_COPY.useWhy(all.length - left, left))] : []), ...(stays?.length ? [line('update-use-stays', UPDATE_COPY.useStays(stays))] : [])];
     };
     const droppedLine = (id: string): HTMLElement[] => (dropped.has(id) ? [line('update-choice-dropped', dropped.get(id)!)] : []);
     /** #5484 (Q-HE3 A): what a set's row says of its edits: the press that opens them, and, open, the list drawn under the row. Each edit is

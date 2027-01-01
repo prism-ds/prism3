@@ -276,10 +276,10 @@ export const sizesKey = (offer: readonly { readonly def: string; readonly sizes:
  *  waits by itself, and the rest go on. `now` is the last check, which for fewer sets than were reviewed is one of its own.
  *  #3421: a set reviewed as blocked only by Theme's variables and styles reads otherwise once Theme wrote them, so it is held to
  *  `now`. One either check couldn't read has no entry, and waits. */
-export const seenOf = (defs: readonly string[], reviewed: readonly CheckedSetView[], now: readonly CheckedSetView[]): Record<string, readonly [hash: string, drawn: string]> =>
+export const seenOf = (defs: readonly string[], reviewed: readonly CheckedSetView[], now: readonly CheckedSetView[]): Record<string, readonly [hash: string, drawn: string, edited: readonly string[]]> =>
   Object.fromEntries(defs.flatMap((id) => {
     const was = reviewed.find((c) => c.def === id), is = now.find((c) => c.def === id);
-    return was && is ? [[id, [was.themeBlocked ? is.hash : was.hash, is.drawn ?? ''] as const] as const] : [];
+    return was && is ? [[id, [was.themeBlocked ? is.hash : was.hash, is.drawn ?? '', [...new Set(was.list?.flatMap((e) => (e.member ? [e.member] : [])))]] as const] as const] : [];
   }));
 /** #6824: the sets under Can't update that the update leaves out, the ones the check couldn't read included, so a set that waits for one
  *  says so rather than to update both together. */
@@ -707,6 +707,8 @@ export const UPDATE_COPY = {
   /** #5484 (Q-HE2 A), DRAFT: what Use Prism3's does, on the row once it is chosen. `n`: the edits it replaces; `left`: the ones it can't. */
   useWhy: (n: number, left: number): string => (n ? `This update replaces ${n === 1 ? '1 edit' : `${n} edits`}${left ? ` and leaves ${left}` : ''}. The version it saves first is the way back.`
     : 'This update replaces none of these edits: each is in a variant with a layer added or removed.'),
+  /** #7203, DRAFT: beside it, the property defaults somebody set, which Use Prism3's leaves. */
+  useStays: (names: readonly string[]): string => `The default value of ${andList([...names])} stays as you set it.`,
   /** The quiet press on a variant's edits, and what it says once pressed. */
   unlist: (n: number): string => `Stop listing ${n === 1 ? 'this edit' : 'these edits'}`,
   relist: (n: number): string => `Keep listing ${n === 1 ? 'it' : 'them'}`,
@@ -1043,8 +1045,8 @@ export const blockedWhy = (line: string, nameOf: (id: string) => string = (id) =
   // #7086, DRAFT.
   if (/^After Theme ran, this update would break more/.test(line))
     return { why: 'after Theme ran, its update would break more in files that use this library than was listed before.', next: 'Open Update file again to see the changes and decide.' };
-  if (/^It changed in the file since the check/.test(line))
-    return { why: 'it changed in the file since the check.', next: 'Open Update file again to see what changes now.' };
+  if ((m = line.match(/^It changed in the file since the check( \(edited: .+\))?, so /)))
+    return { why: `it changed in the file since the check${m[1] ?? ''}.`, next: 'Open Update file again to see what changes now.' };
   if (/^Waits for Theme: /.test(line))
     return { why: 'this file has no Arabic type yet.', next: 'Add Theme to this update to write it.' };
   if ((m = line.match(/^It nests (.+), which this file holds as an earlier component\./)))

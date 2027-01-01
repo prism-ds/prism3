@@ -153,6 +153,13 @@ for (const [title, at, list] of [['changed/each', 'exact', [...CHANGES, MOVE]], 
   }
   ok(!wrong.length, `${title}: only the set that changed, and what waits for it, is left, as the person left it, and icon is updated (${wrong.join('; ') || `all ${list.length}`})`);
 }
+/* ── AND THE VARIANT EDITED IS NAMED (#7203) ─────────────────────────────────────────────────────────── */
+// MUTATION: `editedSince` answering none (update-apply.ts) → this line.
+{
+  await chain();
+  const r = await press({ last: () => red(nav()) }), line = lineOf(r, 'nav-item');
+  ok(line.includes('It changed in the file since the check (edited: unselected · medium'), `#7203 changed/named: the line says which variant was edited (${line.slice(0, 150)})`);
+}
 {
   await chain();
   const icon = (page.children as any[]).find((n) => String(n.name).startsWith('icon/'));
