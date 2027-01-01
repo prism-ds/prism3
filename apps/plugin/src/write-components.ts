@@ -2724,7 +2724,7 @@ const writeComponentSet = async (
       if (unlink) {
         during?.wrote(ex);
         try { node.componentPropertyReferences = links; }
-        catch (err) { misses.push(`${n.name}.characters -> link to ${link} NOT TAKEN OFF (${failureDetail(err)})`); }
+        catch (err) { misses.push(`${n.name}.characters -> link to ${link} not taken off, REFUSED (${failureDetail(err)})`); }
       }
       const boundText = !!((node.componentPropertyReferences ?? undefined) as Record<string, string> | undefined)?.characters && !!ex;
       if (typeof n.characters === 'string' && !boundText) {
