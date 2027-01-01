@@ -2384,6 +2384,7 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-specs-top:has(> .p3-btn:not([hidden])) .p3-specs-name { padding-inline-end: calc(4 * var(--p3-ctl-h) + var(--p3-space-150)); }
 .p3-specs-go { display: inline-grid; }
 .p3-specs-go > span { grid-area: 1 / 1; }
+.p3-specs-go > [aria-hidden="true"] { visibility: hidden; }
 .p3-specs-said { min-width: 0; }
 .p3-specs-said p { margin: 0; }
 .p3-specs-name { overflow: hidden; font-weight: var(--p3-fw-strong); text-overflow: ellipsis; white-space: nowrap; }

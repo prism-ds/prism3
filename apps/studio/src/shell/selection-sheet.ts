@@ -119,7 +119,7 @@ export const pickedBlock = (lend: SheetLend, now: () => SpecsNow, canvas: { read
     }
     const run = lend.run(), { state } = lend.read(), at = !run ? 0 : state === 'pending' ? 1 : 2;
     const s = run ? runSaid(run, state === 'pending' ? null : !!state?.sheet) : pickSaid(lend.pick(), now());
-    words.forEach((w, i) => { w.style.visibility = i === at ? '' : 'hidden'; if (i === at) w.removeAttribute('aria-hidden'); else w.setAttribute('aria-hidden', 'true'); });
+    words.forEach((w, i) => { if (i === at) w.removeAttribute('aria-hidden'); else w.setAttribute('aria-hidden', 'true'); });
     show.hidden = at !== 2 || !(state && state !== 'pending' && state.sheet);
     if (name.textContent !== s.name) { name.textContent = s.name; name.title = s.name; }
     if (line.textContent !== s.line) line.textContent = s.line;
