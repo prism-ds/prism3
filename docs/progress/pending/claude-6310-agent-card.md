@@ -8,3 +8,6 @@ agent says back (Q-AG4 A). The link's state carries `check` and `heard`; the age
 **Not built here.** Updates opening and counting the agent's run, and its Theme row (Q-AG3 B, Q-AG7 A), so the drawing's
 line about Updates is left out. The failure states and "you did this before". Every word is DRAFT. Not run in Figma, and
 no agent has connected with the message.
+
+Guide: `theme-a-brand` names the card, and its Start picture is taken again. `help.figma.com` joins the hosts the plugin
+names and never requests.

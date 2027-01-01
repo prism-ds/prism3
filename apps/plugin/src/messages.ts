@@ -4,7 +4,8 @@
  * The plugin runs in TWO isolated JS contexts (main-thread sandbox + UI iframe) that can
  * only communicate by message passing. This module is the SHARED wire contract between
  * them: two discriminated unions, one per direction. It is deliberately near-PURE — a
- * type-only import of `BrandInput` (erased at compile) — so it compiles under BOTH tsconfigs
+ * type-only import type { LinkState } from './agent-link';
+import of `BrandInput` (erased at compile) — so it compiles under BOTH tsconfigs
  * (main = no DOM, ui = no plugin API) and neither side can smuggle a context-specific type
  * across the seam.
  *
@@ -907,7 +908,7 @@ export type MainToUi =
    *  listening, and the last command it ran with its headline. Sent on `ui-ready`, on every switch, and
    *  after every command, so the panel's control always shows what the link is doing. The shared UI body
    *  never reads it — the agent-link control (`agent-link-ui.ts`) is its only consumer. */
-  | { type: 'agent-link-state'; state: AgentLinkState }
+  | { type: 'agent-link-state'; state: LinkState }
   /** The desktop bridge's pairing token from `figma.clientStorage`, or null when none is kept (#3204). Sent on `ui-ready`;
    *  the relay connects only after it arrives. Read by the relay (`agent-bridge-relay.ts`) alone. */
   | { type: 'agent-bridge-token'; token: string | null }

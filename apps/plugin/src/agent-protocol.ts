@@ -447,13 +447,6 @@ export type AgentLinkState = {
    *  (`transports.mailbox` is false) until that session's record goes still for `MAILBOX.leaseMs` or is removed. The
    *  desktop bridge is this session's own and is unaffected. Never true in a `link` record: only the holder writes one. */
   standby: boolean;
-  /** #6310 (Q-AG4 A): four digits, random per launch. The agent reads them in `status` and says them back, so a person
-   *  can see it is talking to this window: every new file is called Untitled. Added without a version bump, like `fileName`. */
-  check: string;
-  /** #6310 (Q-AG4 A): the last request this session ran since the link was switched on, and whether its answer was read:
-   *  `true` once the mailbox's read-ack cleared it (#4747), `'bridge'` for one the desktop bridge carried, which reports no
-   *  read. Null before the first request, and while off. */
-  heard: { at: string; cmd: string; read: boolean | 'bridge' } | null;
 };
 
 /** Ids go into shared-plugin-data KEY names (`result:<id>`), so they are kept to a key-safe alphabet. */

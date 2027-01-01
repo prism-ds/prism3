@@ -103,7 +103,7 @@ export type AgentLinkDeps = {
   /** A command ran, and the state that names it is published: its whole result, which the state sums up. */
   onRan?(r: AgentResult): void;
   /** Called whenever the published state changes (the panel's control re-renders from it). */
-  onState?(s: AgentLinkState): void;
+  onState?(s: LinkState): void;
   /** #6310: the check number, for a suite that expects one; else random. */
   check?: string;
   /** #4646 (Q2 A on #4677): the open file's name, read on each publish. Absent, or a throw, publishes null. */
@@ -210,10 +210,22 @@ export const headlineOf = (r: AgentResult): string => {
   return r.ok ? '✓ done' : '✗ failed';
 };
 
+/** The link's state as published: the protocol's, and what Start's agent card reads (#6310, Q-AG4 A). Here and not in
+ *  `agent-protocol.ts`, which is the executor's, since neither field changes what a command writes. */
+export type LinkState = AgentLinkState & {
+  /** Four digits, random per launch. The agent reads them in `status` and says them back, so a person can see it is
+   *  talking to this window: every new file is called Untitled. */
+  check: string;
+  /** The last request this session ran since the link was switched on, and whether its answer was read: `true` once the
+   *  mailbox's read-ack cleared it (#4747), `'bridge'` for one the desktop bridge carried, which reports no read. Null
+   *  before the first request, and while off. */
+  heard: { at: string; cmd: string; read: boolean | 'bridge' } | null;
+};
+
 export const createAgentLink = (deps: AgentLinkDeps) => {
   const now = deps.now ?? (() => new Date());
   const { root } = deps;
-  let state: AgentLinkState = {
+  let state: LinkState = {
     v: AGENT_PROTOCOL_VERSION, on: false, since: null, engineVersion: deps.engineVersion, build: deps.build,
     pollMs: MAILBOX.pollMs, transports: { mailbox: false, bridge: false }, lastCommand: null, inboxError: null, fileName: null, commands: [],
     session: deps.session ?? newSession(), beat: null, standby: false, check: deps.check ?? String(1000 + Math.floor(Math.random() * 9000)), heard: null,
@@ -244,7 +256,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
     state = { ...state, beat: now().toISOString() };
     try { root.setSharedPluginData(MAILBOX.ns, MAILBOX.link, JSON.stringify(state)); } catch { /* reported by status */ }
   };
-  const publish = (patch: Partial<AgentLinkState>, write = true): void => {
+  const publish = (patch: Partial<LinkState>, write = true): void => {
     state = { ...state, ...patch, fileName: fileName(), commands: commands() };
     // `link` is written on switch-on and after each command — not on every poll, which would make a
     // document change (and an undo step) every second while the link idles — and only while the link is on (#4735),
@@ -326,7 +338,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
   const stopBeat = (): void => { if (beatTimer !== null) { deps.cancel(beatTimer); beatTimer = null; } };
 
   /** Take the mailbox: write this session's record, clear what was read, answer what waited as stale, start the beat. */
-  const acquire = (patch: Partial<AgentLinkState> = {}): void => {
+  const acquire = (patch: Partial<LinkState> = {}): void => {
     seen = null;
     publish({ ...patch, standby: false, transports: { mailbox: true, bridge: state.transports.bridge } });
     retireStale();
@@ -334,7 +346,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
     beatTimer = deps.schedule(beat, MAILBOX.beatMs);
   };
   /** Stand by: another session holds the mailbox (`raw` is its record). Nothing is written to the file. */
-  const stand = (raw: string, patch: Partial<AgentLinkState> = {}): void => {
+  const stand = (raw: string, patch: Partial<LinkState> = {}): void => {
     seen = { raw, at: now().getTime() };
     stopBeat();
     publish({ ...patch, standby: true, inboxError: null, transports: { mailbox: false, bridge: state.transports.bridge } }, false);
