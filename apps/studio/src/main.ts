@@ -239,7 +239,10 @@ const syncErrorBar = (): void => {
   if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(null);
   // #3697 Q-R9.1 A: the offer taken over unsaved edits stages the load, and the usual replace confirm takes the offer's
   // place: the same sentence and the same two buttons the brand menu draws, under the same hooks.
-  else if (PRISM3_HOST === 'figma' && heldRestore && pendingLoad?.origin.kind === 'file') globalErr.show(overwriteConfirm(pendingLoad));
+  else if (PRISM3_HOST === 'figma' && (heldRestore || fileBrandSent) && pendingLoad?.origin.kind === 'file') globalErr.show(overwriteConfirm(pendingLoad));
+  // #6739: the file's brand changed while this panel was open. Not over a held boot read, whose card already offers the file's.
+  // With no brand chosen yet (Q6), none of theirs is on screen to speak of.
+  else if (PRISM3_HOST === 'figma' && fileBrandMoved && !heldRestore) globalErr.show(!fileBrandMoved.loadable ? message('file-brand-moved-unread', [firstRun()]) : message(firstRun() ? 'file-brand-first' : 'file-brand-moved', [], loadMovedBrand));
   else globalErr.show(null);
   syncChromeHeight();   // the bar lives in the chrome; showing it moves everything sticky below
 };
@@ -582,6 +585,13 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #4206 (owner A): a brand stored before a validation tightened is migrated to the shape the engine takes now, before
   // `reduce` checks it, and a card says what changed once it loads. A current brand comes through untouched.
   if (raw.kind === 'file-first-seen') { pointAtStart = true; syncErrorBar(); return; }
+  if (PRISM3_HOST === 'figma' && raw.kind === 'file-brand') {
+    fileBrandMoved = raw.moved ? { loadable: raw.loadable } : null;
+    // The file holds this window's brand again, so a replacement still waiting has nothing to bring.
+    if (!raw.moved && fileBrandSent) { fileBrandSent = 0; if (pendingLoad?.origin.kind === 'file') { pendingLoad = null; barChanged(); } }
+    syncErrorBar();
+    return;
+  }
   const mg = raw.kind === 'restore-input' ? migrateStoredInput(raw.input) : null;
   const migrated = PRISM3_HOST === 'figma' && mg?.notes.length ? message('file-brand-updated', [mg.notes, !!mg.look], () => closeMigratedNote()) : null;
   const m: typeof raw = mg && raw.kind === 'restore-input' && mg.input !== raw.input ? { ...raw, input: mg.input } : raw;   // a repair with nothing to say still counts (#4165)
@@ -613,7 +623,13 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) remapThemed();
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
   // to the last load.
-  if (m.kind === 'saved-input' && resetAsked) {
+  if (m.kind === 'saved-input' && fileBrandAsked) {
+    const saved = savedFrom(m.input);
+    fileBrandAsked = false;
+    if (saved) takeMovedBrand(saved, m.sent ?? 0);
+    else { fileBrandMoved = { loadable: false }; syncErrorBar(); }   // one this build can't take: the line, without Load
+  }
+  else if (m.kind === 'saved-input' && resetAsked) {
     const saved = savedFrom(m.input), load = loadAsked;
     resetAsked = loadAsked = false;
     // #6009: "Load the file's brand", when this build can't take it: the choice again, without Load. Never the last load.
@@ -1505,6 +1521,7 @@ const replaceWorking = (put: () => void, loads = true): void => {
   if (loads) brandLoads++;
   if (PRISM3_HOST === 'figma') { book.replaced(); undoAside = null; }
   resetAsked = false; loadAsked = false;
+  fileBrandAsked = false;   // #6739: a brand chosen while Load's answer is out wins over it, as over a Reset's
   // #1994: a brand loading is what ends a `rejected` or `unreadable` restore failure (see `restoreFailure`).
   if (restoreFailure && restoreFailure.kind !== 'unresolved') restoreFailure = null;
   migratedNote = null;   // #4206: the note is about the brand this load replaces
@@ -2022,8 +2039,9 @@ const barActions: BarActions = {
     // The file's brand arriving by itself loads through `loadBrand` and offers none (#1037).
     loadReplacing(p.input, p.origin);
     if (p.origin.kind === 'file' && heldRestore === p.input) heldRestoreLoaded();   // #3697 Q-R9.1 A: the offer's confirm
+    else if (p.origin.kind === 'file' && fileBrandSent) movedBrandLoaded(p.input);   // #6739
   },
-  cancelReplace: () => { pendingLoad = null; barChanged(); },
+  cancelReplace: () => { pendingLoad = null; const moved = fileBrandSent; fileBrandSent = 0; barChanged(); if (moved) syncErrorBar(); },
   // #3982 (Q-WS1 A): the Export area's own downloads, of the brand at risk. They touch neither `pendingLoad` nor the
   // menu, so the confirm stays open and nothing loads until the designer answers it.
   // #6258: one that fails says so in the box, about the last one pressed (`runExport`'s one key for both).
@@ -2337,6 +2355,35 @@ const componentBusy = (): boolean => host.componentState === 'pending' || host.s
 type RestoreFailure = { kind: 'unresolved' | 'rejected' | 'unreadable'; reason: string; brand: BrandInput | null };
 let restoreFailure: RestoreFailure | null = null;
 
+/** #6739: the file's saved brand is another one than this window knows, as the host last looked; null while it isn't. */
+let fileBrandMoved: { readonly loadable: boolean } | null = null;
+/** #6739: "Load the file's brand" pressed on that line, its answer out; then the number that answer came with, while the
+ *  replacement waits on the person (unsaved edits), and 0 otherwise. */
+let fileBrandAsked = false;
+let fileBrandSent = 0;
+const loadMovedBrand = (): void => { fileBrandAsked = true; commit.requestSavedInput(); };
+/** #6739: the file's brand, read for that press. With unsaved edits on screen the replace question stands in the line's
+ *  place, and nothing changes until it is answered. */
+const takeMovedBrand = (saved: BrandInput, sent: number): void => {
+  fileBrandSent = sent;
+  const unsaved = replaceAsks(brandState, provenance, lastApplied) && !isSaved(lastGoodInput, lastApplied);
+  if (unsaved) { stageLoad(saved, { kind: 'file' }); syncErrorBar(); keepOnBar(); }
+  else { loadReplacing(saved, { kind: 'file' }); movedBrandLoaded(saved); keepOnBar(); }
+};
+/** #6739: the file's brand is on screen: it is the last save, the host is told, and the line has nothing left to say. */
+const movedBrandLoaded = (saved: BrandInput): void => {
+  const sent = fileBrandSent;
+  fileBrandSent = 0;
+  fileBrandMoved = null;
+  lastApplied = saved;
+  if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); return; }
+  if (sent) {
+    commit.postBrandTaken(sent);
+    if (undoLoad) undoLoad = { ...undoLoad, taken: sent };   // #6141: Undo load tells the host it is off again
+  }
+  barChanged();
+  syncErrorBar();
+};
 /** #3697 R9 (the owner's A): whether the host has answered the boot read (`restore-input` and its three siblings). */
 let bootRestoreSeen = false;
 /** #3697 R9: the file's brand, held because the boot read arrived after the designer had acted; null when none is held. */

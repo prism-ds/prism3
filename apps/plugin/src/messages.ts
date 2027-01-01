@@ -861,6 +861,9 @@ export type MainToUi =
    *  stored-but-untrusted blob sends `restore-input-error` below instead, never this). */
   /** #5484 (Q-FR4 A): the file holds a brand this person hasn't met on this computer. Sent once, after `restore-input`. */
   | { type: 'file-first-seen' }
+  /** #6739: the file's saved brand is another one than this window knows (`moved`), or is its own again. `loadable`: this
+   *  build can read it. */
+  | { type: 'file-brand'; moved: boolean; loadable: boolean }
   | { type: 'restore-input'; input: BrandInput; /** #6009: what `brand-taken` answers with; none at open. */ sent?: number }
   /** Boot knob-rehydration found NOTHING (#1197): the file's shared-data holds no brand blob at all.
    *

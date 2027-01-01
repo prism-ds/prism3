@@ -41063,6 +41063,82 @@ for (const w of [1280, 380]) for (const way of ['failed', 'one unread', 'one cha
     ok(false, `${where}: ${way}: the case stopped at ${step} — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #6739 (owner A, 2026-12-31): the line under the top bar once the file's brand changed, and what its button does. The host's
+// `file-brand` is sent by hand. EXPECTED, typed. Mutations, each failing by name: `file-brand` not handled (main.ts) →
+// `#6739 line`; the saved brand loaded as it arrives (`takeMovedBrand` calling `loadReplacing` whatever is unsaved) →
+// `#6739 asks first`; `movedBrandLoaded` not posting `brand-taken` → `#6739 taken`.
+for (const w of [1280, 380]) {
+  for (const edited of [false, true]) {
+    const where = `6758 figma light ${w} #6739 ${edited ? 'with an unsaved edit' : 'with no edit'}`;
+    const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+    let step = 'open';
+    try {
+      await page.evaluate(() => { window.__sent = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'saved-input-request' || m?.type === 'brand-taken' || m?.type === 'apply-theme') window.__sent.push(m); }); });
+      // A brand the file holds and the panel shows: one Theme write.
+      await pHost(page, []);
+      await page.evaluate(() => window.__h.post({ type: 'file-sets', present: [], setUp: true, due: {}, queued: [] }));
+      await updatesOpen(page);
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      await page.waitForFunction(() => window.__sent.some((m) => m.type === 'apply-theme'), null, WAIT);
+      await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'] });
+      await updatesClosed(page);
+      const theirs = await page.evaluate(() => ({ ...structuredClone(window.__sent.find((m) => m.type === 'apply-theme').input), name: 'Theirs' }));
+      const shown = () => page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() ?? null);
+      if (edited) {
+        step = 'the edit';
+        await toTheme(hooks, page);
+        await goPlace(page, 'color-fills');
+        await turnSwitch(page, '[data-p3="gradients-switch"]');
+        await settle(page);
+      }
+      const mine = await shown();
+      step = 'the line';
+      await postMsg(page, { type: 'file-brand', moved: true, loadable: true });
+      await settle(page);
+      const line = await page.evaluate(() => { const b = document.querySelector('[data-p3="error-bar"]'); return b && !b.hidden ? [b.querySelector('.p3-errstrip-text').textContent, [...b.querySelectorAll('button')].map((x) => x.textContent)] : null; });
+      ok(JSON.stringify(line) === JSON.stringify(["This file's brand changed. Yours is still on screen.", ["Load the file's brand"]]) && (await shown()) === mine, `${where}: #6739 line: a line under the top bar says the file's brand changed, with Load, and nothing else moves (${JSON.stringify([line, await shown(), mine])})`);
+      step = 'Load';
+      await hooks.click(page.locator('[data-p3="file-brand-load"]'), WAIT);
+      await page.waitForFunction(() => window.__sent.some((m) => m.type === 'saved-input-request'), null, WAIT);
+      await postMsg(page, { type: 'saved-input', input: theirs, sent: 9 });
+      await settle(page);
+      if (edited) {
+        const held = await shown(), asks = await page.evaluate(() => [!!document.querySelector('[data-p3="overwrite-replace"]'), window.__sent.some((m) => m.type === 'brand-taken')]);
+        ok(held === mine && JSON.stringify(asks) === '[true,false]', `${where}: #6739 asks first: with an unsaved edit, Load asks before it replaces anything ([on screen, replace question, taken]: ${JSON.stringify([held, ...asks])})`);
+        step = 'Cancel';
+        await hooks.click(page.locator('[data-p3="overwrite-cancel"]'), WAIT);
+        await settle(page);
+        const back = await page.evaluate(() => !!document.querySelector('[data-p3="file-brand-load"]'));
+        ok(back && (await shown()) === mine, `${where}: #6739 cancel: Cancel keeps the edit, and the line stays (${back}, ${await shown()})`);
+        await hooks.click(page.locator('[data-p3="file-brand-load"]'), WAIT);
+        await postMsg(page, { type: 'saved-input', input: theirs, sent: 9 });
+        await hooks.click(page.locator('[data-p3="overwrite-replace"]'), WAIT);
+        await settle(page);
+      }
+      const after = await page.evaluate(() => [window.__sent.filter((m) => m.type === 'brand-taken').map((m) => m.sent), document.querySelector('[data-p3="error-bar"]')?.hidden ?? null]);
+      ok(/Theirs/.test((await shown()) ?? '') && JSON.stringify(after) === '[[9],true]', `${where}: #6739 taken: the file's brand is on screen, the host is told, and the line goes ([on screen, [brand-taken], line hidden]: ${JSON.stringify([await shown(), ...after])})`);
+      // Another brand chosen while Load's answer is out is the newer choice. Mutation: `fileBrandAsked` kept through a load
+      // (main.ts) → `#6739 newer choice`.
+      if (!edited) {
+        await postMsg(page, { type: 'file-brand', moved: true, loadable: true });
+        await hooks.click(page.locator('[data-p3="file-brand-load"]'), WAIT);
+        await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+        await showWays(hooks, page);
+        await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'Aurora' }), WAIT);
+        if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'), WAIT);
+        await settle(page);
+        const chosen = await shown();
+        await postMsg(page, { type: 'saved-input', input: theirs, sent: 10 });
+        await settle(page);
+        ok(/Aurora/.test(chosen ?? '') && (await shown()) === chosen, `${where}: #6739 newer choice: a brand chosen while Load's answer is out stays (${chosen}, then ${await shown()})`);
+      }
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #6739 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+}
 } // 6758
 
 if (runs('6349')) {

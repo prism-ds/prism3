@@ -1513,6 +1513,18 @@ console.log('\n4d, with Updates. A brand arrives while Updates is open or closed
     ok(errors.length === 0, `no console errors (${errors[0] ?? 'none'})`);
     await page.close();
   }
+  // #6739 (Q6): on Start in an empty file no brand of theirs is on screen, so the line says only that the file has one.
+  {
+    const { page, errors } = await boot();
+    await post(page, { type: 'restore-input-empty' });
+    await waitStart(page, true);
+    await post(page, { type: 'file-brand', moved: true, loadable: true });
+    const line = await till(page, () => !!document.querySelector('[data-p3="file-brand-load"]'));
+    const said = await page.evaluate(() => document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? null);
+    ok(line && said === 'This file has a brand now.', `#6739 first brand: with no brand chosen, the line says the file has one (${JSON.stringify(said)})`);
+    ok(errors.length === 0, `no console errors (${errors[0] ?? 'none'})`);
+    await page.close();
+  }
   for (const open of [true, false]) {
     const { page, errors } = await boot();
     await post(page, { type: 'restore-input-empty' });
