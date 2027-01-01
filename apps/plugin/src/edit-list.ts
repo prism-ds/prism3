@@ -141,7 +141,8 @@ const lastOf = (p: string): string => p.split('/').pop()!.replace(/#\d+$/, '');
 /** The live layer at a record's path, so it can be shown; the variant itself where there is none. */
 const idAt = (live: unknown, path: string, own: string): string => { try { return layerAt(live, path)?.id ?? own; } catch { return own; } };
 /** #7100: what the layer takes with it where the update removes it. DRAFT words. */
-const marksAt = (live: unknown, path: string): ListedEdit['fields'] => { const n = layerAt(live, path); return n ? marksOn(n).map(([k, v]) => ({ what: k === 'annotations' ? 'Annotation' : k === 'exportSettings' ? 'Export settings' : v.includes('READY_FOR_DEV') ? 'Ready for dev' : 'Dev status' })) : []; };
+const marksAt = (live: unknown, path: string): ListedEdit['fields'] => { const n = layerAt(live, path); return n ? marksOn(n).map(([k, v]) => (k === 'blendMode' || k === 'rotation' ? { what: k === 'blendMode' ? 'Blend mode' : 'Rotation', yours: SETTING[k]!(k === 'rotation' ? Number(v) : v) }
+  : { what: k === 'annotations' ? 'Annotation' : k === 'exportSettings' ? 'Export settings' : v.includes('READY_FOR_DEV') ? 'Ready for dev' : 'Dev status' })) : []; };
 
 const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: ReadonlyMap<string, string>, ports: Ports, brand: string, parts: Map<string, Part>, nodes: Map<string, SnapNode>, causes: ReturnType<typeof handEditCauses>): ListedEdit['fields'] => {
   if (path === REACTIONS_PATH) return [{ what: 'Prototype links' }];

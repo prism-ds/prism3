@@ -9,13 +9,14 @@
  * it. A field the executor comes to write later and no one compares fails there by name. The values are typed here, never read off `layer-settings.ts`.
  *
  * Mutations: `settingsMoved` dropped from `hashDiffers` → `settings/… listed` and `every write`; `withSettings` returning `stored` → every `older` arm; the kept settings not
- * copied in `finishUpdated` → `… keep`; the `SCROLLS` test dropped → `settings/older, before it scrolled`.
+ * copied in `finishUpdated` → `… keep`; the two left in `extra` (`stand`) → `settings/paragraphSpacing on a label …, overwrite`; the two not asked in `marksOn` → `… on an icon the update takes away`; the `SCROLLS` test dropped → `settings/older, before it scrolled`.
  */
 import { makeShim, type Node, type Page } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { BASELINE_KEY } from './src/member-baseline';
+import { lookAt } from './src/run-edits';
 import { previewUpdate } from './src/update-plan';
 import { applyUpdate, previewHashOf, type ApplyHost } from './src/update-apply';
 
@@ -103,6 +104,35 @@ for (const from of ['this version', 'older']) for (const [def, path, fields] of 
   ok(!seen.length, `settings/a glyph’s own shape: its blend mode and rotation are listed (${seen.join(', ')})`);
 }
 
+// ── the two a text style takes over: set on a label, each takes its style off, as Figma does, and Use Prism3's puts both back ──
+for (const from of ['this version', 'older']) for (const [field, by, back] of [['paragraphSpacing', 9, 0], ['leadingTrim', 'CAP_HEIGHT', 'NONE']] as const) for (const choice of ['keep', 'accept', 'overwrite'] as const) {
+  const plans = plansOf('tag').slice(0, 2), name = planComponentName(plans[0]!), path = 'content/labelCheck/label', w = await world(plans), at = (): Node => kid(w.members().find((m) => m.name === name)!, path), style = at().textStyleId;
+  if (from === 'older') older(w);
+  at().textStyleId = ''; at()[field] = by;
+  const a = await update(w, 'tag', painted(plans, FIRST), choice), now = [at().textStyleId, at()[field]], marks = w.members().map((m) => data(m, 'memberUpdating')).join('');
+  ok(js(a.listed) === js([`${name} ${path}`]) && a.updated === 2 && !marks && js(now) === js(choice === 'overwrite' ? [style, back] : ['', by]),
+    `settings/${field} on a label, ${from}, ${choice}: listed, ${choice === 'overwrite' ? 'put back with its style' : 'kept'}, and the variant finished (${js(a.listed)}; ${a.updated}; ${js(now)}; ${marks || 'no mark'})`);
+}
+{
+  const w = await world(plansOf('tag').slice(0, 1)), label = kid(w.members()[0], 'content/labelCheck/label'), look = (): string => js([...lookAt(w.members()[0]).values()].map((l) => [l.own, l.type]));
+  label.textStyleId = '';
+  const was = look();
+  label.paragraphSpacing = 9;
+  ok(look() !== was, 'settings/paragraphSpacing while an update runs: one set on a label with no style is still seen');
+}
+
+// ── an icon the update takes away, with a blend mode or a rotation on it ──
+for (const [field, by, word, yours] of [['blendMode', 'MULTIPLY', 'Blend mode', 'Multiply'], ['rotation', 15, 'Rotation', '15°']] as const) {
+  const plans = plansOf('tag').slice(0, 2), name = planComponentName(plans[0]!), path = 'content/leadingVisual', w = await world(plans), icon = kid(w.members()[0], path);
+  const less = plans.map((p) => { const q = JSON.parse(js(p)) as AnatomyPlan, c = q.root.children.find((x) => x.name === 'content')!; c.children = c.children.filter((x) => x.name !== 'leadingVisual'); return q; });
+  if (icon.type !== 'INSTANCE') throw new Error('premise: the icon is an instance');
+  const calm = (await check(w, 'tag', less)).handEdits.length;
+  icon[field] = by;
+  const stays = (await check(w, 'tag', painted(plans, FIRST))).handEdits.length, pre = await check(w, 'tag', less), r = await update(w, 'tag', less, 'keep');
+  ok(!calm && !stays && js(r.listed) === js([`${name} ${path}`]) && !icon.removed && icon[field] === by && js(pre.editList?.map((e) => e.fields)) === js([[{ what: word, yours }]]),
+    `settings/${field} on an icon the update takes away: listed there and kept, and nothing is said while the icon stays (${calm}, ${stays}; ${js(r.listed)}; ${js(pre.editList?.map((e) => e.fields))})`);
+}
+
 // ── scrolling, where the plan asks for it ──
 {
   const scrolls = componentDefs.filter((d) => d.figmaProperties).flatMap((d) => {
@@ -158,11 +188,12 @@ const OTHER: Record<string, unknown> = {
   layoutAlign: 'CENTER', layoutGrow: 1, constraints: { horizontal: 'MAX', vertical: 'MAX' }, layoutMode: 'VERTICAL', layoutWrap: 'WRAP', primaryAxisAlignItems: 'MAX', counterAxisAlignItems: 'MAX', primaryAxisSizingMode: 'FIXED', counterAxisSizingMode: 'FIXED',
   itemSpacing: 31, paddingLeft: 31, paddingRight: 31, paddingTop: 31, paddingBottom: 31, topLeftRadius: 31, topRightRadius: 31, bottomLeftRadius: 31, bottomRightRadius: 31, fills: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }], strokes: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }],
   textAlignHorizontal: 'RIGHT', textAlignVertical: 'BOTTOM', textAutoResize: 'NONE', strokesIncludedInLayout: true, layoutPositioning: 'ABSOLUTE', minHeight: 301, minWidth: 301, maxWidth: 302,
-  strokeTopWeight: 5, strokeRightWeight: 5, strokeBottomWeight: 5, strokeLeftWeight: 5, textStyleId: '', fontName: { family: 'Other', style: 'Bold' }, fontSize: 31, lineHeight: { unit: 'PIXELS', value: 61 },
+  strokeTopWeight: 5, strokeRightWeight: 5, strokeBottomWeight: 5, strokeLeftWeight: 5, textStyleId: '', effectStyleId: 'S:mine', fontName: { family: 'Other', style: 'Bold' }, fontSize: 31, lineHeight: { unit: 'PIXELS', value: 61 },
   paragraphSpacing: 9, leadingTrim: 'CAP_HEIGHT', layoutSizingHorizontal: 'FIXED', layoutSizingVertical: 'FIXED',
 };
 /** Written, and no edit of a layer's own: why. */
 const ELSEWHERE: Record<string, string> = {
+  createSlot: 'how the stand-in makes a slot', parent: 'as above', type: 'as above', removed: 'as above',
   name: 'a renamed layer reads as one removed and one added', characters: 'a text its property drives is the set’s', componentPropertyReferences: 'survival/link', x: 'where a layer sits: `Baseline.place`', y: 'where a layer sits: `Baseline.place`',
 };
 {
@@ -170,10 +201,10 @@ const ELSEWHERE: Record<string, string> = {
   let on = false, asked = 0;
   for (const def of ['tag', 'dialog', 'banner']) {
     const plans = plansOf(def).slice(0, 1), at = new Map<string, string>();
+    on = true;   // from the build on: an update may leave alone what the file holds already, and a build sets every field
     const first = await world(plans, (n, k) => { if (on && /^(FRAME|COMPONENT|TEXT|SLOT)$/.test(String(n.type)) && !k.startsWith('_')) { const s = written.get(`${def} ${n.type}`) ?? new Set(); s.add(k); written.set(`${def} ${n.type}`, s); } });
     const walk = (n: Node, p: string): void => { if (!at.has(String(n.type)) || p === 'body') at.set(String(n.type), p); if (n.type !== 'INSTANCE') for (const c of (n.children ?? []) as Node[]) walk(c, p === '.' ? String(c.name).replace(/^↳ /, '') : `${p}/${String(c.name).replace(/^↳ /, '')}`); };
     walk(first.members()[0], '.');
-    on = true;
     await update(first, def, painted(plans, FIRST), 'overwrite');
     on = false;
     for (const [type, path] of at) for (const k of written.get(`${def} ${type}`) ?? []) {
@@ -189,7 +220,7 @@ const ELSEWHERE: Record<string, string> = {
     }
   }
   ok(!unknown.size, `settings/every write, known: each field an update sets is changed by hand below, or named with why not (${[...unknown].join(', ')})`);
-  ok(asked >= 90 && !missed.length, `settings/every write, listed: each of ${asked} fields an update sets on a frame, a slot, a text and the variant, changed by hand, is an edit the check lists (${missed.join('; ')})`);
+  ok(asked >= 200 && !missed.length, `settings/every write, listed: each of ${asked} fields an update sets on a frame, a slot, a text and the variant, changed by hand, is an edit the check lists (${missed.join('; ')})`);
 }
 
 if (failed) { console.error(`\n✗ ${failed} of ${executed} assertions failed`); process.exit(1); }

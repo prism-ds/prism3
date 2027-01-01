@@ -27,6 +27,7 @@
  */
 import { layerPart } from '@prism3/engine/components';
 import { NS } from './persist-figma';
+import { OF_STYLE } from './layer-settings';
 import { REACTIONS_PATH } from './reactions';
 import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, filledModes, mainSignature, nodesByPath, ownProps, placeSaid, placeUnlaid, propId, sameSpot, placeDiffers, unlikeMoved, type Art, type Baseline, type Spot, type Edits, type SnapNode, type Unlike } from './member-baseline';
 
@@ -177,7 +178,7 @@ const between = (was: Look, now: Look): Edits => {
 /** PRISM3'S OWN STYLE WRITE (#6260), which the wait just taken was for: the style it gives `node`, `''` to take one off, and how the
  *  layer's type and effects stood right before. */
 export type StyleWrite = { node: unknown; text: string } | { node: unknown; effect: string };
-const HELD = { text: ['fontSize', 'lineHeight', 'fontName', 'letterSpacing'], effect: ['effects'] } as const;
+const HELD = { text: ['fontSize', 'lineHeight', 'fontName', 'letterSpacing', ...OF_STYLE], effect: ['effects'] } as const;
 type Styles = Record<keyof typeof HELD, { id: unknown; value: string }>;
 const stylesOf = (n: unknown): Styles => {
   const x = n as Record<string, unknown>, one = (k: keyof typeof HELD, id: string) => ({ id: x[id], value: hashOf(HELD[k].map((f) => x[f])) });

@@ -14,7 +14,8 @@
  *
  * WHAT IT CAN'T SAY: a blend mode of Normal. Figma can give a layer that for its own Pass through, so it reads as the default, as `by-hand.ts` reads it.
  *
- * NOT ASKED OF AN INSTANCE: an update writes none of these there, so one set on it stays. Nor are dashes of a glyph's own shapes, for the same reason.
+ * NOT RECORDED OF AN INSTANCE: an update writes none of these there, so one set on it stays as long as it does. Where the update takes the instance away,
+ * its blend mode and rotation are asked for then (`marksOn`). Nor are dashes of a glyph's own shapes, for the same reason.
  */
 import type { AnatomyPlan } from '@prism3/engine/components';
 import type { Baseline } from './member-baseline';
@@ -25,6 +26,8 @@ type Part = AnatomyPlan['root'];
 /** The `EXECUTOR_REVISION` that first made a dialog's body scroll (#3163). */
 const SCROLLS = 49;
 const TURNED = 0.001;
+/** The two a text style sets, so Prism3's own write of one takes them over (`run-edits.ts`). */
+export const OF_STYLE = ['paragraphSpacing', 'leadingTrim'] as const;
 const BOXES = new Set(['FRAME', 'COMPONENT', 'SLOT']);
 
 /** What a live layer has, or null for one that isn't asked. Each field is read once; one the host won't say is left out. */

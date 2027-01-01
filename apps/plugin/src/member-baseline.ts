@@ -163,7 +163,7 @@ import { COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ke
 import { brandIconNames, componentDefs, figmaAnatomyMembers, layerPart, planComponentName } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { isCombined, takesInk } from './icon-shapes';
-import { settingsMoved, settingsOf, type Settings } from './layer-settings';
+import { OF_STYLE, settingsMoved, settingsOf, type Settings } from './layer-settings';
 import { REACTIONS_PATH, readReactions, reactionsSignature, type ReadReaction } from './reactions';
 
 export const BASELINE_KEY = 'memberAsBuilt';
@@ -205,7 +205,7 @@ export type SnapNode = Record<string, unknown> & { name: string; type: string; l
   /** #5890: where it was read, for `run-edits.ts` alone. Non-enumerable, and only on a snapshot asked for it. */ at?: SnapAt };
 /** The node, its id, what it holds (the parts of a box; of an instance, the ids of its main's layers), and the fields a
  *  build writes that no record holds. */
-type SnapAt = { id: string; live: unknown; kids: string[]; extra: unknown[]; moves?: string; art?: Art; spot?: Spot };
+type SnapAt = { id: string; live: unknown; kids: string[]; extra: unknown[]; /** #7099: what else a text style takes over, on a text with none (`OF_STYLE`). */ typed: unknown[]; moves?: string; art?: Art; spot?: Spot };
 /** Where a layer out of the flow is on each axis: its place, its size, its parent's size, what it is pinned to, and whether the
  *  size is its own (#6294): not a variable's, not a hug or a fill, and not one an instance only takes from its component. */
 export type Spot = { at: number; size: number; box: number; pin: string; own: boolean }[];
@@ -604,7 +604,9 @@ const stand = (out: SnapNode, n: LiveNode, isRoot: boolean): void => {
   } catch { /* unread, as `kids` */ }
   let spot: Spot | undefined;
   if (!isRoot) spot = spotOf(Object.fromEntries(['type', 'layoutPositioning', 'constraints', 'boundVariables', 'layoutSizingHorizontal', 'layoutSizingVertical', 'x', 'y', 'width', 'height'].map((k) => [k, at(k)])), n.parent as LiveNode | null | undefined);
-  const value: SnapAt = { id: String(n.id ?? ''), live: n, kids, ...(art ? { art } : {}), ...(spot ? { spot } : {}), extra: [round(at('rotation')), at('blendMode'), n.type === 'INSTANCE' ? null : at('strokesIncludedInLayout') ?? null, settingsOf(n, out.type), ...(n.type === 'INSTANCE' ? [innerInk(n), setInside(n, undefined, SET_ON).flatMap((x) => wordsOn(x))] : [])], ...(isRoot ? { moves: hashOf(at('reactions') ?? null) } : {}) };
+  const set = settingsOf(n, out.type), typed = OF_STYLE.map((k) => set?.[k] ?? null);
+  for (const k of OF_STYLE) delete set?.[k];
+  const value: SnapAt = { id: String(n.id ?? ''), live: n, kids, ...(art ? { art } : {}), ...(spot ? { spot } : {}), typed, extra: [round(at('rotation')), at('blendMode'), n.type === 'INSTANCE' ? null : at('strokesIncludedInLayout') ?? null, set, ...(n.type === 'INSTANCE' ? [innerInk(n), setInside(n, undefined, SET_ON).flatMap((x) => wordsOn(x))] : [])], ...(isRoot ? { moves: hashOf(at('reactions') ?? null) } : {}) };
   Object.defineProperty(out, 'at', { enumerable: false, value });
 };
 /** One layer as `snapshotMember` reads it, with nothing awaited, so without what only a wait can say (`run-edits.ts`). */
@@ -955,7 +957,7 @@ export const linkSig = (refs: Record<string, string> | null | undefined): [strin
 export const layerSig = (n: SnapNode): { own: unknown; type: unknown; place: unknown[]; links: unknown; driven: unknown } => {
   const { kids: _k, main: _m, refs: _r, ...sig } = signatureOf({ name: n.name, type: n.type, ...Object.fromEntries([...readsOf(n.type), ...GRID_KEYS].map((k) => [k, n[k]])) }, true);
   const take = (keys: readonly string[]): unknown[] => keys.map((k) => { const v = sig[k]; delete sig[k]; return v ?? null; });
-  const place = take(PLACE), type = take(TYPE), driven = take(['visible', 'props']);
+  const place = take(PLACE), type = [...take(TYPE), ...n.at!.typed], driven = take(['visible', 'props']);
   return { own: [sig, n.at!.extra], type, place, driven, links: linkSig(n.componentPropertyReferences as Record<string, string> | null | undefined) };
 };
 
