@@ -54,8 +54,10 @@ import { combineOf, coordKey, keptSwitch, partRenames, type ComponentRename, slo
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, partialWriteOf, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
-import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauses, nodesByPath, faceMark, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, recordBegun, addingOn, noteAdding, recordLinks, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, propId, writeBaseline } from './member-baseline';
-import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGone, lookOf, saysNow, switchedIn, type AsRead, type Look, type Meanwhile, type RunEdits } from './run-edits';
+import { BASELINE_KEY, CORE_ICONS, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauses, nodesByPath, faceMark, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, recordBegun, addingOn, noteAdding, recordLinks, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, propId, writeBaseline } from './member-baseline';
+import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGone, lookOf, marksSaid, saysNow, switchedIn, type AsRead, type Look, type Meanwhile, type RunEdits } from './run-edits';
+import { layerAt } from './by-hand';
+import { RETIRED_ICONS } from './icon-retire';
 import { drivenIn, freedIn, stillSays, type Driven, type Removed } from './freed-words';
 import { renamedPath, renameRecord } from './renamed-paths';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
@@ -1048,10 +1050,12 @@ const settleAdded = async (host: ApplyHost, t: UpdateTarget, p: SetPreview, live
 };
 /** #5890, DRAFT: why a variant was left. */
 const CHANGED_MEANWHILE = 'it changed while the update was running';
+/** #7117, DRAFT: why a variant was left whose icon the update would draw again. */
+const NOTED = 'a layer inside its icon holds an annotation or an export setting, and the update draws that icon again';
 /** #5890, DRAFT: why a set isn't updated. */
 const UNREADABLE_MEANWHILE = "it changed while the update was running, and Figma can't read its properties now, which two variants of one name cause. Run the check again";
 /** #5890: what the run's check read of one set, and what this run has renamed since. */
-type SinceCheck = { members: ReadonlyMap<string, AsRead>; definitions: HostSetView['definitions']; renamed: ReadonlyMap<string, string> };
+type SinceCheck = { members: ReadonlyMap<string, AsRead>; /** #7117: what was on each layer the check named. */ marks: ReadonlyMap<string, string>; definitions: HostSetView['definitions']; renamed: ReadonlyMap<string, string> };
 
 /** AN INSTANCE_SWAP DEFAULT is a node id, which the dry run cannot compare (it has no plan-side id). The plan names its
  *  target; where the set's default points elsewhere, it is moved to that target's id, so an instance placed fresh shows what
@@ -1086,6 +1090,14 @@ const ownSwaps = (c: unknown, snap: SnapNode, keep: Pick<ReadonlySet<string>, 'h
     return link && keep.has(x.path) && (x.fields === null || x.fields.includes('main')) ? [link] : [];
   });
 };
+/** #6979: the swap properties under which a variant somebody made shows an icon of their own: one that isn't Prism3's, or isn't the set's default. An
+ *  earlier icon of Prism3's that is still the default goes with the switch: no update writes this variant, so holding it would hold it for good. */
+const theirIcons = (snap: SnapNode, swaps: readonly { name: string; to: string }[], defs: LiveSet['componentPropertyDefinitions']): string[] => [...nodesByPath(snap).values()].flatMap((n) => {
+  const link = (n.componentPropertyReferences as Record<string, string> | null | undefined)?.mainComponent, to = link && swaps.find((x) => x.name === link.replace(/#[^#]*$/, ''))?.to;
+  const main = n.main as (Marked & { name?: unknown }) | null | undefined, name = String(main?.name ?? '');
+  const ours = CORE_ICONS.has(name) || RETIRED_ICONS.some((x) => name === `icon/${x}`) || !!main?.getSharedPluginData?.(NS, STAMP_KEY);
+  return link && to && n.type === 'INSTANCE' && idOf(main) !== to && !(ours && idOf(main) === defs?.[link]?.defaultValue) ? [link] : [];
+});
 /** #5896: does a variant this update merges away hold a person's work that its check didn't list? Asked of a set before its first write,
  *  and of the sets around it before the ones they nest merge, so both get one answer. */
 const ownSince = async (t: UpdateTarget, mg: NonNullable<SetPreview['merges']>[number], gone: unknown, into: unknown, since: Pick<SinceCheck, 'members' | 'renamed'>, ledger?: readonly ComponentRename[]): Promise<boolean> => {
@@ -1226,7 +1238,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       const ours = new Set<unknown>(mine.map(([, c]) => c)), unknown = new Set(uncheckedIn(p));
       // #6953: and on a variant this run leaves whole, which the switch would reach as well. What the check named there is somebody's, and so is
       // what its record holds as accepted: the check names nothing on one that is up to date.
+      // #6979: and on a variant somebody made themselves, which the switch reaches too. An icon of their own there holds the default.
       if (swaps.length) for (const c of kidsOf(live)) {
+        if (!ours.has(c) && !readBaseline(c) && !(c as Marked).getSharedPluginData?.(NS, STAMP_KEY)) { for (const k of theirIcons(await snapshotMember(c), swaps, live.componentPropertyDefinitions)) chosen.add(k); await tick?.(); continue; }
         // #6979: one skipped for having no record is left whole too, and nothing on it can be named, so every icon on it counts. Only one the check calls
         // that: a retired one is never written, so no choice would ever let the default go.
         const left = ours.has(c) ? undefined : unknown.has(toCoord(String(c.name ?? ''))) ? { has: () => true, size: 1 } : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')).concat(readBaseline(c)?.accepted ?? []));
@@ -1484,7 +1498,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const leftOut = (): void => {
     for (const [member, f] of edits.found) {
       const e = work.members.get(member);
-      if (f.how === 'left') { work.members.delete(member); if (!out.skipped.some((x) => x.member === member)) out.skipped.push({ member, reason: CHANGED_MEANWHILE }); }
+      if (f.how === 'left') { work.members.delete(member); if (!out.skipped.some((x) => x.member === member)) out.skipped.push({ member, reason: edits.noted.includes(member) ? NOTED : CHANGED_MEANWHILE }); }
       else if (e) for (const l of [f.edits.changed, f.edits.added]) for (const path of l) e.keep.add(path);
     }
   };
@@ -1978,11 +1992,13 @@ export const applyUpdate = async (
     ready.push({ t, p, live });
   }
   // #5890: every variant this run may write, as its check read it. Kept as hashes, so the read itself can go.
-  const checked = new Map<SetPreview, Pick<SinceCheck, 'members' | 'definitions'>>();
+  const checked = new Map<SetPreview, Pick<SinceCheck, 'members' | 'marks' | 'definitions'>>();
   for (const { p, stampOnly, carryOnly, descOnly } of ready) {
     const v = views.get(p);
     if (!v || stampOnly || carryOnly || descOnly) continue;
-    checked.set(p, { members: new Map(v.members.map((m) => [m.id, asRead(m.name, m.snap)] as const)), definitions: v.definitions });
+    const at = new Map(v.members.map((m) => [m.name, m.live?.()] as const));
+    const marks = new Map(p.handEdits.flatMap((h) => { const x = layerAt(at.get(h.member), h.path), said = x ? marksSaid(x) : ''; return said ? [[String(x!.id), said] as const] : []; }));
+    checked.set(p, { marks, members: new Map(v.members.map((m) => [m.id, asRead(m.name, m.snap)] as const)), definitions: v.definitions });
     await opts.breathe?.();
   }
   views.clear();
@@ -2265,7 +2281,7 @@ export const applyUpdate = async (
     // #5891: however the set's write ends, the members it leaves unfinished are recorded as they stand, and a finished one's
     // record is cleared.
     const marked: unknown[] = [];
-    const edits = createRunEdits(), removed: Removed = new Map();
+    const edits = createRunEdits(checked.get(p)?.marks), removed: Removed = new Map();
     // #5890: an instance whose content this update carries over can be worked on before its variant's turn, which would drop
     // what was typed. Each is read again right before then, and a variant with one that changed is left.
     if (mig || tmig || nmig) {
@@ -2277,7 +2293,7 @@ export const applyUpdate = async (
       }
     }
     let begun: SetOutcome | undefined;
-    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { needs: needsNow({ t, p }), description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), unlist: unlistFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, marking: opts.marking, edits, removed, around, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(async () => { await leaveMembers(marked, t, edits, opts.marking ?? (opts.breathe && pacer(opts.breathe))); await settleAdded(host, t, p, fresh, edits, opts.ledger); }).catch((err: unknown) => {
+    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { needs: needsNow({ t, p }), description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), unlist: unlistFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, marking: opts.marking, edits, removed, around, since: { ...(checked.get(p) ?? { members: new Map(), marks: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(async () => { await leaveMembers(marked, t, edits, opts.marking ?? (opts.breathe && pacer(opts.breathe))); await settleAdded(host, t, p, fresh, edits, opts.ledger); }).catch((err: unknown) => {
       // #4421: a throw after the set moved still says what became of its placed copies. As a set that stopped, so it isn't
       // recorded as built: its checks didn't finish.
       if (begun?.keptDefaults || begun?.notKept || begun?.frees || begun?.loose) res.outcomes.push({ ...begun, stopped: begun.stopped ?? failureDetail(err) });
@@ -2522,6 +2538,7 @@ export const meanwhileLines = (set: string, m: Meanwhile, due = false): string[]
   return [
     ...(m.left.length ? [`${set}: ${n(m.left.length, 'variant')} left, because ${one(m.left, 'it', 'they')} changed while the update was running: ${list(m.left)}. Run the check again.`] : []),
     ...(m.placed.length ? [`${set}: ${n(m.placed.length, 'variant')} left, because an instance of ${one(m.placed, 'it', 'one')} changed while the update was running: ${list(m.placed)}. Run the check again.`] : []),
+    ...(m.noted?.length ? [`${set}: ${n(m.noted.length, 'variant')} left, because a layer inside ${one(m.noted, 'its icon', 'their icons')} holds an annotation or an export setting, and the update draws ${one(m.noted, 'that icon', 'those icons')} again: ${list(m.noted)}. To update ${one(m.noted, 'it', 'them')}, take it off and run the check again.`] : []),
     ...(m.properties.length ? [`${set}: ${n(m.properties.length, 'property', 'properties')} left, because ${one(m.properties, 'it', 'they')} changed while the update was running: ${m.properties.map((x) => `"${x}"`).join(', ')}. Run the check again.`] : []),
     ...(!due && m.kept.length ? [`${set}: ${n(m.kept.length, 'variant')} updated, with ${one(m.kept, 'an edit', 'edits')} made while the update was running kept: ${list(m.kept)}.`] : []),
     ...(!due && m.twice.length ? [`${set}: ${n(m.twice.length, 'variant')} not added, because somebody else added ${one(m.twice, 'it', 'them')} while the update was running: ${list(m.twice)}.`] : []),
