@@ -2516,6 +2516,14 @@ section('together — an edit each of six fixes protects, in one file (#7009, #5
   const update = async () => applyUpdate(host, api as never, targets, previewHashOf(await previewUpdate(host, targets)), { furnish: async (def: string, _s: unknown, _f: unknown, ours?: ReadonlySet<string>) => furnishUpdate(fApi, { outcomes: [{ def }] }, targets, undefined, ours) });
   const pre = (await previewUpdate(host, targets)).sets[0], named = [...new Set(pre.handEdits.map((h) => h.member))].sort();
   ok(named.join('; ') === [iconed, chosen, exposed, stroked].map((m) => String(m.name)).sort().join('; '), `together/named: the check names the four variants, and no other (${JSON.stringify(pre.handEdits.map((h) => `${h.member}: ${h.path}`))})`);
+  {
+    // #7098: and while a sixth variant has no record, the set waits, with all five as they were.
+    const bare = (set.children as Any[]).find((m) => /status=error, size=small, state=rest/.test(m.name)), rec = bare.getSharedPluginData('prism3', BASELINE_KEY), before = spacing(bare);
+    bare.setSharedPluginData('prism3', BASELINE_KEY, '');
+    const o = (await update()).outcomes[0];
+    ok(o.waits === true && String(o.refused).includes(bare.name) && spacing(bare) === before && edits.every(([, read, want]) => read() === want), `together/a variant with no record (#7098): the set waits, names it, and every edit beside it is as it was (${String(o.refused).slice(0, 90)})`);
+    bare.setSharedPluginData('prism3', BASELINE_KEY, rec);
+  }
   for (const turn of ['one update', 'a second']) {
     const res = await update();
     for (const [what, read, want] of edits) ok(!res.refusedAll && read() === want, `together/${what}: is still there after ${turn} (${String(read())}; ${res.refusedAll ?? 'applied'})`);
