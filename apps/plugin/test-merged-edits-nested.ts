@@ -374,7 +374,7 @@ console.log('three deep, and a set whose updates are off');
   m.children.splice(m.children.findIndex((c: any) => c.name === 'my note'), 1);
   setOf().setSharedPluginData('prism3', 'updatesOff', '');
   await runOf(CHAIN);
-  ok(stayed && held.every((x) => x.includes('a layer added or removed by hand, which Overwrite keeps too. Undo that')) && links.every((x) => x.removed) && clean(), `layer/advice: Link's row names the layer, not Overwrite, and with the layer gone and updates on both update (${held.join(' | ')})`);
+  ok(stayed && held.every((x) => x.includes('a layer added or removed by hand, which Use Prism3\'s keeps too. Undo that')) && links.every((x) => x.removed) && clean(), `layer/advice: Link's row names the layer, not Use Prism3's, and with the layer gone and updates on both update (${held.join(' | ')})`);
 }
 {
   // A designer's own component follows a merge, as a placed copy does: one moved out of its set, and one never Prism3's.

@@ -1895,9 +1895,11 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const bare = new Set(uncheckedIn({ states }));
   if (onEdits && (handEdits.length || bare.size)) {
     const edited = new Map<string, SetPreview['handEdits']>(), planFor = new Map(matched.map((l) => [l.m.id, planned.get(l.target)] as const));
+    // What Keep does with the variant as a whole (`plan` in `update-apply.ts`): leaves it out of the update for its edits.
+    const moved = new Set([...states.filter((s) => s.restructured), ...handEdits.filter((h) => h.lost), ...replacements.filter((r) => r.path === '.')].map((h) => h.member));
     for (const h of handEdits) edited.set(h.member, [...(edited.get(h.member) ?? []), h]);
     onEdits(read.members.filter((m) => edited.has(m.name) || bare.has(m.name)).map((m) => ({
-      name: m.name, id: m.id, snap: m.snap, baseline: m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name) ?? [] })), layerMap);
+      name: m.name, id: m.id, snap: m.snap, baseline: m.baseline, now: baselineOf(m.snap), plan: planFor.get(m.id), live: m.live?.(), edits: edited.get(m.name) ?? [], whole: moved.has(m.name) })), layerMap);
   }
   return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };
@@ -2890,7 +2892,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
       if (combineOf(t.def, ledger)) {
         const { due, off: held } = await combineDue(host, t, v.set, ledger, breathe), blocked = preview.blockers.length > 0;
         if (!blocked) for (const name of held) preview.blockers.push(WHY.partOff(name));
-        if (due.length) { if (!blocked) preview.combine = due; preview.previewHash = fnv(JSON.stringify([preview.previewHash, due])); }
+        // #7086: a set only Theme blocks takes them over once Theme has run, so they are listed before it.
+        if (due.length) { if (!blocked || (preview.themeBlocked && !held.length)) preview.combine = due; preview.previewHash = fnv(JSON.stringify([preview.previewHash, due])); }
       }
       const unreadable = carryUnreadable(v.set);
       if (unreadable.length) preview.carryUnreadable = unreadable;
@@ -3348,7 +3351,7 @@ export const drawnOf = (p: SetPreview): string => fnv(JSON.stringify([p.place, p
 /** One set as Update file's scoped check posts it (#2909): its counts, whether it is blocked (and, #3713, why) or up to date, and, on a
  *  published set, its consumer-breaking line (#2831). `def` is the target's id, which the preview's set name may not
  *  be. */
-export const checkedSetOf = (p: SetPreview, def: string, run: readonly SetPreview[] = []): CheckedSet => ({
+export const checkedSetOf = (p: SetPreview, def: string, run: readonly SetPreview[] = [], breaking = p.breaking?.length ? p.breaking : p.themeBlocked ? breakingOf(p, true) : []): CheckedSet => ({
   def, hash: p.previewHash, drawn: drawnOf(p), members: p.counts.members, update: p.counts.update, add: p.counts.add, drop: p.counts.drop,
   handEdited: editedIn(p), edits: p.editsPrint ?? '', noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
   ...(p.editList ? { list: p.editList } : {}),
@@ -3356,12 +3359,13 @@ export const checkedSetOf = (p: SetPreview, def: string, run: readonly SetPrevie
   ...(p.themeBlocked ? { themeBlocked: true as const } : {}),
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.
   ...(p.blockers.length ? { reasons: [...p.blockers] } : {}),
-  ...(p.breaking?.length ? { breaks: breakingSummary(p.breaking, p.set) } : {}),
+  // #7086: a set only Theme blocks lists them too, since a run with Theme in goes on to make them. The panel counts only the sets its run takes.
+  ...(breaking.length ? { breaks: breakingSummary(breaking, p.set) } : {}),
   // #5895: beside it, the properties the update removes and the ones it keeps because Prism3 can't tell it made them.
   ...(rowNotes(p) ? { rebuilds: rowNotes(p) } : {}),
   ...(overwriteEnds(p, def, run) ? { overwriteEnds: overwriteEnds(p, def, run) } : {}),
   // #3711 (Q-UF2 A): each of those changes named, for the callout above Update file's button, and how many in all.
-  ...(p.breaking?.length ? { changes: { count: p.breaking.length, lines: consumerLines(p.set, p.breaking), kinds: changeKinds(p.breaking) } } : {}),
+  ...(breaking.length ? { changes: { count: breaking.length, lines: consumerLines(p.set, breaking), kinds: changeKinds(breaking), breaking: breaking.filter(breaksConsumers).map((b) => fnv(breakingLine(p.set, b))) } } : {}),
 });
 
 /** #4481 (owner decision A): a set's changes for files that use the library, counted by what they do there, uncapped,
@@ -3449,7 +3453,7 @@ export const waitsFor = (merges: SetPreview['merges']): string => {
   const l = (merges ?? []).filter((x) => x.own);
   if (!l.length) return '';
   const one = l.length === 1, more = l.length - DIFFERENCE_LINES;
-  return `It merges away ${n(l.length, 'variant')} that ${one ? 'was' : 'were'} edited by hand, or that Prism3 can't check for hand edits (${l.slice(0, DIFFERENCE_LINES).map((x) => x.member).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}). To let ${one ? 'it' : 'them'} merge, choose Overwrite for this set. To keep one, move it out of the set first, then check again: the check says if something nested in it would still change`;
+  return `It merges away ${n(l.length, 'variant')} that ${one ? 'was' : 'were'} edited by hand, or that Prism3 can't check for hand edits (${l.slice(0, DIFFERENCE_LINES).map((x) => x.member).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}). To let ${one ? 'it' : 'them'} merge, choose Use Prism3's for this set. To keep one, move it out of the set first, then check again: the check says if something nested in it would still change`;
 };
 /** #7098: the variants an update would write that Prism3 built and has no record of. */
 export const uncheckedIn = (p: Pick<SetPreview, 'states'>): string[] => p.states.filter((s) => s.state === 'noBaseline').map((s) => s.member);
@@ -3469,12 +3473,12 @@ export const uncheckedLine = (p: Pick<SetPreview, 'states' | 'counts' | 'handEdi
 };
 /** #5896, DRAFT: why a set waits for the ones that use it, or ''. */
 const HELD: Record<HeldBy['why'], (set: string) => string> = {
-  edited: (x) => `It merges away variants that ${x} still uses, and ${x} waits for a variant that was edited by hand, or that Prism3 can't check for hand edits. Update ${x} first, or in the same run with Overwrite`,
+  edited: (x) => `It merges away variants that ${x} still uses, and ${x} waits for a variant that was edited by hand, or that Prism3 can't check for hand edits. Update ${x} first, or in the same run with Use Prism3's`,
   line: (x) => `It merges away variants that ${x} still uses, and ${x} can't be updated as it is. Its row in Updates says why`,
-  off: (x) => `It merges away variants that ${x} still uses, and Prism3 turned ${x}'s updates off around edits made by hand. Turn them back on and choose Overwrite for ${x}. To let this set go on without it, turn ${x}'s updates on, then off again`,
+  off: (x) => `It merges away variants that ${x} still uses, and Prism3 turned ${x}'s updates off around edits made by hand. Turn them back on and choose Use Prism3's for ${x}. To let this set go on without it, turn ${x}'s updates on, then off again`,
   out: (x) => `It merges away variants that ${x} still uses, and ${x} isn't part of this update. Update both together`,
   name: (x) => `It merges away variants that "${x}" still uses, a set that holds variants Prism3 built and isn't one it knows. If you renamed Prism3's set, give it back its own name. If you made this one, detach what those variants nest first`,
-  layer: (x) => `It merges away variants that ${x} still uses, in a variant with a layer added or removed by hand, which Overwrite keeps too. Undo that, turn ${x}'s updates back on if they're off, and update both together`,
+  layer: (x) => `It merges away variants that ${x} still uses, in a variant with a layer added or removed by hand, which Use Prism3's keeps too. Undo that, turn ${x}'s updates back on if they're off, and update both together`,
   since: (x) => `It merges away a variant that "${x}" uses, and this update's check didn't show that. Check again`,
 };
 /** #6851, DRAFT: why a set waits for placed instances, or ''. Their names go last: Report a problem cuts a line at the first. */
@@ -3628,11 +3632,12 @@ export const previewLine = (p: SetPreview): string => {
 };
 
 /** #2831 — what a set's update breaks for library consumers, from what its dry run lists. Empty for a set that is not
- *  published (nothing reaches another file), and for a set the update refuses (it changes nothing). A replacement of
+ *  published (nothing reaches another file), and for a set the update refuses (it changes nothing). `afterTheme` (#7086), for a set
+ *  only Theme blocks: what it breaks once Theme has run, in a run that goes on to update it. A replacement of
  *  the member itself is left out: the update refuses that member, so it is not replaced. The replacements are read from
  *  `replacedLayers` (#3025), uncapped and only on members the update acts on, never from the capped `replacements`. */
-export const breakingOf = (p: SetPreview): Breaking[] => {
-  if (!isPublished(p.publish) || p.blockers.length) return [];
+export const breakingOf = (p: SetPreview, afterTheme = false): Breaking[] => {
+  if (!isPublished(p.publish) || (p.blockers.length && !afterTheme)) return [];
   const hidden = (name: string): boolean => name.startsWith('_') || name.startsWith('.');
   return [
     ...(p.setRename && hidden(p.setRename.to) && !hidden(p.setRename.from) ? [{ kind: 'private' as const, ...p.setRename }] : []),

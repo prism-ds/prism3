@@ -68,7 +68,7 @@ import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText
 import { ensureFileComponents } from './file-components';
 import { ensureDocsParts } from './docs-parts';
 import type { DocsPartsApi, DocsPartsPage, DocsPartsResult } from './docs-parts';
-import { runStyleGuide, removeRetiredTables, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, catalogPace, behindSections, cardSetsIn, catalogFor, isSetUp, editedTables, SKIP_REASON } from './style-guide';
+import { runStyleGuide, removeRetiredTables, tablesDrawn, untouchedTables, offTables, styleGuideSummary, readCatalog, catalogPace, behindSections, cardSetsIn, catalogFor, isSetUp, editedTables, SKIP_REASON } from './style-guide';
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
 import { blockHeadersLines, pageHeaderItems, placeBlockHeaders } from './page-header';
@@ -551,7 +551,10 @@ let fileBefore: FileSeen | null = null;
 let undone = false;
 /** #6009: the file the last `brandMoved` refusal was about. */
 let fileTold: FileSeen | null = null;
-/** #6009: what the last Theme write knew as it ended, whoever ran it. */
+/** #7097: the file an agent's `apply-theme` was last refused over, which its `replace` covers. Apart from `fileTold`: what an
+ *  agent was told, the person wasn't. */
+let agentTold: FileSeen | null = null;
+/** #6009: what the last Theme write knew as it ended, finished or not, whoever ran it. */
 let fileWritten: FileSeen | null = null;
 /** #6009: the read `restoreToUi` starts as the panel opens, which a Theme write waits for. */
 let openRead: Promise<void> = Promise.resolve();
@@ -588,43 +591,52 @@ const writesKnown = async (next: ThemeWrite, was: FileSeen, { mark, values }: Pi
 };
 /** #6009: why a Theme write may not go on, as a throw `applyTheme` answers. From the panel: the file's brand is not the one
  *  this panel knows, so writing would put an old one back over a teammate's or an agent's. A file with no brand, or
- *  with `input` already, has none to lose. From an agent (#6009, choice 2 A): the panel holds edits the file does not, which the write would then load over.
+ *  with `input` already, has none to lose. From an agent, two: the panel holds edits the file does not, which the write would then
+ *  load over (#6009, choice 2 A); and the panel's own reason, by the same check (#7097), where what this window's last write left is known too,
+ *  since the panel may not have taken that brand. `replace`: the agent says to write over what it was last refused over.
  *  `set-override` asks that itself, and sends the panel its own brand. It starts from the saved brand, so it stops unless the
- *  file still holds that brand with the values it wrote. Answers the file as it was just read, which the
- *  window knows; nothing for an agent's `apply-theme`, which isn't asked about it (`runApplyTheme` then reads it). */
+ *  file still holds that brand with the values it wrote. Answers the file as it was just read, which the window knows. */
 class ThemeStop extends Error { constructor(readonly verdict: { loadable: boolean; variables?: true } | null, readonly line: string, readonly refusal?: OverrideRefusal) { super(line); } }
-const stopTheme = async (next: ThemeWrite, sink: ActionSink): Promise<FileValues | null | undefined> => {
+const stopTheme = async (next: ThemeWrite, sink: ActionSink, replace = false): Promise<FileValues | null | undefined> => {
   const { input } = next;
   if (sink !== uiSink) {
     const held = agentCmd === 'set-override' ? await holdsBrand(overrideFrom) : undefined;
     const reason = held !== undefined ? (held ? null : 'file-moved')
       : panelInput && panelUnsaved && !holdsInput(figma.root, panelInput) && markOf(panelInput) !== markOf(input) ? 'theme-unsaved' : null;
     if (reason) { const r = wholeRunRefusal(reason); throw new ThemeStop(null, r.line, r); }
-    return held;
+    if (held !== undefined) return held;
   }
   await openRead;
   const now = await readNow();
-  const was = fileSeen;
+  const agent = sink !== uiSink;
+  // Each once: after the panel takes an agent's brand, the first two are one.
+  const knows = agent ? [...new Set([fileSeen, fileWritten, ...(replace ? [agentTold] : [])])] : [fileSeen];
   const { mark, values } = now;
   // The reads take turns, so a saved brand can arrive during them: then the check starts again.
-  const go = () => (stillAt(now) ? values : stopTheme(next, sink));
+  const go = () => (stillAt(now) ? values : stopTheme(next, sink, replace));
   if (!mark && values?.bare) return go();   // no theme in the file, so none to lose
-  // What this panel knows, unmoved: under the saved brand it knows, or under none.
-  if (was?.sure && (!mark || mark === was.mark) && (!now.coming || now.coming === was.coming || now.coming === wordFor(was.mark))
-    && (was.values && values ? !(await valuesMoved(was.values, values, handBack())) : !!was.replace && !was.values && !values)
-    && await writesKnown(next, was, now)) return go();
-  // Or the file shows the values go with its saved brand, and that is the one this panel knows or the one being written.
-  const ours = !!was && [mark, markAsRead(mark)].some((m) => m === was.mark || m === markOf(input));
-  if (was && ours && await heldAgrees(figma.root, mark, values, handBack())) return go();
-  // #6832: or a version from before the stamps came back under this panel, and its own record shows it. Known from here, so the look
-  // after the version is saved only asks whether anything moved since: not after an Undo reset, which takes back what a load showed. A panel
-  // that never could tell whose the values are asks the record too, since the version can come back with the same stamp, word and record.
-  if (was && ours && (was.data !== now.data || !was.sure) && beforeStamps(figma.root) && await fileAgrees(figma, mark, values, handBack(), next)) {
-    if (!undone && stillAt(now)) { fileSeen = { ...now, sure: true }; reaches = { next, was: fileSeen }; }
-    return go();
+  const isOurs = (was: FileSeen | null): boolean => !!was && [mark, markAsRead(mark)].some((m) => m === was.mark || m === markOf(input));
+  for (const was of knows) {
+    // What this panel knows, unmoved: under the saved brand it knows, or under none.
+    if (was?.sure && (!mark || mark === was.mark) && (!now.coming || now.coming === was.coming || now.coming === wordFor(was.mark))
+      && (was.values && values ? !(await valuesMoved(was.values, values, handBack())) : !!was.replace && !was.values && !values)
+      && await writesKnown(next, was, now)) return go();
+    // Or the file shows the values go with its saved brand, and that is the one this panel knows or the one being written.
+    const ours = isOurs(was);
+    if (was && ours && await heldAgrees(figma.root, mark, values, handBack())) return go();
+    // #6832: or a version from before the stamps came back under this panel, and its own record shows it. Known from here, so the look
+    // after the version is saved only asks whether anything moved since: not after an Undo reset, which takes back what a load showed. A panel
+    // that never could tell whose the values are asks the record too, since the version can come back with the same stamp, word and record.
+    if (was && ours && (was.data !== now.data || !was.sure) && beforeStamps(figma.root) && await fileAgrees(figma, mark, values, handBack(), next)) {
+      if (!agent && !undone && stillAt(now)) { fileSeen = { ...now, sure: true }; reaches = { next, was: fileSeen }; }
+      return go();
+    }
   }
-  fileTold = { ...now, sure: true, replace: true };
-  if (was && mark && !ours) {
+  const told: FileSeen = { ...now, sure: true, replace: true };
+  const brandIsNew = !!mark && knows.some((w) => w !== null) && !knows.some(isOurs);
+  if (agent) { agentTold = told; const r = wholeRunRefusal(brandIsNew ? 'theme-brand-moved' : 'theme-values-moved'); throw new ThemeStop(null, r.line, r); }
+  fileTold = told;
+  if (brandIsNew) {
     const { loadable } = brandMark(figma.root);
     throw new ThemeStop({ loadable }, loadable ? BRAND_MOVED_LINE : BRAND_MOVED_UNREAD);
   }
@@ -656,17 +668,18 @@ const noteEdits = async (): Promise<void> => {
   } catch (e) { failed('the file', e); }
 };
 
-const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown): Promise<void> => {
+const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown, replace = false): Promise<void> => {
   let began: WriteNotes | null = null as WriteNotes | null;   // #5828: set once the write starts, so if it threw a mode may have its new name; #6009
+  let from = '';   // #7097: the saved brand as the last check passed
   undone = false;
   const next: ThemeWrite = { input, choices, modesWere };
   try {
-    await stopTheme(next, sink);
+    await stopTheme(next, sink, replace);
     const asked = panelInput ? canon(panelInput) : null;
     // The write sequence — fonts first, pre-flight, then the guarded executor calls — lives in
     // `apply-theme.ts` since #111, so the MCP paste harness can prove parity against this exact path. The
     // global `figma` is the host; everything below this line (the report) is unchanged.
-    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, (notes) => saveVersion(figma, { run: 'apply-theme' }).then(async () => { await noteEdits(); const known = await stopTheme(next, sink); if (known !== undefined) notes.start(known, true); began = notes; }), themePace(sink), choices, modesWere);
+    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, (notes) => saveVersion(figma, { run: 'apply-theme' }).then(async () => { await noteEdits(); const known = await stopTheme(next, sink, replace); if (known !== undefined) notes.start(known, true); from = brandMark(figma.root).mark; began = notes; }), themePace(sink), choices, modesWere);
     const { colorFiles, floatPlan, fontPlan, motionPlan } = plans;
     // #6020: the brand is too large for the file to store, refused before the first write, as the two caps below are.
     if (!guarded.ok && guarded.brandSize) { sink.data({ brandSize: guarded.brandSize }); const line = brandSizeLine(guarded.brandSize); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
@@ -695,7 +708,10 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     markFileSeen();   // #5484: a brand this person wrote here is no news to them
     const seen = fileWritten = { mark: markOf(input), values: guarded.result.held, coming: '', data: themeData(figma.root), sure: !!guarded.result.held };
     if (sink === uiSink) { if (!undone) fileSeen = seen; }
-    else if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
+    else {
+      agentTold = null;   // #7097: `replace` covers one write
+      if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
+    }
     const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames, modeMoves } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
@@ -910,7 +926,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       return;
     }
     // #6009: a write that got part-way knows what it set so far. The saved brand may be either one by now.
-    if (began && sink === uiSink && fileSeen && !undone) { const mark = brandMark(figma.root).mark === markOf(input) ? markOf(input) : fileSeen.mark; fileSeen = { mark, values: began.values(), coming: mark === markOf(input) ? '' : wordFor(markOf(input)), data: themeData(figma.root), sure: true }; }
+    // #7097: an agent's too, so its next try isn't refused over its own. The panel isn't told of that, so its next write asks.
+    if (began && (sink !== uiSink || fileSeen)) { const mark = brandMark(figma.root).mark === markOf(input) ? markOf(input) : sink === uiSink ? fileSeen!.mark : from; fileWritten = { mark, values: began.values(), coming: mark === markOf(input) ? '' : wordFor(markOf(input)), data: themeData(figma.root), sure: true }; if (sink === uiSink && !undone) fileSeen = fileWritten; }
     // #3697 H4 (D3703.1 B): the class, then the host's message; Report a problem keeps only the class.
     const failure = `write failed: ${failureDetail(e)}`;
     postVerdict({ type: 'apply-result', ok: false, headline: APPLY_FAILED_HEADLINE, summary: failure, lines: [failure], ...(began && sink === uiSink ? { modes: 'part' as const } : {}) }, sink);
@@ -2973,7 +2990,9 @@ const breathe = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 const keptChoices = (x: unknown): UpdateChoices['sets'] => {
   if (!x || typeof x !== 'object') return undefined;
   const e = Object.entries(x as Record<string, unknown>).filter(([, v]) => v === 'keep' || v === 'overwrite' || v === 'accept' || v === 'unrecorded');
-  return e.length ? Object.fromEntries(e.map(([k, v]) => [k, v === 'unrecorded' ? { handEdits: 'keep' as const, noBaseline: 'update' as const } : { handEdits: v as 'keep' | 'overwrite' | 'accept' }])) : undefined;
+  // #5484: Keep, with variants to stop listing. A name that isn't a string is dropped: that edit stays listed.
+  const un = Object.entries(x as Record<string, { unlist?: unknown } | null>).flatMap(([k, v]) => (v && typeof v === 'object' && Array.isArray(v.unlist) ? [[k, { handEdits: 'keep' as const, unlist: v.unlist.filter((n): n is string => typeof n === 'string') }] as const] : []));
+  return e.length + un.length ? Object.fromEntries([...e.map(([k, v]) => [k, v === 'unrecorded' ? { handEdits: 'keep' as const, noBaseline: 'update' as const } : { handEdits: v as 'keep' | 'overwrite' | 'accept' }] as const), ...un]) : undefined;
 };
 const unknownDef = (defId: string, sink: ActionSink): void => {
   const why = unknownSet(defId, setsOf(brandOf(undefined)));
@@ -3698,7 +3717,9 @@ const styleGuideCatalog = async (): Promise<void> => {
   try {
     const catalog = await readStyleGuideCatalog();
     // #5411: with style guides on None, the tables Clean up offers, read only then: each one is read whole.
-    postToUi({ type: 'style-guide-catalog', catalog: guidesNone() ? { ...catalog, removable: await untouchedTables(figma.root.children as unknown as Parameters<typeof untouchedTables>[0], handBack()) } : catalog });
+    const off = guidesNone() ? await offTables(figma.root.children as unknown as Parameters<typeof offTables>[0], handBack()) : null;
+    postToUi({ type: 'style-guide-catalog', catalog: off ? { ...catalog, removable: off.filter((t) => !t.why),
+      edited: off.filter((t) => t.why).map(({ id, name, why }) => ({ id, name, ...(why === 'unchecked' ? { unrecorded: true as const } : {}) })) } : catalog });
   } catch (e) {
     postToUi({ type: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: (e as Error)?.message ?? String(e) });
   }
@@ -3864,7 +3885,7 @@ const styleGuideCleanup = async (ids: string[], untouched: string[], sink: Actio
     if (ids.length) await saveVersion(figma, { run: 'tables' });
     // Listed as nobody's while style guides were None: not removed once they are kept again.
     const back = guidesNone() ? [] : ids.filter((id) => untouched.includes(id));
-    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids.filter((id) => !back.includes(id)), untouched);
+    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids.filter((id) => !back.includes(id)), untouched, guidesNone());
     left.push(...back);
     const n = removed.length;
     const summary = n ? `${n} table${n === 1 ? '' : 's'} removed: ${removed.join(', ')}` : 'No table removed';
@@ -4585,7 +4606,7 @@ onUiMessage((msg: UiToMain) => {
       // agent's confirmed `update-components` is: the same action.
       // #3421 (Q39 A): a Kept edits set's own choice rides `sets` (`UpdateChoices.sets`), over the one for every set.
       void ACTIONS.updateComponents(msg.defs, msg.previewHash, { handEdits: msg.handEdits, ...(keptChoices(msg.sets) ? { sets: keptChoices(msg.sets) } : {}),
-        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}), ...(Array.isArray(msg.dropSizes) ? { dropSizes: msg.dropSizes.filter((x) => typeof x === 'string') } : {}), ...(msg.holdCover === true ? { holdCover: true } : {}), ...(msg.seen ? { seen: msg.seen } : {}), ...(msg.blocked ? { blocked: msg.blocked } : {}) }, msg.input, uiSink);
+        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}), ...(Array.isArray(msg.dropSizes) ? { dropSizes: msg.dropSizes.filter((x) => typeof x === 'string') } : {}), ...(msg.holdCover === true ? { holdCover: true } : {}), ...(msg.seen ? { seen: msg.seen } : {}), ...(msg.blocked ? { blocked: msg.blocked } : {}), ...(msg.more ? { more: msg.more } : {}) }, msg.input, uiSink);
       return;
     case 'update-run':
       // #6722: one press of Update file, from its start to its end, is one undo step.

@@ -178,7 +178,7 @@ const ROWS: Row[] = [
   { what: 'A variable bound to a font', noticed: 'No', happens: GONE, changes: [
     { name: 'variable bound to a font', guide: 'a variable bound to a font', make: (m) => { const n = text(m); n.boundVariables = { ...n.boundVariables, fontFamily: [alias('mine')] }; } }] },
   { what: 'An edit accepted, or a variant updated with no record or after being adopted, before this version', noticed: 'No', happens: 'Not marked then, so removed with the size', alone: true, changes: [
-    { name: 'accepted before', guide: 'an edit accepted as baseline', make: async (m) => { await accept(m); unmarked(m); } },
+    { name: 'accepted before', guide: 'an edit you stopped listing', make: async (m) => { await accept(m); unmarked(m); } },
     { name: 'updated with no record before', guide: 'a variant updated with no record', make: async (m) => { await unrecorded(m); unmarked(m); } },
     { name: 'adopted and updated before', guide: 'after Prism3 adopted it', make: async (m) => { await adopt(m); await update(await check(T), null, T); unmarked(m); } }] },
 ];

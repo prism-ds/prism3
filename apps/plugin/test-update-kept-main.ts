@@ -39,7 +39,8 @@ import type { Node } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
-import { applyComponentPlan } from './src/write-components';
+import { applyComponentPlan, STAMP_KEY } from './src/write-components';
+import { NS } from './src/persist-figma';
 import { entryFor, readLedger, recordSets, LEDGER_KEY } from './src/as-built-ledger';
 import { choicesHeld, seenOf } from '../studio/src/state/update-file';
 import { UPDATES_OFF_KEY } from './src/updates-off';
@@ -229,6 +230,12 @@ ok(ownBefore.length === 4 && tagProps().length === 6 && !madeOnTag().length, `pr
 // set is left part updated, so main.ts must leave its ledger entry as it was: the set still reads due, and Update
 // file's checklist still offers the update that finishes it.
 const cTag = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
+// #7086: a set the panel says would break more than its list named is left whole, and the result says so.
+// Mutation: `more` not passed on by main.ts's `update-sets` → `main/breaks more`.
+const tagC = cTag?.sets?.[0], tagWas = JSON.stringify((setOf('tag').children as Node[]).map((m) => [m.name, (m as any).getSharedPluginData(NS, STAMP_KEY)]));
+const uMore = await send({ type: 'update-sets', defs: ['tag'], previewHash: cTag?.previewHash, handEdits: 'keep', seen: { tag: [tagC?.hash, tagC?.drawn] }, more: ['tag'] }, ['component-update-result']);
+ok(uMore?.ok === false && /would break more/.test(String(uMore?.summary)) && JSON.stringify((setOf('tag').children as Node[]).map((m) => [m.name, (m as any).getSharedPluginData(NS, STAMP_KEY)])) === tagWas,
+  `main/breaks more: main.ts leaves the set as it is, and says why (ok ${uMore?.ok}, "${String(uMore?.summary).slice(0, 200)}")`);
 // Every node of tag's members counts its calls, and the 40th throws once: the run has finished some members by then.
 let calls = 0;
 const STOP_AT = 40;
@@ -309,6 +316,25 @@ const ringBound = checked.filter((m) => JSON.stringify((m as any).strokes ?? [])
 ok(u2?.ok === true && f2?.due?.['radio-control']?.state === 'current' && ringBound === 12,
 
   `main/overwrite chosen: Overwrite chosen for the kept set alone replaces its edits: the 12 rings Prism3 binds to the indicator hold it, and the set reads current (${JSON.stringify({ headline: u2?.headline, state: f2?.due?.['radio-control']?.state, ringBound })})`);
+
+// 5b. #5484 (Q-HE2 A) — STOP LISTING, as the panel sends it: Keep, with the variants it was pressed on. Two rings recolored again, one of them named; the
+// 7 is no variant's name. Mutation: `keptChoices` dropping `unlist` → `main/stop listing`; the panel's check not asked for its list → the same.
+{
+  const [one, two] = checked.slice(0, 2) as any[];
+  const RED2 = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 0.8, g: 0.1, b: 0.1 } }];
+  one.strokes = RED2; two.strokes = RED2;
+  const c = await send({ type: 'update-check-request', defs: ['radio-control'] }, ['update-check']);
+  const u5 = await send({ type: 'update-sets', defs: ['radio-control'], previewHash: c?.previewHash, handEdits: 'keep', sets: { 'radio-control': { unlist: [one.name, 7] } } }, ['component-update-result']);
+  const c5 = await send({ type: 'update-check-request', defs: ['radio-control'] }, ['update-check']);
+  const members = (x: any): string => JSON.stringify((x?.sets?.[0]?.list ?? []).map((e: any) => e.member).sort());
+  ok(members(c) === JSON.stringify([one.name, two.name].sort()) && u5?.ok === true && members(c5) === JSON.stringify([two.name]) && [one, two].every((m) => JSON.stringify(m.strokes).includes('"r":0.8')),
+    `#5484 main/stop listing: of two recolored rings, the one named is kept and no longer listed, and the other is kept and still listed (${members(c)}; ${u5?.headline}; ${members(c5)})`);
+  // And back to Prism3's: changed again, the one that stopped being listed is an edit like any other, which Use Prism3's replaces.
+  one.strokes = [{ ...RED2[0], color: { r: 0, g: 1, b: 0 } }];
+  const c6 = await send({ type: 'update-check-request', defs: ['radio-control'] }, ['update-check']);
+  await send({ type: 'update-sets', defs: ['radio-control'], previewHash: c6?.previewHash, handEdits: 'keep', sets: { 'radio-control': 'overwrite' } }, ['component-update-result']);
+  ok(members(c6) === JSON.stringify([one.name, two.name].sort()) && [one, two].every((m) => JSON.stringify(m.strokes).includes('indicator')), `#5484 main/edited again: a ring that stopped being listed is listed once it changes again, and Use Prism3's puts both back (${members(c6)})`);
+}
 
 // 6. #3870 — USAGE PANELS ADDED MID-RUN (#4809: the switch's "on" is now Docs' add): usage panels not added, tag checked
 // and updated, and Docs' add posted while the update runs. #4541 (owner decision 2026-12-17: refuse): that save is refused

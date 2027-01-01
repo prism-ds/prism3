@@ -117,8 +117,10 @@ export type AgentArgs = {
   /** A full `BrandInput`, as the UI's Apply sends it. #4994: `collisions` are Apply's choices for the variables and styles
    *  a refused apply named as already in the file under another owner, each `skip` or `rename`, keyed by each entry's `key`
    *  in that refusal's `data.conflicts`. One not given is refused again, as in the panel, and that refusal's `data.chosen`
-   *  holds the choices already used, to send back with the new one. */
-  'apply-theme': { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> };
+   *  holds the choices already used, to send back with the new one. Refused too, with nothing written, when
+   *  the file's brand, variables or styles changed since Prism3 last read or wrote them: `data.refusals[0].reason` is
+   *  `theme-brand-moved` or `theme-values-moved`. `replace: true` then writes over what that refusal was about, and nothing that changed since. */
+  'apply-theme': { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'>; replace?: boolean };
   /** A `componentDefs` id; absent means Button, as for the UI message. */
   'build-components': { def?: string };
   /** The page scaffold + the two template assets. No payload. */
@@ -268,9 +270,10 @@ export const RESTYLE_MODES = ['instance-counterpart', 'match-style'] as const;
 export const NODE_WRITE_LIMITS = { edits: 200, versionChars: 200, budgetMs: { min: 100, max: 600_000 } } as const;
 
 /** #2265 PR 2 — what an applied update does with hand edits (design note §5): `keep` (the default), `overwrite` or
- *  `accept`, for every set, or per set by name. Dropped members are never deleted, so there is no choice for them.
+ *  `accept`, for every set, or per set by name. In Updates: Keep mine, Use Prism3's, and Stop listing on every edit (#5484). Dropped members are never deleted, so there is no choice for them.
  *  `noBaseline` is for the members Prism3 has no as-built record of. With none, `overwrite` writes them, `accept` keeps them as they are and records
- *  them, and `keep` leaves their whole set as it is (#7098). */
+ *  them, and `keep` leaves their whole set as it is (#7098).
+ *  There, Keep mine in Updates is `accept`, as `keep` leaves the set waiting. */
 export type UpdateChoiceArgs = {
   handEdits?: 'keep' | 'overwrite' | 'accept'; noBaseline?: 'update' | 'skip';
   sets?: Record<string, { handEdits?: 'keep' | 'overwrite' | 'accept'; noBaseline?: 'update' | 'skip' }>;
@@ -640,7 +643,8 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       if (args.collisions !== undefined && (!isObject(args.collisions) || !Object.values(args.collisions).every((v) => v === 'skip' || v === 'rename'))) {
         return fail('bad-args', 'apply-theme takes args.collisions as { <key>: skip | rename }, keyed by each data.conflicts[].key in the refusal');
       }
-      return { ok: true, command: { ...base, cmd: 'apply-theme', args: { input: args.input as unknown as BrandInput, ...(args.collisions ? { collisions: args.collisions as Record<string, 'skip' | 'rename'> } : {}) } } };
+      if (args.replace !== undefined && typeof args.replace !== 'boolean') return fail('bad-args', 'apply-theme takes args.replace as true, to write over what its last refusal said had changed');
+      return { ok: true, command: { ...base, cmd: 'apply-theme', args: { input: args.input as unknown as BrandInput, ...(args.replace ? { replace: true } : {}), ...(args.collisions ? { collisions: args.collisions as Record<string, 'skip' | 'rename'> } : {}) } } };
     case 'add-queue':
       if (!Array.isArray(args.ids) || !args.ids.length || !args.ids.every((x) => typeof x === 'string' && x)) return fail('bad-args', 'add-queue needs args.ids: one or more component def ids');
       if (typeof args.on !== 'boolean') return fail('bad-args', 'add-queue needs args.on: true to add, false to remove');

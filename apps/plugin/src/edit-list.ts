@@ -26,7 +26,7 @@ type Part = AnatomyPlan['root'];
 type Ports = ReadPorts & { varsNamed?: ReadonlyMap<string, DrawVar> };
 type Value = { text: string; color?: string };
 /** One edited variant, as the check read it. `now` and `baseline` are what the edit was found by. */
-export type EditedVariant = { name: string; id: string; snap: SnapNode; baseline: Baseline | null; now: Baseline; plan?: AnatomyPlan; live?: unknown;
+export type EditedVariant = { name: string; id: string; snap: SnapNode; baseline: Baseline | null; now: Baseline; plan?: AnatomyPlan; live?: unknown; whole?: boolean;
   edits: readonly { path: string; layer?: 'added' | 'removed'; /** The update removes the layer, or builds it again. */ lost?: true }[] };
 
 /** DRAFT words: what a designer calls each setting, by the fields a record holds. The order is the list's. */
@@ -168,16 +168,16 @@ const editsOf = (v: EditedVariant, layers: ReadonlyMap<string, string>, ports: P
   const parts = v.plan ? nodesByPath(v.plan.root as unknown as SnapNode) as unknown as Map<string, Part> : new Map<string, Part>();
   const layered = v.edits.filter((e) => e.layer), top = layered.filter((e) => !layered.some((o) => o.layer === e.layer && e.path.startsWith(`${o.path}/`)));
   const boxes = new Set(top.map((e) => (e.path.includes('/') ? e.path.slice(0, e.path.lastIndexOf('/')) : '.')));
-  const left = top.length ? { left: true as const } : {};
+  const own = { member: v.name, variant }, left = top.length ? { left: true as const } : v.whole ? { whole: true as const } : {};
   return [
-    ...top.map((e): ListedEdit => ({ id: e.layer === 'added' ? idAt(v.live, e.path, v.id) : v.id, variant, layer: lastOf(e.path), did: e.layer!, ...left, fields: [] })),
+    ...top.map((e): ListedEdit => ({ id: e.layer === 'added' ? idAt(v.live, e.path, v.id) : v.id, ...own, layer: lastOf(e.path), did: e.layer!, ...left, fields: [] })),
     ...v.edits.filter((e) => !e.layer).flatMap((e): ListedEdit[] => {
       const marks = e.lost ? marksAt(v.live, e.path) : [];
       // A layer listed for its marks alone has nothing else to name.
       const fields = [...(marks.length && v.baseline && !causes.some((c) => c.path === e.path) ? [] : fieldsOf(v, e.path, boxes.has(e.path), layers, ports, brand, parts, nodes, causes)), ...marks];
       // None: the record shows the layers in it are all that moved, and they are listed.
       if (!fields.length) return [];
-      return [{ id: idAt(v.live, e.path === REACTIONS_PATH ? '.' : e.path, v.id), variant, ...(e.path === '.' || e.path === REACTIONS_PATH ? {} : { layer: lastOf(e.path) }), ...left, fields }];
+      return [{ id: idAt(v.live, e.path === REACTIONS_PATH ? '.' : e.path, v.id), ...own, ...(e.path === '.' || e.path === REACTIONS_PATH ? {} : { layer: lastOf(e.path) }), ...left, fields }];
     }),
   ];
 };
