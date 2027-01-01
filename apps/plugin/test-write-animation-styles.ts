@@ -326,6 +326,21 @@ ok(toastDistance?.type === 'VARIABLE_ALIAS' && byId.get(toastDistance.id ?? '')?
   ok(baked === 8 && rn.misses.filter((m) => m.includes(NUDGE_VAR)).join() === `Toast/enter/default: ${NUDGE_VAR},Reveal/default: ${NUDGE_VAR}`,
     `#4589: without ${NUDGE_VAR} the toast slides by 8px and the miss names the variable (distance ${JSON.stringify(baked)}; misses ${JSON.stringify(rn.misses.filter((m) => m.includes('distance')))})`);
 }
+// #6777: a distance picked as a space step binds that step's variable, typed: `prism/space/400`, which is 32px. A file
+// without it gets the 32px and the named miss. MUTATION: the space branch dropped from `distanceOf` → both fail by name.
+{
+  const STEP_VAR = `${ROOT}/space/400`;
+  const moved = brandTheme({ ...input, motionPersonality: { patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.400' } } } } } as BrandInput);
+  const slideOf = (h: ReturnType<typeof shimOf>) => h.styles.find((st) => st.name === 'Toast/enter/default')?.animationEntries.find((e) => e.styleId === 'Position')?.props.distance;
+  const hs = shimOf([...varsOf(moved), { id: 'V:space:400', name: STEP_VAR, hidden: false, variableCollectionId: 'C:space' }], HOST_KINDS, HOST_PROPS);
+  await apply('a slide by a space step', buildAnimationStylesPlan(moved), hs);
+  const got = slideOf(hs) as { type?: string; id?: string } | undefined;
+  ok(got?.type === 'VARIABLE_ALIAS' && got.id === 'V:space:400', `#6777: a slide by space.400 binds ${STEP_VAR}, not a px literal (got ${JSON.stringify(got)})`);
+  const hn = shimOf(varsOf(moved), HOST_KINDS, HOST_PROPS);
+  const rn = await apply('a file without the space variable', buildAnimationStylesPlan(moved), hn);
+  ok(slideOf(hn) === 32 && rn.misses.includes(`Toast/enter/default: ${STEP_VAR}`),
+    `#6777: without ${STEP_VAR} the toast slides by 32px and the miss names the variable (distance ${JSON.stringify(slideOf(hn))}; misses ${JSON.stringify(rn.misses.filter((m) => m.includes('space')))})`);
+}
 const exitPanel = host.styles.find((s) => s.name === 'Dialog/exit/panel/default');
 ok(byId.get((exitPanel?.animationEntries[0]?.props.easing as { id: string })?.id)?.name === `${ROOT}/motion/preset/surface/exit/easing`,
   'an exit pattern binds its preset\'s exit half (Dialog/exit/panel on surface/exit/easing)');
