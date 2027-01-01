@@ -19,6 +19,7 @@
  *  A FACE IT CAN'T SHOW, SAID (#3138, owner decisions Q1, Q3 A). A line whose face can't load here is drawn in a
  *  fallback and says so; a line whose family has no cut at its weight is drawn at the nearest real cut with
  *  `font-synthesis: none`, and says so. The note sits under the line (`type-sample-note`); `ui/fonts.ts` decides. */
+import { opens, pressParts, PRESS_SAYS } from '../press';
 import { scriptSizesOf, scriptWeightIn, scriptsOf, type Theme, type TypeComposite } from '@prism3/engine';
 import { ARABIC_PROBE, drawFace, faceDraw, fontAvailable, italicIn, type HostFonts } from '../../ui/fonts';
 import { el, hook, palSection, specimen, tokenPillCopy, type SgCtx } from './kit';
@@ -42,7 +43,7 @@ export const TYPE_SAMPLE_SHOWN = (shown: number, own: number): string => `Shown 
 export const TYPE_SAMPLE_TITLE = 'Type sample';
 export const TYPE_SAMPLE_DESC = 'A sample of the brand’s text styles, each labeled with its token name.';
 /** The Type preview's, whose last lines name what they show rather than one token (#5484). DRAFT. */
-export const TYPE_SAMPLE_DESC_MORE = 'Your brand’s text styles in use.';
+export const TYPE_SAMPLE_DESC_MORE = `Your brand’s text styles in use. ${PRESS_SAYS}`;
 
 type Typography = Theme['typography'];
 /** A style with no italic or link modifier in its name. */
@@ -110,7 +111,7 @@ const fitLine = (text: HTMLElement, own: number, size: HTMLElement, room: number
   size.textContent = shown === own ? '' : TYPE_SAMPLE_SHOWN(shown, own);
 };
 
-export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground: { ink: string }, fonts: HostFonts, more = false): HTMLElement => {
+export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground: { ink: string }, fonts: HostFonts, more: ((part: HTMLElement) => void) | null = null): HTMLElement => {
   const sec = palSection(TYPE_SAMPLE_TITLE, more ? TYPE_SAMPLE_DESC_MORE : TYPE_SAMPLE_DESC);
   sec.dataset.sgSection = 'type-sample';   // the shared-section marker (`kit.ts`'s header)
   const fams = ty.familiesByMode?.[mode] ?? ty.families;
@@ -147,6 +148,8 @@ export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground
     if (ls !== undefined) text.style.letterSpacing = `${ls}em`;
     if (italicIn(comp, mode)) text.style.fontStyle = 'italic';
     if (comp.textCase !== 'none') text.style.textTransform = comp.textCase;
+    const named = comp.group.charAt(0).toUpperCase() + comp.group.slice(1);
+    if (more) opens(text, comp.group === 'code' ? '@family-select [data-group="code"]' : `type.${comp.group}.${comp.variant}`, `${named}${comp.group === 'code' ? '' : ` ${comp.variant}`}, ${words}`);   // Code has one size, so no row sets it
     row.append(tokenPillCopy(`type.${comp.path}`), text);
     // #4186: the line under a sample drawn smaller than its style, inked and sized as the face note below it.
     const size = c.painted(specimen(hook(el('p', 'tsm-note'), 'type-sample-size')), ground.ink, 'color');
@@ -179,30 +182,30 @@ export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground
       return drawFace(n, faceDraw(stack[0], weight, slant, fonts));
     };
     /** A line that isn't one style: its name, its parts in the body size, and under it each thing its faces can't show. */
-    const said = (id: string, name: string, parts: ReadonlyArray<readonly [string, (n: HTMLElement) => string | null]>): HTMLElement => {
+    const said = (id: string, name: string, parts: ReadonlyArray<readonly [string, (n: HTMLElement) => string | null, string]>): HTMLElement => {
       const row = hook(el('div', 'tsm-row'), MORE), text = specimen(el('p', 'tsm-text'));
       row.dataset.line = id;
       const head = c.painted(specimen(el('p', 'tsm-note', name)), 'text.secondary', 'color');
       Object.assign(head.style, { margin: '0', fontSize: '12.5px', color: c.paint(c.cur, 'text.secondary') });
       Object.assign(text.style, { color: ink, fontSize: `${body ? sizeOf(body) : 16}px`, lineHeight: '1.5' });
-      const notes = parts.map(([words, dress], i) => { const n = specimen(el('span', undefined, words)); n.style.color = ink; text.append(...(i ? [' · '] : []), n); return dress(n); });
+      const notes = parts.map(([words, dress, target], i) => { const n = opens(specimen(el('span', undefined, words)), target); n.style.color = ink; text.append(...(i ? [' · '] : []), n); return dress(n); });
       row.append(head, text);
       for (const note of new Set(notes)) if (note) noted(row, note);
       list.append(row);
       return text;
     };
     const inBody = (n: HTMLElement, weight: number): string | null => face(n, stackOf('body'), weight, slanted(body));
-    said('weights', 'Weights', wrs.map((w) => [w.role.charAt(0).toUpperCase() + w.role.slice(1), (n) => inBody(n, w.value)]));
+    said('weights', 'Weights', wrs.map((w) => [w.role.charAt(0).toUpperCase() + w.role.slice(1), (n) => inBody(n, w.value), `@weight-pick [data-role="${w.role}"]`]));
     // Only what the brand ships: a type with no italic styles draws none, one with no link styles draws no link, and one set
     // to Italic only draws nothing upright.
     const groups = ['body', ...fams.map((x) => x.group)];
     const italic = groups.map((g) => of(g, (x) => !x.link && (x.italic || slanted(x)))).find((x) => x);
     const link = groups.map((g) => of(g, (x) => x.link)).find((x) => x);
-    const styled: [string, (n: HTMLElement) => string | null][] = [];
-    if (italic) styled.push(['An italic phrase', (n) => face(n, stackOf(italic.group), numOf(italic), true)]);
-    if (link) styled.push(['An underlined link', (n) => { n.style.color = c.paint(c.cur, 'text.link.rest'); applyUnderline(n, ty.underline); return face(n, stackOf(link.group), numOf(link), slanted(link)); }]);
+    const styled: [string, (n: HTMLElement) => string | null, string][] = [];
+    if (italic) styled.push(['An italic phrase', (n) => face(n, stackOf(italic.group), numOf(italic), true), `@italic-row [data-group="${italic.group}"]`]);
+    if (link) styled.push(['An underlined link', (n) => { n.style.color = c.paint(c.cur, 'text.link.rest'); applyUnderline(n, ty.underline); return face(n, stackOf(link.group), numOf(link), slanted(link)); }, '@type-underline-switch']);
     if (styled.length) said('styles', italic && link ? 'Italic and links' : italic ? 'Italic' : 'Links', styled);
-    said('phone', 'Sizes on a phone', picks.slice(0, 3).map((x) => [`${x.group.charAt(0).toUpperCase()}${x.group.slice(1)} ${x.variant} ${phoneOf(x)}px`, (n) => inBody(n, numOf(body))]));
+    said('phone', 'Sizes on a phone', picks.slice(0, 3).map((x) => [`${x.group.charAt(0).toUpperCase()}${x.group.slice(1)} ${x.variant} ${phoneOf(x)}px`, (n) => inBody(n, numOf(body)), x.group === 'body' ? `type.body.${x.variant}` : `@type-size-mobile [data-group="${x.group}"][data-variant="${x.variant}"]`]));
     // Arabic as the brand ships its body text: the size, line height and weight are the engine's, which the token files and
     // Figma read too (`script-type.ts`).
     const arabic = scriptsOf({ typography: ty }).find((x) => x.name === 'arabic');
@@ -211,12 +214,13 @@ export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground
         const note = face(n, [arabic.font, 'sans-serif'], scriptWeightIn({ typography: ty }, arabic.set, body.weightRole, mode), false);
         // An Arabic font can carry no Latin letters, which is what the note's own check measures.
         return fontAvailable(arabic.font, ARABIC_PROBE) ? null : note;
-      }]]);
+      }, '@language-arabic']]);
       text.lang = 'ar'; text.dir = 'rtl';
       Object.assign(text.style, { justifySelf: 'stretch', fontSize: `${scriptSizesOf(arabic, ty.sizesPx, 'body', body.variant, [sizeOf(body), phoneOf(body)])[0]}px`, lineHeight: String(arabic.lineHeights.body) });
     }
   }
   sec.append(list);
+  if (more) pressParts(list, 'Sample', sec.querySelector<HTMLElement>('.psec-d'), more);
   // #4186: fit each line to the list's width when it is laid out, when it resizes, and when a face finishes loading (a face
   // that arrives late draws its words wider or narrower than the fallback measured). A list taken out of the page reads 0
   // wide once, and the observer and listener go with it.
