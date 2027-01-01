@@ -20,8 +20,9 @@
  *                an update configures in place → `replaced/no dangling`, `replaced/current`.
  *   orphan/…     a destination the host still resolves, to an orphan with no parent, DANGLES: the member reads "to
  *                update", never hand-edited. Mutation: existence checked, not `parent` → `orphan/dangling`. It does
- *                so too where no record or a hand edit elsewhere would otherwise decide the state. Mutation: the
- *                dangle dropped from the state's first test → `orphan/no record`, `orphan/hand-edited`. A layer added or
+ *                so too where a hand edit elsewhere would otherwise decide the state. Mutation: the dangle dropped from
+ *                the state's second test → `orphan/hand-edited`. With no record it doesn't, and the set waits (#7098).
+ *                Mutation: the dangle read before the missing record → `orphan/no record`. A layer added or
  *                renamed by hand outranks the dangle (#2674): the member counts as edited by hand, and the apply's skip
  *                says its reactions are left dangling. Mutations: the dangle read before the structural edit →
  *                `orphan/hand-renamed`, `orphan/under a layer dry run`; the skip without it → `orphan/under a layer skip`.
@@ -268,8 +269,8 @@ section('orphan — a destination the host still resolves, to a node with no par
     const p = (await previewUpdate(w.host, targets(w, TAG))).sets[0];
     const rest = p.states.find((s) => s.member === T('rest'));
     ok(p.states.length === 1 && rest?.state === 'update' && !p.handEdits.some((h) => h.member === T('rest')), `orphan/dangling: the Rest member reads to update, not hand-edited (${JSON.stringify(rest)}; ${JSON.stringify(p.handEdits.filter((h) => h.member === T('rest')))})`);
-    // Where the member's state is otherwise decided BEFORE its reactions are read — no record, or a hand edit
-    // elsewhere on it — the dangle still makes it "to update". The arm above cannot tell: a recorded, unedited member
+    // Where the member's state is otherwise decided by a hand edit elsewhere on it, the dangle still makes it "to update". With no
+    // record it doesn't (#7098): nothing can say what else on it is a person's. The arm above cannot tell: a recorded, unedited member
     // reads "to update" for a reaction that differs, dangling or not.
     const restNode = member(w, T('rest'));
     const set = restNode.setSharedPluginData as (a: string, b: string, c: string) => void;
@@ -278,7 +279,7 @@ section('orphan — a destination the host still resolves, to a node with no par
     set(NS, BASELINE_KEY, '');
     const nb = (await previewUpdate(w.host, targets(w, TAG))).sets[0];
     const refLegacyRest = nb.states.find((s) => s.member === T('rest'));
-    ok(refLegacyRest?.state === 'update', `orphan/no record: with its record cleared, the dangling Rest member reads to update, not without a record (${JSON.stringify(refLegacyRest)})`);
+    ok(refLegacyRest?.state === 'noBaseline' && refLegacyRest.behind === true, `orphan/no record: with its record cleared, the dangling Rest member reads as having none, so its set waits (#7098), and is still behind (${JSON.stringify(refLegacyRest)})`);
     set(NS, BASELINE_KEY, record);
     const child = (restNode.children as Node[])[0];
     // A hand edit on a field (a layer's opacity): the dangle still makes the member "to update".
