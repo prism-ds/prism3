@@ -28,12 +28,12 @@ export const markSetting = (pane: HTMLElement, sel: string | null): void => {
 export const openSetting = (pane: HTMLElement, sel: string, hold: () => void): boolean => {
   const find = (): HTMLElement | null => pane.querySelector<HTMLElement>(sel);
   const press = (b: HTMLElement | null): void => b?.click();
-  if (!find()) press(pane.querySelector<HTMLElement>('[data-p3="type-advanced"][aria-checked="false"]'));
   if (!find()) return false;
-  for (let g = find()!.closest('.p3-lsec[data-open="false"]'); g; g = find()!.closest('.p3-lsec[data-open="false"]')) {
+  // Every closed fold it sits in: a section's, or a line over a lever block (a text type's, on Type).
+  for (let g = find()!.closest('[data-fold][data-open="false"]'); g; g = find()!.closest('[data-fold][data-open="false"]')) {
     const b = g.querySelector<HTMLElement>('.p3-secfold');
     press(b);
-    if (!b || find()!.closest('.p3-lsec[data-open="false"]') === g) break;
+    if (!b || find()!.closest('[data-fold][data-open="false"]') === g) break;
   }
   if (!shows(find()!)) press(pane.querySelector<HTMLElement>('[data-p3="changed-filter-all"]'));   // Changed by you, or Below contrast
   hold();

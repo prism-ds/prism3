@@ -190,6 +190,14 @@ export const ARRIVING_PRESETS: readonly string[] = ['fade', 'reveal', 'draw', 's
 export const EVEN_EXIT_PRESETS: readonly string[] = ['expand'];
 /** An exit half's default step: one shorter than its entrance (rule R3), never below the first step. */
 export const exitStepOf = (step: string): string => DURATION_STEPS[Math.max(0, DURATION_STEPS.indexOf(step) - 1)]!;
+/** REDUCED OUTPUT DROPS SPRINGS (Q-MH6 A, #1756): the curve role a spring-eased half takes under reduced motion in
+ *  place of its spring: the preset's own default role, and `exit` for an exit half. */
+export const reducedEasingRole = (preset: string, exit: boolean): string =>
+  // `expand` closes on its own role, not `exit`: its closing is timed as it opens (Q-MH3 A).
+  (exit && preset !== 'expand' ? 'exit' : MOTION_PRESET_DEFAULTS.find((d) => d.preset === preset)?.role ?? 'default');
+/** REDUCED OUTPUT DROPS DELAYS (Q-MH6 A), all but `hold`: how long a swapped label stays is time to read it, not
+ *  movement, so it keeps under reduced motion (the plan on #1756, section 2). */
+export const reducedKeepsDelay = (delay: string): boolean => delay === 'hold';
 /** The slots a brand may set on a preset. The reduced duration is derived, never set (Q-MS6 A). */
 export const PRESET_SLOTS = ['duration', 'easing', 'delay'] as const;
 const TEMPO_FACTOR = { snappy: 0.8, standard: 1, relaxed: 1.3 } as const;

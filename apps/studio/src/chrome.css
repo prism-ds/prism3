@@ -1304,6 +1304,17 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-secfold-n { color: var(--p3-text-2); font-variant-numeric: tabular-nums; }
 .p3-secfold-bad { display: inline-flex; align-items: center; gap: var(--p3-space-025); color: var(--p3-bad-text); font-size: var(--p3-fs-12); }
 /* The line over the closed groups is a section title, with a title's space under it (TY2 A). */
+/* #5484 (Q-CT1 A, Type): a fold that is one line over its lever block, whose own title that line says. */
+.p3-foldbox { position: relative; }
+/* The line overhangs its own padding, so the title sits where a lever's name would and the press target stays tall. */
+.p3-boxfold { width: 100%; border-width: 0; justify-content: flex-start; gap: var(--p3-space-100); padding-inline: 0; padding-block: var(--p3-space-100); margin: calc(-1 * var(--p3-space-100)) 0; }
+.p3-boxfold-title { align-self: flex-end; margin-inline-end: auto; font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-snugger); line-height: var(--p3-lh-compact); text-align: start; }
+.p3-foldbox > .p3-lever > .p3-lever-head { position: absolute; width: var(--p3-bw-hairline); height: var(--p3-bw-hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.p3-foldbox[data-open="false"] > :not(.p3-boxfold) { display: none; }
+.p3-foldbox[data-open="false"] > .p3-boxfold::after { content: ""; position: absolute; inset: 0; }
+.p3-foldbox[data-open="true"] > .p3-boxfold { margin-block-end: var(--p3-space-050); }
+.p3-foldbox > .p3-lever > .p3-lever-ctl > .p3-sub:first-child { margin-block-start: 0; }
+.p3-boxfold > .p3-secfold-bad[hidden], .p3-foldbox[data-open="true"] > .p3-boxfold > .p3-secfold-bad { display: none; }
 .p3-allhead { margin-block-end: var(--p3-space-100); }
 .p3-allhead > small { color: var(--p3-text-2); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-default); }
 /* #5484 (Q-CT5 A): what is below contrast on Color › Contrast, each fixed in place, over the settings that measure it. */
@@ -1693,8 +1704,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
    advanced settings switch; advanced rows sit in place under a side rule and an "Advanced" mark; each text type is a
    card holding its two menus (two columns, one at narrow widths), its size rows and its advanced rows. */
 .p3-tintro { display: grid; gap: var(--p3-space-100); }
-.p3-tadv { display: grid; gap: var(--p3-space-150); padding-inline-start: var(--p3-space-150); border-inline-start: var(--p3-bw-thick) solid var(--p3-line-2); }
-.p3-tadv-mark { margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-emphasis); line-height: var(--p3-lh-compact); }
 .p3-tcard { padding: var(--p3-space-150) var(--p3-space-200); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); }
 /* A lever inside a card (Caption sizes) keeps the row rhythm above its name, as sibling levers do (#3337). */
 .p3-tcard .p3-lever-ctl > .p3-lever { margin-block-start: calc(var(--p3-space-300) - var(--p3-rhythm-hint)); }

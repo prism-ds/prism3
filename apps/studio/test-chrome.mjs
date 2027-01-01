@@ -975,9 +975,9 @@ const BRAND_LEVERS_CONTROLS = ['[data-p3="brand-name"]', '[data-p3="brand-namesp
   '[data-p3="mode-on-dark"]', '[data-p3="mode-on-hc-light"]', '[data-p3="mode-on-hc-dark"]', '[data-p3="mode-on-wireframe"]',
   '[data-p3="file-brand-add"]', '[data-p3="language-arabic"]', '[data-p3="brand-continue"]'];
 /** Type in the two panes (S6.2): the controls its levers must render, by hook (Faces: the library's Add face, the
- *  face for each text type, Show advanced; the way on to Shape). The lent legacy region is `INSPECT_LEGACY`'s. */
+ *  face for each text type, the closed groups; the way on to Shape). The lent legacy region is `INSPECT_LEGACY`'s. */
 const TYPE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="face-add-input"]', '[data-p3="face-add"]', '[data-p3="family-select"]',
-  '[data-p3="family-all-apply"]', '[data-p3="type-advanced"]', '[data-p3="type-continue"]'];
+  '[data-p3="family-all-apply"]', '[data-p3="box-fold"]', '[data-p3="type-continue"]'];
 /** Shape & depth in the two panes (S7; #4812 merged Depth's in): the controls its levers must render, by hook (Density's
  *  chips and the way to Components, Radius' slider and Control shape's line, Base radius' picker, the shadow softness
  *  and the two tint sliders, every one shown since #4812, and the way on to Motion). */
@@ -1294,6 +1294,13 @@ const turnSwitch = async (page, sel) => {
   if (await agree.count()) await hooks.click(agree);
 };
 const openHow = async (page) => { const t = page.locator('[data-p3="contrast-how-toggle"][aria-expanded="false"]'); if (await t.count() && await t.isVisible()) await hooks.click(t); };
+/** #5484 (Q-CT1 A): every closed line on Type pressed open: each text type, Sizes on phones and the shared settings. */
+const openTypeFolds = async (page) => {
+  await hooks.need(page, '[data-p3="type-levers"] [data-p3="box-fold"]');
+  const closed = '[data-p3="type-levers"] :is([data-p3="box-fold"], [data-p3="section-fold"])[aria-expanded="false"]';
+  for (let i = 0; i < 20 && await page.locator(closed).count(); i++) await hooks.click(page.locator(closed).first());
+  await page.waitForFunction((x) => !document.querySelector(x), closed);
+};
 /** #5484: the sections of Surfaces & fills and Interactive are closed groups; most cases are about what is in them. */
 const openFolds = async (page) => { for (const f of (await page.locator('[data-p3="section-fold"][aria-expanded="false"]').all()).reverse()) if (await f.isVisible()) await hooks.click(f); };
 const goPlace = async (page, place, folded = false) => {
@@ -1312,6 +1319,7 @@ const goPlace = async (page, place, folded = false) => {
   // #5484: the settings that measure contrast sit in a closed group; most cases here are about them, so it is opened as a person would.
   if (place === 'color-contrast' && !folded) await openHow(page);
   if (['color-fills', 'color-interactive'].includes(place) && !folded) await openFolds(page);
+  if (place === 'type' && !folded) await openTypeFolds(page);
   await within(page, `goPlace(${place}): the fonts`, page.evaluate(() => document.fonts.ready.then(() => true)));
 };
 
@@ -9966,14 +9974,6 @@ if (runs('20')) console.log(`\nType (S6.2, S6.3)\n${'='.repeat(78)}`);
  *  brand's page color. Literal: the shared type sample (#1942), then one section per lever section (Q23), then the
  *  read-only Building blocks (Q73). */
 const EXPECT_TYPE_SPECIMENS = ['Type sample', 'Font families', 'Scale', 'Weights and styles', 'Line height and letter spacing', 'Building blocks'];
-/** Open every Show advanced on Type (Font families', Scale's and the page's), so the S6.3 levers are drawn. */
-/** #3079 (Q3079.2 A): Type's one Show advanced settings switch, turned on. */
-const openTypeAdvanced = async (page) => {
-  const sel = '[data-p3="type-advanced"]';
-  await hooks.need(page, sel);
-  if ((await page.locator(sel).getAttribute('aria-checked')) !== 'true') await hooks.click(page.locator(sel));
-  await page.waitForFunction((x) => document.querySelector(x)?.getAttribute('aria-checked') === 'true', sel);
-};
 /** #3079 (Q809 A, Q3079.8 A): an extra small size's switch, by text type and size. */
 const EXTRA = (g, v) => `[data-p3="type-extra-switch"][data-group="${g}"][data-variant="${v}"]`;
 /** The text types, in order, each with the plain name its token carries under it (owner decision Q68, its example
@@ -10095,7 +10095,7 @@ for (const host of ['web', 'figma']) {
     ok(JSON.stringify(fam.titles) === JSON.stringify(TY1_TITLES) && fam.folds === 0 && fam.all && !fam.inFold,
       `owner (2026-10-03): ${host}: the font family sections sit outside Show advanced: Apply to all is drawn in the second, in no fold (${JSON.stringify(fam)})`);
     // S6.3: the other two folds, so the scans below read every lever on the page.
-    await openTypeAdvanced(page);
+    await openTypeFolds(page);
     // The owner's rule (2026-10-02): never "face" as a word in visible copy, on the levers (the lent region, the
     // info toggletips, which are in the DOM while hidden, and Show advanced's controls included) or the preview. Read off the rendered DOM: every text
     // node, option and aria-label, title and placeholder, with the token pills taken out (`font.typeface.*` is a
@@ -10723,8 +10723,8 @@ for (const host of ['web', 'figma']) {
     await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="wireframe"], [data-p3="mode-select"] option[value="wireframe"]'));
     await goPlace(page, 'type');
     await hooks.need(page, '[data-p3="lever-typography-type-scale"]');
-    // Every Show advanced open first, in Light, so the S6.3 sections are drawn when a derived mode is previewed.
-    await openTypeAdvanced(page);
+    // Every closed group open first, in Light, so a derived mode is previewed over them.
+    await openTypeFolds(page);
     /** The floor on the controls a derived mode must hold disabled: the weights matrix alone is 42 checks, the
      *  italic chips 21, the nudges 14 and the line height and letter spacing pickers 13. */
     const DERIVED_CONTROLS_FLOOR = 150;
@@ -10733,9 +10733,9 @@ for (const host of ['web', 'figma']) {
       await page.waitForFunction((l) => document.querySelector('[data-p3="levers-derived-note"]')?.textContent?.startsWith(l), label, { timeout: 5000 }).catch(() => {});
       const d = await page.evaluate(() => {
         const pane = document.querySelector('[data-p3="levers-pane"]');
-        // The info buttons and Scale's Show advanced only disclose; they edit nothing, so they stay live (checked below).
-        // RX1 A (#1984): the way to Layout only navigates, so it stays live with the info buttons and Show advanced.
-        const ctls = [...pane.querySelectorAll('[data-p3="lever-section"] :is(button, select, input)')].filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="type-fluid-layout"], [data-p3="type-arabic-link"]'));
+        // The info buttons and the closed groups' lines only disclose; they edit nothing, so they stay live (checked below).
+        // RX1 A (#1984): the way to Layout only navigates, so it stays live with them.
+        const ctls = [...pane.querySelectorAll('[data-p3="lever-section"] :is(button, select, input)')].filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="type-fluid-layout"], [data-p3="type-arabic-link"], [data-p3="box-fold"], [data-p3="section-fold"]'));
         return { n: ctls.length, enabled: ctls.filter((n) => !n.matches(':disabled')).map((n) => n.getAttribute('data-p3') ?? n.tagName), hooks: [...new Set(ctls.map((n) => n.getAttribute('data-p3')))],
           line: document.querySelector('[data-p3="levers-derived-note"] .p3-sg-warn-text')?.textContent ?? null };
       });
@@ -10747,23 +10747,21 @@ for (const host of ['web', 'figma']) {
         'italic-choice-only', 'pin-cut-input', 'lh-pick', 'ls-pick', 'type-lh', 'type-ls'])
         ok(d.hooks.includes(hk), `Q59: previewing ${label}, the ${hk} control on Type is among those held disabled`);
     }
-    // #3079: in a derived mode the page's Show advanced settings switch stays live, so the advanced rows can be read;
-    // everything it shows is disabled (Q59). Turned off, then on again, previewing HC light.
+    // #5484: in a derived mode a closed group's line stays live, so its settings can be read; everything in it is
+    // disabled (Q59). Display closed, then opened again, previewing HC light.
     await chooseAnyMode(page, 'hc-light');
     await page.waitForFunction(() => !!document.querySelector('[data-p3="levers-derived-note"]'), null, { timeout: 5000 }).catch(() => {});
-    const ADV = '[data-p3="type-advanced"]';
-    const advOf = () => page.evaluate((x) => ({ disabled: document.querySelector(x)?.disabled, on: document.querySelector(x)?.getAttribute('aria-checked'),
-      rows: document.querySelectorAll('[data-p3="type-card-advanced"]').length }), ADV);
-    await hooks.click(page.locator(ADV), { timeout: 5000 }).catch(() => {});
-    const fold0 = await advOf();
-    await hooks.click(page.locator(ADV), { timeout: 5000 }).catch(() => {});
-    const fold1 = await page.evaluate(() => {
-      const zones = [...document.querySelectorAll('[data-p3="type-card-advanced"], [data-p3="type-scale-advanced"]')];
-      const ctls = zones.flatMap((z) => [...z.querySelectorAll('button, select, input')]).filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="type-fluid-layout"], [data-p3="type-arabic-link"]'));
-      return { on: document.querySelector('[data-p3="type-advanced"]')?.getAttribute('aria-checked'), zones: zones.length, n: ctls.length, enabled: ctls.filter((n) => !n.matches(':disabled') && n.getAttribute('aria-disabled') !== 'true').map((n) => n.getAttribute('data-p3') ?? n.tagName) };
-    });
-    ok(fold0.disabled === false && fold0.on === 'false' && fold0.rows === 0 && fold1.on === 'true' && fold1.zones >= 8 && fold1.n >= 40 && fold1.enabled.length === 0,
-      `#3079 Q59: previewing HC light, Show advanced settings stays live and shows the advanced rows read-only: every control in them is disabled (off ${JSON.stringify(fold0)}, on ${fold1.zones} zones, ${fold1.n} controls${fold1.enabled.length ? `, enabled ${[...new Set(fold1.enabled)].join(', ')}` : ''})`);
+    const FOLD = '[data-p3="box-fold"][data-key="type-display"]';
+    const foldOf = () => page.evaluate((x) => { const b = document.querySelector(x), box = b?.parentElement;
+      const ctls = [...(box?.querySelectorAll('button, select, input') ?? [])].filter((n) => !n.matches('[data-p3="box-fold"], [data-p3="lever-info"]'));
+      return { disabled: b?.disabled, open: b?.getAttribute('aria-expanded'), shown: ctls.filter((n) => n.checkVisibility()).length, n: ctls.length,
+        enabled: ctls.filter((n) => !n.matches(':disabled') && n.getAttribute('aria-disabled') !== 'true').map((n) => n.getAttribute('data-p3') ?? n.tagName) }; }, FOLD);
+    await hooks.click(page.locator(FOLD), { timeout: 5000 }).catch(() => {});
+    const fold0 = await foldOf();
+    await hooks.click(page.locator(FOLD), { timeout: 5000 }).catch(() => {});
+    const fold1 = await foldOf();
+    ok(fold0.disabled === false && fold0.open === 'false' && fold0.shown === 0 && fold1.open === 'true' && fold1.shown >= 10 && fold1.enabled.length === 0,
+      `#5484 Q59: previewing HC light, a closed group's line stays live and shows its settings read-only (closed ${JSON.stringify(fold0)}, open ${fold1.shown} controls${fold1.enabled.length ? `, enabled ${[...new Set(fold1.enabled)].join(', ')}` : ''})`);
     await chooseAnyMode(page, 'light');
     const back = await page.evaluate(() => ({ line: !!document.querySelector('[data-p3="levers-derived-note"]'), sel: document.querySelector('[data-p3="family-select"]')?.disabled, scale: document.querySelector('[data-p3="type-scale-compact"]')?.disabled, weight: document.querySelector('[data-p3="weight-pick"]')?.disabled }));
     ok(!back.line && back.sel === false && back.scale === false && back.weight === false, `Q59: back in Light, Type's derived line is gone and its controls, the advanced ones included, are editable (${JSON.stringify(back)})`);
@@ -10845,7 +10843,7 @@ for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   try {
     await goPlace(page, 'type');
-    await openTypeAdvanced(page);
+    await openTypeFolds(page);
     const r = await page.evaluate(() => {
       const pane = document.querySelector('[data-p3="levers-pane"]');
       const txt = (sel) => [...pane.querySelectorAll(sel)].map((n) => n.textContent.trim());
@@ -10861,7 +10859,7 @@ for (const host of ['web', 'figma']) {
           layout: pane.querySelector('[data-p3="type-fluid-layout"]')?.textContent?.trim() ?? null,
         },
         folds: ['scale-advanced', 'type-sections-advanced'].filter((hk) => document.querySelector(`[data-p3="${hk}"]`)),
-        adv: document.querySelector('[data-p3="type-advanced"]')?.getAttribute('aria-checked') ?? null,
+        boxes: [...pane.querySelectorAll('[data-p3="box-fold"]')].map((n) => n.dataset.key),
         cards: [...pane.querySelectorAll('[data-p3="type-card"]')].map((n) => [n.dataset.group, !!n.querySelector('[data-p3="type-lh"]'), !!n.querySelector('[data-p3="type-ls"]')]),
         names: {
           weight: nameOf(pane.querySelector('[data-p3="weight-row"][data-role="strong"]')),
@@ -10879,8 +10877,8 @@ for (const host of ['web', 'figma']) {
       if (TYPE_S63_COPY[title]) ok(lev?.[1] === TYPE_S63_COPY[title], `${host}: "${title}" reads "${TYPE_S63_COPY[title]}" (${JSON.stringify(lev?.[1])})`);
     }
     for (const [k, want] of Object.entries(TYPE_S63_WORDS)) ok(JSON.stringify(r.words[k]) === JSON.stringify(want), `${host}: the ${k} copy reads ${JSON.stringify(want)} (${JSON.stringify(r.words[k])})`);
-    // #3079 (Q3079.2 A): one page switch, no folds.
-    ok(r.folds.length === 0 && r.adv === 'true', `#3079: ${host}: Type has one Show advanced settings switch, on, and no Show advanced fold (folds ${JSON.stringify(r.folds)}, switch ${r.adv})`);
+    // #5484 (Q-CT1 A): no page switch; Sizes on phones and each text type are one closed line each.
+    ok(r.folds.length === 0 && JSON.stringify(r.boxes) === JSON.stringify(['type-fluid', ...TYPE_CARDS.map((g) => `type-${g}`)]), `#5484: ${host}: Type's closed lines are Sizes on phones and one per text type (folds ${JSON.stringify(r.folds)}, lines ${JSON.stringify(r.boxes)})`);
     ok(JSON.stringify(r.cards) === JSON.stringify(TYPE_CARDS.map((g) => [g, true, true])), `#3079: ${host}: one card per text type, in order ${TYPE_CARDS.join(', ')}, each with a Line height and a Letter spacing menu (${JSON.stringify(r.cards)})`);
     const WANT_NAMES = {
       weight: [['p3-fill-label', 'Strong']], lh: [['p3-fill-label', 'normal']],
@@ -10902,7 +10900,7 @@ for (const host of ['web', 'figma']) {
   await watchStalls(page);
   try {
     await goPlace(page, 'type');
-    await openTypeAdvanced(page);
+    await openTypeFolds(page);
     const p0 = await persisted(page);
     /** Open a value picker by its button, click a value, and wait for the repaint. */
     const pick = async (btn, v) => {
@@ -11180,7 +11178,7 @@ for (const host of ['web', 'figma']) {
   try {
     await loadGapWitness(page);
     await goPlace(page, 'type');
-    await openTypeAdvanced(page);
+    await openTypeFolds(page);
     const close = async () => { if (await page.locator('[data-p3="value-picker-close"]').count()) await hooks.click(page.locator('[data-p3="value-picker-close"]')); };
     // #5224 (owner decision A, 2026-12-11): a weight name a heading ships draws its samples in the heading face, any other
     // name in the body face. Display ships `max` alone, here in Helvetica,
@@ -11268,7 +11266,7 @@ for (const host of ['web', 'figma']) {
       let step = 'open Type';
       try {
         await goPlace(page, 'type');
-        step = 'open Show advanced'; await openTypeAdvanced(page);
+        step = 'open Show advanced'; await openTypeFolds(page);
         step = 'open the value picker for display md'; await hooks.click(page.locator(BTN), BOUND);
         step = 'pick 56px'; await hooks.click(page.locator(PICK), BOUND);
         await page.waitForFunction((q) => !!document.querySelector(q), RELEASE, BOUND).catch(() => {});
@@ -11308,7 +11306,7 @@ for (const host of ['web', 'figma']) {
   const { ctx, page } = await open({ host, theme: 'light', w: 1280, h: 900 });
   try {
     await goPlace(page, 'type');
-    await openTypeAdvanced(page);
+    await openTypeFolds(page);
     const onType = await page.evaluate(() => document.querySelectorAll('[data-p3="levers-pane"] [data-p3="lever-typography-responsive"]').length);
     await goPlace(page, 'layout');
     await hooks.need(page, '[data-p3="layout-levers"]');
@@ -11338,7 +11336,7 @@ for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
     await goPlace(page, 'type');
-    await openTypeAdvanced(page);
+    await openTypeFolds(page);
     const p0 = await persisted(page);
     const CELL = (g) => `[data-p3="link-cell"][data-group="${g}"]`;
     const locks = await page.evaluate(() => Object.fromEntries(['label', 'body', 'caption', 'title'].map((g) => [g, document.querySelector(`[data-p3="link-cell"][data-group="${g}"]`)?.getAttribute('aria-disabled') ?? null])));
@@ -11389,7 +11387,7 @@ for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
     await goPlace(page, 'type');
-    await openTypeAdvanced(page);
+    await openTypeFolds(page);
     const p0 = await persisted(page);
     const CELL = (g) => `[data-p3="link-cell"][data-group="${g}"]`;
     const ROW = (g) => `[data-p3="link-size-row"][data-group="${g}"]`;
@@ -12034,7 +12032,7 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     // (#5533's arm, a type sample line fitted above Scale, went with the sample's move to a side of its own.)
     await page.setViewportSize({ width: 1280, height: 760 });
     await goPlace(page, 'type');
-    await within(page, 'Type: opening the advanced scale and sections', openTypeAdvanced(page), 2 * STEP_MS);
+    await within(page, 'Type: opening the advanced scale and sections', openTypeFolds(page), 2 * STEP_MS);
     // #4127: each wait on the way names its step, so a stall here fails by name, not at the 600s watchdog.
     const typeEdit = async (what, sel, want) => {
       const step = `Type: ${what}`;
@@ -12344,7 +12342,7 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     for (const place of ['color-fills', 'color-interactive', 'color-contrast', 'type', 'layout', 'brand']) {   // #4804: Contrast holds the floor row
       await goPlace(page, place);
       // Type (S6.3): every Show advanced open, so its size, weight, line height and letter spacing rows are read.
-      if (place === 'type') await openTypeAdvanced(page);
+      if (place === 'type') await openTypeFolds(page);
       names.push(...(await readNames(page)).map((n) => ({ ...n, place })));
       ctls.push(...(await readControls(page)).map((c) => ({ ...c, place })));
       gaps.push(...(await readRowGaps(page)).map(([l, g]) => ({ list: `${place} ${l}`, g })));
@@ -17036,7 +17034,7 @@ const HOVER_TOUR = [
   ['brand', null],
   ['color-palettes', null],
   ['layout', async (page) => { await hooks.click(page.locator('[data-p3="levers-pane"] .p3-btn.p3-pick').first()); await hooks.need(page, '[data-p3="value-picker"]'); }],
-  ['type', openTypeAdvanced],
+  ['type', openTypeFolds],
   ['color-fills', async (page) => { await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="fill-pick"]').first()); await hooks.need(page, '[data-p3="levers-pane"] [data-p3="step-picker"]'); }],
 ];
 if (runs('x4a')) {
@@ -17103,7 +17101,7 @@ for (const host of ['web', 'figma']) {
       const choices = [], badChoices = [];
       for (const place of ['color-palettes', 'color-fills', 'color-interactive', 'color-contrast', 'type', 'shape', 'motion', 'layout', 'components']) {   // #4812; #4804: Contrast
         await goPlace(page, place);
-        if (place === 'type') await openTypeAdvanced(page).catch(() => {});
+        if (place === 'type') await openTypeFolds(page).catch(() => {});
         const n = await page.evaluate(() => {
           const offs = [...document.querySelectorAll('[data-p3="frame"] :is(button, select, input, textarea, [role="switch"], [role="checkbox"], [role="radio"])')]
             .filter((x) => x.getClientRects().length && (x.matches(':disabled') || x.getAttribute('aria-disabled') === 'true') && x.getAttribute('aria-busy') !== 'true' && !x.closest('[data-content]'));
@@ -17603,11 +17601,11 @@ const EXPECT_HEADINGS = {
     // Heading pass 2 (TY1 A and HP2, #2190): the library and the family for each text type are two sections, each titled by
     // its lever's name; "Font families" is gone from the levers.
     // #3079 (owner decision 2026-11-18 A): Scale, one card per text type (each card's name an L2, its menus and rows L3),
-    // then Every text type; read with Show advanced settings on.
+    // then Every text type; read with every closed group open.
     L1: ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types', 'Every text type'],
     L2: ['Type scale', 'Headings scale between mobile and desktop', 'Display', 'Largest display size', 'Title', 'Body', 'Label', 'Caption',
       'Caption sizes', 'Eyebrow', 'Code', 'Underlined link styles', 'Underline thickness and offset', 'Line height', 'Letter spacing'],
-    L3: ['Show advanced settings', 'Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights Display comes in'],
+    L3: ['Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights Display comes in'],
     TH: ['Family', 'Size', 'Desktop', 'Mobile', 'Size · fixed', 'All screens', 'Size · one size on every screen'],
   },
   // #4812: Shape & depth, Depth merged in and every setting shown: Base radius and Shadow tint are sections of their
@@ -17659,7 +17657,7 @@ const EXPECT_HEADINGS = {
 };
 /** Each page's Show advanced disclosures, opened before the sweep so the advanced levers' headings are measured too. */
 const HEADING_ADVANCED = {
-  'color-palettes': ['[data-p3="status-tile-danger"]'], type: ['[data-p3="type-advanced"]'],
+  'color-palettes': ['[data-p3="status-tile-danger"]'],
   // #4812: Shape & depth has no Show advanced.
   motion: ['[data-p3="motion-details"]'],
   // #2844: a family's settings are closed behind their line; the audit reads them open.
@@ -17756,7 +17754,7 @@ const HP2_GONE = ['Font families', 'The brand’s font families, and which text 
 const HEADING_PROBE = ({ strong, big, exempt, paneSel }) => {
   // The levers pane on the nine pages; the whole page on the plugin's Build style guides page (#2215).
   const pane = document.querySelector(paneSel);
-  const vis = (n) => { const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') return false; const r = n.getBoundingClientRect(); return r.width >= 1 && r.height >= 1 && !n.closest('[hidden]'); };
+  const vis = (n) => { const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') return false; const r = n.getBoundingClientRect(); return r.width >= 1 && r.height >= 1 && !n.closest('[hidden]') && !n.closest('.p3-foldbox > .p3-lever > .p3-lever-head'); };
   const r2 = (x) => Math.round(x * 100) / 100;
   const own = (n) => [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join(' ').replace(/\s+/g, ' ').trim();
   const LEAF = new Set(['INPUT', 'SELECT', 'BUTTON', 'TEXTAREA', 'CANVAS', 'IMG', 'svg']);
@@ -17790,6 +17788,8 @@ const HEADING_PROBE = ({ strong, big, exempt, paneSel }) => {
       sec: n.closest('.p3-lsec')?.querySelector('.p3-lsec-title')?.textContent.replace(/\s+/g, ' ').trim() ?? null });
   };
   for (const n of pane.querySelectorAll('.p3-lsec-title')) if (vis(n)) add('L1', n, 'section title', n.closest('.p3-lsec-titlerow') ?? n);
+  // #5484: a text type's closed line says its card's title, in place of the lever's name (drawn for a screen reader only).
+  for (const n of pane.querySelectorAll('.p3-boxfold-title')) if (vis(n)) add('L2', n, 'lever name', n);
   for (const n of pane.querySelectorAll('.p3-lever-name')) if (vis(n)) add(n.closest('.p3-icol') ? 'L3' : 'L2', n, n.closest('.p3-icol') ? 'lever name in a group' : 'lever name', n.closest('.p3-lever-head'));
   for (const n of pane.querySelectorAll('.p3-rows-sub')) if (vis(n)) add('L2', n, 'rows sub-heading', n);
   for (const n of pane.querySelectorAll('.p3-icol-title')) if (vis(n)) add('L2', n, 'group title', n.closest('.p3-icol-head'));
@@ -18577,7 +18577,7 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
     if (host === 'figma') await recordPosts(page);
     await goPlace(page, 'type');
     await showLevers(page, w);
-    await openTypeAdvanced(page);
+    await openTypeFolds(page);
     await hooks.need(page, '[data-p3="italic-row"]');
     /** The saved brand: web, the persisted input; figma, the input of the one apply-theme Apply posts (then the
      *  main thread's reply, so the next Apply is not held as busy). */
@@ -18765,7 +18765,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
   const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
   try {
     await goPlace(page, 'type');
-    await openTypeAdvanced(page);
+    await openTypeFolds(page);
     await hooks.need(page, GROUP_3117);
     const reads = {};
     /** The group's width in px, read once at `max-content` under the first pick and held for every later one. */
@@ -19187,8 +19187,7 @@ const RO_LINE = DERIVED_LINE;
 /** RX1 A's exceptions, by hook: help, the Show advanced folds, the Jump to links, the "way to" links, Continue. */
 const RO_EXCEPTIONS = [
   'lever-info',
-  // #3079 (Q3079.2 A): Type's two folds became its one Show advanced settings switch, a disclosure too.
-  'type-advanced',   // #4812: Shape & depth's two folds went
+  'box-fold',   // #5484: a closed text type's line only opens it
   'type-jump-link',   // #5185: Type's jump links
   'shape-see-components', 'components-density-link', 'type-fluid-layout', 'type-arabic-link',
   // #2909 Q2909.3 A: Control shape's read-only line on Shape only opens its home.
@@ -19773,7 +19772,7 @@ for (const host of ['web', 'figma']) {
 //   · `switchEl` given back a dot and its state word → `… is the track-and-knob kind …` for every switch, both hosts.
 //   · the disabled knob on `--p3-disabled-icon` (the outline button's role) → `… a disabled … switch draws Prism3's
 //     disabled switch …`, on and off, both hosts and both themes.
-const SWITCH_HOOKS = [['type', 'type-fluid', openTypeAdvanced], ['color-contrast', 'strict-contrast-switch', null],   // #4804: both on Contrast
+const SWITCH_HOOKS = [['type', 'type-fluid', openTypeFolds], ['color-contrast', 'strict-contrast-switch', null],   // #4804: both on Contrast
   ['color-contrast', 'disabled-full-switch', null], ['color-fills', 'gradients-switch', null]];
 /** The disabled switch skin, typed from `switch-control.ts`'s disabled keys: track `disabled.fill`, edge
  *  `disabled.border`, thumb `disabled.indicator.on-fill` = `color.disabled.on-fill`. */
@@ -19862,7 +19861,7 @@ for (const host of ['web', 'figma']) {
       const found = new Set();
       for (const place of NEW_PAGES) {
         await goPlace(page, place);
-        if (place === 'type') await openTypeAdvanced(page).catch(() => {});
+        if (place === 'type') await openTypeFolds(page).catch(() => {});
         const all = await page.evaluate(() => [...document.querySelectorAll('[data-p3="frame"] [role="switch"]:not([data-p3="agent-toggle"])')].map((n) => n.getAttribute('data-p3')));
         for (const hk of all) {
           if (found.has(hk)) continue;
@@ -20136,7 +20135,7 @@ for (const host of ['web', 'figma']) {
       try {
         step = 'type';
         await goPlace(page, 'type');
-        await openTypeAdvanced(page);
+        await openTypeFolds(page);
         await hooks.need(page, '[data-p3="weights-row"] [data-p3="weight-cell"]');
         const c = await page.evaluate(() => {
           const m = (n) => {
@@ -20541,7 +20540,7 @@ for (const [host, w] of [['web', 800], ['web', 640], ['web', 380], ['figma', 640
     const over = [];
     for (const place of MOVED_1975) {
       await goPlace(page, place);
-      if (place === 'type') await openTypeAdvanced(page).catch(() => {});
+      if (place === 'type') await openTypeFolds(page).catch(() => {});
       for (const fold of await page.locator('[data-p3="levers-pane"] [aria-expanded="false"][aria-controls^="p3-advb-"]').all()) await hooks.click(fold);
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const m = await page.evaluate(() => { const L = document.querySelector('[data-p3="levers-pane"]'); return L ? { sw: L.scrollWidth, cw: L.clientWidth } : null; });
@@ -20994,7 +20993,7 @@ for (const host of ['web', 'figma']) {
       // The chips: Type's italic choice on the body row, one pressed (Brand draws none since #6715).
       step = 'Type chips';
       await goPlace(page, 'type');
-      await openTypeAdvanced(page);
+      await openTypeFolds(page);
       const italic = '[data-p3="italic-row"][data-group="body"] .p3-chip';
       const fOn = await fcKeyFocus(page, `${italic}[aria-pressed="true"]`), fOff = await fcKeyFocus(page, `${italic}[aria-pressed="false"]`);
       ok(ringOk(fOn) && ringOk(fOff), `${where}: focus rings: a chip's ring, pressed or not, is solid, at least ${FOCUS_WIDTH_MIN}px, in CanvasText ${CT}, apart from the Highlight fill (pressed ${JSON.stringify(fOn && [fOn.fv, fOn.olStyle, fOn.olWidth, fOn.ol])}, not pressed ${JSON.stringify(fOff && [fOff.fv, fOff.olStyle, fOff.olWidth, fOff.ol])})`);
@@ -21117,7 +21116,7 @@ for (const host of ['web', 'figma']) {
       step = 'Type';
       await goPlace(page, 'type');
       await shot('type');
-      await openTypeAdvanced(page);
+      await openTypeFolds(page);
       // #3079: the weights each text type ships are a card's row of checks now. The selected one read is a live check:
       // since #5205 (decision 3) the first row, display, ships one weight, and its last check is locked (aria-disabled).
       selected(await page.evaluate(FC_LOOK, '[data-p3="weights-row"] [role="checkbox"][aria-checked="true"]:not([aria-disabled="true"])'),
@@ -21333,7 +21332,7 @@ console.log(`\nChoice rows: reasons, announced state lines, arrows, focus after 
       let step = 'open Type';
       try {
         await goPlace(page, 'type');
-        step = 'open Show advanced'; await openTypeAdvanced(page);
+        step = 'open Show advanced'; await openTypeFolds(page);
         await settle(page);
         step = 'watch the live region';
         const before = await page.evaluate((sel) => {
@@ -21547,7 +21546,7 @@ console.log(`\nRefusal reasons drawn as hint lines: Title floor, Caption floor a
     };
     try {
       await goPlace(page, 'type');
-      step = 'open Show advanced'; await openTypeAdvanced(page);
+      step = 'open Show advanced'; await openTypeFolds(page);
       await hooks.need(page, FLOOR_GROUP);
       // Title floor 16px under Compact.
       step = 'Type scale Compact';
@@ -21711,7 +21710,7 @@ console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`
       step = 'open Type';
       await goPlace(page, 'type');
       // #3079: the viewports are Scale's advanced row, shown by the page's one switch.
-      if (!(await page.locator('[data-p3="type-min-viewport"]').count())) await openTypeAdvanced(page);
+      if (!(await page.locator('[data-p3="type-min-viewport"]').count())) await openTypeFolds(page);
       await hooks.need(page, '[data-p3="type-min-viewport"]', BOUND);
       step = 'empty the minimum viewport';
       const vp = page.locator('[data-p3="type-min-viewport"]');
@@ -24804,7 +24803,7 @@ for (const host of ['web', 'figma']) {
     await goPlace(page, 'type');
     await hooks.need(page, '[data-p3="type-sample-line"]', { timeout: 10000 });
     await page.waitForTimeout(300);
-    if (host === 'figma') await openTypeAdvanced(page);
+    if (host === 'figma') await openTypeFolds(page);
     const p3Lines = await sampleLines(page);
     // #5384: Prism3's display ships `max`, 700, in DM Sans, a weight the face has (Instrument Serif at 400 before).
     const p3Display = p3Lines.find((l) => l.token === 'type.display.3xl.max');
@@ -24832,7 +24831,7 @@ for (const host of ['web', 'figma']) {
     else {
       ok(display?.note === FIGMA_CUT, `${where}: FIGMA the display line says it falls back and Figma skips its 600 style (${JSON.stringify(display?.note)})`);
       step = 'Show advanced, for Weights and styles';
-      await openTypeAdvanced(page);
+      await openTypeFolds(page);
       await hooks.need(page, '[data-p3="weight-cuts-note"]', { timeout: 10000 });
       const weightNotes = await page.locator('[data-p3="weight-cuts-note"]').allTextContents();
       ok(weightNotes.includes(WEIGHT_NOTE), `${where}: FIGMA the weight control names Instrument Serif's two styles and the weights with no cut (${JSON.stringify(weightNotes)})`);
@@ -24842,7 +24841,7 @@ for (const host of ['web', 'figma']) {
       await loadBrief(page, MOVED_WITNESS, 'Moved witness');
       await goPlace(page, 'type');
       await hooks.need(page, '[data-p3="type-sample-line"]', { timeout: 10000 });
-      await openTypeAdvanced(page);
+      await openTypeFolds(page);
       await hooks.need(page, '[data-p3="weights-row"]', { timeout: 10000 });
       await page.waitForTimeout(300);
       const movedNotes = await page.locator('[data-p3="weight-cuts-note"]').allTextContents();
@@ -27905,12 +27904,13 @@ console.log(`\nType around the text types (#3079)\n${'='.repeat(78)}`);
   const read = (page) => page.evaluate(() => {
     const pane = document.querySelector('[data-p3="levers-pane"]');
     return {
-      sw: document.querySelector('[data-p3="type-advanced"]')?.getAttribute('aria-checked') ?? null,
+      open: [...pane.querySelectorAll('[data-p3="box-fold"], [data-p3="section-fold"]')].filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.dataset.key),
+      holds: [...pane.querySelectorAll('[data-p3="type-card"]')].map((n) => n.querySelector('.p3-secfold-n')?.textContent ?? null),
       // Any Show advanced fold: a disclosure naming a `p3-advb-` body (the form Type's two folds had).
       folds: pane.querySelectorAll('[aria-controls^="p3-advb-"]').length,
       secs: [...pane.querySelectorAll('[data-p3="lever-section"] .p3-lsec-title')].map((n) => n.textContent),
       cards: [...pane.querySelectorAll('[data-p3="type-card"]')].map((n) => ({ g: n.dataset.group, fam: n.querySelector('[data-p3="type-card-family"]')?.textContent ?? null,
-        lh: !!n.querySelector('[data-p3="type-lh"]'), ls: !!n.querySelector('[data-p3="type-ls"]'), adv: !!n.querySelector('[data-p3="type-card-advanced"]') })),
+        lh: !!n.querySelector('[data-p3="type-lh"]'), ls: !!n.querySelector('[data-p3="type-ls"]'), adv: !!n.querySelector('[data-p3="weights-row"]')?.checkVisibility() })),
     };
   });
   /** The open menu's entries: each value's words and its secondary text, and which is checked. */
@@ -27931,21 +27931,58 @@ console.log(`\nType around the text types (#3079)\n${'='.repeat(78)}`);
     const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900, query: host === 'web' ? '?p3-test-hooks' : '' });
     let step = 'open Type';
     try {
-      await goPlace(page, 'type');
+      await goPlace(page, 'type', true);
       await hooks.need(page, '[data-p3="type-card"]', BOUND);
       // (a)
       const off = await read(page);
-      ok(off.sw === 'false' && off.folds === 0, `${where}: (a) one Show advanced settings switch, off on arrival, and no Show advanced fold (switch ${off.sw}, folds ${off.folds})`);
-      ok(JSON.stringify(off.secs) === JSON.stringify(SECTIONS), `${where}: (a) the sections read ${SECTIONS.join(', ')} with the switch off (${JSON.stringify(off.secs)})`);
+      ok(off.open.length === 0 && off.folds === 0, `${where}: (a) every group is closed on arrival (open ${JSON.stringify(off.open)}, folds ${off.folds})`);
+      ok(JSON.stringify(off.secs) === JSON.stringify([...SECTIONS, 'Every text type']), `${where}: (a) the sections read ${SECTIONS.join(', ')}, Every text type (${JSON.stringify(off.secs)})`);
+      ok(JSON.stringify(off.holds) === JSON.stringify(['6 sizes', '6 sizes', '4 sizes', '3 sizes', '2 sizes', '3 sizes', 'Spacing, weights']), `${where}: (a) each closed line says what it holds (${JSON.stringify(off.holds)})`);
       ok(JSON.stringify(off.cards.map((c) => [c.g, c.lh, c.ls])) === JSON.stringify(CARDS.map((g) => [g, true, true])),
         `${where}: (a) one card per text type, in order ${CARDS.join(', ')}, each with a Line height and a Letter spacing menu (${JSON.stringify(off.cards.map((c) => [c.g, c.lh, c.ls]))})`);
       ok(off.cards.find((c) => c.g === 'body')?.fam === 'Inter · set in Font family for each text type', `${where}: (a) the Body card names its family read-only ("${off.cards.find((c) => c.g === 'body')?.fam}")`);
-      ok(off.cards.length === CARDS.length && off.cards.every((c) => !c.adv), `${where}: (a) with the switch off, no card draws advanced rows (${off.cards.filter((c) => c.adv).map((c) => c.g).join(', ') || 'none'})`);
-      step = 'switch on';
-      await openTypeAdvanced(page);
+      ok(off.cards.length === CARDS.length && off.cards.every((c) => !c.adv), `${where}: (a) closed, no card shows its settings (${off.cards.filter((c) => c.adv).map((c) => c.g).join(', ') || 'none'})`);
+      step = 'a search';
+      // MUTATION → by name: `searchFolds` left out of `filter()` (type.ts) → `a search opens`.
+      await hooks.click(page.locator('[data-p3="search-open"]'), BOUND);
+      await hooks.fill(page.locator('[data-p3="search-input"]'), 'Largest display size');
+      const found = await read(page);
+      const ceiling = await page.locator('[data-p3="type-ceiling"]').isVisible();
+      await hooks.fill(page.locator('[data-p3="search-input"]'), '');
+      await page.keyboard.press('Escape');
+      const cleared = await read(page);
+      ok(ceiling && found.open.includes('type-display') && cleared.open.length === 0, `${where}: (a) a search opens the line that holds what it matches, and clearing it closes it again (${JSON.stringify({ ceiling, found: found.open, cleared: cleared.open })})`);
+      // MUTATIONS → by name (section-fold.ts): `HELD` left out of `searchFolds` → `stays open`; the mark left out of
+      // `markBox` → `still says`.
+      step = 'a picker';
+      await hooks.click(page.locator('[data-p3="search-open"]'), BOUND);
+      await hooks.fill(page.locator('[data-p3="search-input"]'), 'title');
+      await hooks.click(page.locator('[data-p3="type-size-desktop"][data-group="title"][data-variant="xl"]'), BOUND);
+      await hooks.fill(page.locator('[data-p3="search-input"]'), '');
+      const held = await read(page);
+      ok(held.open.includes('type-title') && await page.locator('[data-p3="value-picker"]').isVisible(), `${where}: (a) a line with an open picker stays open when the search is cleared (${JSON.stringify(held.open)})`);
+      await hooks.click(page.locator('[data-p3="value-picker-close"]'), BOUND);
+      await page.keyboard.press('Escape');
+      step = 'the 8px caption';
+      const CAPTION = '[data-p3="box-fold"][data-key="type-caption"]';
+      const said = () => page.evaluate((x) => { const b = document.querySelector(x), m = b.querySelector('.p3-secfold-bad'); return { shown: !!m?.checkVisibility(), mark: m?.textContent ?? '', name: b.getAttribute('aria-label') }; }, CAPTION);
+      await hooks.click(page.locator(CAPTION), BOUND);
+      await hooks.click(page.locator(EXTRA('caption', 'xs')), BOUND);
+      await hooks.need(page, '[data-p3="size-floor-warn"]', BOUND);
+      const whileOpen = await said();
+      await hooks.click(page.locator(CAPTION), BOUND);
+      const whileClosed = await said();
+      ok(!whileOpen.shown && whileClosed.shown && whileClosed.mark === '8px is below the contrast floors’ sizes' && whileClosed.name.endsWith(whileClosed.mark),
+        `${where}: (a) a closed Caption line still says 8px is below the floors' sizes (${JSON.stringify({ whileOpen, whileClosed })})`);
+      await hooks.click(page.locator(CAPTION), BOUND);
+      await hooks.click(page.locator(EXTRA('caption', 'xs')), BOUND);
+      await page.waitForFunction(() => !document.querySelector('[data-p3="size-floor-warn"]'), null, BOUND).catch(() => {});
+      await hooks.click(page.locator(CAPTION), BOUND);
+      step = 'open every group';
+      await openTypeFolds(page);
       const on = await read(page);
-      ok(JSON.stringify(on.secs) === JSON.stringify([...SECTIONS, 'Every text type']) && on.cards.length === CARDS.length && on.cards.every((c) => c.adv),
-        `${where}: (a) with the switch on, Every text type joins and every card draws its advanced rows (${JSON.stringify(on.secs)}; advanced ${on.cards.filter((c) => c.adv).length}/${on.cards.length})`);
+      ok(on.cards.length === CARDS.length && on.cards.every((c) => c.adv),
+        `${where}: (a) opened, every card shows its weights (${JSON.stringify(on.secs)}; advanced ${on.cards.filter((c) => c.adv).length}/${on.cards.length})`);
       if (host === 'web') {
         // (b)
         step = 'body line height menu';
@@ -33681,7 +33718,7 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
       `#4465: a jump link's move scrolls the levers (${jump.all} scrolls) with no scroll inside a frame callback (${jump.inFrame}${jump.said.length ? `: ${jump.said.join(' | ')}` : ''})`);
     step = "Type's italic chips (smoke arm 39's path)";
     await goPlace(page, 'type');
-    await openTypeAdvanced(page);   // the italic chips are in Type's advanced settings, as smoke's gotoType opens them
+    await openTypeFolds(page);   // the italic chips are in Type's advanced settings, as smoke's gotoType opens them
     await hooks.need(page, '[data-p3="italic-row"][data-group="caption"]');
     await rest();
     await tally();
@@ -35849,7 +35886,7 @@ const FLOOR_LINE_5185 = 'The background the 47 colors below are checked against.
 const FLOOR_NOT_5185 = 'Primary text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const FLOOR_NOT_SUBTLE_5185 = 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const UNDERLINE_5185 = { line: 'underline', thickness: '0.65px', offset: '3.25px' };   // 0.05em and 0.25em of 13px
-const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types'];
+const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types', 'Every text type'];
 const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
 const where = '5185 web light 1280';
 try {
@@ -35858,15 +35895,11 @@ try {
     await goPlace(page, place);
     for (const mode of ['light', 'dark']) {
       await chooseMode(page, mode);
-      // Type's weights, line height and letter spacing blocks draw only under Show advanced, so Type is read with it on
-      // too, and left off for the jump links below.
-      for (const adv of place === 'type' ? [false, true] : [false]) {
-        if (adv) await hooks.click(page.locator('#p3-type-advanced'));
+      {
         const lines = await page.evaluate((re) => [...document.querySelectorAll('[data-p3="levers-pane"] *')]
           .filter((n) => n.children.length === 0 && new RegExp(re).test(n.textContent ?? '')).map((n) => n.textContent), MODE_LINE_5185.source);
-        // MUTATION: any one of the removed lines put back (e.g. Type's weights line, under Show advanced) → this arm, by name.
-        ok(lines.length === 0, `${where}: #5185 ${place} in ${mode}${adv ? ' with Show advanced on' : ''} draws no "the mode the preview shows" line — read ${JSON.stringify(lines)}`);
-        if (adv) await hooks.click(page.locator('#p3-type-advanced'));
+        // MUTATION: any one of the removed lines put back (e.g. Type's weights line) → this arm, by name.
+        ok(lines.length === 0, `${where}: #5185 ${place} in ${mode} draws no "the mode the preview shows" line — read ${JSON.stringify(lines)}`);
       }
     }
     await chooseMode(page, 'light');
@@ -35968,10 +36001,6 @@ try {
   await hooks.click(page.locator('[data-p3="type-jump-link"]', { hasText: 'Scale' }));
   const focused = await page.evaluate(() => document.activeElement?.id ?? null);
   ok(focused === 'p3-lsec-type-2', `${where}: #5185 the Scale link moves focus to the Scale section — focus on ${JSON.stringify(focused)}`);
-  await hooks.click(page.locator('#p3-type-advanced'));
-  const adv = await page.evaluate(() => [...document.querySelectorAll('[data-p3="type-jump-link"]')].map((a) => a.textContent));
-  ok(JSON.stringify(adv) === JSON.stringify([...TYPE_JUMPS_5185, 'Every text type']),
-    `${where}: #5185 with Show advanced on, Every text type, drawn now, is linked too — read ${JSON.stringify(adv)}`);
   ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
 } catch (e) {
   ok(false, `${where}: the case stopped — ${stopped(e)}`);
@@ -37544,7 +37573,6 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await holds('step');
     step = 'a type size and an italic';
     await goPlace(page, 'type');
-    await hooks.click(page.locator('[data-p3="type-advanced"]'));
     await hooks.click(page.locator('[data-p3="type-size-desktop"][data-group="title"][data-variant="xl"]'));
     await holds('vpick');
     const chips = await holds('chip');
@@ -38403,12 +38431,12 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380], 
   const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
   let step = 'opening';
   try {
-    await goPlace(page, 'type');
+    await goPlace(page, 'type', true);
     await hooks.need(page, '[data-p3="weight-pick"]');
-    const read = await page.evaluate(() => ({ adv: document.querySelector('#p3-type-advanced')?.getAttribute('aria-checked'),
+    const read = await page.evaluate(() => ({ open: document.querySelectorAll('[data-p3="levers-pane"] :is([data-p3="box-fold"], [data-p3="section-fold"])[aria-expanded="true"]').length,
       tiles: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="weight-row"]')].filter((r) => r.checkVisibility()).map((r) => [r.dataset.role, r.querySelector('.p3-btn-label').textContent.split(' ')[0], r.querySelector('.p3-wtile-ag').style.fontWeight]) }));
-    ok(read.adv === 'false' && JSON.stringify(read.tiles.map((t) => t.slice(0, 2))) === '[["subtle","300"],["default","400"],["emphasis","500"],["strong","600"],["max","700"]]',
-      `${where}: #5484 the five weight numbers are on the first view, Show advanced off (${JSON.stringify(read)})`);
+    ok(read.open === 0 && JSON.stringify(read.tiles.map((t) => t.slice(0, 2))) === '[["subtle","300"],["default","400"],["emphasis","500"],["strong","600"],["max","700"]]',
+      `${where}: #5484 the five weight numbers are on the first view, nothing pressed (${JSON.stringify(read)})`);
     ok(read.tiles.length === 5 && read.tiles.every((t) => t[1] === t[2]), `${where}: #5484 each specimen is drawn at its number (${JSON.stringify(read.tiles.map((t) => [t[1], t[2]]))})`);
     step = 'the picker';
     await hooks.click(page.locator('[data-p3="weight-pick"][data-role="default"]'));
@@ -38506,7 +38534,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 1280]]
   let step = 'opening';
   try {
     await goPlace(page, 'type');
-    await openTypeAdvanced(page);
+    await openTypeFolds(page);
     await hooks.need(page, '[data-p3="weights-row"] [data-p3="weight-cell"]');
     const read = () => page.evaluate(() => {
       const row = document.querySelector('[data-p3="weights-row"][data-group="eyebrow"]');
@@ -38666,7 +38694,6 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     ]) {
       step = place;
       await goPlace(page, place);
-      if (place === 'type') await hooks.click(page.locator('[data-p3="type-advanced"]'));
       const r = await page.evaluate((src) => {
         const re = new RegExp(src), pane = document.querySelector('[data-p3="levers-pane"]'), prev = document.querySelector('[data-p3="preview-body"]');
         const inPreview = prev.textContent + [...prev.querySelectorAll('[data-copy]')].map((n) => n.dataset.copy).join(' ');
@@ -39055,7 +39082,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
         await page.keyboard.press('Escape');
       }
     };
-    const advanced = async () => { await goPlace(page, 'type'); const a = page.locator('[data-p3="type-advanced"]'); if (await a.getAttribute('aria-checked') !== 'true') await hooks.click(a); };
+    const advanced = async () => { await goPlace(page, 'type'); };
     await goPlace(page, 'color-fills'); await sweep('fills');
     await hooks.click(page.locator('[data-p3="icons-unpair"]')); await sweep('fills, icons unpaired');
     await goPlace(page, 'color-contrast'); await sweep('contrast');
@@ -39482,7 +39509,6 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
     step = 'Italic styles';
     await goPlace(page, 'type');
     await pickMode(page, 'light');
-    await hooks.click(page.locator('[data-p3="type-advanced"]'));
     const size = page.locator('[data-p3="type-size-desktop"][data-group="title"][data-variant="2xl"]');
     const dotted = () => size.evaluate((n) => [n.dataset.set === 'true', getComputedStyle(n.querySelector('.p3-btn-label'), '::before').content !== 'none', (n.getAttribute('aria-label') ?? '').includes('changed by you')]);
     const unset = await dotted();
@@ -40414,7 +40440,6 @@ for (const mode of ['dark', 'brand-b-dark', 'custom-3']) {
     await chooseModeAny(page, mode);
     for (const [place, cases] of CASES) {
       await goPlace(page, place);
-      if (place === 'type') await hooks.click(at('[data-p3="type-advanced"]'));
       for (const [name, want, act] of cases) {
         step = name;
         const before = await persisted(page);
@@ -42563,7 +42588,7 @@ for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900
   const { ctx, page, errors } = await open({ samples: true, host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
     await goPlace(page, 'type');
-    await openTypeAdvanced(page);
+    await openTypeFolds(page);
     await hooks.click(page.locator('[data-p3="weight-pick"][data-role="max"]'));
     await hooks.click(page.locator('[data-p3="value-picker-value"][data-value="900"]'));
     await settle(page);
@@ -42585,7 +42610,7 @@ for (const [host, w, h, theme] of [['web', 1280, 900, 'light'], ['web', 760, 900
     await hooks.click(page.locator('[data-p3="language-arabic"]'));
     await goPlace(page, 'type');
     await pickMode(page, 'dark');
-    await openTypeAdvanced(page);
+    await openTypeFolds(page);
     await hooks.click(page.locator('[data-p3="weight-pick"][data-role="default"]'));
     await hooks.click(page.locator('[data-p3="value-picker-value"][data-value="300"]'));
     await settle(page);
@@ -42912,7 +42937,6 @@ for (const host of ['web', 'figma']) {
       return { on: c.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.value), off: c.filter((b) => b.disabled).map((b) => b.dataset.value), why: [...r.querySelectorAll('[data-p3="italic-refused"]')].map((n) => n.textContent) }; }, g);
     const chip = (g, v) => page.locator(`[data-p3="levers-pane"] [data-p3="italic-row"][data-group="${g}"] [data-value="${v}"]`);
     await goPlace(page, 'type');
-    if (!(await page.locator('[data-p3="italic-row"]').count())) await hooks.click(page.locator('[data-p3="type-advanced"]').first());
     await hooks.need(page, '[data-p3="italic-row"]');
     const main = await rowOf('display');
     // #6464: the preview draws the picked brand's italics: the sample, the scale and the styles table. MUTATION: `italicIn`

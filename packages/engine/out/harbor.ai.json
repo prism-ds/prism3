@@ -8928,13 +8928,13 @@
     "motion.preset.state.easing": {
       "$description": "preset state easing — the default role (standard)",
       "meaning": "Motion preset state — easing",
-      "when_to_use": "The easing of a state change. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a state change. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.default}"
     },
     "motion.preset.state.delay": {
       "$description": "preset state delay — none, it starts at once",
       "meaning": "Motion preset state — delay",
-      "when_to_use": "How long a state change waits before it starts.",
+      "when_to_use": "How long a state change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.state.duration-reduced": {
@@ -8962,13 +8962,13 @@
     "motion.preset.fade.easing": {
       "$description": "preset fade easing — the enter role (decelerate)",
       "meaning": "Motion preset fade — easing",
-      "when_to_use": "The easing of a fade change. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a fade change. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.enter}"
     },
     "motion.preset.fade.delay": {
       "$description": "preset fade delay — none, it starts at once",
       "meaning": "Motion preset fade — delay",
-      "when_to_use": "How long a fade change waits before it starts.",
+      "when_to_use": "How long a fade change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.fade.duration-reduced": {
@@ -8996,13 +8996,13 @@
     "motion.preset.fade.exit.easing": {
       "$description": "preset fade exit easing — the exit role (accelerate)",
       "meaning": "Motion preset fade, exit — easing",
-      "when_to_use": "The easing of a fade exit. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a fade exit. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.exit}"
     },
     "motion.preset.fade.exit.delay": {
       "$description": "preset fade exit delay — none, it starts at once",
       "meaning": "Motion preset fade, exit — delay",
-      "when_to_use": "How long a fade exit waits before it starts.",
+      "when_to_use": "How long a fade exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.fade.exit.duration-reduced": {
@@ -9030,13 +9030,13 @@
     "motion.preset.crossfade.easing": {
       "$description": "preset crossfade easing — the default role (standard)",
       "meaning": "Motion preset crossfade — easing",
-      "when_to_use": "The easing of a crossfade change. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a crossfade change. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.default}"
     },
     "motion.preset.crossfade.delay": {
       "$description": "preset crossfade delay — none, it starts at once",
       "meaning": "Motion preset crossfade — delay",
-      "when_to_use": "How long a crossfade change waits before it starts.",
+      "when_to_use": "How long a crossfade change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.crossfade.duration-reduced": {
@@ -9064,13 +9064,13 @@
     "motion.preset.move.easing": {
       "$description": "preset move easing — the default role (standard)",
       "meaning": "Motion preset move — easing",
-      "when_to_use": "The easing of a move change. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a move change. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.default}"
     },
     "motion.preset.move.delay": {
       "$description": "preset move delay — none, it starts at once",
       "meaning": "Motion preset move — delay",
-      "when_to_use": "How long a move change waits before it starts.",
+      "when_to_use": "How long a move change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.move.duration-reduced": {
@@ -9098,13 +9098,13 @@
     "motion.preset.reveal.easing": {
       "$description": "preset reveal easing — the enter role (decelerate)",
       "meaning": "Motion preset reveal — easing",
-      "when_to_use": "The easing of a reveal change. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a reveal change. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.enter}"
     },
     "motion.preset.reveal.delay": {
       "$description": "preset reveal delay — none, it starts at once",
       "meaning": "Motion preset reveal — delay",
-      "when_to_use": "How long a reveal change waits before it starts.",
+      "when_to_use": "How long a reveal change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.reveal.duration-reduced": {
@@ -9132,13 +9132,13 @@
     "motion.preset.reveal.exit.easing": {
       "$description": "preset reveal exit easing — the exit role (accelerate)",
       "meaning": "Motion preset reveal, exit — easing",
-      "when_to_use": "The easing of a reveal exit. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a reveal exit. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.exit}"
     },
     "motion.preset.reveal.exit.delay": {
       "$description": "preset reveal exit delay — none, it starts at once",
       "meaning": "Motion preset reveal, exit — delay",
-      "when_to_use": "How long a reveal exit waits before it starts.",
+      "when_to_use": "How long a reveal exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.reveal.exit.duration-reduced": {
@@ -9166,13 +9166,13 @@
     "motion.preset.draw.easing": {
       "$description": "preset draw easing — the default role (standard)",
       "meaning": "Motion preset draw — easing",
-      "when_to_use": "The easing of a draw change. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a draw change. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.default}"
     },
     "motion.preset.draw.delay": {
       "$description": "preset draw delay — none, it starts at once",
       "meaning": "Motion preset draw — delay",
-      "when_to_use": "How long a draw change waits before it starts.",
+      "when_to_use": "How long a draw change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.draw.duration-reduced": {
@@ -9200,13 +9200,13 @@
     "motion.preset.draw.exit.easing": {
       "$description": "preset draw exit easing — the exit role (accelerate)",
       "meaning": "Motion preset draw, exit — easing",
-      "when_to_use": "The easing of a draw exit. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a draw exit. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.exit}"
     },
     "motion.preset.draw.exit.delay": {
       "$description": "preset draw exit delay — none, it starts at once",
       "meaning": "Motion preset draw, exit — delay",
-      "when_to_use": "How long a draw exit waits before it starts.",
+      "when_to_use": "How long a draw exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.draw.exit.duration-reduced": {
@@ -9234,13 +9234,13 @@
     "motion.preset.surface.easing": {
       "$description": "preset surface easing — the enter role (decelerate)",
       "meaning": "Motion preset surface — easing",
-      "when_to_use": "The easing of a surface change. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a surface change. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.enter}"
     },
     "motion.preset.surface.delay": {
       "$description": "preset surface delay — none, it starts at once",
       "meaning": "Motion preset surface — delay",
-      "when_to_use": "How long a surface change waits before it starts.",
+      "when_to_use": "How long a surface change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.surface.duration-reduced": {
@@ -9268,13 +9268,13 @@
     "motion.preset.surface.exit.easing": {
       "$description": "preset surface exit easing — the exit role (accelerate)",
       "meaning": "Motion preset surface, exit — easing",
-      "when_to_use": "The easing of a surface exit. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a surface exit. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.exit}"
     },
     "motion.preset.surface.exit.delay": {
       "$description": "preset surface exit delay — none, it starts at once",
       "meaning": "Motion preset surface, exit — delay",
-      "when_to_use": "How long a surface exit waits before it starts.",
+      "when_to_use": "How long a surface exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.surface.exit.duration-reduced": {
@@ -9302,13 +9302,13 @@
     "motion.preset.expand.easing": {
       "$description": "preset expand easing — the default role (standard)",
       "meaning": "Motion preset expand — easing",
-      "when_to_use": "The easing of a expand change. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a expand change. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.default}"
     },
     "motion.preset.expand.delay": {
       "$description": "preset expand delay — none, it starts at once",
       "meaning": "Motion preset expand — delay",
-      "when_to_use": "How long a expand change waits before it starts.",
+      "when_to_use": "How long a expand change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.expand.duration-reduced": {
@@ -9336,13 +9336,13 @@
     "motion.preset.expand.exit.easing": {
       "$description": "preset expand exit easing — the default role (standard)",
       "meaning": "Motion preset expand, exit — easing",
-      "when_to_use": "The easing of a expand exit. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a expand exit. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.default}"
     },
     "motion.preset.expand.exit.delay": {
       "$description": "preset expand exit delay — none, it starts at once",
       "meaning": "Motion preset expand, exit — delay",
-      "when_to_use": "How long a expand exit waits before it starts.",
+      "when_to_use": "How long a expand exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.expand.exit.duration-reduced": {
@@ -9370,13 +9370,13 @@
     "motion.preset.step.easing": {
       "$description": "preset step easing — the default role (standard)",
       "meaning": "Motion preset step — easing",
-      "when_to_use": "The easing of a step change. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a step change. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.default}"
     },
     "motion.preset.step.delay": {
       "$description": "preset step delay — none, it starts at once",
       "meaning": "Motion preset step — delay",
-      "when_to_use": "How long a step change waits before it starts.",
+      "when_to_use": "How long a step change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.step.duration-reduced": {
@@ -9404,13 +9404,13 @@
     "motion.preset.settle.easing": {
       "$description": "preset settle easing — the enter role (decelerate)",
       "meaning": "Motion preset settle — easing",
-      "when_to_use": "The easing of a settle change. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a settle change. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.enter}"
     },
     "motion.preset.settle.delay": {
       "$description": "preset settle delay — none, it starts at once",
       "meaning": "Motion preset settle — delay",
-      "when_to_use": "How long a settle change waits before it starts.",
+      "when_to_use": "How long a settle change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.settle.duration-reduced": {
@@ -9438,13 +9438,13 @@
     "motion.preset.settle.exit.easing": {
       "$description": "preset settle exit easing — the exit role (accelerate)",
       "meaning": "Motion preset settle, exit — easing",
-      "when_to_use": "The easing of a settle exit. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a settle exit. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.exit}"
     },
     "motion.preset.settle.exit.delay": {
       "$description": "preset settle exit delay — none, it starts at once",
       "meaning": "Motion preset settle, exit — delay",
-      "when_to_use": "How long a settle exit waits before it starts.",
+      "when_to_use": "How long a settle exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.settle.exit.duration-reduced": {
@@ -9472,13 +9472,13 @@
     "motion.preset.pop.easing": {
       "$description": "preset pop easing — the enter role (decelerate)",
       "meaning": "Motion preset pop — easing",
-      "when_to_use": "The easing of a pop change. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a pop change. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.enter}"
     },
     "motion.preset.pop.delay": {
       "$description": "preset pop delay — none, it starts at once",
       "meaning": "Motion preset pop — delay",
-      "when_to_use": "How long a pop change waits before it starts.",
+      "when_to_use": "How long a pop change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.pop.duration-reduced": {
@@ -9506,13 +9506,13 @@
     "motion.preset.pop.exit.easing": {
       "$description": "preset pop exit easing — the exit role (accelerate)",
       "meaning": "Motion preset pop, exit — easing",
-      "when_to_use": "The easing of a pop exit. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a pop exit. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.exit}"
     },
     "motion.preset.pop.exit.delay": {
       "$description": "preset pop exit delay — none, it starts at once",
       "meaning": "Motion preset pop, exit — delay",
-      "when_to_use": "How long a pop exit waits before it starts.",
+      "when_to_use": "How long a pop exit waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.pop.exit.duration-reduced": {
@@ -9540,13 +9540,13 @@
     "motion.preset.press.easing": {
       "$description": "preset press easing — the default role (standard)",
       "meaning": "Motion preset press — easing",
-      "when_to_use": "The easing of a press change. Reference the preset, not what it points at.",
+      "when_to_use": "The easing of a press change. Reference the preset, not what it points at. Under reduced motion a spring here gives way to a curve.",
       "resolves_to": "{hds.motion.easing-role.default}"
     },
     "motion.preset.press.delay": {
       "$description": "preset press delay — none, it starts at once",
       "meaning": "Motion preset press — delay",
-      "when_to_use": "How long a press change waits before it starts.",
+      "when_to_use": "How long a press change waits before it starts. Under reduced motion it doesn't wait, unless it is the hold.",
       "resolves_to": "{hds.motion.duration-ms.0}"
     },
     "motion.preset.press.duration-reduced": {

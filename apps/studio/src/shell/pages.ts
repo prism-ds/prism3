@@ -345,9 +345,9 @@ export const DOMAINS = [
       // families" title and its description are dropped from the levers; the preview's Font families section keeps both.
       { title: 'Typeface library', rows: [{ ctl: 'library', schemaOnly: ['typography.typefaceLibrary'] }] },
       { title: 'Font family for each text type', rows: [{ ctl: 'families', keys: ['typography.families'] }] },
-      // #3079 (owner decision 2026-11-18 A): Scale, then one card per text type, then Every text type (advanced only),
-      // with the page's one Show advanced settings switch (Q3079.2 A). A row marked `advanced` (`Row.advanced`) draws only
-      // with it on, inside a section that is not; a row without it takes its section's tier. The levers' own copy is
+      // #3079 (owner decision 2026-11-18 A): Scale, then one card per text type, then Every text type. A row marked
+      // `advanced` (`Row.advanced`) mirrors the lever's tier; on screen nothing on Type waits behind a switch since #5484
+      // (Q-CT1 A), which closes the groups instead. The levers' own copy is
       // DRAFT, pending the owner; the preview keeps its sections and their copy (SCALE_DESC, WEIGHTS_DESC, SPACING_DESC).
       { title: 'Scale', desc: TYPE_SCALE_LEVER_DESC, rows: [
         { ctl: 'typeScale', keys: ['typography.typeScale'] },
