@@ -1104,6 +1104,19 @@ const main = async () => {
     ok(!v(f, 'pds3/brand/size/md/height') && px(H, 'Default') === 44 && kept(), `#5279 S: ${path}: with Brand B back on the file's density its twin goes and the height stays 44px`);
   }
 
+  // DARK'S RADIUS MOVED ON A FILE THAT ALREADY HAS THE MODE (#6768): every corner follows it each time, the control's with the others. Typed
+  // here: the control corner is square at 0, and 2px from 0.5 to 1.25. MUTATION: `control` given a mode only where the corner differs
+  // (`controlModes`, emit-figma-dims.ts) → `#6768 S`, at 1.25, where the 0 from before would stay.
+  for (const [path, run] of [['Update file', async (f: FileShim, i: BrandInput) => { await apply(i, f); }], ['the agent paste', (f: FileShim, i: BrandInput) => PASTE(i, f)]] as const) {
+    const f = fileFor([prism3Alone()]), px = (name: string): unknown => { const x = at(f, name, 'dark'); return typeof x === 'string' ? at(f, x, 'Default') : x; };
+    const seen: string[] = [];
+    for (const radius of [0, 1.25, 0.5, 0]) {
+      await run(f, { ...prism3Alone(), modeLevers: { dark: { radius } } } as BrandInput);
+      seen.push(`${radius}: ${px('pds3/control/size/md/radius')}`);
+    }
+    ok(seen.join(', ') === '0: 0, 1.25: 2, 0.5: 2, 0: 0', `#6768 S: ${path}: as Dark's radius moves, the control corner in the file's dark mode moves with it (${seen.join(', ')})`);
+  }
+
   // A PERSON'S OWN `dark` MODE on `size`, `control` and `radius`, made by hand before Dark had these in Figma: it steps aside with
   // its id and values, by Update file, by the agent paste, and by the paste on a host that refuses shared data (a ledger).
   {

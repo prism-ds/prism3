@@ -8986,14 +8986,14 @@ arm: {
 
   // (d) No density of its own, no change: each other lever leaves both files byte for byte as they were.
   const plain = files(make({}));
-  for (const [what, lever] of Object.entries({ 'a radius that leaves the control corner alone': { radius: 1.25 }, tempo: { tempo: 'relaxed' }, 'the brand\'s own density': { density: 'comfortable' }, 'heading sizes': { typeSizes: { display: { sm: 40 } } }, 'line height': { lineHeights: { normal: 'relaxed' } } })) {
+  for (const [what, lever] of Object.entries({ tempo: { tempo: 'relaxed' }, 'the brand\'s own density': { density: 'comfortable' }, 'heading sizes': { typeSizes: { display: { sm: 40 } } }, 'line height': { lineHeights: { normal: 'relaxed' } } })) {
     const f = files(make({ modeLevers: { dark: lever } }));
     ok(f.get('size.json') === plain.get('size.json') && f.get('control.json') === plain.get('control.json') && !!plain.get('control.json'), `#5279(d) Dark with only ${what}: size and control are byte for byte what they were`);
   }
 
   // #6768: a mode's own radius moves the control corner, so that mode is one of `control` too, and never of `size`. EXPECTED is typed
   // here: 2px is the control corner at the default radius, and 0 is a square one.
-  // MUTATIONS, each → its arm: `cornerModes` emptied → dark, brand, wireframe; `corners.some` made `true` → same corner.
+  // MUTATIONS, each → its arm: `radiusModes` left out of `controlModes` → dark, brand, same corner; `wireframe` left out → wireframe.
   {
     const corner = (t: Theme, path: string, at = 'control/size/md/radius'): number | undefined => (files(t).has(path) ? rows(t, path).get(at)?.value : undefined);
     const at = (t: Theme): string => [...files(t).keys()].filter((f) => /^(size|control)\./.test(f)).sort().join();
@@ -9010,7 +9010,11 @@ arm: {
     const both = make({ modeLevers: { dark: { radius: 0, density: 'compact' } } });
     ok(at(both) === 'control.Default.json,control.dark.json,size.Default.json,size.dark.json' && corner(both, 'control.dark.json') === 0, `#6768 both: Dark with its own radius and density is one mode of control (${at(both)})`);
     const round = make({ modeLevers: { dark: { radius: 1.25 } } });
-    ok(files(round).get('control.json') === plain.get('control.json') && files(round).has('radius.dark.json'), `#6768 same corner: a radius that leaves the control corner where it was adds no mode to control (${at(round)})`);
+    // A radius that leaves the corner at 2px keeps the mode: Theme never writes one its plan leaves out, so the last radius's corner would stay.
+    ok(corner(round, 'control.dark.json') === 2 && files(round).has('radius.dark.json') && !files(round).has('size.dark.json'), `#6768 same corner: control keeps a mode wherever radius has one, so its corner is written each time (${at(round)}: ${corner(round, 'control.dark.json')})`);
+    const says = (t: Theme, path: string): string => rows(t, path).get('control/size/md/radius')!.description;
+    ok(says(sharp, 'control.dark.json') === 'Checkbox/radio corner — 2px, clamped to the 20px box. 0px in dark.' && says(make({}), 'control.json').endsWith('(does not follow the radius scale).'),
+      `#6768 description: a corner a mode moves isn't said not to follow the radius (${says(sharp, 'control.dark.json')})`);
   }
 
   // (e) What stays behind is named: Dark by its own word, an added brand by its name, each with what it sets.
