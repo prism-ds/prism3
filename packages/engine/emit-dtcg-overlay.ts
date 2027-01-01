@@ -45,6 +45,7 @@
  *
  * PURE — no `node:*`, no I/O. The writer lives in `emit-dtcg.ts`.
  */
+import { reducedEasingRole, reducedKeepsDelay } from './theme-motion';
 import { webFontName } from './font-name';
 
 /** A DTCG node: either a group of children or a leaf carrying `$value`. */
@@ -580,7 +581,8 @@ export const buildOverlaySet = (tree: unknown, opts: { metadata?: boolean } = {}
  *
  * What it holds, and nothing else: each duration role re-pointed at its reduced twin
  * (`motion.duration.<role>` → `{motion.duration-reduced.<role>}`), and each preset's `duration` re-pointed at the
- * same preset's `duration-reduced`. Composed after the base (`base + this`), every `duration.*` and every
+ * same preset's `duration-reduced`. For a brand that sets them, also a preset's `delay` re-pointed at
+ * `duration-ms.0` and a spring `easing` at a curve role (Q-MH6 A, #1756). Composed after the base (`base + this`), every `duration.*` and every
  * `motion.preset.<name>.transition` that is built on one follows the user's setting. The twins already exist; this adds no token and
  * moves no name.
  *
@@ -606,7 +608,7 @@ const findMotion = (n: unknown, path: string[] = []): { path: string[]; node: No
   return undefined;
 };
 
-export const buildReducedMotionMedia = (base: unknown): unknown => {
+export const buildReducedMotionMedia = (base: unknown, tree: unknown): unknown => {
   const motion = findMotion(base);
   if (!motion) throw new Error('buildReducedMotionMedia: the base has no motion group with `duration` and `duration-reduced`');
   const ref = (...p: string[]): string => `{${[...motion.path, ...p].join('.')}}`;
@@ -633,8 +635,26 @@ export const buildReducedMotionMedia = (base: unknown): unknown => {
     }
     return Object.keys(own).length ? own : undefined;
   };
-  const preset = presets(motion.node.preset, ['preset']);
-  if (preset) out.preset = preset;
+  const preset = presets(motion.node.preset, ['preset']) ?? {};
+  // DELAYS AND SPRINGS GO TOO (Q-MH6 A, #1756). Read off the TREE: the conforming base leaves a spring's `linear()`
+  // easing out (#642), so only the tree says which halves play one. A half that names a delay starts at once, and a
+  // half on a spring takes its own default curve role. A brand with neither adds nothing here.
+  const own = (findMotion(tree)?.node.preset ?? {}) as Node;
+  const halfAt = (name: string, exit: boolean): Node => {
+    const at = (preset[name] ??= {}) as Node;
+    return (exit ? (at.exit ??= {}) : at) as Node;
+  };
+  for (const [name, p] of Object.entries(own)) {
+    for (const exit of [false, true]) {
+      const h = (exit ? (p as Node).exit : p) as Node | undefined;
+      if (!h) continue;
+      const aliasOf = (slot: string): string => String((h[slot] as Node | undefined)?.$value ?? '');
+      const delayName = /\.motion\.delay\.([a-z-]+)\}$/.exec(aliasOf('delay'))?.[1];
+      if (delayName && !reducedKeepsDelay(delayName)) halfAt(name, exit).delay = { $type: 'duration', $value: ref('duration-ms', '0') };
+      if (aliasOf('easing').includes('.motion.spring-easing.')) halfAt(name, exit).easing = { $type: 'cubicBezier', $value: ref('easing-role', reducedEasingRole(name, exit)) };
+    }
+  }
+  if (Object.keys(preset).length) out.preset = preset;
   // Rebuild the path down to `motion`, so the overlay merges onto the base at the same place.
   return motion.path.reduceRight<Node>((acc, k) => ({ [k]: acc }), out);
 };
@@ -875,7 +895,7 @@ const SCRIPT_FILE = ((s: string, mode: string) => new RegExp(`^(?:(?:mobile\\.)?
  * reaches each of them. `base` is `buildOverlaySet(tree).base`, which every caller already holds.
  */
 export const mediaOverlayFiles = (tree: unknown, base: unknown, id: string): Array<{ name: string; tree: unknown }> => [
-  { name: `${id}.reduced-motion.media.tokens.json`, tree: buildReducedMotionMedia(base) },
+  { name: `${id}.reduced-motion.media.tokens.json`, tree: buildReducedMotionMedia(base, tree) },
   ...mobileMediaFiles(tree, id),
   ...scriptOverlayFiles(tree, id),
 ];

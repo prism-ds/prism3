@@ -963,14 +963,14 @@ const watchErrors = (page) => {
 // menu in UI redesign S8.2 (owner decision G19 A): the web has no legacy page left to reach. Every page is reached
 // through the tab row now.
 
-/** Open Type through the tab row (UI redesign S6.2: it left the Pages menu for the two panes), turn on its one Show
- *  advanced settings switch (#3079, Q3079.2 A), and wait for its levers to draw. */
+/** Open Type through the tab row (UI redesign S6.2: it left the Pages menu for the two panes), press each closed
+ *  group open (#5484), and wait for its levers to draw. */
 const gotoType = async (page) => {
   await tabClick(page, 'type');
   await hooks.need(page, '[data-p3="type-levers"]');
-  const sel = '[data-p3="type-advanced"]';
-  await hooks.need(page, sel);
-  if ((await page.locator(sel).getAttribute('aria-checked')) !== 'true') await hooks.click(page.locator(sel));
+  await hooks.need(page, '[data-p3="box-fold"]');
+  const closed = '[data-p3="type-levers"] :is([data-p3="box-fold"], [data-p3="section-fold"])[aria-expanded="false"]';
+  for (let i = 0; i < 20 && await page.locator(closed).count(); i++) await hooks.click(page.locator(closed).first());
   await hooks.need(page, '[data-p3="weights-row"]');
   await page.evaluate(() => document.fonts.ready);
 };

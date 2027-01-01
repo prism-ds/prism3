@@ -235,6 +235,11 @@ console.log('\n7b. #1756: a saved brand that still holds its own stored motion n
   ok(JSON.stringify(mp) === '{"tempo":"relaxed"}' && m.held === true && m.look === true && JSON.stringify(stored) === was
     && JSON.stringify(m.notes) === JSON.stringify(["Stored motion values are gone: 'coast', 'swipe'. A brand holds no spring, distance or gesture numbers of its own, and no motion changes."]),
     `#1756 a stored group is dropped with one line naming what went, held from saving until an edit, the stored blob unchanged (${JSON.stringify(mp)}, ${String(m.held)}, ${JSON.stringify(m.notes)})`);
+  // #7066: a distance that moves is a number the person typed, so nothing is saved over it on open; an exact one is not.
+  const toast = (distance: unknown) => migrateStoredInput(plant({ motionPersonality: { patterns: { 'toast/enter': { 'toast.transform': { distance } } } } }));
+  const moved = toast(25), exact = toast(24);
+  ok(moved.held === true && moved.look === true && exact.held === undefined && exact.look === undefined,
+    `#7066 a moved distance is held and asks for a look, an exact one is neither (${JSON.stringify([moved.held, moved.look, exact.held, exact.look])})`);
   const empty = migrateStoredInput(plant({ motionPersonality: { brandOnly: {} } }));
   ok(!('motionPersonality' in (empty.input as object)) && empty.held === undefined && empty.notes.length === 0,
     `#1756 an empty group goes with nothing said, and nothing is held (${String(empty.held)}, ${empty.notes.length} notes)`);
