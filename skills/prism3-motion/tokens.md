@@ -10,7 +10,7 @@ shape or step behind it. The preset or role says why; the brand picks the value.
 | Family | Roles | Use it for |
 |---|---|---|
 | `motion.preset.<name>` | `state`, `fade`, `crossfade`, `move`, `reveal`, `draw`, `surface`, `expand`, `step`, `settle`, `pop`, `press` | One kind of change, timed as a whole. Each preset has `.duration`, `.easing`, `.delay` and `.duration-reduced`, and `.transition` bundles the first three. Bind these first. |
-| `motion.preset.<name>.exit` | on `fade`, `reveal`, `surface`, `settle`, `pop` | The closing half of an arriving preset, with the same five slots: one step shorter, on the exit role. Bind it for the leave, so a brand that re-times the leave changes it in one place. |
+| `motion.preset.<name>.exit` | on `fade`, `reveal`, `draw`, `surface`, `settle`, `pop` | The closing half of an arriving preset, with the same five slots: one step shorter, on the exit role. Bind it for the leave, so a brand that re-times the leave changes it in one place. |
 | `motion.duration.*` | `instant`, `fast`, `normal`, `moderate`, `slow`, `slower`, `long`, `longer`, `longest` | How long a change takes, shortest to longest. Scaled by the brand's tempo. |
 | | `spin`, `sweep` | Loop periods: one spinner turn, one pass of an indeterminate progress bar. Not tempo-scaled. |
 | `motion.duration-reduced.*` | the same role names | The twin of each duration under `prefers-reduced-motion`: a short fade that always shows. |
@@ -48,3 +48,4 @@ pattern, play its tracks as listed, on their presets; the recipes in `recipes.md
 | `accordion/expand`, `accordion/collapse` | Accordion |
 | `tabs/select`, `switch/toggle`, `segmented/select` | Tabs, switch, segmented control |
 | `fade/in`, `fade/out`, `hover`, `pressed`, `pressed/release` | Any element that fades, and any control's hover and press |
+| `step`, `reveal`, `draw/in`, `draw/out`, `settle` | A carousel advancing a slide, content arriving on view, a line drawn on and off, and a moved thing coming to rest. No component plays these yet |

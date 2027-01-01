@@ -80,7 +80,7 @@ export const TAILWIND_MOTION_PRESETS: readonly string[] = [
  * `motion.preset.<preset>.exit.{duration,easing}` add `--transition-duration-<preset>-exit` and `--ease-<preset>-exit`,
  * so `duration-<preset>-exit` and `ease-<preset>-exit` hold the exit's values. Additive: no enter name changes.
  */
-export const TAILWIND_MOTION_EXIT_PRESETS: readonly string[] = ['fade', 'reveal', 'surface', 'settle', 'pop'];
+export const TAILWIND_MOTION_EXIT_PRESETS: readonly string[] = ['fade', 'reveal', 'draw', 'surface', 'settle', 'pop'];
 
 /** The motion rows, in preset order: `--transition-duration-<preset>` and `--ease-<preset>` per preset, each followed
  *  by its `-exit` pair where the preset has an exit half. */
