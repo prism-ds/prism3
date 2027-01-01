@@ -14,4 +14,4 @@
 
 **Not covered:** a comment, which no plugin can read. The guide says to check for those. What a redraw does to a color or layer on a row is #6494 and #7050.
 
-**`EXECUTOR_REVISION` 137** is its gate's ask, since `style-guide.ts` changed. It names no set, so no component reads as due.
+**`EXECUTOR_REVISION` 138** is its gate's ask, since `style-guide.ts` changed. It names no set, so no component reads as due.
