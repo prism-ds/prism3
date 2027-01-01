@@ -60,14 +60,18 @@ export const layerAt = (live: unknown, path: string): { id?: string } | null => 
  *  A layer that stays keeps them, so only one an update takes away is asked. One Figma won't read is not counted here: it won't on
  *  any variant, and each would read as edited. Nor is what an instance only shows because its component has it: its own list says which note or
  *  export setting is its own, and Figma takes a dev status on nothing nested, so one read on an instance is its component's. */
-export const marksOn = (node: unknown): (readonly [mark: 'annotations' | 'exportSettings' | 'devStatus', holds: string])[] => {
+export const marksOn = (node: unknown): (readonly [mark: 'annotations' | 'exportSettings' | 'devStatus' | 'blendMode' | 'rotation', holds: string])[] => {
   const n = node as N;
   let own: unknown;
   try { const l = n.type === 'INSTANCE' ? n.overrides : undefined; if (Array.isArray(l)) own = (l as { id?: unknown; overriddenFields?: unknown }[]).find((o) => o?.id === n.id)?.overriddenFields ?? []; } catch { /* not listed: what it holds is taken as its own */ }
-  return (['annotations', 'exportSettings', 'devStatus'] as const).flatMap((k) => {
+  // #7099: and an instance's blend mode and rotation, which no record holds since no update writes them there. On any other layer one does.
+  const turned = (): number => { try { return n.type === 'INSTANCE' ? Math.round(Number(n.rotation ?? 0) * 1000) / 1000 : 0; } catch { return 0; } }, turn = turned();
+  const marks = (['annotations', 'exportSettings', 'devStatus', ...(n.type === 'INSTANCE' ? ['blendMode' as const] : [])] as const).flatMap((k) => {
     const v = heldAt(n, k, false);
     return v && v !== UNREAD && (k === 'devStatus' ? n.type !== 'INSTANCE' : !Array.isArray(own) || own.includes(k)) ? [[k, v] as const] : [];
   });
+  // A rotation is the instance's own: its component's turns nothing that is placed.
+  return Math.abs(turn) > TURNED ? [...marks, ['rotation', String(turn)] as const] : marks;
 };
 /** Whether anything here was set by hand on `node` or a layer of it. Reads only, and awaits nothing. */
 export const setByHand = (node: unknown, root = true): boolean => {

@@ -139,8 +139,11 @@ const swap = (n: any, parent: unknown): any => {
   if (n.type !== 'INSTANCE') Object.defineProperty(t, 'children', { configurable: true, writable: true, enumerable: true, value: (n.children ?? []).map((c: unknown) => swap(c, t)) });
   // The shim's own searches walk the layer they were made for, which is the old one.
   const under = (x: any): any[] => (x.type === 'INSTANCE' ? [] : x.children ?? []).flatMap((c: any) => [c, ...under(c)]);
-  Object.defineProperty(t, 'findAll', { configurable: true, enumerable: false, value: (f: (x: unknown) => boolean = () => true) => under(t).filter(f) });
-  Object.defineProperty(t, 'findOne', { configurable: true, enumerable: false, value: (f: (x: unknown) => boolean) => under(t).find(f) ?? null });
+  // An instance keeps its own, which answers with what is inside it, its icon's shapes among them (#7062).
+  if (n.type !== 'INSTANCE') {
+    Object.defineProperty(t, 'findAll', { configurable: true, enumerable: false, value: (f: (x: unknown) => boolean = () => true) => under(t).filter(f) });
+    Object.defineProperty(t, 'findOne', { configurable: true, enumerable: false, value: (f: (x: unknown) => boolean) => under(t).find(f) ?? null });
+  }
   Object.defineProperty(n, 'removed', { configurable: true, value: true });
   Object.defineProperty(n, 'componentPropertyReferences', { configurable: true, get: () => null, set: () => { throw new Error('Could not create a new component property reference'); } });
   return t;

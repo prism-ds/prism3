@@ -37,8 +37,8 @@
  *
  * REDUCED MOTION (#4571 PR 4, §3.3): with the stage's Reduced motion switch on, each track plays as its reduced kind says,
  * the kind read from the agent file's `motion_patterns` (`reduced`), never from `reducedKindOf`:
- *   · keep: each CSS property the track moves is on `motion.preset.<path>.duration-reduced`, with the preset's own easing
- *     and delay (what phase 3's "… / reduced" Figma style binds);
+ *   · keep: each CSS property the track moves is on `motion.preset.<path>.duration-reduced`, with no delay, and on a
+ *     preset that plays a spring the curve of its default role (Q-MH6 A, #1756);
  *   · fade: the element's opacity is on that timing, and the track's own properties don't transition;
  *   · off: the track's properties don't transition (absent from the list, or 0s);
  * and the timeline shows it: each row's `data-reduced` is its kind, an off row draws no bar and reads "off", a fade row
@@ -195,10 +195,19 @@ const expectedOf = (e: Emitted, presetToken: string, mode: string): { duration: 
     delay: css(resolve(e.tree, `${base}.delay`, mode), `${base}.delay`),
   };
 };
-/** The same, under reduced motion: `duration-reduced` with the preset's own easing and delay. */
+/** The default role each preset plays on, typed: what takes a spring's place under reduced motion (Q-MH6 A). */
+const DEFAULT_ROLE: Record<string, string> = { state: 'default', fade: 'enter', crossfade: 'default', move: 'default', reveal: 'enter', draw: 'default', surface: 'enter', expand: 'default', step: 'default', settle: 'enter', pop: 'enter', press: 'default' };
+/** The same, under reduced motion: `duration-reduced`, no delay, and a curve in place of a spring. */
 const reducedOf = (e: Emitted, presetToken: string, mode: string): { duration: string; easing: string; delay: string } => {
   const base = `${e.root}.${presetToken}`;
-  return { ...expectedOf(e, presetToken, mode), duration: css(resolve(e.tree, `${base}.duration-reduced`, mode), `${base}.duration-reduced`) };
+  const full = expectedOf(e, presetToken, mode);
+  const parts = presetToken.split('.'), name = parts[2]!, exit = parts[3] === 'exit';
+  const sprung = String(at(e.tree, `${base}.easing`)?.$value ?? '').includes('.spring-easing.');
+  return {
+    duration: css(resolve(e.tree, `${base}.duration-reduced`, mode), `${base}.duration-reduced`),
+    easing: sprung ? css(resolve(e.tree, `${e.root}.motion.easing-role.${exit ? 'exit' : DEFAULT_ROLE[name]!}`, mode), 'reduced curve') : full.easing,
+    delay: css(resolve(e.tree, `${e.root}.motion.duration-ms.0`, mode), 'no delay'),
+  };
 };
 /** A computed time in ms (`0.3s`, `300ms`). */
 const msOf = (t: string): number => (t.endsWith('ms') ? parseFloat(t) : parseFloat(t) * 1000);
