@@ -75,6 +75,7 @@ import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
 import { blockHeadersLines, pageHeaderItems, placeBlockHeaders } from './page-header';
 import { headerOver, seatLoose, stoodOver, type Stood } from './rtl-block';
+import { pageHolding, turnedIn, turns, type Turning } from './turned-set';
 import { catalogFor as setsFor, type Catalog } from './catalog';
 import type { PageHeaderOutcome, HeaderPage } from './page-header';
 import { isRtlName, prism3Built, withPanel, bareFurniture, hasFurniture, clearDrawn, clearFurniture, drawFurniture, seatNewSet, furnishUpdate, furnitureLayout, furnitureItems, docBlockLine, withFurnitureItems, withTemplateWarning, readTag, staleFurniture, pruneFurniture, furniturePruneText, parentIdOf, FURNITURE_NS, FURNITURE_KEY } from './canvas-furniture';
@@ -94,7 +95,7 @@ import { clearOrphanSpecPanels, homeOf, ownSpec, specFamily, specKey, specLead, 
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { coverRow, docsFailures, guidesRow, reasonIn, specsRow as specsDocsRow, usageRow, usageWaits, type SpecState } from './docs-state';
 import { USAGE_EDITS, editedPanels, livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
-import { LATE_MS, clearOrphanPanels, drawDocPanel, leftLine, linkLate, usagePlanOf } from './usage-draw';
+import { LATE_MS, clearOrphanPanels, drawDocPanel, followTurned, leftLine, linkLate, usagePlanOf } from './usage-draw';
 import { isEarlierDocs, settleSheets } from './sheet-place';
 import { dropEarlier } from './earlier-docs';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, ownPanel, lastChangedKey, leadsPanel, hasPanel, notDrawn, PANEL_FORMAT, panelFamily, readPanelTag, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
@@ -1290,7 +1291,7 @@ const setsOf = (input: BrandInput | null): Catalog => {
   return rtlSetsMemo.cat;
 };
 /** Whether a catalog has a component right to left, for its usage panel's line (Q-RC10 A). */
-const hasRtl = (cat: Catalog) => (id: string): boolean => !!cat.find(`rtl/${id}`);
+const hasRtl = (cat: Catalog) => (id: string): boolean | undefined => (cat.script ? !!cat.find(`rtl/${id}`) : undefined);
 const unknownSet = (id: string, cat: Catalog): string => `no component def with id '${id}' — this build knows ${cat.defs.map((d) => d.id).join(', ')}`;
 /** The right-to-left sets the file holds that this brand doesn't list (owner decision L8 A): kept as they are, and never
  *  updated. Named with the sets whose updates are off. */
@@ -1520,6 +1521,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
         if (!drawn) { furniture.push(beside); if (built.placed) await seatSet(built.id, target.id); }
         await panelBeside(beside, built.id, target.id, once);
       }
+      if (drawn && isRtlName(target.id) && keeps(usage, leadOfFamily(sourceIdOf(target.id)))) { const behind = await panelOfTurned(drawn, target.id, once as unknown as PanelApi); if (behind) oweSheets([behind]); }
       // The real `PageNode` (same #1561 reasoning as `targetPage` above), which satisfies `HeaderPage`.
       // Keyed by the header it labels (#3172): a block with its own header is labeled beside its page's.
       if (page) landed(headerOver(target.id, page.name, componentDefs)?.key ?? page.name, { page: page as unknown as PageNode, defId: target.id });
@@ -1781,6 +1783,23 @@ const markUndrawn = (defs: readonly string[]): void => {
 const defName = (id: string): string => componentDefs.find((d) => d.id === id)?.name ?? id;
 /** What every usage sheet in this file is planned with. */
 const usageSays = () => ({ names: defName, rtl: hasRtl(setsOf(brandOf(undefined))) });
+const usageDrawOpts = () => ({ ...usageSays(), settle: (): Promise<void> => new Promise((done) => { setTimeout(done, LATE_MS); }) });
+/** #7135: a right-to-left set just written is on its component's Variants sheet, which is drawn again where it is behind. Answers the
+ *  component whose sheets are still behind: somebody has edited them, or Figma refused the draw. CAUGHT, as `panelFor` is. */
+const panelOfTurned = async (f: FurnitureOutcome, id: string, api: PanelApi): Promise<string | null> => {
+  const lead = leadOfFamily(sourceIdOf(id));
+  try {
+    const o = await followTurned(api, id, usageDrawOpts());
+    if (!o) return null;
+    if ('due' in o) return o.due;
+    withPanel(f, o.drawn);
+    return o.drawn.skipped.length ? lead : null;
+  } catch { return lead; }
+};
+/** Sheets still behind are listed until they're drawn, as one Figma refused is (#5898): the set's entry carries no panel format. CAUGHT: bookkeeping. */
+const oweSheets = (ids: Iterable<string>): void => {
+  try { const was = readLedger(figma.root); recordSets(figma.root, Object.fromEntries([...ids].flatMap((id) => (was[id] ? [[id, { ...was[id], panel: 0 }]] : [])))); } catch { /* reads as drawn */ }
+};
 /** The sets a run has tried to add while the plugin is open. One that fails stays queued, and the run's links don't wait for it. */
 const tried = new Set<string>();
 /** A set was added, or may have been renamed, since links were last written. */
@@ -1800,7 +1819,7 @@ const panelFor = async (set: XNode, defId: string, api: PanelApi): Promise<Panel
   const def = componentDefs.find((d) => d.id === defId);
   if (!def) return { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [] };
   let o: PanelOutcome;
-  try { o = await drawDocPanel(api, set as unknown as PNode, def, { ...usageSays(), settle: () => new Promise((done) => { setTimeout(done, LATE_MS); }) }); }
+  try { o = await drawDocPanel(api, set as unknown as PNode, def, usageDrawOpts()); }
   catch (e) { o = { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [`${notDrawn(set as unknown as PNode, defId)}: Figma refused the write (${failureDetail(e)})`, ...leftLine(e, defId)], misses: [] }; }
   // #5898: A PANEL STILL OWED. The census lists no panel missing, so the set's entry carries `panel: 0`, no panel format, and
   // Update file goes on listing it until a draw lands (`dueOf`). A set with no panel is the census's to list.
@@ -3115,9 +3134,12 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // #4954: the set's own outcomes go back to the apply, so its line names what was drawn, not what the check listed.
     // Each font is asked for once over every set's sheets (#6121).
     const loadFontAsync = fontLoader(figma);
+    // #7135: the components whose sheets a right-to-left set of this run left behind.
+    const behind = new Set<string>();
     const furnish = async (def: string, _set: unknown, file: unknown, ours?: ReadonlySet<string>): Promise<FurnitureOutcome[]> => {
       const paneled = !!targets.find((t) => t.def === def)?.doc;
       const got = await furnishUpdate(file as FurnitureApi, { outcomes: [{ def }] }, targets, paneled ? (set, d) => panelFor(set, d, facade(file as PanelApi, { loadFontAsync })) : undefined, ours);
+      if (got[0] && isRtlName(def) && keeps(panels, leadOfFamily(sourceIdOf(def)))) { const b = await panelOfTurned(got[0], def, facade(file as PanelApi, { loadFontAsync })); if (b) behind.add(b); }
       furniture.push(...got);
       return got;
     };
@@ -3163,6 +3185,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // #4437: a refused record is said, never swallowed: those sets read as due again at the next check, and the run says so.
     let unsaved: string[] = [];
     try { recordSets(figma.root, acted); } catch { unsaved = unsavedSetsOf(r.outcomes, acted); }
+    oweSheets(behind);
     markUndrawn(furniture.filter((f) => f.refused && acted[f.def]).map((f) => f.def));
     // #4469: every set the apply read and did not refuse, stop or leave off, listed in the file's component manifest from
     // the plans the apply laid. A set left alone is listed too, so a set built before the manifest is listed by its first update.
@@ -3302,18 +3325,7 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'due', outer
   }
 };
 
-/**
- * THE SAME COMPONENT IN THE OTHER DIRECTION, in this file (#5510): `rtl/text-field` for `text-field`, and back. Only one Prism3 built
- * counts. Its own page first, where Prism3 puts it. `every`: then the others, for one somebody has moved.
- */
-type Turning = { type: string; name: string; id?: string; parent?: unknown };
-const turns = (t: Turning): ((n: Turning) => boolean) => {
-  const id = (n: Turning): string => { const at = setNameOf(n.name); return currentDefId(sourceIdOf(at)) + n.name.slice(at.length); }, want = id(t), turned = isRtlName(t.name);
-  return (n) => n.type === t.type && isRtlName(n.name) !== turned && id(n) === want && prism3Built(n as never);
-};
-const pageHolding = (n: Turning): Turning | undefined => { let page: Turning | undefined = n; while (page && page.type !== 'PAGE') page = page.parent as Turning | undefined; return page; };
-/** The same, among the sets a read found. */
-const turnedIn = (all: readonly unknown[], set: unknown): unknown => { const hits = (all as readonly Turning[]).filter(turns(set as Turning)); return hits.find((n) => pageHolding(n) === pageHolding(set as Turning)) ?? (String((set as Turning).name) in RTL_CHOICES ? hits[0] : null) ?? null; };
+/** The same component in the other direction (`turns`), its own page first. `every`: then the others, for one somebody has moved. */
 const otherWay = async (target: unknown, every: boolean): Promise<unknown> => {
   type Found = Turning;
   const t = target as Found, is = turns(t), page = pageHolding(t);
@@ -4961,7 +4973,7 @@ const panelFormatOf = (panels?: OutputChoice, cat: Catalog = setsOf(brandOf(unde
  *  session but for the right-to-left sets they name (#5510), so each is worked out once per brand's list. */
 const panelTexts = new Map<string, string>();
 const panelTextOf = (id: string, cat: Catalog): string => {
-  const key = [id, ...cat.defs.slice(componentDefs.length).map((d) => d.id)].join();
+  const key = [id, cat.script, ...cat.defs.slice(componentDefs.length).map((d) => d.id)].join();
   let t = panelTexts.get(key);
   if (t === undefined) panelTexts.set(key, t = usagePlanOf(id, { names: defName, rtl: hasRtl(cat) })?.hash ?? '');
   return t;

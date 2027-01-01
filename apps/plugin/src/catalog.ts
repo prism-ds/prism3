@@ -36,6 +36,8 @@ export type Catalog = {
   whole: (def: ComponentDef, plans: AnatomyPlan[]) => AnatomyPlan[];
   /** The script mode a right-to-left set is measured and shown in, and `undefined` for every other entry. */
   scriptMode: (id: string) => ScriptModeRef | undefined;
+  /** The brand has a right-to-left script, whether or not it lists a set. */
+  script: boolean;
 };
 
 /** What a list calls a right-to-left set (owner decision L7 A): "Text field (right to left)", "Checkbox group (right to left)". */
@@ -65,7 +67,7 @@ export const catalogFor = (input: BrandInput | null, registry: readonly Componen
   const defs = own.size ? [...registry, ...[...own.values()].map((x) => x.def)] : registry;
   const materialize = (def: ComponentDef): ComponentDef => own.get(def.id)?.def ?? base(def);
   return {
-    defs, materialize,
+    defs, materialize, script: !!script,
     find: (id) => defs.find((d) => d.id === id),
     project: (def) => own.get(def.id)?.plans ?? figmaAnatomySet(base(def), { swapTarget: SWAP_TARGET }),
     members: (def) => own.get(def.id)?.plans ?? figmaAnatomyMembers(base(def), { swapTarget: SWAP_TARGET }),

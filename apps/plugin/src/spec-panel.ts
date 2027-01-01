@@ -24,7 +24,7 @@ import { fnv } from './style-guide';
 import { SHEET_CLEAR, earlierBox, settleEarlier, sheetSpot } from './sheet-place';
 import { keepEarlier } from './earlier-docs';
 import { markAnchor } from './set-moved';
-import { USAGE_WIDTH, SPECS_TAB, usageTabs } from './usage-sheet';
+import { USAGE_WIDTHS, SPECS_TAB, usageTabs } from './usage-sheet';
 import { DOC_PANEL_NS, DOC_PANEL_PRINT, ownPanel, panelFamily, panelSpot, readPanelTag, rerecordPrint, setIds, type PNode, type PanelApi, type PanelParent } from './doc-panel';
 import { sheetsPrint, sheetsRead } from './usage-read';
 import { SHEET_KEY, SPEC_PANEL_PRINT, looseSheets, sheetRead, writtenOn, type SheetPlace } from './component-sheet';
@@ -52,7 +52,7 @@ const allSpecPanels = (api: Pick<PanelApi, 'root'>): { node: PNode; tag: SpecTag
  *  look before put it. */
 const specSpots = (set: PNode): { x: number; y: number }[] => {
   const u = liveUsagePanel(set), under = sheetSpot(set, SHEET_FIRST_PLACE, new Set()), beside = (by: number): { x: number; y: number } => ({ x: Number(u!.x) + Number(u!.width) + by, y: Number(u!.y) });
-  return u ? [beside(SHEET_CLEAR), beside(SPEC_GAP)] : [under, { x: under.x + USAGE_WIDTH + SHEET_CLEAR, y: under.y }, panelSpot(set)];
+  return u ? [beside(SHEET_CLEAR), beside(SPEC_GAP)] : [under, ...USAGE_WIDTHS.map((w) => ({ x: under.x + w + SHEET_CLEAR, y: under.y })), panelSpot(set)];
 };
 /** The live specs of `set` beside it that are surely Prism3's (`ownSpec`), wherever else in the file one has gone. */
 export const ownSpecsOf = (api: Pick<PanelApi, 'root'>, set: PNode): PNode[] => {

@@ -18,6 +18,8 @@ Harbor (quiet, with a tinted page) and Aurora (loud, with a white one). It draws
 variable is painted at its value in the mode its layer is pinned to. It isn't Figma. Text wraps by the browser's own
 measure, and Aurora's Clash Display, which no open source serves, is drawn in Syne.
 
+`aurora+arabic/text-field` turns Arabic on for the usage sheets too, with the component's right-to-left set where it can have one.
+
 For the usage sheets, the component is the engine's own plan written as layers (`apps/plugin/plan-set.ts`), so a nested
 component is drawn too. A swappable icon is an outlined square, a provider's logo is left out, and no ratio is held.
 
