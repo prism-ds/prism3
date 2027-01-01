@@ -27,6 +27,7 @@
  * Every string is a DRAFT under the voice standard (`docs/voice-standard.md`), in `STRIP_COPY`.
  */
 import { toastLine } from './messages';
+import { endingOf } from './run-ending';
 import { docsMissed, type StepKey } from './update-file';
 
 /** How long the panel waits, hearing nothing from the run, before it says it is still working (Q3170.5 A). */
@@ -207,6 +208,8 @@ export const STRIP_COPY = {
   /** #6823, DRAFT for the owner: said with the run's result, not only in the step's lines. */
   changedOutside: (names: readonly string[]): string => `${names.length === 1 ? '1 component' : `${names.length} components`} moved out of a set changed: ${names.slice(0, 3).map((x) => `“${x}”`).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.`,
   fileUpdated: 'File updated',
+  /** #6761, DRAFT: a run that stopped to ask the person something. */
+  waiting: 'Waiting for your answer',
   stoppedAfter: (what: string): string => `Stopped after ${what}`,
   stoppedAt: (what: string): string => `Stopped at ${what}`,
   /** #6873, DRAFT: To add tried every set and some failed, so it stopped at none of them; then the steps that didn't run after it. */
@@ -337,7 +340,7 @@ export const stripView = (x: {
 };
 
 /** One step's result, as Update file's run records it (`StepResult`). */
-type Result = { readonly step: StepKey; readonly ok: boolean; readonly headline: string; readonly warn?: true; readonly sets?: number; readonly usage?: number; readonly missed?: readonly ('usage' | 'cover')[]; readonly failed?: number };
+type Result = { readonly step: StepKey; readonly ok: boolean; readonly headline: string; readonly warn?: true; readonly sets?: number; readonly usage?: number; readonly missed?: readonly ('usage' | 'cover')[]; readonly failed?: number; readonly asked?: true; readonly cut?: { readonly after: string | null } };
 
 /** Update file's run's result once it has ended (#3170; Activity draws it since #4859). `stopped`: the person asked it to stop. The update's
  *  count is the run's (`StripRun.updated`): a reading of `finish` with fewer sets done than ticked is the host's stop at a
@@ -370,26 +373,34 @@ export const stripVerdict = (x: {
   const last = x.results[x.results.length - 1];
   const stepName = (k: StepKey): string => (x.docs && k === 'update' ? STRIP_COPY.usage : STRIP_COPY.stopName[k]);
   const kept = (n: number, of: number): string => (n ? `${STRIP_COPY.kept(n, of - n)} ` : '');
-  // The stop the person asked for: after the set the update finished last, or after the step that ran last.
-  const short = x.results.length < x.steps.length || halted;
-  if (x.stopped && short && (!failed || (failed.step === 'update' && halted))) {
+  // #6761: a run that asked something neither failed nor stopped.
+  if (x.results.some((r) => endingOf(r) === 'asked')) return { tone: 'warn', what: STRIP_COPY.waiting, n: clock, say: '', stopped: false, sub: STRIP_COPY.details };
+  // The stop the person asked for: after the set the update finished last, or after the step that ran last. #6724: or inside
+  // To add, after the set it added last.
+  const cut = x.results.find((r) => r.cut)?.cut;
+  const short = x.results.length < x.steps.length || halted || !!cut;
+  const early = x.stopped && !!failed && /^⚠\s*stopped before\b/iu.test(failed.headline);
+  if (x.stopped && short && !early && (!failed || endingOf(failed) === 'stopped' || (failed.step === 'update' && halted))) {
     // Inside the update when it stopped short of its last set; else after the step that ran last.
     const inside = u && last?.step === 'update' && halted;
-    const after = inside ? (u.done ? x.nameOf(x.run.seen[u.done - 1]) : STRIP_COPY.theCheck) : last ? stepName(last.step) : STRIP_COPY.theCheck;
+    const prior = x.results[x.results.length - 2];
+    const after = inside ? (u.done ? x.nameOf(x.run.seen[u.done - 1]) : STRIP_COPY.theCheck)
+      : cut ? (cut.after ? x.nameOf(cut.after) : prior ? stepName(prior.step) : STRIP_COPY.theCheck)
+        : last ? stepName(last.step) : STRIP_COPY.theCheck;
     const count = u ? STRIP_COPY.updatedOf(u.done, u.total) : x.docs ? tally : clock;
     return { tone: 'warn', what: STRIP_COPY.stoppedAfter(after), n: count, say: toastLine('run-stopped', after, count), stopped: true, sub: `${inside ? kept(u.done, u.total) : ''}${STRIP_COPY.details}` };
   }
   if (failed) {
     // #6014: a stop heard before anything was written ends the step, and is the person's stop, never a failure of the run.
-    const early = x.stopped && /^⚠\s*stopped\b/iu.test(failed.headline);
+    const earlyStop = x.stopped && endingOf(failed) === 'stopped';
     // #6758: and one heard during the check, before any set, reads as every other stop does: a warning, by what it came after.
-    if (early && /^⚠\s*stopped before\b/iu.test(failed.headline)) return { tone: 'warn', what: STRIP_COPY.stoppedAfter(STRIP_COPY.theCheck), n: clock, say: toastLine('run-stopped', STRIP_COPY.theCheck, clock), stopped: true, sub: `${failed.headline.replace(/^⚠\s*(.)/u, (_m, c: string) => c.toUpperCase())}. ${STRIP_COPY.details}` };
+    if (early) return { tone: 'warn', what: STRIP_COPY.stoppedAfter(STRIP_COPY.theCheck), n: clock, say: toastLine('run-stopped', STRIP_COPY.theCheck, clock), stopped: true, sub: `${failed.headline.replace(/^⚠\s*(.)/u, (_m, c: string) => c.toUpperCase())}. ${STRIP_COPY.details}` };
     // #6873: a set that failed didn't stop the ones after it, so the run says how many weren't added.
     if (failed.failed) return { tone: 'bad', what: STRIP_COPY.setsFailed(failed.failed), n: clock, say: '', stopped: false,
       sub: `${u ? `${STRIP_COPY.updated(x.results.find((r) => r.step === 'update')?.sets ?? u.done)}. ` : ''}${failed.headline.replace(/^[✓✗⚠]\s*/, '')}. ${short ? STRIP_COPY.notRun(x.steps.slice(x.results.length).map(stepName)) : ''}${STRIP_COPY.details}` };
     // Where it stopped: the set the update was writing, else the step.
     const at = failed.step === 'update' && u && x.run.seen[u.done] ? x.nameOf(x.run.seen[u.done]) : stepName(failed.step);
-    return { tone: 'bad', what: STRIP_COPY.stoppedAt(at), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : x.docs ? tally : clock, say: early ? toastLine('run-stopped', STRIP_COPY.theCheck, clock) : '', stopped: early,
+    return { tone: 'bad', what: STRIP_COPY.stoppedAt(at), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : x.docs ? tally : clock, say: earlyStop ? toastLine('run-stopped', STRIP_COPY.theCheck, clock) : '', stopped: earlyStop,
       sub: `${failed.headline.replace(/^[✓✗⚠]\s*/, '')}. ${u ? kept(u.done, u.total) : ''}${STRIP_COPY.details}` };
   }
   // #4067: the update's count is its own verdict's sets written to (`wroteTo`), the number its headline gives, never

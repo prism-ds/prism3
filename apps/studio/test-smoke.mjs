@@ -1027,8 +1027,8 @@ const settle = async (page, where) => {
  *  `scheme` emulates the OS light/dark preference (#1031). Defaults to Playwright's own default so
  *  every existing caller is unchanged; only section 4 passes it, and what it is there to measure is
  *  that the answer does NOT depend on it. `on` is the browser to open it in, this suite's own by default. */
-const openBrand = async (brand, scheme, { interInstalled = false, on = browser } = {}) => {
-  const ctx = await on.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true, ...(scheme ? { colorScheme: scheme } : {}) });
+const openBrand = async (brand, scheme, { interInstalled = false, on = browser, samples = false } = {}) => {
+  const ctx = await on.newContext({ samples, viewport: { width: 1440, height: 1200 }, acceptDownloads: true, ...(scheme ? { colorScheme: scheme } : {}) });
   if (interInstalled) await ctx.addInitScript(INTER_INSTALLED);
   const page = await ctx.newPage();
   await hooks.watch(page);
@@ -3323,7 +3323,7 @@ const EXPECT_TYPE_PREVIEW_MARKER = { 'Type sample': 'type-sample', 'Font familie
 let typePreviewStates = 0;
 await hooks.arm('smoke arm 10 of 42', async () => {
 for (const brand of BRANDS) {
-  const { ctx, page, drain } = await openBrand(brand);
+  const { ctx, page, drain } = await openBrand(brand, undefined, { samples: true });   // #5484: the sample must be drawn to be fitted; the tables are read as text
   const emission = await loadEmission(brand);
   const oracle = await emittedType(brand);
   await gotoType(page);

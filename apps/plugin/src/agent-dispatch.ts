@@ -55,11 +55,12 @@ export type ActionSink = {
  *  `summary` (#2177), and without `causes`, the drawer's marks (#3326; an agent reads the same facts as `activity`'s
  *  `problems`, #3309). Destructured, so every other key keeps its place and the envelope is the one agents always had. */
 export const forAgent = (m: MainToUi): MainToUi => {
-  if (!('lines' in m) && !('causes' in m) && !('collisions' in m) && !('chosen' in m) && !('groups' in m) && !('added' in m) && !('pages' in m)) return m;
+  if (!('lines' in m) && !('causes' in m) && !('collisions' in m) && !('chosen' in m) && !('groups' in m) && !('added' in m) && !('pages' in m) && !('declined' in m)) return m;
   // #1909: `collisions` and `chosen` are the panel's alone (its Skip or Rename list); `main.ts` sends them only to the
   // panel, and this drops them too, so an agent's verdict keeps its keys whatever posts it. #4878: `groups`, a prune
-  // preview's rows for Clean up, likewise (an agent reads the same items in `prunePlan`). #5484: `added` and `pages`, Start's counts, too (its `data` has them).
-  const { lines: _drawerOnly, causes: _marks, collisions: _panelOnly, chosen: _panelChoices, groups: _cleanRows, added: _startsStep, pages: _startsPages, ...rest } = m as MainToUi & { lines?: unknown; causes?: unknown; collisions?: unknown; chosen?: unknown; groups?: unknown; added?: unknown; pages?: unknown };
+  // preview's rows for Clean up, likewise (an agent reads the same items in `prunePlan`). #5484: `added` and `pages`, Start's counts, too (its `data` has them). #6615: and `declined`, by which the
+  // panel reads a refusal as no failure.
+  const { lines: _drawerOnly, causes: _marks, collisions: _panelOnly, chosen: _panelChoices, groups: _cleanRows, added: _startsStep, pages: _startsPages, declined: _panelReads, ...rest } = m as MainToUi & { declined?: unknown; lines?: unknown; causes?: unknown; collisions?: unknown; chosen?: unknown; groups?: unknown; added?: unknown; pages?: unknown };
   return rest as MainToUi;
 };
 
