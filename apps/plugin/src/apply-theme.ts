@@ -299,7 +299,7 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       const mv = await applyVarCollectionPlan(motionPlan, vars, mig, tick, bindIn);
       // The twins' own aliases, now that every primitive exists, then each twin no row reads any more removed (#5281 item 2).
       const bl = await bindBrandTwins(brandCuts, bt, vars, mig, tick, bindIn, host, loadFace);
-      await fillKeptModes(keptModes, brandPlan, host.variables, tick, loadFace);
+      bl?.refused.push(...await fillKeptModes(keptModes, brandPlan, host.variables, tick, loadFace));
       const cols = await host.variables.getLocalVariableCollectionsAsync();
       // THE OLD BRAND MODES (#5356, owner decision A): a mode on another collection that a brand in `brand` replaced (the
       // old `brand-b` on `color` and `core`). Kept, never removed here (docs/47 §2.12); the run log names them and offers
