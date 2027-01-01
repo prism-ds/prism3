@@ -40,10 +40,14 @@ export const fnv = (s: string): string => {
  *  which writer it was: a file from before reads as due once, and Update file puts the spread back. */
 const SPREAD_KEPT = 'spread-kept';
 const linksASpread = (p: Pick<ThemePlans, 'stylesPlan'>): boolean => p.stylesPlan.effects.some((r) => r.effects.some((e) => 'spread' in e && !!e.spread && !!e.boundVariables));
+/** #6777: a space-step slide was written as a number until this mark. The animation plan isn't in the print, so the mark is
+ *  what makes a file with such a slide read as due once; the next Theme links it. */
+const STEP_LINKED = 'step-linked';
+const slidesByStep = (p: Pick<ThemePlans, 'animationPlan'>): boolean => p.animationPlan.styles.some((s) => s.entries.some((e) => !!e.distance && 'px' in e.distance && !!e.distance.token?.startsWith('space.')));
 /** The print of what Apply Theme writes from these plans. */
 /** The `brand` collection's plan (#4472) joins the print only when it has one, so a one-brand file's print is unchanged. */
-export const emissionOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 'fontPlan' | 'motionPlan' | 'stylesPlan' | 'gridPlan' | 'textPlan'> & Partial<Pick<ThemePlans, 'brandPlan'>>): string =>
-  fnv(JSON.stringify([p.colorPlan, p.floatPlan, p.fontPlan, p.motionPlan, p.stylesPlan, p.gridPlan, p.textPlan, ...(p.brandPlan?.length ? [p.brandPlan] : []), ...(linksASpread(p) ? [SPREAD_KEPT] : [])]));
+export const emissionOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 'fontPlan' | 'motionPlan' | 'stylesPlan' | 'gridPlan' | 'textPlan' | 'animationPlan'> & Partial<Pick<ThemePlans, 'brandPlan'>>): string =>
+  fnv(JSON.stringify([p.colorPlan, p.floatPlan, p.fontPlan, p.motionPlan, p.stylesPlan, p.gridPlan, p.textPlan, ...(p.brandPlan?.length ? [p.brandPlan] : []), ...(linksASpread(p) ? [SPREAD_KEPT] : []), ...(slidesByStep(p) ? [STEP_LINKED] : [])]));
 
 /** Stamp the print beside the input (after a real write, as `persistInput`). */
 export const stampEmission = (root: SharedDataPort, print: string): void => root.setSharedPluginData(NS, EMISSION_KEY, print);
