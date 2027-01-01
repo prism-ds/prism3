@@ -8,4 +8,4 @@
 
 **A note on such a layer** stays on it. The run used to name it as one it couldn't keep.
 
-**`EXECUTOR_REVISION` 137** is its gate's ask, since the sheet's code changed. It names no set, so no component reads as due.
+**`EXECUTOR_REVISION` 138** is its gate's ask, since the sheet's code changed. It names no set, so no component reads as due.
