@@ -137,6 +137,9 @@ ok(D.inheritedShadow('night', 'tint.amount') === 0 && shipped('night') === 0, `#
 D.setShadowTint('night', 'hue', 120);
 ok(D.inheritedShadow('night', 'tint.amount') === 0.35 && shipped('night') === 0.35, `#6218: and once it sets a hue, the brand's 0.35, which ships (${D.inheritedShadow('night', 'tint.amount')}, ships ${shipped('night')})`);
 
+// #6431: whose dark has no tint of its own: an added brand's. MUTATION: `custom.brand !== undefined` dropped from `tintIsLightOnly` → here.
+ok(['brand-b-dark', 'brand-b-light', 'night', 'dark', 'light', 'hc-dark'].filter(D.tintIsLightOnly).join() === 'brand-b-dark', '#6431: only an added brand\'s dark leaves its tint to its light; a dark mode added to the file itself, and Dark, set their own');
+
 // #6474: a mode Prism3 generates shows what it ships. The expected side is the engine's own shadow for the mode. MUTATION:
 // drop the `made` line from `inheritedShadow` → the hc-dark checks and the added brand's two high contrast checks fail.
 for (const id of ['prism3', 'aurora', 'harbor']) {
