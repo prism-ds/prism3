@@ -56,6 +56,7 @@
   --motion-duration-surface: 300ms;
   --motion-duration-surface-exit: 200ms;
   --motion-duration-expand: 200ms;
+  --motion-duration-expand-exit: 200ms;
   --motion-duration-step: 300ms;
   --motion-duration-settle: 500ms;
   --motion-duration-settle-exit: 300ms;
@@ -122,6 +123,7 @@
     --motion-duration-surface: 100ms;
     --motion-duration-surface-exit: 100ms;
     --motion-duration-expand: 100ms;
+    --motion-duration-expand-exit: 100ms;
     --motion-duration-step: 100ms;
     --motion-duration-settle: 100ms;
     --motion-duration-settle-exit: 100ms;
@@ -206,6 +208,8 @@
   --ease-surface-exit: cubic-bezier(0.4, 0, 1, 1);
   --transition-duration-expand: var(--motion-duration-expand);
   --ease-expand: cubic-bezier(0.2, 0, 0, 1);
+  --transition-duration-expand-exit: var(--motion-duration-expand-exit);
+  --ease-expand-exit: cubic-bezier(0.2, 0, 0, 1);
   --transition-duration-step: var(--motion-duration-step);
   --ease-step: cubic-bezier(0.2, 0, 0, 1);
   --transition-duration-settle: var(--motion-duration-settle);
