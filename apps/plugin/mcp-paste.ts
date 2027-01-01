@@ -77,10 +77,13 @@ const NUMBER_SLACK = 16;
  * `colors:` map is the STANDARD dialect and goes through the classifier; anything else is engine-native.
  */
 export const brandFromDesignMd = (text: string): BrandInput => briefFromDesignMd(text).input;
-/** The same brief, with what the standard dialect skipped (`xWarnings`), in the CLI's own words (#4089). */
+/** The same brief, with what the standard dialect skipped (`xWarnings`, #4089) or what was changed to read a brief (`notes`, #6777). */
 export const briefFromDesignMd = (text: string): { input: BrandInput; warnings: string[] } => {
   const std = parseStandardDesignMd(text);
-  if (!isStandardDesignMd(std)) return { input: parseDesignMd(text).input, warnings: [] };
+  if (!isStandardDesignMd(std)) {
+    const md = parseDesignMd(text);
+    return { input: md.input, warnings: md.notes ?? [] };
+  }
   const { input, xWarnings } = standardToBrandInput(std);
   return { input, warnings: xWarnings };
 };

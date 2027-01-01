@@ -33,7 +33,7 @@
  * HIGH CONTRAST is not written here: the engine generates a brand's high-contrast modes on every resolve
  * (`brandHighContrastModes`).
  */
-import type { BrandInput, BrandInputAuthored, ModeLevers, Role, SurfaceMode } from './theme-types';
+import type { BrandInput, BrandInputAuthored, ImportedMode, ModeLevers, Role, SurfaceMode } from './theme-types';
 import { ALL_MODES, holdsStrength } from './theme-types';
 import type { TypeGroup, TypographyInput, WeightRoleName } from './theme-type';
 import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, TYPE_WEIGHTS_DEFAULT, WEIGHT_ROLE_DEFAULT, WEIGHT_ROLE_ORDER, PER_MODE_SIZE_GROUPS, deriveFamilies, followedGroup } from './theme-type';
@@ -180,7 +180,7 @@ const TYPOGRAPHY_FATE = {
 } as const satisfies Record<keyof TypographyInput, Exclude<Fate, 'identity'>>;
 
 const MOTION_FATE = {
-  tempo: 'mode', easingRoles: 'mode', curves: 'dropped', presets: 'dropped', patterns: 'dropped',
+  tempo: 'mode', easingRoles: 'mode', curves: 'dropped', presets: 'dropped', phonePresets: 'dropped', patterns: 'dropped',
 } as const satisfies Record<keyof MotionPersonality, Exclude<Fate, 'identity'>>;
 
 // What an unset field means, for the fields compared below: the schema's `default` (`theme-schema.json`; `test.ts`
@@ -199,7 +199,7 @@ export const TYPOGRAPHY_UNSET_AS: Partial<Record<keyof TypographyInput, unknown>
 // The motion fields a mode doesn't hold are all maps a brand adds to (its own curves, presets and
 // patterns), so an empty map adds nothing and reads as unset: `curves: {}` on one side and no `curves` on the other loses
 // nothing and is not named. (`theme-schema.json` states no default for them.)
-const MOTION_UNSET_AS: Partial<Record<keyof MotionPersonality, unknown>> = { curves: {}, presets: {}, patterns: {} };
+const MOTION_UNSET_AS: Partial<Record<keyof MotionPersonality, unknown>> = { curves: {}, presets: {}, phonePresets: {}, patterns: {} };
 // The fields keyed by the brand's own modes. The file's value belongs to the file's own modes, which a new mode never
 // reads (#1946), so the file setting one and the design.md not loses the brand nothing: only the design.md's is compared.
 const OWN_MODES_FIELDS = new Set<string>(['modes', 'customModes', 'modeLevers', 'modePalettes']);
@@ -208,6 +208,10 @@ const OWN_MODES_FIELDS = new Set<string>(['modes', 'customModes', 'modeLevers', 
 export type SnappedDuration = { token: string; from: number; to: number };
 /** A design.md field the file can't hold per brand, and what the file kept instead. */
 export type DroppedField = { field: string; kept: string };
+/** One setting of an added brand's modes (#6876). `mode` and `appearance` are the color mode it is set in; a setting in
+ *  `modeLevers` is the brand's, one value in all of its modes, and has neither. `value` is the file's, absent where the
+ *  file has none: somebody took the setting off. */
+export type ModeSetting = { map: (typeof PER_MODE_MAPS)[number]; path: string[]; value?: unknown; mode?: string; appearance?: BrandAppearance };
 export type BrandModes = {
   /** The host with the second brand's modes added. Pass it to `brandTheme`. */
   input: BrandInput;
@@ -221,6 +225,13 @@ export type BrandModes = {
   /** On a re-import: the palettes in the file this one gives another value, by name. The file keeps no record of who made
    *  a color, so one of these may be a person's own, or the brand's from an earlier version (#5976). */
   recoloredPalettes: string[];
+  /** On a re-import: each setting of the brand's modes that stayed as the file has it, where the design.md says something else (#6876). */
+  kept: ModeSetting[];
+  /** On a re-import: each such setting `keeps` turned down, so the design.md's value is in its place. */
+  notKept: ModeSetting[];
+  /** On a re-import of a brand with no record (#6876): each setting the design.md gave a mode that had none, with its value. Somebody
+   *  may have turned it off, or it may be new in this design.md: nothing says which, so it is taken, and named. */
+  brought: ModeSetting[];
   /** Every design.md field the modes don't hold, by field path, with the value the file kept. */
   dropped: DroppedField[];
   /** Each of the brand's durations, at its tempo, that snaps to the file's nearest step (owner Q-BL3 A). */
@@ -256,6 +267,38 @@ const sameSteps = (a: Step[], b: Step[]): boolean => a.length === b.length && a.
 /** The per-mode maps an added brand's mode owns an entry in, keyed by the mode's name. */
 const PER_MODE_MAPS = ['modePalettes', 'surfaces', 'modeLevers', 'overrides', 'modeAnchors'] as const;
 
+// WHAT A RE-IMPORT KEEPS (#6876). Each of a brand's modes carries what its design.md last gave it (`customModes[].imported`),
+// so a setting that differs from that was changed in the file since, by a person.
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+/** Each setting in one mode's entry of `map`, by path. Only `modeLevers` nests: an override's or a surface's `{ palette, step }` is one setting. */
+const settingsIn = (map: string, v: unknown, at: string[] = []): [string[], unknown][] => (isObject(v) && (!at.length || map === 'modeLevers')
+  ? Object.entries(v).flatMap(([k, x]) => settingsIn(map, x, [...at, k])) : at.length && v !== undefined ? [[at, v]] : []);
+/** The same value, its keys in any order. */
+const alike = (a: unknown, b: unknown): boolean => (isObject(a) && isObject(b)
+  ? Object.keys({ ...a, ...b }).every((k) => alike(a[k], b[k])) : same(a, b));
+const withSetting = (o: Record<string, unknown>, [k, ...rest]: string[], v: unknown): void => {
+  if (rest.length) {
+    if (!isObject(o[k!]) && v !== undefined) o[k!] = {};
+    if (isObject(o[k!])) { withSetting(o[k!] as Record<string, unknown>, rest, v); if (!Object.keys(o[k!] as object).length) delete o[k!]; }
+  } else if (v === undefined) delete o[k!]; else o[k!] = v;
+};
+/**
+ * `theirs`, the design.md's entry for a mode, with each setting changed in the file since put back (`kept`). With no record of the last
+ * import (a brand made in Studio, or added before the record), nothing says who set a value, so each one the file has is kept.
+ */
+const mergeEntry = <T extends object>(map: ModeSetting['map'], theirs: T, file: unknown, last: unknown, kept: (path: string[], value: unknown) => boolean): T => {
+  const out = copy(theirs), key = JSON.stringify;
+  const [t, f, l] = [theirs, file, last].map((x) => new Map(settingsIn(map, x).map(([p, v]) => [key(p), v])));
+  for (const k of new Set([...f!.keys(), ...l!.keys(), ...t!.keys()])) {
+    const mine = f!.get(k);
+    if (alike(mine, t!.get(k)) || alike(mine, l!.get(k))) continue;
+    const path = JSON.parse(k) as string[];
+    if (kept(path, mine)) withSetting(out as Record<string, unknown>, path, copyOf(mine));
+  }
+  return out;
+};
+const copyOf = (v: unknown): unknown => (v === undefined ? undefined : copy(v));
+
 /**
  * Add `incoming` (a parsed design.md) to `file` as an added brand: one custom mode per appearance, each carrying the
  * brand's slug in `brand` (docs/47 §2.16), which the brand layer groups into one mode. Throws when it is the file's own
@@ -267,8 +310,11 @@ const PER_MODE_MAPS = ['modePalettes', 'surfaces', 'modeLevers', 'overrides', 'm
  * exactly a fresh import into the file without them, except that each of the brand's modes and palettes keeps its name
  * and its place. A palette the earlier import took and this one doesn't stays as it was, named in `stalePalettes`.
  * One whose value it changes is named in `recoloredPalettes`.
+ *
+ * A SETTING CHANGED ON ITS MODES SINCE THE LAST IMPORT STAYS (#6876), named in `kept`, unless `keeps` turns it down
+ * (`addBrand` does, for one the engine refuses beside the new design.md).
  */
-export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAuthored): BrandModes => {
+export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAuthored, keeps: (s: ModeSetting) => boolean = () => true): BrandModes => {
   const hexed = resolveHexAnchors(incomingAuthored);
   const vocab = resolveVocabulary(hexed.input);
   const incoming = vocab.input as BrandInput;
@@ -364,10 +410,6 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     if (s) { swap[k] = brandPaletteName(brand, k); added.push({ name: swap[k]!, oklch: { l: s.l, c: s.chroma, h: s.h }, ramp: k }); }
     else drop(`status.${k}`, keptOf(host.status?.[k]));
   }
-  // A name the file already has is refused, but for a color an earlier import left with nothing naming it: its page was changed, or a
-  // version without it was added since. The file keeps no record of who made it, so it counts as the brand's only when the brand is
-  // already here and the color is exactly the one it brings, which writes no new value. Any other may be a person's own.
-  for (const a of added) if (hostColorNames.has(a.name)) if (own.length && same(a, hostColors.find((c) => c.name === a.name))) ownPalettes.add(a.name); else throw new Error(`the file already has a color named '${a.name}', the name one of ${incoming.id}'s colors takes, so ${incoming.id} is not added. Rename or remove that color, then add ${incoming.id} again.`);
 
   // The roles each brand points at a palette. The mode holds a choice only when the swap already carries it.
   const swapped = (p: string): string => swap[p] ?? p;
@@ -575,9 +617,42 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     if (!same(incoming[k] ?? UNSET_AS[k], host[k] ?? UNSET_AS[k])) drop(k, keptOf(host[k]));
   }
 
+  // What the design.md gives each mode, then what was changed in the file since, put back (#6876). The non-color settings are
+  // the brand's, so they are read once, from its first mode, and go to every mode.
+  const given = modes.map((m): ImportedMode => ({
+    modePalettes: { ...swap }, surfaces: ownSurfaces(m.appearance),
+    ...(Object.keys(levers).length ? { modeLevers: levers } : {}),
+    ...(overridesOut[m.name] ? { overrides: overridesOut[m.name] } : {}), ...(anchorsOut[m.name] ? { modeAnchors: anchorsOut[m.name] } : {}),
+  }));
+  const kept: ModeSetting[] = [], notKept: ModeSetting[] = [], brought: ModeSetting[] = [];
+  const merged = (map: ModeSetting['map'], theirs: object | undefined, c: BrandedMode, where: Pick<ModeSetting, 'mode' | 'appearance'>): object => {
+    const mine = (file[map] as Record<string, unknown> | undefined)?.[c.name], has = new Set(settingsIn(map, mine).map(([p]) => p.join('\n')));
+    if (!c.imported) for (const [path, value] of settingsIn(map, theirs)) if (!has.has(path.join('\n'))) brought.push({ map, path, value, ...where });
+    return mergeEntry(map, theirs ?? {}, mine, c.imported?.[map], (path, value) => {
+      const s: ModeSetting = { map, path, ...(value === undefined ? {} : { value }), ...where }, keep = keeps(s);
+      (keep ? kept : notKept).push(s);
+      return keep;
+    });
+  };
+  const entries = modes.map((m, i): ImportedMode => {
+    const c = own.find((x) => x.name === m.name);
+    return c ? Object.fromEntries(PER_MODE_MAPS.filter((k) => k !== 'modeLevers').map((k) => [k, merged(k, given[i]![k], c, { mode: m.name, appearance: m.appearance })])) : given[i]!;
+  });
+  const leversNow = own.length ? merged('modeLevers', levers, own[0]!, {}) as ModeLevers : levers;
+  // A color no mode is left on is not brought in again: a changed page or swap was its only use.
+  if (own.length) {
+    const on = new Set(entries.flatMap((e) => [...Object.values(e.modePalettes ?? {}), ...[...Object.values(e.surfaces ?? {}), ...Object.values(e.overrides ?? {})].flatMap((x) => (isObject(x) ? [x.palette as string] : []))]));
+    for (let i = added.length; i--;) if (!on.has(added[i]!.name)) added.splice(i, 1);
+  }
+  // A name the file already has is refused, but for a color an earlier import left with nothing naming it: its page was changed, or a
+  // version without it was added since. The file keeps no record of who made it, so it counts as the brand's only when the brand is
+  // already here and the color is exactly the one it brings, which writes no new value. Any other may be a person's own.
+  for (const a of added) if (hostColorNames.has(a.name)) if (own.length && same(a, hostColors.find((c) => c.name === a.name))) ownPalettes.add(a.name); else throw new Error(`the file already has a color named '${a.name}', the name one of ${incoming.id}'s colors takes, so ${incoming.id} is not added. Rename or remove that color, then add ${incoming.id} again.`);
+
   // Each of the brand's modes and palettes goes back where the file had it (a re-import); a new one goes last.
   const input: BrandInput = copy(host);
-  const newModes = modes.map((m) => ({ name: m.name, base: m.appearance, brand: brand.slug }));
+  const typed = (incoming.name ?? incoming.id).trim();
+  const newModes = modes.map((m, i) => ({ name: m.name, base: m.appearance, brand: brand.slug, imported: copy({ name: typed, ...given[i]! }) }));
   const fileModes = file.customModes ?? [];
   input.customModes = [
     ...fileModes.map((c) => (ownNames.has(c.name) ? newModes.find((m) => m.name === c.name) ?? copy(c) : copy(c))),
@@ -592,13 +667,28 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   ];
   input.modePalettes = { ...(input.modePalettes ?? {}) };
   input.surfaces = { ...(input.surfaces ?? {}) };
-  if (Object.keys(levers).length) input.modeLevers = { ...(input.modeLevers ?? {}) };
-  if (Object.keys(overridesOut).length) input.overrides = { ...(input.overrides ?? {}), ...copy(overridesOut) } as BrandInput['overrides'];
-  if (Object.keys(anchorsOut).length) input.modeAnchors = { ...(input.modeAnchors ?? {}), ...copy(anchorsOut) } as BrandInput['modeAnchors'];
-  for (const m of modes) {
-    input.modePalettes[m.name] = { ...swap };
-    input.surfaces[m.name] = ownSurfaces(m.appearance);
-    if (input.modeLevers && Object.keys(levers).length) input.modeLevers[m.name] = copy(levers);
+  for (const [i, m] of modes.entries()) {
+    const e = { ...entries[i]!, modeLevers: leversNow };
+    input.modePalettes[m.name] = copy(e.modePalettes ?? {});
+    input.surfaces[m.name] = copy(e.surfaces ?? {});
+    for (const k of ['modeLevers', 'overrides', 'modeAnchors'] as const)
+      if (Object.keys(e[k] ?? {}).length) input[k] = { ...(input[k] ?? {}), [m.name]: copy(e[k]) } as never;
   }
-  return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, recoloredPalettes, dropped, snapped, notAdded, notes };
+  return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, recoloredPalettes, kept, notKept, brought, dropped, snapped, notAdded, notes };
+};
+
+/**
+ * `addBrandAsModes`, with what it kept asked of the engine: `takes` says whether it builds a file. A setting kept on a brand added again
+ * can be one the engine refuses beside the new design.md, such as a heading size under the next one down. Then each is tried in turn, and
+ * one that doesn't fit takes the design.md's value and is named in `notKept`. A file refused with none of them kept comes back as it
+ * was, for the caller to refuse in the engine's words.
+ */
+export const addBrand = (file: BrandInput, incoming: BrandInputAuthored, takes: (input: BrandInput) => boolean): BrandModes => {
+  const all = addBrandAsModes(file, incoming);
+  if (!all.kept.length || takes(all.input)) return all;
+  const id = (s: ModeSetting): string => JSON.stringify([s.map, s.mode, s.path]), held = new Set<string>();
+  const now = (): BrandModes => addBrandAsModes(file, incoming, (s) => held.has(id(s)));
+  if (!takes(now().input)) return all;
+  for (const s of all.kept) { held.add(id(s)); if (!takes(now().input)) held.delete(id(s)); }
+  return now();
 };

@@ -59,7 +59,7 @@ import { glyph, h, hook } from '../shell/dom';
 import { choice, infoTip, inlineConfirm, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, stateLine, switchButton, plainLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
 import { noteSectionEdit } from '../preview/follow-edit';
 import { tokenNote } from '../ui/token-line';
-import { scrimPic } from '../ui/choice-pics';
+import { bandPic, scrimPic } from '../ui/choice-pics';
 import { FOLD_COPY, allHead, foldSection, searchFolds } from '../ui/section-fold';
 import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, resolvedShade, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
 import { baselineRoleOf, unoverridden } from '../state/interactive-input';
@@ -291,15 +291,15 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // ── Inverse (BG1 A, approved copy) ──
     const inv = hook(h('div', 'p3-fillrows'), 'surface-inverse-rows');
     inv.append(h('h3', 'p3-rows-sub', 'Inverse'));
-    // The inverse fill's palette first (#898; Q55: it stays a select). Choosing one is its own write: it seeds the
+    // The inverse fill's palette first (#898). Choosing one is its own write: it seeds the
     // darkest step (`setBandPalette`).
     const band = bandOf(m);
     const pf = h('div', 'p3-field');
-    const pl = h('label', 'p3-field-label', 'Inverse fill palette');
-    pl.htmlFor = 'p3-surf-band';
-    const ps = selectField('p3-surf-band', `Inverse fill palette, ${modeLabel(currentMode)}`, 'surface-band-palette', (v) => edit('surfaces', () => setBandPalette(m, v)));
-    ps.set(bandPalettes().map((p) => ({ v: p, l: p === nPal ? 'Neutral' : p })), band.palette);
-    ps.select.disabled = !editable;
+    const pl = h('span', 'p3-field-label', 'Inverse fill palette');
+    // #5484 (Q-CT1 A): a tile per palette, each drawing the band it would give.
+    const ps = choice(`Inverse fill palette, ${modeLabel(currentMode)}`, 'surface-band-palette', bandPalettes().map((p) => ({ v: p, l: p === nPal ? 'Neutral' : p, pic: bandPic(p, m) })), (v) => edit('surfaces', () => setBandPalette(m, v)));
+    ps.set(band.palette);
+    if (!editable) for (const o of ps.el.querySelectorAll('button')) o.disabled = true;
     pf.append(pl, ps.el);
     inv.append(pf);
     // Inverse primary: the step on the fill's palette (Q45), writing what the step control wrote, Auto included.

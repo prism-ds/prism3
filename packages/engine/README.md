@@ -340,6 +340,10 @@ mode unless a brand gives a mode its own tempo or easing roles.
   movement becomes a short fade and code that waits for the end still hears it. The
   two loops slow to 2600ms instead of stopping. Reduced output also drops a preset's
   delay (all but `hold`), and gives a preset on a spring its default curve.
+- **On a phone** a preset can play another step or curve (`motionPersonality.phonePresets`, #1756). Below
+  768px wide the token CSS, the Tailwind theme and the shadcn/ui theme point the same names at it, so a
+  component changes nothing. The values are in `out/<brand>.mobile.media.tokens.json`, and reduced motion
+  still wins. Figma has no phone motion yet: its motion modes already serve the color modes.
 
 A brand re-points a preset or a role by name, never by a number. Grounded in KB
 `18-motion-foundations` + a 7-system survey; how to use the tokens is the

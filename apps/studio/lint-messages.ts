@@ -62,7 +62,7 @@ const SAMPLES: Readonly<Record<string, readonly unknown[]>> = {
   'run-failed': [false, 'Stopped at Button'], 'run-look': [false, false, 2], 'write-failed': ['Clean up', true, true],
   'run-finished': ['File updated', 3, '0:48'], 'run-stopped': ['Button', '1 of 3 updated'], 'write-finished': ['Specs'], 'write-stopped': ['Specs'],
   'saved-brand-refused': ['A color is missing.'], 'other-tab-saved': [], 'change-refused': ['A color is missing.'], 'first-breakpoint-refused': ['It starts above 0px.'],
-  'not-saving': [], 'replace-brand': ['a new brand', null, 'Harbor'], 'saved-brand-updated': [['One link was added.'], true, false],
+  'not-saving': [], 'replace-brand': ['a new brand', null, 'Harbor'], 'saved-brand-updated': [['One link was added.'], true, false], 'imported-brand-updated': [['A motion start size of 0.92 is now 0.9.']],
   'file-held': ['apply-theme'], 'file-newer-save': ['A newer release wrote this file.'], 'file-newer': ['A newer release wrote this file.'], 'add-kept': [], 'add-again': [],
   'agent-running': ['update-file'], 'agent-finished': ['Agent finished Update file.'], 'agent-ended': ['Agent finished Set up file — file partly set up'], 'agent-unfinished': ['Agent’s Update file didn’t finish. History says why.'], 'run-ended': ['File updated'], 'run-ended-failed': ['Update file failed.'], 'agent-link-kept': [],
 };

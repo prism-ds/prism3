@@ -47,6 +47,25 @@ export const nearestSpaceStep = (value: unknown): { key: string; px: number; typ
   const near = spaceScale().filter((s) => s.px > 0).reduce((a, b) => (Math.abs(b.px - typed) < Math.abs(a.px - typed) ? b : a));
   return { key: near.key, px: near.px, typed };
 };
+/** The start sizes a scale may take (owner decision 2027-01-01, #6777): a short list, with no token names. */
+export const START_SCALES: readonly number[] = [0.9, 0.95, 0.96, 0.98];
+/** #6777: a brand saved with another start size takes the nearest one in the list. Only a size the engine once took
+ *  (above 0, at most 1): anything else was never valid and stays refused. A stored brand and a design.md are both read
+ *  through it (`stored-brand.ts`, `design-md.ts`); an edit is refused. Changes `personality`, and says what moved. */
+export const repairStartScales = (personality: unknown): Array<{ readonly kind: 'start-scale'; readonly typed: number; readonly scale: number }> => {
+  const obj = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? v as Record<string, unknown> : {});
+  const out: Array<{ readonly kind: 'start-scale'; readonly typed: number; readonly scale: number }> = [];
+  for (const tracks of Object.values(obj(obj(personality).patterns))) {
+    for (const track of Object.values(obj(tracks)).map(obj)) {
+      const typed = track.scale;
+      if (typeof typed !== 'number' || !(typed > 0 && typed <= 1) || START_SCALES.includes(typed)) continue;
+      const scale = START_SCALES.reduce((a, b) => (Math.abs(b - typed) < Math.abs(a - typed) ? b : a));
+      track.scale = scale;
+      out.push({ kind: 'start-scale', typed, scale });
+    }
+  }
+  return out;
+};
 /** Where a slide comes from: an edge of the viewport, or upward by its distance. */
 export type SlideFrom = 'bottom' | 'end' | 'below';
 
@@ -61,7 +80,7 @@ export type MotionTrack = {
   distance?: TrackDistance;
   /** A slide's origin. */
   from?: SlideFrom;
-  /** A scale transform's start scale, above 0 and at most 1 (Q-PT10 A). */
+  /** A scale transform's start scale, one of `START_SCALES` (Q-PT10 A, #6777). */
   scale?: number;
   /** Set only where the default (Q-PT11 A) is not what the component does. */
   reduced?: ReducedKind;
@@ -178,7 +197,7 @@ export const patternProblems = (patterns: readonly MotionPattern[], presets?: re
       if (tr.distance && !(tr.property === 'transform' && tr.transform === 'slide')) out.push(`${at}: a distance belongs to a slide`);
       if (tr.after !== undefined && !trackAfterTargets().includes(tr.after)) out.push(`${at}: unknown start '${tr.after}' (have: ${trackAfterTargets().join(', ')})`);
       if (tr.scale !== undefined && !(tr.property === 'transform' && tr.transform === 'scale')) out.push(`${at}: a start scale belongs to a scale`);
-      if (tr.scale !== undefined && !(Number.isFinite(tr.scale) && tr.scale > 0 && tr.scale <= 1)) out.push(`${at}: a start scale is above 0 and at most 1 (got ${tr.scale})`);
+      if (tr.scale !== undefined && !START_SCALES.includes(tr.scale)) out.push(`${at}: a start scale is one of ${START_SCALES.join(', ')} (got ${tr.scale})`);
       if (tr.property === 'transform' && !tr.transform) out.push(`${at}: a transform track says what it does (scale, slide, turn, travel or draw)`);
       if (p.half === 'enter' && tr.preset.endsWith('.exit'))
         out.push(`${at}: an entrance plays on an entering half, not '${tr.preset}' (to retime the entrance, use another entering preset)`);
@@ -421,3 +440,17 @@ export const repairTypedDistances = (personality: unknown): Array<{ readonly kin
   }
   return out;
 };
+
+/** What a motion repair is said as, once for the Studio's notices, a design.md's import, the CLI and the agent tool.
+ *  DRAFT wording for the owner (#7066, #6777). */
+export const motionRepairWords = (r: { readonly kind: 'distance'; readonly typed: number; readonly step: string; readonly px: number } | { readonly kind: 'start-scale'; readonly typed: number; readonly scale: number } | { readonly kind: 'draw-exit' } | { readonly kind: 'expand-exit' }): string =>
+  (r.kind === 'draw-exit' ? 'A saved exit on draw now plays the closing half of draw, which is shorter.'
+    : r.kind === 'expand-exit' ? 'A saved exit on expand now plays the closing half of expand, which is timed the same.'
+    : r.kind === 'distance'
+    ? `A typed motion distance of ${r.typed}px is now ${r.step} (${r.px}px), because a distance is a space step.`
+    : `A motion start size of ${r.typed} is now ${r.scale}, because a start size is picked from a list.`);
+
+/** Whether a motion repair changes how something looks or moves, so its notice is a warning (#6777). An old exit on
+ *  expand is timed the same, and a typed distance that a step matches exactly lands where it did. */
+export const motionRepairLooks = (r: Parameters<typeof motionRepairWords>[0]): boolean =>
+  r.kind === 'start-scale' || r.kind === 'draw-exit' || (r.kind === 'distance' && r.px !== r.typed);
