@@ -3,12 +3,9 @@
 Q-CT6, the first slice. Type opens on **Fonts**: a Headings row and a Body row, each a specimen beside a
 type-to-search name field. The seven menus keep their title and their place in the page, closed.
 
-- **What a row sets** is the drawing's split: Headings is Display, Title and Eyebrow; Body is Body, Label and
-  Caption. A type that has no font of its own and follows a type in the other row is listed and set there, so
-  writing Headings does not end an eyebrow's following of Label. A type following another in its own row is
-  left following.
-- **Mixed** when a row's types differ. Prism3's example reads Mixed for Headings: its eyebrow is set in the
-  body face.
+- **What a row sets** (owner, 2027-01-01: Q1 A): Headings is Display and Title; Body is Body, Label, Caption and
+  Eyebrow. A caption with no font of its own follows Body and an eyebrow follows Label (#5997), both inside the
+  Body row, so writing a row leaves a following type following.
 - **A missing code font is marked on the closed line**, since no row covers code and its warning is inside.
   Holding the menus open instead was tried first: whether a font is installed differs by machine, so CI had
   them open and they closed under the test when code was turned off.

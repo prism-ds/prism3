@@ -95,8 +95,8 @@ export const familyFollows = (type: string, face: string): string => `Auto · fo
 /** The page's own copy (S6.2). APPROVED by the owner on 2026-10-02 unless marked otherwise. */
 /** #5484 (Q-CT6): the two fonts on Type's first view, and the text types each one sets. The split is the drawing's and a DRAFT. */
 const FONT_PAIRS = [
-  { id: 'headings', label: 'Headings', groups: ['display', 'title', 'eyebrow'] },
-  { id: 'body', label: 'Body', groups: ['body', 'label', 'caption'] },
+  { id: 'headings', label: 'Headings', groups: ['display', 'title'] },
+  { id: 'body', label: 'Body', groups: ['body', 'label', 'caption', 'eyebrow'] },
 ] as const;
 export const TYPE_COPY = {
   /** DRAFT: a pair whose text types don't share one font. */
@@ -337,15 +337,9 @@ const fontRows = (mode: string): { id: string; label: string; groups: string[]; 
     const unset = mode === 'light' ? getPath(brandState, `typography.families.${g}`) === undefined : !getModeLever(mode, `families.${g}`);
     return unset ? followedFamily(mode, g)?.group ?? null : null;
   };
-  // A type that follows one in the other row takes that row's font, so it is listed and set there: the drawing puts
-  // Eyebrow under Headings, and one that follows Label would stop following if Headings wrote it.
-  const pairOf = (g: string): string => {
-    const via = follows(g) ?? g;
-    return FONT_PAIRS.find((p) => (p.groups as readonly string[]).includes(via))!.id;
-  };
-  const members = TYPE_GROUP_ORDER.filter((g) => FONT_PAIRS.some((p) => (p.groups as readonly string[]).includes(g)));
   return FONT_PAIRS.map((pair) => {
-    const groups = members.filter((g) => pairOf(g) === pair.id);
+    // Each follow (#5997: caption follows body, eyebrow follows label) stays inside its row.
+    const groups = TYPE_GROUP_ORDER.filter((g) => (pair.groups as readonly string[]).includes(g));
     const faces = groups.map((g) => fams.find((x) => x.group === g)?.stack[0] ?? '');
     return { id: pair.id, label: pair.label, groups, faces, shared: faces.every((x) => x === faces[0]) ? faces[0]! : '', follows };
   });

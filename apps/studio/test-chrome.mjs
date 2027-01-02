@@ -38921,8 +38921,8 @@ for (const [host, theme, w, brand] of [['web', 'light', 1280, null], ['figma', '
 if (runs('5484-fonts')) {
 console.log(`\n#5484 — Headings and Body, the two fonts first on Type (Q-CT6)\n${'='.repeat(78)}`);
 // EXPECTED is typed: Prism3's faces and which text types each row sets. What a name writes is read from the stored brand.
-// MUTATIONS → by name (type.ts): `pairOf` answering the type's own pair → `a type that follows Label is listed under Body`;
-// `write` setting a type that follows → `a caption that follows Body`; the families fold dropped → `starts closed`.
+// MUTATIONS → by name (type.ts): Eyebrow back in the Headings row → `say their font and what they set`;
+// `write` setting a type that follows → `that follow are left following`; the families fold dropped → `starts closed`.
 for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
   const where = `5484-fonts ${host} ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host, theme, w, h: 900, query: host === 'web' ? '?p3-test-hooks' : '' });
@@ -38934,7 +38934,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await goPlace(page, 'type', true);
     await hooks.need(page, '[data-p3="font-pair"]');
     const was = await rows();
-    ok(JSON.stringify(was.map((r) => [r.pair, r.value, r.holder, r.types])) === '[["headings","","Mixed","Display, Title, Eyebrow"],["body","Inter","","Body, Label, Caption"]]',
+    ok(JSON.stringify(was.map((r) => [r.pair, r.value, r.holder, r.types])) === '[["headings","DM Sans","","Display, Title"],["body","Inter","","Body, Label, Caption, Eyebrow"]]',
       `${where}: #5484 Headings and Body say their font and what they set (${JSON.stringify(was)})`);
     const fold = await page.evaluate(() => ({ open: document.querySelector('[data-p3="section-fold"][data-key="type-families"]')?.getAttribute('aria-expanded'),
       shown: [...document.querySelectorAll('[data-p3="family-row"]')].filter((n) => n.checkVisibility()).length }));
@@ -38962,10 +38962,9 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     // The web keeps the brand where the test reads it; the panel's is read off the rows, which redraw from the brand.
     const head = (await persisted(page))?.typography?.families ?? null;
     const now = await rows();
-    ok(now[0].value === 'Georgia' && now[1].value === 'Inter' && (host !== 'web' || (['display', 'title', 'eyebrow'].every((g) => head?.[g] === 'Georgia') && head.body !== 'Georgia')),
-      `${where}: #5484 a Headings font is written to Display, Title and Eyebrow alone (${JSON.stringify({ head, now: now.map((r) => r.value) })})`);
+    ok(now[0].value === 'Georgia' && now[1].value === 'Inter' && (host !== 'web' || (['display', 'title'].every((g) => head?.[g] === 'Georgia') && head.body !== 'Georgia' && head.eyebrow !== 'Georgia')),
+      `${where}: #5484 a Headings font is written to Display and Title alone (${JSON.stringify({ head, now: now.map((r) => r.value) })})`);
     if (host === 'web') {
-      // An eyebrow with no font of its own follows Label, so it is Body's.
       // MUTATIONS → by name (type.ts): the selection not restored after a redraw → `Tab from Headings`; `.p3-fontpair`
       // left out of the section filter → `a search shows`; the emptied field written → `an emptied field`.
       step = 'Tab from Headings';
@@ -38977,7 +38976,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
       await page.keyboard.press('Enter');
       await page.waitForTimeout(300);
       const tabbed = (await persisted(page))?.typography?.families ?? {};
-      ok(tabbed.body === 'Roboto' && tabbed.display === 'Courier', `${where}: #5484 Tab from Headings, then typing, gives Body what was typed (${JSON.stringify(tabbed)})`);
+      ok(tabbed.body === 'Roboto' && tabbed.eyebrow === 'Roboto' && tabbed.display === 'Courier', `${where}: #5484 Tab from Headings, then typing, gives Body what was typed (${JSON.stringify(tabbed)})`);
       step = 'an emptied field';
       await give('body', '');
       const kept = (await persisted(page))?.typography?.families ?? {};
@@ -38989,22 +38988,14 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
       await hooks.fill(page.locator('[data-p3="search-input"]'), '');
       await page.keyboard.press('Escape');
       ok(found, `${where}: #5484 a search shows the Headings row it counts`);
-      step = 'an eyebrow that follows';
+      // An eyebrow with no font of its own follows Label and a caption follows Body, so a Body font leaves both following.
+      step = 'types that follow';
       await page.evaluate(() => window.__prism3TestEdit('typography.families.eyebrow', undefined));
-      await page.waitForTimeout(250);
-      const followed = await rows();
-      ok(followed[0].types === 'Display, Title' && followed[1].types === 'Body, Label, Caption, Eyebrow',
-        `${where}: #5484 a type that follows Label is listed under Body (${JSON.stringify(followed.map((r) => r.types))})`);
-      await give('headings', 'Verdana');
-      const after = (await persisted(page))?.typography?.families ?? {};
-      ok(after.display === 'Verdana' && after.title === 'Verdana' && after.eyebrow === undefined, `${where}: #5484 an eyebrow that follows Label is left following when Headings changes (${JSON.stringify(after)})`);
-      // Caption follows Body, in the same row, so a Body font leaves it following.
-      step = 'a caption that follows';
       await page.evaluate(() => window.__prism3TestEdit('typography.families.caption', undefined));
       await page.waitForTimeout(250);
       await give('body', 'Tahoma');
       const own = (await persisted(page))?.typography?.families ?? {};
-      ok(own.body === 'Tahoma' && own.label === 'Tahoma' && own.caption === undefined && own.eyebrow === undefined, `${where}: #5484 a caption that follows Body is left following when Body changes (${JSON.stringify(own)})`);
+      ok(own.body === 'Tahoma' && own.label === 'Tahoma' && own.caption === undefined && own.eyebrow === undefined, `${where}: #5484 types that follow are left following when Body changes (${JSON.stringify(own)})`);
       // MUTATION → by name: the closed line's mark left out (type.ts) → `a missing code font`.
       // Reset is a press away from the field: what was typed is dropped, not written after it. MUTATION → by name:
       // `restoreInput` not counted (store.ts) → `Reset`.
