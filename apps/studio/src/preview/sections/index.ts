@@ -14,6 +14,7 @@ import { linksSection } from './links';
 import { focusRingSection } from './focus-ring';
 import { scrimSection } from './scrim';
 import { fieldsSection } from './fields';
+import { mediaOverlaysSection } from './media-overlays';
 import { weightsByFaceSection } from './weights-by-face';
 import { typeScaleSection, SCALE_SAMPLE_CAP, MERGE_TITLE } from './type-scale';
 import { lineSpacingSection } from './line-spacing';
@@ -50,6 +51,8 @@ export { focusRingSection };
 /** Color › Surfaces & fills' Scrim and Fields sections (UI redesign S4f: QA-B10; #2016, Q80), shared modules so each
  *  carries its own marker. Only Surfaces & fills draws them; the Style guide's Background keeps its scrim. */
 export { scrimSection, fieldsSection };
+/** Color › Surfaces & fills' Media overlays section (#1151), after Scrim. Read-only. */
+export { mediaOverlaysSection };
 /** The Type preview's sections (UI redesign S6.1 lifted Weights and styles out of `main.ts`; S6.3 replaced the full
  *  type ramp and Layout's fluid read-out with Scale, and added Line height and letter spacing and the read-only
  *  Building blocks). Read-only. */

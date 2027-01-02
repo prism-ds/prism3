@@ -63,6 +63,9 @@ export const FOREGROUND_FILLS_DESC = 'Content surfaces, shown on the background 
 /** The Scrim copy (S4f, QA-B10, APPROVED), shared by the levers' Scrim section and the preview's (Q23). Since #3050
  *  the section holds Scrim strength, so "It isn't editable." went: the remaining sentence is a DRAFT for the owner. */
 export const SCRIM_DESC = 'Dims the page behind a dialog.';
+/** The Media overlays copy (#1151), the preview section's only: no levers section, since nothing in it is editable.
+ *  DRAFT: pending the owner's approval, the heading too. */
+export const MEDIA_OVERLAYS_DESC = 'Washes over a photo, so text on it stays readable. Not editable, and the same in every mode. Check each against your own photo.';
 // #3073: DRAFT for the owner, the Glass section's line.
 export const GLASS_DESC = 'The see-through fill behind a blur. White is fixed; add others to match a surface.';
 /** The Fields copy (Q29, APPROVED), shared by the levers' Fields section and, since S4f (#2016, Q80), the preview's. */
