@@ -169,13 +169,17 @@ const play = async (op: Op, k: number, kind: Arrival | null, stop = -1): Promise
   return { ...r, ...seen, arrived, undisturbed };
 };
 
+/** What a style looks like by itself: without a setting a variable gives it, at any depth, which is the variable's. */
+const own = (x: any): any => (Array.isArray(x) ? x.map(own) : !x || typeof x !== 'object' ? x : Object.fromEntries(Object.entries(x).filter(([k]) => !(k in (x.boundVariables ?? {})) && !(k === 'fontName' && x.boundVariables?.fontFamily)).map(([k, v]) => [k, k === 'boundVariables' ? v : own(v)])));
+const lookOf = (s: any): string => JSON.stringify(own(Object.fromEntries(STYLE.filter((k) => s && k in s).map((k) => [k, s[k]]))));
+const stylesIn = (left: Shot): any[] => styles().filter((s) => { const t = lookOf(theirs.styles.get(s.id)); return t === lookOf(s) && t !== lookOf(left.styles.get(s.id)); });
 /** #678: each of the other window's values that is in the file now and that this window doesn't leave there, and whether all of those are still there. */
 const theirsIn = (left: Shot): (() => boolean) => {
-  const at = file.vars.flatMap((v: any) => Object.keys(v.valuesByMode).filter((m) => { const x = JSON.stringify(theirs.vars.get(v.id)?.[m]); return x === JSON.stringify(v.valuesByMode[m]) && x !== JSON.stringify(left.vars.get(v.id)?.[m]); }).map((m) => [v, m, JSON.stringify(v.valuesByMode[m])] as const));
-  return () => at.length > 0 && at.every(([v, m, x]: readonly [any, string, string]) => JSON.stringify(v.valuesByMode[m]) === x);
+  const at = file.vars.flatMap((v: any) => Object.keys(v.valuesByMode).filter((m) => { const x = JSON.stringify(theirs.vars.get(v.id)?.[m]); return x === JSON.stringify(v.valuesByMode[m]) && x !== JSON.stringify(left.vars.get(v.id)?.[m]); }).map((m) => [v, m, JSON.stringify(v.valuesByMode[m])] as const)), looks = stylesIn(left).map((s) => [s, lookOf(s)] as const);
+  return () => at.length + looks.length > 0 && looks.every(([s, x]) => lookOf(s) === x) && at.every(([v, m, x]: readonly [any, string, string]) => JSON.stringify(v.valuesByMode[m]) === x);
 };
 /** #678: whether every value of theirs that came in as a change is in the file still. */
-const allKept = (kind: Arrival, start: Shot): boolean => file.vars.every((v: any, i: number) => (kind === 'half' && !(i % 2)) || Object.keys(v.valuesByMode).every((m) => { const x = JSON.stringify(theirs.vars.get(v.id)?.[m]); return x === JSON.stringify(start.vars.get(v.id)?.[m]) || x === JSON.stringify(v.valuesByMode[m]); }));
+const allKept = (kind: Arrival, start: Shot): boolean => kind === 'styles' ? styles().every((s) => { const t = lookOf(theirs.styles.get(s.id)); return t === lookOf(start.styles.get(s.id)) || t === lookOf(s); }) : file.vars.every((v: any, i: number) => (kind === 'half' && !(i % 2)) || Object.keys(v.valuesByMode).every((m) => { const x = JSON.stringify(theirs.vars.get(v.id)?.[m]); return x === JSON.stringify(start.vars.get(v.id)?.[m]) || x === JSON.stringify(v.valuesByMode[m]); }));
 const whole = state(theirs), brandOf = (s: string): string => JSON.stringify(JSON.parse(JSON.parse(s)[2]).input?.primary);
 const only = process.env.ONLY, thin = process.env.FULL ? 1 : 3;
 for (const op of OPS) {
@@ -208,7 +212,7 @@ for (const op of OPS) {
     // Before the write: up to the version, whatever it is; until the write itself, a saved brand.
     if (op.stops && (i <= version || (i < alone.writes && kind.includes('brand')))) {
       // #678: an agent is stopped by no variable somebody changed: it goes on, and leaves each. The other window's variables alone are no different from that.
-      const keeps = (op.name === 'agent' || op.name === 'set-override') && (kind === 'variables' || kind === 'half');
+      const keeps = (op.name === 'agent' || op.name === 'set-override') && (kind === 'variables' || kind === 'half' || kind === 'styles');
       if (keeps && c.writes >= 0 ? !allKept(kind, op.start) : c.writes >= 0 || !c.undisturbed) { bad.push(`${where}: written over`); continue; }
       stopped++;
     }

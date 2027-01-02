@@ -12,12 +12,13 @@
  * is what an update writes, and it is named and kept when a later update reaches it.
  */
 import { valueHash, type FileValues } from './file-moved';
+import { countOf } from './count-of';
 import type { Moved } from './theme-edits';
 
 /** No value's: the stamp's entry for a value of a person's. */
 export const KEPT = '--------';
 /** A variable whose own value was left, in these of its modes, by name. */
-export type KeptValue = { readonly name: string; readonly modes: readonly string[] };
+export type KeptValue = { readonly name: string; readonly modes: readonly string[]; /** A style, which has no modes. */ readonly style?: true };
 export type HandValues = {
   /** Whether what `id` holds in `modeId` is a person's, and is to be left. Notes it where it is. */
   theirs(id: string, modeId: string, held: unknown, name: () => string): boolean;
@@ -67,15 +68,15 @@ export const handValues = (seen: FileValues | null, moved: readonly Moved[], was
       for (const { id, modes } of was) for (const m of modes) if (!done.has(`${id}|${m}`)) out.set(id, (out.get(id) ?? new Set()).add(m));
       return out;
     },
-    kept: (modeName) => [...places].map(([id, modes]) => ({ name: names.get(id)!, modes: [...modes].map(modeName) })),
+    kept: (modeName) => [...places].map(([id, modes]) => ({ name: names.get(id)!, ...(modes.has('') ? { modes: [], style: true as const } : { modes: [...modes].map(modeName) }) })),
   };
 };
 
 /** The result's line. DRAFT copy. */
 export const keptValuesNote = (l: readonly KeptValue[]): string => (l.length
-  ? `Kept your ${l.length === 1 ? 'change to 1 variable' : `changes to ${l.length} variables`}: ${l.slice(0, 3).map((x) => x.name.slice(x.name.indexOf('/') + 1)).join(', ')}${l.length > 3 ? ` and ${l.length - 3} more` : ''}` : '');
+  ? `Kept your ${l.length === 1 ? 'change' : 'changes'} to ${countOf(l.filter((x) => !x.style).length, l.filter((x) => x.style).length)}: ${l.slice(0, 3).map((x) => (x.style ? x.name : x.name.slice(x.name.indexOf('/') + 1))).join(', ')}${l.length > 3 ? ` and ${l.length - 3} more` : ''}` : '');
 /** DRAFT: a link this run left out (`looped`). The value is the same, and the link is made once theirs doesn't lead back. */
 export const loopedNote = (l: readonly string[]): string => (l.length
   ? `Left ${l.length === 1 ? '1 variable' : `${l.length} variables`} unlinked, since the link would lead back to ${l.length === 1 ? 'it' : 'them'} through your changes: ${l.slice(0, 3).map((x) => x.slice(x.indexOf('/') + 1)).join(', ')}${l.length > 3 ? ` and ${l.length - 3} more` : ''}` : '');
 /** Every one of them, for the run log: the result names three. */
-export const keptValueLines = (l: readonly KeptValue[]): string[] => l.map((x) => `[prism3 #678] ${x.name}: ${x.modes.join(', ')} kept as set by hand`);
+export const keptValueLines = (l: readonly KeptValue[]): string[] => l.map((x) => `[prism3 #678] ${x.name}: ${x.style ? 'the style' : x.modes.join(', ')} kept as set by hand`);

@@ -101,7 +101,7 @@ type Known = { readonly moved: Moved[]; readonly doubt: Moved[]; readonly stampe
 /** Every place of Prism3's own, in `values`, that `knows` has nothing on. */
 const doubtIn = async (host: ThemeHost, values: FileValues, knows: (id: string, modeId: string) => boolean): Promise<Moved[]> => {
   const own = new Set((await host.variables.getLocalVariableCollectionsAsync()).flatMap((c) => { const l = ownedModeIds(c); return l.length ? l : c.modes.map((m) => m.modeId); }));
-  return [...values.vars].flatMap(([id, modes]) => { const off = values.themed.has(id) && !values.styles.has(id) ? Object.keys(modes).filter((m) => own.has(m) && !knows(id, m)) : []; return off.length ? [{ id, modes: off }] : []; });
+  return [...values.vars].flatMap(([id, modes]) => { const off = !values.themed.has(id) ? [] : values.styles.has(id) ? (values.styles.get(id)!.startsWith('animation/') || knows(id, '') ? [] : ['']) : Object.keys(modes).filter((m) => own.has(m) && !knows(id, m)); return off.length ? [{ id, modes: off }] : []; });
 };
 /** What somebody changed in the theme this file holds, in `values` as it was just read: nothing in a file with no theme, and null where nothing says what Prism3 left there. */
 export const movedHere = async (host: ThemeHost, values: FileValues | null, tick?: () => Promise<void>): Promise<Known | null> => {

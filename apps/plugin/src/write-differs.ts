@@ -137,11 +137,13 @@ const samePct = (held: Unit | undefined, want: number | null): boolean =>
  * Whether a text style holds every field its row would set. A field a variable gives is held by which variable, not by what it
  * resolves to. A variable this file lacks is never held, so the write runs and names it.
  */
-export const holdsRow: NonNullable<TextStylesApi['holds']> = (s, row: TextStylePlan[number], fontName, vars) => {
+export const holdsRow: NonNullable<TextStylesApi['holds']> = (s, row, fontName, vars) => s.description === row.description && holdsLook(s, row, fontName, vars);
+/** The same of its look alone (#678). */
+export const holdsLook: NonNullable<TextStylesApi['holds']> = (s, row: TextStylePlan[number], fontName, vars) => {
   const bound = (s.boundVariables ?? {}) as Record<string, Alias>;
   const by = (field: string, name: string | undefined, plain = true): boolean => (name ? !!bound[field]?.id && bound[field]!.id === vars.get(name)?.id : !bound[field] && plain);
   const pct = (x: number | 'AUTO' | undefined): number | null => (typeof x === 'number' ? x : null);
-  return s.description === row.description && same(s.fontName, fontName) && s.textCase === row.textCase && s.textDecoration === row.textDecoration
+  return same(s.fontName, fontName) && s.textCase === row.textCase && s.textDecoration === row.textDecoration
     && by('fontFamily', row.fontFamilyVar) && by('fontStyle', row.fontStyleVar) && by('fontWeight', undefined)
     && by('fontSize', row.fontSizeVar, typeof row.fontSizePx !== 'number' || same(s.fontSize, row.fontSizePx))
     && by('lineHeight', row.lineHeightVar, samePct(s.lineHeight, row.lineHeightPct))

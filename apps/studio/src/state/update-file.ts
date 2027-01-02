@@ -571,11 +571,10 @@ export const UPDATE_COPY = {
    *  somebody changed, so the row says that, and, ticked, that the update writes every one. */
   themeUnsure: 'Prism3 can’t tell whether somebody changed a variable or a style here.',
   themeWritesAll: 'This update writes all of them, replacing any edit.',
-  /** #678, DRAFT: where nothing says whose the values are, each one this update would change waits for a choice; the foot's line while it does; Keep mine beside a style, which an update still writes over; and a
+  /** #678, DRAFT: where nothing says whose the values are, each one this update would change waits for a choice; the foot's line while it does; and a
    *  choice made over another list. */
   themeChoose: (n: number): string => `Prism3 can’t tell whether somebody changed ${n === 1 ? 'the place' : `the ${n} places`} this update would write. Choose which to have.`,
   themeWaits: 'Choose Keep mine or Use Prism3’s for Variables and styles first.',
-  themeStyles: (n: number): string => `Keep mine keeps variables. This update still writes over the ${n === 1 ? 'style' : `${n} styles`}.`,
   themeDropped: (c: 'keep' | 'overwrite'): string => `${UPDATE_COPY.handChoice[c]} was dropped because the changes here are others now. Choose again.`,
   /** #678, DRAFT: the list's last press, where a component's says variants. */
   themeEditsAll: (n: number): string => `Show all ${n} edits`,
