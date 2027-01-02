@@ -30,10 +30,10 @@
 import { BrandInput } from './theme';
 import { copyBaseSurfaces, withOwnSurfaces } from './custom-surfaces';
 import { currentRadioDot } from './scale';
-import { motionRepairWords, repairSavedExits, repairStartScales, repairTypedDistances } from './motion-patterns';
+import { motionRepairLooks, motionRepairWords, repairSavedExits, repairStartScales, repairTypedDistances } from './motion-patterns';
 import { currentRtlComponents } from './rtl-components';
 
-export type DesignMd = { input: BrandInput; prose: string; /** What was changed to read the brief, one line each; absent when nothing was. */ notes?: string[] };
+export type DesignMd = { input: BrandInput; prose: string; /** What was changed to read the brief, one line each; absent when nothing was. */ notes?: string[]; /** One of those changes how something looks or moves. */ look?: true };
 
 // --- scalar typing: bare YAML scalar string → typed JS value ------------------
 // A double-quoted scalar takes the YAML escapes the serializer writes: `\\` and `\"` (#3876), `\n` and `\r` (#3984),
@@ -343,8 +343,9 @@ export const parseDesignMd = (text: string): DesignMd => {
   // #1756 (Q-6866-3), #7066 and #6777: so does one with an exit on `draw` or `expand`, a typed motion distance, or a
   // start size outside the list. Unlike the radio dot, what moved is said (`notes`): an import, the CLI and the agent
   // tool each show it.
-  const notes = [...repairSavedExits(input.motionPersonality), ...repairTypedDistances(input.motionPersonality), ...repairStartScales(input.motionPersonality)].map(motionRepairWords);
-  return { input: dot === null ? input : { ...input, radioDot: dot }, prose, ...(notes.length ? { notes } : {}) };
+  const repairs = [...repairSavedExits(input.motionPersonality), ...repairTypedDistances(input.motionPersonality), ...repairStartScales(input.motionPersonality)];
+  const notes = repairs.map(motionRepairWords);
+  return { input: dot === null ? input : { ...input, radioDot: dot }, prose, ...(notes.length ? { notes } : {}), ...(repairs.some(motionRepairLooks) ? { look: true as const } : {}) };
 };
 
 // --- serialize: BrandInput → design.md (the inverse of parseDesignMd) ----------

@@ -18,7 +18,7 @@ import { MOTION_PRESET_DEFAULTS, brandTheme, exitStepOf, patternsReachedBy, slot
 import { brandState, setPath } from './store';
 import { setPresetSlot } from './motion-input';
 
-export type TrackField = 'preset' | 'distance' | 'scale' | 'reduced';
+export type TrackField = 'preset' | 'distance' | 'scale' | 'reduced' | 'after';
 type Overrides = Record<string, Record<string, Partial<Record<TrackField, string | number>>>>;
 const overrides = (): Overrides | undefined => (brandState.motionPersonality as { patterns?: Overrides } | undefined)?.patterns;
 
@@ -38,7 +38,7 @@ export const setTrackField = (pattern: string, track: string, field: TrackField,
 
 /** Every field of one track back to the engine's. */
 export const resetTrack = (pattern: string, track: string): void => {
-  for (const f of ['preset', 'distance', 'scale', 'reduced'] as const) setTrackField(pattern, track, f, undefined);
+  for (const f of ['preset', 'distance', 'scale', 'reduced', 'after'] as const) setTrackField(pattern, track, f, undefined);
 };
 
 /** The lever change: point preset half `from` (`fade`, `fade.exit`) at the slots half `to` resolves to in `mo`, the

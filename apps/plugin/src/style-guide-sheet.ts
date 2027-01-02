@@ -528,14 +528,14 @@ export const sheetWriter = (h: SheetHost) => {
   };
 
   /** The texts of a sheet's notes or of the card: Prism3's refreshed, each found by the title it was given, one it never had added, and
-   *  one that no longer applies taken out while it reads as Prism3 wrote it. The frame records which it had, so a text a
+   *  one that no longer applies taken out while nobody changed it or put anything on it (`isTheirs`). The frame records which it had, so a text a
    *  designer deleted stays deleted. */
   const texts = async (column: SgNode, want: readonly (readonly [string, string])[]): Promise<void> => {
     const were = readRecord(column, WORDS_KEY), had = were.split('|').filter(Boolean);
-    for (const k of kids(column).slice()) {
-      const title = wroteIn(k).Title;
-      if (title && !want.some(([t]) => t === title) && asWritten(k)) { k.remove?.(); had.splice(had.indexOf(title), 1); }
-    }
+    const over = kids(column).filter((k) => { const title = wroteIn(k).Title; return !!title && !want.some(([t]) => t === title); });
+    // #7110: one somebody put a note or a link on, or restyled, is theirs, as one they reworded is.
+    const dev = over.length ? await h.devLinks(column) : new Map<string, never[]>();
+    for (const k of over) if (!isTheirs(k, dev)) { const title = wroteIn(k).Title!; k.remove?.(); had.splice(had.indexOf(title), 1); }
     for (const [Title, Description] of want) {
       const mine = kids(column).filter((t) => wroteIn(t).Title === Title), t = mine.length || had.includes(Title) ? null : await instance('text', 'text');
       for (const k of t ? [t] : mine) write(k, { Title, Description });

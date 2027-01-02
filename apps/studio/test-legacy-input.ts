@@ -462,6 +462,22 @@ console.log('\n#6677: a radio dot of 80, no longer a choice, opens as 70');
   ok('input' in read && read.input.radioDot === 70, `#6677 import: a design.md at 80% is taken, at 70% (${JSON.stringify(read).slice(0, 160)})`);
 }
 
+// #6777: an import's notes reach the caller, and say whether anything looks or moves differently. Mutations: `notes`
+// dropped from `validateDesignMd`'s return → `#6777 import …: carries its note`; `look` always set → `#6777 import expand`.
+console.log('\n#6777: what a design.md import changed travels with it');
+{
+  const md = (patterns: object): string => `---\nid: moved\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\nmotionPersonality: ${JSON.stringify({ patterns })}\n---\n`;
+  const CASES: readonly (readonly [string, object, RegExp, boolean])[] = [
+    ['a start size', { 'dialog/enter': { 'panel.transform': { scale: 0.92 } } }, /0\.92 is now 0\.9/, true],
+    ['expand', { 'dialog/exit': { 'scrim.opacity': { preset: 'preset.expand' } } }, /closing half of expand, which is timed the same/, false],
+  ];
+  for (const [what, patterns, said, look] of CASES) {
+    const read = validateDesignMd(md(patterns));
+    ok('input' in read && read.notes?.length === 1 && said.test(read.notes[0]), `#6777 import ${what}: carries its note (${JSON.stringify(read).slice(0, 200)})`);
+    ok('input' in read && !!read.look === look, `#6777 import ${what}: ${look ? 'to look at' : 'nothing looks different'} (${'input' in read && read.look})`);
+  }
+}
+
 // Mutation: the link step dropped from `repairStoredBrand` → `#4165 saved …`.
 console.log('\n#4165: a color saved for a resting link under its old name');
 {
