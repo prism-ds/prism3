@@ -57,7 +57,7 @@
  */
 import { isSheetNode } from './sheet-place';
 import { takesInk } from './icon-shapes';
-import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, keepsMainsLock, applyInnerOverrides, applyNestOverrides, applyNestItemPrefers, scriptModeMiss, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type ScriptModeRef, type SwapFound } from '@prism3/engine/components';
+import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, keepsMainsLock, applyInnerOverrides, applyNestOverrides, applyNestItemPrefers, scriptModeMiss, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type ScriptModeRef, type SwapFound } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
@@ -68,7 +68,8 @@ import { heldInside, keepShown, notKept, putBack, showingNested, type HeldInside
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
-import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, liveSnap, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
+import { iconOptions, optionsMade, optionsWas, recordOptions } from './swap-options';
+import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, liveSnap, isLibraryIcon, liveMainOf, mainOf, propId, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { partsOf, strokesKept } from './strokes-in';
 import { withSettings } from './layer-settings';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
@@ -715,7 +716,7 @@ export type ComponentApplyOptions = {
    *  and the set itself keep their identity. Built by `update-apply.ts`, never by hand. */
   update?: ComponentUpdate;
   /** #5930 — the keys the set's record says Prism3 made (`readMade`), or nothing where it has none. Read only where the set
-   *  holds two properties of one name. */
+   *  holds two properties of one name, or a layer somebody edited is linked to another property (#7171). */
   made?: readonly string[] | null;
 };
 
@@ -726,7 +727,11 @@ export type ComponentUpdate = {
   members: ReadonlyMap<string, { keep: ReadonlySet<string>; accept?: boolean;
     /** #2595 — every path the dry run read as edited by hand, whatever the choice: a node at or above one is never
      *  moved into a new frame (`adoptions`), so the dry run, which runs before the choice, says what the apply does. */
-    edited?: ReadonlySet<string> }>;
+    edited?: ReadonlySet<string>;
+    /** #7061: an icon from a library stays on a layer where the plan puts one this file holds. */
+    library?: true }>;
+  /** #7061: told each icon of a library's that stayed so: on which member and layer, the plan's name for it, and the library's. */
+  libraryKept?: (member: string, path: string, icon: string, called: string) => void;
   /** Members the plan no longer has, kept in the set and marked deprecated (Q2). The layout pass leaves them
    *  where they are, as it leaves any child it has no cell for, and does not report them as strays. */
   retained?: ReadonlySet<string>;
@@ -2328,6 +2333,16 @@ const writeComponentSet = async (
    *  new slot (`toSlots`), which no parent pass follows. */
   const byParent = (n: FigmaNodePlan): ReadonlySet<string> => new Set([...(n.layoutAlign ? ['layoutAlign'] : []),
     ...(n.pin || n.absoluteCenter || n.glyphInset || n.footPin || [n.absoluteInset, n.cornerInset].some((v) => v && byName.has(v)) ? ['constraints'] : [])]);
+  /** #7061: the member being written, where a library's icon on it stays. */
+  let keepsLibrary: string | null = null;
+  /** #7061 (owner decision, 2027-01-01, A): does this instance show a library's icon where the plan puts one of its own? It stays, and is told. */
+  const libraryStays = async (ex: Wr, name: string | undefined, path: string): Promise<boolean> => {
+    if (keepsLibrary === null || !name) return false;
+    const main = await asked(() => liveMainOf(ex as unknown as Parameters<typeof liveMainOf>[0]));
+    if (!isLibraryIcon(main, name)) return false;
+    opts.update?.libraryKept?.(keepsLibrary, path, name, String(main!.name ?? ''));
+    return true;
+  };
   const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void; attach: (frame: Wr) => void }): Promise<Wr | null> => {
     let node: Wr;
     /** The component a nested instance was made from or points at, when this file resolves it (#6882), and the colors it draws by itself (#3038). */
@@ -2367,7 +2382,7 @@ const writeComponentSet = async (
         // target for never reaches here: `fitsHost` sends it down the replace path, as a type change.
         node = ex;
         // Whichever it points at, somebody may have changed it during the wait (#5890).
-        const right = !target || kept || await asked(() => mainIs(ex, target));
+        const right = !target || await libraryStays(ex, n.swapTarget, path) || kept || await asked(() => mainIs(ex, target));
         if (!changed() && !right) ex.swapComponent?.(target!);
       } else node = wr(target ? target.createInstance() : api.createFrame());
     } else if (n.type === 'NESTED_INSTANCE') {
@@ -2413,7 +2428,7 @@ const writeComponentSet = async (
         // IN PLACE: the nested instance stays and is swapped to the member the plan now resolves to. A target the
         // file cannot resolve is reported below, as on a build, and the instance is left pointing where it did.
         const to = res ? res.member : nested;
-        const right = !to || kept || await asked(() => mainIs(ex, to));
+        const right = !to || (!res && await libraryStays(ex, n.nestTarget, path)) || kept || await asked(() => mainIs(ex, to));
         // #3038: a swap to ANOTHER SET (Banner's action, from Button.Neutral to Button) is where Figma may drop what was typed or
         // colored on the placed copies. So that is read first, and put back in the same turn as the swap, with no wait between.
         const held = opts.update?.nested && !changed() && !right ? await asked(() => heldInside(component, ex as KeepNode, to as KeepNode, loadFace)) : null;
@@ -2719,7 +2734,16 @@ const writeComponentSet = async (
       // Both orders work (measured); this one is chosen for reading order.
       // IN PLACE, a TEXT node already bound to a property is skipped: its `characters` IS the set's one shared default
       // (#1567, measured), so a write here would change every member's caption, and the property phase owns it.
-      const boundText = !!ex && !!((node.componentPropertyReferences ?? undefined) as Record<string, string> | undefined)?.characters;
+      const { characters: link, ...links } = ((ex && node.componentPropertyReferences) ?? {}) as Record<string, string>;
+      // #7158: a layer that gets here isn't kept, so a link to somebody's own property, on a text the plan links to nothing, comes off. Left on,
+      // the words written below would be that property's, and every other text's that it drives.
+      const unlink = !!link && n.propertyRef?.field !== 'characters' && !!opts.made && !opts.made.some((k) => propId(k) === propId(link));
+      if (unlink) {
+        during?.wrote(ex);
+        try { node.componentPropertyReferences = links; }
+        catch (err) { misses.push(`${n.name}.characters -> link to ${link} not taken off, REFUSED (${failureDetail(err)})`); }
+      }
+      const boundText = !!((node.componentPropertyReferences ?? undefined) as Record<string, string> | undefined)?.characters && !!ex;
       if (typeof n.characters === 'string' && !boundText) {
         // #1599 — THE FONT FLOOR. Writing `characters` requires the node's CURRENT font to be loaded (a
         // hard Figma rule), and the style path above loads only the STYLE'S font, inside the branch where
@@ -3890,6 +3914,7 @@ const writeComponentSet = async (
     const inPlace = existing ? opts.update?.members.get(spec.name) : undefined;
     // #5890: the paths kept as hand edits, and any a person changes while this member is written, which `during` adds.
     const keep = new Set(inPlace?.keep);
+    keepsLibrary = inPlace?.library ? spec.name : null;
     if (during && inPlace && !during.begin(spec.name, existing, keep, opts.emitAsComponents ? null : set)) {
       // Somebody changed it since it was read: left whole, and named.
     } else if (during && !existing && opts.update && !opts.update.during!.adds.has(spec.name)) {
@@ -4477,6 +4502,8 @@ const writeComponentSet = async (
   const propIds = new Map<string, string>();
   // #1679 review — the property ids that were on the set BEFORE this run (see `refsRelinked`).
   const preexistingProps = new Set<string>();
+  /** #7171: each property this run adds, by id, and what it will show: a switch, words, or a component. */
+  const showsNew = new Map<string, unknown>();
   for (const p of readable ? props : []) {
     const already = byBareName.get(p.name);
     if (already) {
@@ -4487,7 +4514,7 @@ const writeComponentSet = async (
     // A NATIVE SLOT's property is declared by its node (`createSlot`) and merged by name at the combine (#2417), so it
     // is found above or it is missing because no member's slot was made; Figma refuses to add one without a default.
     if (p.type === 'SLOT') { misses.push(`property ${p.name} -> SLOT not on the set (no member's slot was made, so the combine had none to merge; see the slot misses above)`); continue; }
-    let def: string | boolean;
+    let def: string | boolean, shows: unknown;
     if (p.type === 'INSTANCE_SWAP') {
       // Figma demands a NODE ID. The component `key`, `''`, `null` and `undefined` are each rejected,
       // so an unresolvable target is not a missing default — it is a property that cannot be created.
@@ -4497,7 +4524,8 @@ const writeComponentSet = async (
       // above degrades to a fillable frame, this one cannot degrade at all.
       if (!target) { misses.push(`property ${p.name} -> swap target ${p.swapTarget} (${swapMissAdvice(swapFound(p.swapTarget), p.swapTarget)}; ${SWAP_NO_PROPERTY})`); continue; }
       def = target.id;
-    } else def = p.default;
+      shows = target;
+    } else def = shows = p.default;
     // #1574 — THE SET RE-RESOLVED BEFORE EACH CALL, which is the #1473/#1516 move applied to the object
     // those two never touched. The live `button-neutral` shape is `label` created and both `↳ swap … icon`
     // properties after it absent, so what has to be covered is a handle invalidated by a PREVIOUS call in
@@ -4512,7 +4540,7 @@ const writeComponentSet = async (
     // gate rather than a fix with a spare). One mechanism, one gate.
     try {
       const id = liveSet().addComponentProperty?.(p.name, p.type, def);
-      if (id) propIds.set(p.name, id);
+      if (id) { propIds.set(p.name, id); showsNew.set(id, shows); }
     } catch (err) {
       misses.push(`property ${p.name} -> ${p.type} REFUSED (${failureDetail(err)})`);
     }
@@ -4595,16 +4623,14 @@ const writeComponentSet = async (
     for (const p of iconSwaps) {
       const key = propIds.get(p.name);
       if (!key) continue; // reported as not created, above
-      const prefix = p.swapTarget.slice(0, p.swapTarget.indexOf('/') + 1);
-      const byName = new Map<string, CompRef[]>();
-      for (const c of all) if (c.name.startsWith(prefix)) byName.set(c.name, [...(byName.get(c.name) ?? []), c]);
-      const names = [...byName.keys()].filter((n) => n !== ICON_PLACEHOLDER).sort();
-      const twiceHeld = names.filter((n) => byName.get(n)!.length > 1);
-      const preferredValues: SlotPreferredValue[] = names.filter((n) => byName.get(n)!.length === 1 && byName.get(n)![0].key).map((n) => ({ type: 'COMPONENT', key: byName.get(n)![0].key! }));
+      const prefix = p.swapTarget.slice(0, p.swapTarget.indexOf('/') + 1), { options: preferredValues, twice: twiceHeld, any } = iconOptions(all, p.swapTarget);
+      // #5929: a list somebody set stays, and so does one on a property of theirs under this name (#5895).
+      const on = liveSet(), held = ((on.componentPropertyDefinitions ?? {})[key] as { preferredValues?: readonly { key?: unknown }[] } | undefined)?.preferredValues;
+      if (preexistingProps.has(key) && ((opts.made?.length && !opts.made.some((k) => propId(k) === propId(key))) || optionsWas(key, held, optionsMade(on), () => preferredValues))) continue;
       if (twiceHeld.length) misses.push(`property ${p.name}.preferred -> ${twiceHeld.length} icon name(s) held by more than one component (${twiceHeld.slice(0, 3).join(', ')}; not offered in the swap. Rename or remove the stale copies, then rebuild)`);
       // Icons with no key are a host that cannot name a component by key (Figma always keys one): nothing to write there.
       if (!preferredValues.length) {
-        if (!byName.size) misses.push(`property ${p.name}.preferred -> no ${prefix}* component in this file (build the icons first, then rebuild this one; until then the swap lists no icons first)`);
+        if (!any) misses.push(`property ${p.name}.preferred -> no ${prefix}* component in this file (build the icons first, then rebuild this one; until then the swap lists no icons first)`);
         continue;
       }
       const edit = liveSet().editComponentProperty;
@@ -4616,6 +4642,7 @@ const writeComponentSet = async (
       const gotKeys = (back?.preferredValues ?? []).map((v) => String(v.key));
       if (JSON.stringify(gotKeys) !== JSON.stringify(preferredValues.map((v) => v.key)))
         misses.push(`property ${p.name}.preferred -> NOT KEPT (wrote ${preferredValues.length} icons; the set holds ${gotKeys.length})`);
+      recordOptions(liveSet(), key, back?.preferredValues);   // what Figma kept, so one that took fewer is written again next time
     }
   }
 
@@ -4713,6 +4740,18 @@ const writeComponentSet = async (
     memberSeats = seats;
     return kids[seats.get(name)!.at];
   };
+  /** #7171: the properties some layer wasn't linked to, as somebody's edit on it was kept. One that no layer uses is then no fault of the run. */
+  const unlinkedFor = new Set<string>();
+  /** #7171: would linking a layer somebody edited to a property this run added take something of theirs? A link to a property that isn't
+   *  Prism3's, or is one of Prism3's they renamed (its key is no longer the recorded one), or words, a showing or a component other than the property's own, which the layer shows once linked. */
+  const takesTheirs = async (node: CompNode, field: string, id: string, caption: unknown): Promise<boolean> => {
+    const had = (node.componentPropertyReferences as Record<string, string> | null | undefined)?.[field];
+    if (had !== undefined && !opts.made?.includes(had)) return true;
+    const shows = showsNew.get(id);
+    if (field === 'characters') return node.characters !== shows && node.characters !== caption;
+    if (field === 'visible') return (node.visible !== false) !== shows;
+    return field === 'mainComponent' && !(await mainIs(node as Wr, shows));
+  };
   mark = phaseStart = Date.now();
   const toWire = readable ? members : [];
   for (let i = 0; i < toWire.length; i++) {
@@ -4767,9 +4806,10 @@ const writeComponentSet = async (
       const id = propIds.get(own?.prop ?? r.prop);
       if (!id) continue;   // the property itself failed above and reported its own cause
       // A NODE KEPT AS A HAND EDIT KEEPS ITS LINKS (#2956 point 1). Its references are in its record, so a link a
-      // designer removed or re-pointed reads as an edit on it and is reported kept: it is not wired again. Only a
-      // property this run added is wired on it, since no designer could have unlinked that one.
-      if (node.id != null && keptIds.has(String(node.id)) && preexistingProps.has(id)) continue;
+      // designer removed or re-pointed reads as an edit on it and is reported kept: it is not wired again. A
+      // property this run added is wired on it only where the link takes nothing of theirs (#7171, `takesTheirs`), since it can
+      // be one of Prism3's that somebody deleted.
+      if (node.id != null && keptIds.has(String(node.id)) && (preexistingProps.has(id) || await takesTheirs(node, field, id, textByMember.get(String(member.name))?.get(r.part)))) { unlinkedFor.add(id); continue; }
       // #1679 — A MEMBER THIS RUN DID NOT BUILD IS REPAIRED, NOT RE-WIRED. On a Build over an existing set
       // every member is skipped by name and reaches this loop with no `builtFor`. A reference that already
       // reads the plan's property is left alone — no write, so a clean existing set costs one read per slot
@@ -4783,6 +4823,8 @@ const writeComponentSet = async (
       if (!builtFor) {
         const had = (node.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
         if (had?.[field] === id) { wiredRefs.push([String(member.name), r.part, field, id, node]); continue; }
+        // #7171 review: a variant the update had no reason to write can hold a link somebody made and stopped listing. It stays.
+        if (opts.update && had?.[field] !== undefined && opts.made && !opts.made.includes(had[field])) { unlinkedFor.add(id); continue; }
         // #6146 — A LABEL SOMEBODY TYPED ON WHILE ITS LINK WAS MISSING KEEPS THEIR WORDS. Linked, it would read its property's
         // default. Prism3 writes only that default or the member's own caption, so any other words are a person's: the label
         // is left unlinked, the check names it, and an update links it once they choose Prism3's.
@@ -5172,7 +5214,7 @@ const writeComponentSet = async (
     for (const n of [member, ...((member.findAll?.(() => true) ?? []) as CompNode[])])
       for (const id of Object.values((n.componentPropertyReferences ?? {}) as Record<string, string>)) referenced.add(id);
   for (const [name, key] of bare)
-    if (!referenced.has(key))
+    if (!referenced.has(key) && !unlinkedFor.has(key))
       propMiss.push(`property ${name} -> ORPHAN (declared on the set, referenced by no node — it appears in the panel and does nothing)`);
 
   // READ BACK the LAYOUT. Two variants at one position is the signature of a set that combined

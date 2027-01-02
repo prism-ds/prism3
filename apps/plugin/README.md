@@ -402,7 +402,7 @@ shared page.
 
 **Which components get a usage panel or a spec (#5410).** Docs keeps one choice for each: None, All components or Chosen
 components, by family lead (`src/output-choice.ts`, kept in the Docs record, `src/doc-settings.ts`). The panel, an agent's
-`docs-select` and every draw read it. A record from before the choice reads as Chosen with the specs the file holds, settled by
+`docs-select` and every draw read it. Specs words it as None, All and Only some, and Draw specs now draws one sheet whatever it says (#7131). A record from before the choice reads as Chosen with the specs the file holds, settled by
 the file's next in-place update or specs draw. A spec with no usage sheets under its set takes their place (#5412); a draw the choice leaves out is
 refused (#5416). `test-docs-choices.ts` holds it. Style guides have the same choice, by table key, and an agent's `style-guide`
 is refused whole if it asks for a table left out (`agentStyleGuide` in `src/main.ts`; `test-panel-actions-command.ts`).
@@ -436,7 +436,7 @@ page while that read stands. With `edits`, a second answer adds what somebody ed
 failure's reason is kept while the plugin is open. `test-docs-state.ts` and `test-docs-choices.ts` § 8 and § 10 hold it.
 
 **The usage sheets (#846, #4488).** Under every family's lead set, a build or an update draws the component's usage as one
-frame of two sheets, Overview and Guidance, 2200 wide each and 200 apart. What they say is `src/usage-plan.ts`, from the
+frame of sheets, Overview, Variants and Guidance, 2200 wide each and 200 apart. What they say is `src/usage-plan.ts`, from the
 engine's doc section model (`component-doc-sections.ts`), the one the Markdown page renders; a section with no data is not drawn.
 How they look is `src/usage-sheet.ts`, from the shared Docs parts (`src/docs-parts.ts`) on File Components, so they need no other
 set and no Update file builds one for them. Overview's **Built from** has a row for each component inside this one, with the first
@@ -445,6 +445,11 @@ family that is held outside the family (#7135). A component is built after its p
 the run's last set is built, or when a run is stopped or the sets left are taken off the queue (`linkLate`): on the sheet as it stands, and
 only where nobody has edited it. Icon, Spinner and ProviderLogo are built as separate components with no set, so their names don't link. Examples are instances of the set's own variants, on a stage pinned to Light and one to
 Dark, and to the inverse ground where the set has it.
+
+**Variants (#7135)** is there for a set with more than one size or state, or a right-to-left set. It holds the sizes, then every value
+in every state on each surface, and counts the set's variants. Each is the same table (`src/variant-table.ts`): it fills the column, a
+property that doesn't fit across goes down as a group of rows, and a thin dashed line is between all cells. With Arabic on, the last section shows the component's `rtl/` set, in that set's script mode and with the sample Arabic of
+`src/rtl-samples.ts`. Building or updating that set draws the component's sheets again (`followTurned`), unless somebody has edited them.
 
 - **Where** (`src/sheet-place.ts`, Q4488.3 A): 160 under the set, at its left edge, or under whatever is already there. A set never
   makes room for a sheet and nothing that seats a set reads one as in its way. Once a run's sets are in place, `settleSheets` moves
@@ -458,6 +463,10 @@ Dark, and to the inverse ground where the set has it.
   shows what the new one does; otherwise it can't be told, and is kept, named "(kept)" (#6881). Words typed on an example count too
   (#6886). Each earlier sheet is read again as it is removed, and a new one somebody worked on while it was drawn (`src/draw-watch.ts`)
   gets no print of its own, so the next draw keeps it (#6887). A panel from before the sheets is treated the same.
+- **A brand's own words** go in four marked frames (`src/brand-words.ts`, #7135): About, When to use and When not to use, and a hidden
+  Examples section. Writing in one is no edit of the sheet. A draw moves each to the new sheet before the old one goes (`carry`,
+  `src/usage-draw.ts`), and everything else reads such a sheet as somebody's (`src/usage-read.ts`). `docs/50-brand-words-on-docs-sheets.md` says how
+  to find and fill them; `test-brand-words.ts` holds that none is lost.
 - **The tag** is still `prism3`/`docPanel`, never `furniture`, because the labels' clear removes what it finds.
 
 A taxonomy page's sets share one pair of sheets, under its lead's set (`lead` in `src/file-taxonomy.ts`: Button, and the Row for
@@ -707,9 +716,9 @@ those guards out. With seven areas the rail tightens its tiles below 466px (`rai
 - ✅ **The library's name** comes from the enabled-library list, by the key of a stamped collection that a layer or a
   Prism3 instance binds to. With no such collection, with two Prism3 libraries in use, or with a lookup that fails or
   outlasts the budget, the home says "Prism3 library". The name never changes which window opens.
-- ✅ **Docs on the library home** (#4882, PR 11; `library-docs.ts`) — Specs and a strip for the selected component, alone.
-  `sheet-watch` follows the selection while the home shows, and `src/sheet-pick.ts` answers with the component's name, its
-  stamp and this page's sheets. One placed copy gives the whole published set, so nothing is imported.
+- ✅ **Docs on the library home** (#4882, PR 11; `library-docs.ts`) — Specs' part for the component selected in Figma, alone
+  (#7131). `sheet-watch` follows the selection while the home shows, and `src/sheet-pick.ts` answers with what is selected and where
+  its sheet would go. One placed copy gives the whole published set, so nothing is imported.
 - ✅ **Measured in Figma** (#4365): a published component carries its stamp and records into a file that uses it.
 - ⏭ **Not measured in Figma** (#2979): whether a collection's and a style's stamps travel too, and how long the check takes
   on a large page. Where none does, a page with only variables or styles from the library opens Start.

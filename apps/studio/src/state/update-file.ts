@@ -560,10 +560,12 @@ export const UPDATE_COPY = {
   groupTheme: 'Theme',
   themeRow: 'Variables and styles',
   themeChanged: 'Differs from the brand',
-  /** #678 (owner decision Q-HE4 A, 2026-12-24; DRAFT words): until Prism3 records what it wrote, an edit to a variable or a
-   *  style can't be told from its own value, so the row says so, and, ticked, that the update writes every one. */
-  themeUnseen: 'Prism3 can’t see edits to variables or styles yet.',
+  /** #678 (owner decision Q-HE4 A, 2026-12-24; DRAFT words): in a file with no record of what Prism3 wrote there, nobody can say which of its values
+   *  somebody changed, so the row says that, and, ticked, that the update writes every one. */
+  themeUnsure: 'Prism3 can’t tell whether somebody changed a variable or a style here.',
   themeWritesAll: 'This update writes all of them, replacing any edit.',
+  /** #678, DRAFT: the list's last press, where a component's says variants. */
+  themeEditsAll: (n: number): string => `Show all ${n} edits`,
   /** #6017 (DRAFT): the last Theme run left text styles out for a font it couldn't use (not installed, or no weight name Prism3 reads), and, once it is there, that they can be written. */
   themeFontsMissing: (f: readonly string[]): string => `Some text styles weren’t updated: Prism3 can’t use ${andList([...f])} here. Check that ${f.length === 1 ? 'it’s' : 'they’re'} installed`,
   themeFontsBack: (f: readonly string[]): string => `${andList([...f])} ${f.length === 1 ? 'is' : 'are'} installed now. Update the theme to use ${f.length === 1 ? 'it' : 'them'}`,
@@ -1135,7 +1137,8 @@ export type CleanItem = { readonly key: string; readonly group: CleanGroup; read
   readonly n: number; readonly tile: CleanTile; readonly hold: CleanHold; readonly vars?: readonly string[];
   /** #6140 (Q-HE7 A): it starts unticked, and this says why. */
   readonly why?: PruneWhy['w'];
-  /** #4882: it starts unticked, with no reason to badge: the cover, one frame and often the file's thumbnail. */
+  /** #4882: it starts unticked, with no reason to badge: the cover, one frame and often the file's thumbnail. #7131: and a specs sheet,
+   *  which somebody may have drawn by itself and kept. */
   readonly unticked?: true };
 
 /**
@@ -1186,7 +1189,7 @@ export const cleanItemsOf = (o: {
     for (const s of o.panels.sets ?? []) out.push({ key: `panel=${s.set}`, group: 'panels', name: s.name, n: s.n, word: W.panels,
       line: UPDATE_COPY.cleanPanelLine, tile: { row: 'usage-panels' }, hold: { kind: 'panel', set: s.set } });
   }
-  for (const s of o.specs?.sets ?? []) out.push({ key: `spec=${s.set}`, group: 'specs', name: s.name, n: s.n, word: W.specs,
+  for (const s of o.specs?.sets ?? []) out.push({ key: `spec=${s.set}`, group: 'specs', name: s.name, n: s.n, word: W.specs, unticked: true,
     line: UPDATE_COPY.cleanSpecLine, tile: { row: 'usage-panels' }, hold: { kind: 'spec', set: s.set } });
   // A run removes the tables nobody changed by itself, so one it still lists was edited, moved or copied, or can't be checked.
   const kept = o.tables.map((t) => ({ ...t, off: false, why: t.unrecorded ? 'unchecked' as const : 'edited' as const }));

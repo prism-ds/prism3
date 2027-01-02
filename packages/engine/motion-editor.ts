@@ -28,9 +28,9 @@
  *
  * PURE: no `node:*`, no I/O. It is bundled into the Studio and the plugin.
  */
-import { MOTION_DISTANCE_NAMES, presetTargets, PRESET_SLOTS, ARRIVING_PRESETS, EASING_ROLE_DEFAULTS, buildMotion, modeEasings, EVEN_EXIT_PRESETS } from './theme-motion';
+import { MOTION_DISTANCE_NAMES, phoneTargets, presetTargets, PRESET_SLOTS, ARRIVING_PRESETS, EASING_ROLE_DEFAULTS, buildMotion, modeEasings, EVEN_EXIT_PRESETS } from './theme-motion';
 import type { MotionAxis, MotionPersonality, MotionPresetHalf } from './theme-motion';
-import { presetPaths, trackKey, REDUCED_KINDS, START_SCALES, resolvePatterns } from './motion-patterns';
+import { presetPaths, trackKey, REDUCED_KINDS, START_SCALES, resolvePatterns, trackAfterTargets } from './motion-patterns';
 import type { MotionPattern, ReducedKind } from './motion-patterns';
 import { spaceScale } from './scale';
 
@@ -51,6 +51,22 @@ const grouped = (paths: readonly string[]): SlotTarget[] =>
 export const presetSlotTargets = (m: MotionTargets): { duration: SlotTarget[]; easing: SlotTarget[]; delay: SlotTarget[] } => {
   const t = presetTargets(m.easing, m.spring, m.easingRoles.map((r) => r.role));
   return { duration: grouped(t.duration), easing: grouped(t.easing), delay: grouped(t.delay) };
+};
+
+/** What a phone slot accepts (Q-MH7 A, #1756), the same way: steps, then roles and curves. */
+export const phoneSlotTargets = (m: MotionTargets): { duration: SlotTarget[]; easing: SlotTarget[] } => {
+  const t = phoneTargets(m.easing, m.easingRoles.map((r) => r.role));
+  return { duration: grouped(t.duration), easing: grouped(t.easing) };
+};
+/** The brand's motion as a phone plays it: each preset it times differently there in its phone form. Under reduced motion
+ *  (`reduced`) a half on a spring elsewhere stays on it, since every stylesheet then gives it the preset's default curve at every
+ *  width, not the phone's own (#7186). */
+export const motionOnPhone = (m: MotionAxis, reduced = false): MotionAxis => {
+  const half = <H extends MotionPresetHalf>(own: MotionPresetHalf, phone: H): H => (reduced && 'spring' in own.easing ? { ...phone, easing: own.easing } : phone);
+  return m.phonePresets ? { ...m, presets: m.presets.map((p) => {
+    const x = m.phonePresets!.find((y) => y.preset === p.preset);
+    return x ? { ...half(p, x), ...(x.exit ? { exit: half(p.exit!, x.exit) } : {}) } : p;
+  }) } : m;
 };
 
 /** The duration targets that go with an easing target (the spring rule): `spring.<s>` takes only
@@ -100,11 +116,12 @@ export const patternsReachedBy = (patterns: readonly MotionPattern[], preset: st
 /** What a track override may set (Q-PT15 A): a preset path (`preset.<name>` or `preset.<name>.exit`), a distance (a
  *  `distance.*` name or a space step), a start size (from the list) and a reduced
  *  kind. The lists `resolvePatterns` checks. */
-export const trackTargets = (presets?: readonly string[]): { preset: string[]; distance: string[]; reduced: readonly ReducedKind[]; scale: readonly number[] } => ({
+export const trackTargets = (presets?: readonly string[]): { preset: string[]; distance: string[]; reduced: readonly ReducedKind[]; scale: readonly number[]; after: readonly string[] } => ({
   preset: presetPaths(presets).map((p) => `preset.${p}`),
   distance: [...MOTION_DISTANCE_NAMES.map((n) => `distance.${n}`), ...spaceScale().map((s) => `space.${s.key}`)],
   reduced: REDUCED_KINDS,
   scale: START_SCALES,
+  after: trackAfterTargets(),
 });
 
 

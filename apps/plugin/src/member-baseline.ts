@@ -225,6 +225,7 @@ export type Baseline = { v: number; id?: string; nodes: Record<string, string>; 
   /** #7099: by path, the settings a layer has away from Figma's default. A layer with none isn't listed; a record with no `settings` is from before it. */ settings?: Record<string, Settings>;
   /** #7096: by path, the combined shapes of an icon that has any. A record from before says nothing of them, so it reads as it did. */ shapes?: Record<string, Shape[]>;
   /** #6921: by path, whether an auto-layout box counts its strokes in its layout, `1` or `0`. Read off a snapshot for every box, and recorded only where a person accepted it (`strokes-in.ts`). */ strokesIn?: Record<string, string>;
+  /** #6968: an update saw a person's change here and left the record as it was, so its links' names are read as written. */ asNamed?: 1;
   /** #6969: the paths whose edit a person accepted, recorded above as built. An update that writes the variant keeps them (`recorded-edits.ts`). */ accepted?: string[];
   /** #5648: read off a snapshot, never recorded (`instTwin`). */ instTwin?: Record<string, string>;
   /** #6900: as `instTwin`, asked for only where the two differ (`sizedTwins`). */ instSized?: (p: string, moved: string[] | null) => string[];
@@ -371,6 +372,11 @@ export const liveMainOf = async (n: LiveNode): Promise<Record<string, unknown> |
   return main && typeof main === 'object' ? (main as Record<string, unknown>) : null;
 };
 
+/** #7061: is this component a library's, on a layer where Prism3 draws the icon `planned`? Any name counts: Prism3 may have renamed its own icon since, and
+ *  the record holds a name alone, so it can't tell a library's icon from the file's. */
+export const isLibraryIcon = (main: unknown, planned: string): boolean => {
+  try { return planned.startsWith('icon/') && (main as { remote?: unknown } | null | undefined)?.remote === true; } catch { return false; }
+};
 /** The main component an instance points at, as plain data. */
 export const mainOf = async (n: LiveNode): Promise<Record<string, unknown> | null> => describeMain(await liveMainOf(n));
 
@@ -1691,6 +1697,7 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   if (stored.place) record.place = stored.place;   // never added to an older record: nothing proves it (#6294)
   if (stored.settings) record.settings = stored.settings;
   if (stored.accepted) record.accepted = stored.accepted;
+  if (stored.asNamed) record.asNamed = stored.asNamed;   // #6968: or the next format change reads the variant as nobody's
   record.fields = fields;
   record.fv = FIELDS_V;
   if (unproven.size) record.unproven = [...unproven];
@@ -1703,30 +1710,33 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
  * set's other members, adds each link it finds missing, on members whose record it doesn't write again. So the links read as a hand edit: a
  * linked layer's hash holds its links, and a text's holds its words only while no property owns them.
  *
- * Each path that differs takes the hashes it has now where it is PROVEN that only planned links were added: with one or
- * more of them left out, the layer reproduces its record. `linksOf` answers which planned links a layer
- * holds now, and the text a build writes there. Any
+ * #6968: a property Prism3 renamed since reads the same way, since a record names the property a layer is linked to.
+ *
+ * Each path that differs takes the hashes it has now where it is PROVEN that only planned links were added or renamed: with one
+ * or more of them left out, or under a name Prism3 has renamed it from, the layer reproduces its record. `linksOf` answers which
+ * planned links a layer holds now, the ids each would have had under an earlier name, and the text a build writes there. Any
  * other difference at the path (a color, a style, a link the plan doesn't make, a planned link removed) reproduces nothing,
  * so it stays an edit. Pure; `stored` itself where nothing is proven.
  */
-export const withLateLinks = (stored: Baseline, now: Baseline, snap: SnapNode, linksOf: (path: string, n: SnapNode) => { held: string[]; text?: string }): Baseline => {
+export const withLateLinks = (stored: Baseline, now: Baseline, snap: SnapNode, linksOf: (path: string, n: SnapNode) => { held: string[]; was?: Record<string, string[]>; text?: string }): Baseline => {
   let out = stored;
   for (const [p, n] of nodesByPath(snap)) {
     if (stored.nodes[p] === undefined || !hashDiffers(stored, now, p)) continue;
-    const { held, text } = linksOf(p, n);
-    const refs = n.componentPropertyReferences as Record<string, string> | undefined;
-    const proven = (gone: readonly string[]): boolean => {
-      const left = Object.fromEntries(Object.entries(refs ?? {}).filter(([f]) => !gone.includes(f)));
+    const { held, was: earlier, text } = linksOf(p, n), names = stored.asNamed ? undefined : earlier;
+    const refs = (n.componentPropertyReferences ?? {}) as Record<string, string>;
+    const proven = (then: Record<string, string | undefined>): boolean => {
+      const left = Object.fromEntries(Object.entries({ ...refs, ...then }).filter(([, id]) => id !== undefined));
       // Linked, a text reads its property's default, which may have changed since: the build's own words are tried too.
-      return (gone.includes('characters') ? [n.characters, text] : [n.characters]).some((characters) => {
+      return ('characters' in then && then.characters === undefined ? [n.characters, text] : [n.characters]).some((characters) => {
         const was = baselineOf({ ...n, characters, componentPropertyReferences: left });
         const at = (k: 'own' | 'tint' | 'inst'): Record<string, string> => (was[k]?.['.'] === undefined ? {} : { [p]: was[k]!['.'] });
         // The whole hash as well: which fields an instance lists as overridden can move when a link takes one over.
         return was.nodes['.'] === stored.nodes[p] || !hashDiffers(stored, { v: was.v, nodes: { [p]: was.nodes['.'] }, own: at('own'), tint: at('tint'), inst: at('inst') }, p);
       });
     };
-    // Every non-empty choice of the planned links it holds: three fields at most can be linked.
-    if (!Array.from({ length: 2 ** held.length - 1 }, (_, i) => held.filter((_f, j) => ((i + 1) >> j) & 1)).some(proven)) continue;
+    // Every choice but "as it is" of what each planned link it holds was: as now, absent, or under an earlier name.
+    const choices = held.reduce<Record<string, string | undefined>[]>((all, f) => all.flatMap((c) => [c, { ...c, [f]: undefined }, ...(names?.[f] ?? []).map((id) => ({ ...c, [f]: id }))]), [{}]);
+    if (!choices.slice(1).some(proven)) continue;
     const next = { ...out } as Record<string, unknown>;
     for (const k of ['nodes', 'own', 'tint', 'inst', ...(stored.fv === now.fv ? ['fields' as const] : [])] as const)
       if (now[k]?.[p] !== undefined) next[k] = { ...(out[k] ?? {}), [p]: now[k]![p] };

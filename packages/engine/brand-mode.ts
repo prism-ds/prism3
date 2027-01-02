@@ -206,8 +206,11 @@ const OWN_MODES_FIELDS = new Set<string>(['modes', 'customModes', 'modeLevers', 
 
 /** An added brand's duration moved onto the nearest step the file has (owner Q-BL3 A), in ms. */
 export type SnappedDuration = { token: string; from: number; to: number };
-/** A design.md field the file can't hold per brand, and what the file kept instead. */
-export type DroppedField = { field: string; kept: string };
+/** A field the file can't hold per brand, and what the file kept instead. `unset`: the design.md says nothing of it, so the brand lost
+ *  only the engine's default. A report leaves those out (`droppedSet`), or more reads as lost than was. */
+export type DroppedField = { field: string; kept: string; unset?: true };
+/** The dropped fields a design.md really set: what a report lists. */
+export const droppedSet = (dropped: readonly DroppedField[]): DroppedField[] => dropped.filter((d) => !d.unset);
 /** One setting of an added brand's modes (#6876). `mode` and `appearance` are the color mode it is set in; a setting in
  *  `modeLevers` is the brand's, one value in all of its modes, and has neither. `value` is the file's, absent where the
  *  file has none: somebody took the setting off. */
@@ -232,7 +235,9 @@ export type BrandModes = {
   /** On a re-import of a brand with no record (#6876): each setting the design.md gave a mode that had none, with its value. Somebody
    *  may have turned it off, or it may be new in this design.md: nothing says which, so it is taken, and named. */
   brought: ModeSetting[];
-  /** Every design.md field the modes don't hold, by field path, with the value the file kept. */
+  /** The high-contrast modes the engine makes for the brand on every resolve, where the file has them on. Never stored. */
+  generated: { name: string; appearance: LayerAppearance }[];
+  /** Every field the modes don't hold, by field path, with the value the file kept; `unset` on one the design.md leaves out. */
   dropped: DroppedField[];
   /** Each of the brand's durations, at its tempo, that snaps to the file's nearest step (owner Q-BL3 A). */
   snapped: SnappedDuration[];
@@ -320,7 +325,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const incoming = vocab.input as BrandInput;
   const notes = [...hexed.notes, ...vocab.notes];
   const dropped: DroppedField[] = [];
-  const drop = (field: string, kept: string): void => { dropped.push({ field, kept }); };
+  const drop = (field: string, kept: string, isSet = true): void => { dropped.push({ field, kept, ...(isSet ? {} : { unset: true }) }); };
 
   const brand: BrandRef = { slug: brandModeSlug(incoming.id), isDefault: false };
   const fileBrand: BrandRef = { slug: brandModeSlug(file.id), isDefault: true };
@@ -401,14 +406,14 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     const { anchor, pins } = incoming.neutral, name = brandPaletteName(brand, 'neutral');
     added.push({ name, oklch: anchor ?? { l: 0.5, c: graysI.chroma, h: graysI.hue }, ...(pins?.length ? { pins } : {}), ramp: anchor ? 'pinned-neutral' : 'neutral' });
     swap.neutral = name;
-  } else if (!graysI && host.neutral) drop('neutral', "the file's value");
+  } else if (!graysI && host.neutral) drop('neutral', "the file's value", false);
   for (const k of STATUS_ROLES) {
     const s = incoming.status?.[k];
     // A status either brand points at another palette is the role choice named below; its own color then has no role to fill.
-    if ([host, incoming].some((b) => (b.roleColors?.[k] ?? k) !== k)) { if (s || host.status?.[k]) drop(`status.${k}`, `the file's choice: ${k} draws from ${host.roleColors?.[k] ?? k}`); continue; }
+    if ([host, incoming].some((b) => (b.roleColors?.[k] ?? k) !== k)) { if (s || host.status?.[k]) drop(`status.${k}`, `the file's choice: ${k} draws from ${host.roleColors?.[k] ?? k}`, !!s); continue; }
     if (sameSteps(statusSteps(incoming, k), statusSteps(host, k))) continue;
     if (s) { swap[k] = brandPaletteName(brand, k); added.push({ name: swap[k]!, oklch: { l: s.l, c: s.chroma, h: s.h }, ramp: k }); }
-    else drop(`status.${k}`, keptOf(host.status?.[k]));
+    else drop(`status.${k}`, keptOf(host.status?.[k]), k === 'danger' && dangerCopiesPrimary(incoming));   // a red brand's own danger is its primary, which it set
   }
 
   // The roles each brand points at a palette. The mode holds a choice only when the swap already carries it.
@@ -421,7 +426,10 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     ['linkPalette', host.linkPalette ?? actionOf(host), incoming.linkPalette ?? actionOf(incoming)],
     ...STATUS_ROLES.map((r): [string, string, string] => [`roleColors.${r}`, host.roleColors?.[r] ?? r, incoming.roleColors?.[r] ?? r]),
   ];
-  for (const [field, h, i] of roleChecks) if (swapped(h) !== theirs(i)) drop(field, `the file's choice: the mode draws from ${swapped(h)}`);
+  // An action or link color always counts as set: with no choice of its own, what the mode doesn't draw from is the brand's own primary.
+  // So does a red brand's danger, which is its primary too.
+  for (const [field, h, i] of roleChecks) if (swapped(h) !== theirs(i))
+    drop(field, `the file's choice: the mode draws from ${swapped(h)}`, !STATUS_ROLES.some((r) => field === `roleColors.${r}` && incoming.roleColors?.[r] === undefined && !(r === 'danger' && dangerCopiesPrimary(incoming))));
 
   // Non-color levers: each set only where the second brand's value differs from the host's.
   const levers: ModeLevers = {};
@@ -455,7 +463,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   }
   if (Object.keys(easings).length) levers.easings = easings;
   for (const k of keysOf(mI, mH))
-    if (MOTION_FATE[k] === 'dropped' && !same(mI[k] ?? MOTION_UNSET_AS[k], mH[k] ?? MOTION_UNSET_AS[k])) drop(`motionPersonality.${k}`, keptOf(mH[k]));
+    if (MOTION_FATE[k] === 'dropped' && !same(mI[k] ?? MOTION_UNSET_AS[k], mH[k] ?? MOTION_UNSET_AS[k])) drop(`motionPersonality.${k}`, keptOf(mH[k]), mI[k] !== undefined);
 
   const sI = incoming.shadow ?? {}, sH = host.shadow ?? {};
   const shadow: NonNullable<ModeLevers['shadow']> = {};
@@ -486,7 +494,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   }
   if (Object.keys(families).length) levers.families = families;
   // A mode keeps the file's variable-font flags (`ModeLevers.families` has no `variable`).
-  if (!same(yI.families?.variable ?? false, yH.families?.variable ?? false)) drop('typography.families.variable', keptOf(yH.families?.variable));
+  if (!same(yI.families?.variable ?? false, yH.families?.variable ?? false)) drop('typography.families.variable', keptOf(yH.families?.variable), yI.families?.variable !== undefined);
   // Weight roles (#5518). A mode holds a number per ROLE, not which roles each category ships (`weights` is dropped: the
   // file's roles stand). So a category whose roles differ between the two brands is carried by PLACE: where it ships as
   // many roles in both, the file's role at each place takes the second brand's number for its role at that place. Aurora's
@@ -516,7 +524,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   for (const role of Object.keys(WEIGHT_ROLE_DEFAULT) as WeightRoleName[]) {
     const at = placed.get(role);
     if (at && at.size > 1)
-      drop(`typography.weights.${role}`, `the second brand's ${role}, ${numI(role)}: its categories on the file's '${role}' ask for ${[...at].map(([n, gs]) => `${n} (${gs.join(', ')})`).join(' and ')}`);
+      drop(`typography.weights.${role}`, `the second brand's ${role}, ${numI(role)}: its categories on the file's '${role}' ask for ${[...at].map(([n, gs]) => `${n} (${gs.join(', ')})`).join(' and ')}`, !!(yI.weights || yI.weightRoles));
     const wI = at?.size === 1 ? [...at.keys()][0]! : numI(role), wH = yH.weightRoles?.[role] ?? WEIGHT_ROLE_DEFAULT[role];
     if (wI !== wH) weights[role] = wI;
   }
@@ -525,7 +533,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   for (const group of keysOf(yI.sizes ?? {}, yH.sizes ?? {}) as string[]) {
     const rungs = (yI.sizes as Record<string, Record<string, number> | undefined> | undefined)?.[group];
     if (!(PER_MODE_SIZE_GROUPS as string[]).includes(group)) {
-      if (!same(rungs, (yH.sizes as Record<string, unknown> | undefined)?.[group])) drop(`typography.sizes.${group}`, keptOf((yH.sizes as Record<string, unknown> | undefined)?.[group]));
+      if (!same(rungs, (yH.sizes as Record<string, unknown> | undefined)?.[group])) drop(`typography.sizes.${group}`, keptOf((yH.sizes as Record<string, unknown> | undefined)?.[group]), rungs !== undefined);
       continue;
     }
     const hostRungs = (yH.sizes as Record<string, Record<string, number>> | undefined)?.[group] ?? {};
@@ -535,7 +543,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   for (const [group, rungs] of Object.entries(yH.sizes ?? {}))
     for (const rung of Object.keys(rungs ?? {}))
       if ((PER_MODE_SIZE_GROUPS as string[]).includes(group) && (yI.sizes as Record<string, Record<string, number>> | undefined)?.[group]?.[rung] === undefined)
-        drop(`typography.sizes.${group}.${rung}`, "the file's size: the mode can only set a size, not return one to the default");
+        drop(`typography.sizes.${group}.${rung}`, "the file's size: the mode can only set a size, not return one to the default", false);
   if (Object.keys(typeSizes).length) levers.typeSizes = typeSizes;
   // The italic default (#5348, owner A): the second brand's list becomes its modes' `modeLevers.<mode>.italicDefault`,
   // which REPLACES the file's list there (#5204), so `[]` sets upright a category the file sets italic. A mode keeps the
@@ -561,7 +569,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const ordered = (k: keyof TypographyInput, v: unknown): unknown => (k !== 'weights' || !v ? v
     : TYPE_GROUPS.map((g) => { const l = (v as NonNullable<TypographyInput['weights']>)[g]; return l && WEIGHT_ROLE_ORDER.filter((r) => l.includes(r)); }));
   for (const k of keysOf(yI, yH))
-    if (TYPOGRAPHY_FATE[k] === 'dropped' && !same(ordered(k, yI[k] ?? TYPOGRAPHY_UNSET_AS[k]), ordered(k, yH[k] ?? TYPOGRAPHY_UNSET_AS[k]))) drop(`typography.${k}`, keptOf(yH[k]));
+    if (TYPOGRAPHY_FATE[k] === 'dropped' && !same(ordered(k, yI[k] ?? TYPOGRAPHY_UNSET_AS[k]), ordered(k, yH[k] ?? TYPOGRAPHY_UNSET_AS[k]))) drop(`typography.${k}`, keptOf(yH[k]), yI[k] !== undefined);
 
   // Surfaces: each mode takes the second brand's surfaces for its appearance (`{}` is the defaults). A band that names a
   // palette (#898, #5976) names the brand's own copy of it, which came in above. One on a palette neither brand has is named, and the
@@ -614,7 +622,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   for (const k of keysOf(incoming, host)) {
     if (!Object.prototype.hasOwnProperty.call(FIELD_FATE, k)) { if (incoming[k] !== undefined) drop(k, 'nothing: a brand mode does not hold this field'); continue; }
     if (FIELD_FATE[k] !== 'dropped' || (OWN_MODES_FIELDS.has(k) && incoming[k] === undefined)) continue;
-    if (!same(incoming[k] ?? UNSET_AS[k], host[k] ?? UNSET_AS[k])) drop(k, keptOf(host[k]));
+    if (!same(incoming[k] ?? UNSET_AS[k], host[k] ?? UNSET_AS[k])) drop(k, keptOf(host[k]), incoming[k] !== undefined);
   }
 
   // What the design.md gives each mode, then what was changed in the file since, put back (#6876). The non-color settings are
@@ -674,7 +682,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     for (const k of ['modeLevers', 'overrides', 'modeAnchors'] as const)
       if (Object.keys(e[k] ?? {}).length) input[k] = { ...(input[k] ?? {}), [m.name]: copy(e[k]) } as never;
   }
-  return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, recoloredPalettes, kept, notKept, brought, dropped, snapped, notAdded, notes };
+  return { input, modes, generated, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, recoloredPalettes, kept, notKept, brought, dropped, snapped, notAdded, notes };
 };
 
 /**

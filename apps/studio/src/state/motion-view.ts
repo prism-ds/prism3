@@ -4,6 +4,9 @@
  * chooses one (`choosePreset`), and an edit on the levers says which preset it touched (`followPreset`) before it rebuilds,
  * so the preview's next repaint draws that one.
  *
+ * `phone` is the stage's Phone switch (#1756): both panes read it, since an edit for phones turns it on and any other preset
+ * edit turns it off, so what was edited is what plays.
+ *
  * It opens on `surface`, a dialog arriving over a page, the preset whose motion is the easiest to see.
  */
 import type { MotionPattern } from '@prism3/engine';
@@ -16,7 +19,7 @@ const HOME: Readonly<Record<string, string>> = {
 };
 
 /** A `pattern` of null plays the preset at its home. */
-export const motionView: { preset: string; pattern: string | null } = { preset: 'surface', pattern: null };
+export const motionView: { preset: string; pattern: string | null; phone: boolean } = { preset: 'surface', pattern: null, phone: false };
 
 type Told = (play: boolean) => void;
 const told = new Set<Told>();

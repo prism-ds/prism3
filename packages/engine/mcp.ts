@@ -54,7 +54,7 @@ import { brandTheme, BrandInput, type Theme } from './theme';
 import { buildTree, FAILS_SCHEMA, validateBrandInput, windowsInvalidName } from './emit-dtcg';
 import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
 import { buildOverlaySet, isScriptFile, mediaOverlayFiles, treeBrands } from './emit-dtcg-overlay';
-import { addBrand, brandModeSlug, type BrandModes } from './brand-mode';
+import { addBrand, brandModeSlug, droppedSet, type BrandModes } from './brand-mode';
 import type { BrandInputAuthored } from './theme-types';
 import { buildAiMetadata } from './ai-metadata';
 import { buildLeverManifest, type Lever } from './levers';
@@ -846,7 +846,7 @@ const withBrands = (brand: unknown, brands: readonly unknown[]): { input: unknow
       if (added.has(brandModeSlug((b as BrandInput).id))) throw new Error(`'${(b as BrandInput).id}' is already in brands; each brand needs an id of its own.`);
       const r = addBrand(input, b as BrandInputAuthored, (x) => { try { buildTree(brandTheme(x)); return true; } catch { return false; } });
       input = r.input;
-      added.set(brandModeSlug((b as BrandInput).id), { recoloredPalettes: r.recoloredPalettes, kept: r.kept, notKept: r.notKept, brought: r.brought, dropped: r.dropped, snapped: r.snapped, notes: r.notes });
+      added.set(brandModeSlug((b as BrandInput).id), { recoloredPalettes: r.recoloredPalettes, kept: r.kept, notKept: r.notKept, brought: r.brought, dropped: droppedSet(r.dropped), snapped: r.snapped, notes: r.notes });
     } catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [`brands[${i}]: ${(e as Error).message}`] }, true); }
   }
   return { input, added };

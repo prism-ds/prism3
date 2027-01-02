@@ -34,6 +34,7 @@ export interface DocsVar { id: string; name: string; variableCollectionId: strin
 export interface DocsCol { id: string; name: string; modes: { modeId: string; name: string }[]; defaultModeId: string }
 export interface DocsStyle { id: string; name: string; description: string; fontName: { family: string; style: string }; fontSize: number; lineHeight: { unit: string; value?: number }; letterSpacing: { unit: string; value: number }; boundVariables: Record<string, { type: string; id: string }> }
 
+const MIXED = Symbol('figma.mixed');
 const faceKey = (f: Any): string => `${f?.family}|${f?.style}`;
 /** The properties a node starts with. Every other write is kept as written. */
 const START = (type: string): Record<string, unknown> => ({
@@ -71,6 +72,8 @@ export class DocsHost {
   failInstance = Infinity;
   /** Whether the host refuses to turn a layer on through its property. */
   refuseShow = false;
+  /** Refuse to put `n` in `into`, or, with no `into`, to remove it. */
+  refuseMove: ((n: Any, into?: Any) => boolean) | null = null;
   /** A component the host won't give back, as one deleted from a library it came from. */
   unreadable: ((main: Any) => boolean) | null = null;
   /** On: an instance lists none of its component's properties, as Figma does until the turn after the part was made (#4900). */
@@ -102,6 +105,7 @@ export class DocsHost {
       insertChild: (i: number, c: Any) => {
         if (type === 'TEXT') throw new Error('in appendChild: a text has no children');
         if (host.instanceAbove(self, true)) throw new Error('in appendChild: Cannot move node. New parent is an instance or is inside of an instance');
+        if (host.refuseMove?.(c, self)) throw new Error('in insertChild: refused');
         host.writes++;
         const at = c.parent?._kids.indexOf(c) ?? -1;
         if (at >= 0) c.parent._kids.splice(at, 1);
@@ -111,6 +115,7 @@ export class DocsHost {
       _setParent: (p: Any) => { raw.parent = p; },
       remove: () => {
         if (host.instanceAbove(raw.parent, true)) throw new Error('in remove: Removing this node is not allowed');
+        if (host.refuseMove?.(self)) throw new Error('in remove: refused');
         host.writes++;
         const at = raw.parent?._kids.indexOf(self) ?? -1;
         if (at >= 0) raw.parent._kids.splice(at, 1);
@@ -175,7 +180,7 @@ export class DocsHost {
       applyAnimationStyle: (id: string) => { if (!host.animations.some((x) => x.id === id)) throw new Error(`in applyAnimationStyle: no style ${id}`); host.writes++; own.animationStyleId = id; return id; },
       getStyledTextSegments: (f: string[] = []) => {
         const end = String(own.characters).length, links = (own._links ?? []) as { start: number; end: number; to: Any }[];
-        if (!f.includes('hyperlink') && !f.includes('textStyleOverrides')) return [{ fontName: own.fontName, start: 0, end }];
+        if (!f.includes('hyperlink') && !f.includes('textStyleOverrides')) return end ? raw._faces() : [];
         const cuts = [...new Set([0, end, ...links.flatMap((l) => [l.start, l.end])])].sort((a, b) => a - b);
         return cuts.slice(1).map((e, i) => ({ start: cuts[i], end: e, characters: String(own.characters).slice(cuts[i], e), hyperlink: links.find((l) => l.start <= cuts[i] && e <= l.end)?.to ?? null }))
           .map((r) => (f.includes('textStyleOverrides') ? { ...r, textStyleOverrides: textStyleOverrides(...(r.hyperlink && own.textStyleId ? LINKED : [])) } : r));
@@ -190,6 +195,13 @@ export class DocsHost {
       /** A run in a style or a face of its own, and a list, kept as asked for (`_runs`, `_list`): both go when the words are written. */
       setRangeTextStyleIdAsync: async (start: number, end: number, id: string) => { const st = host.styles.find((x) => x.id === id); if (!st) throw new Error(`in setRangeTextStyleIdAsync: no style ${id}`); host.needFont(st.fontName, 'setRangeTextStyleIdAsync'); raw._run(start, end, { style: id }); },
       setRangeFontName: (start: number, end: number, f: Any) => { host.needFont(f, 'setRangeFontName'); raw._run(start, end, { font: f }); },
+      /** Each stretch of the text in one font, as Figma cuts them. A whole text in two fonts has `figma.mixed` for its own. */
+      _faces: () => {
+        const end = String(own.characters ?? '').length, runs = (own._runs ?? []) as { start: number; end: number; style?: string; font?: Any }[], out: Any[] = [];
+        const at = (i: number): Any => { const r = runs.filter((x) => x.start <= i && i < x.end).pop(); return r?.font ?? (r?.style && host.styles.find((s) => s.id === r.style)?.fontName) ?? own.fontName; };
+        for (const i of [...new Set([0, ...runs.flatMap((r) => [r.start, r.end])])].sort((a, b) => a - b)) if (!i || i < end) { const f = at(i), was = out[out.length - 1]; if (was && faceKey(was.fontName) === faceKey(f)) continue; if (was) was.end = i; out.push({ fontName: f, start: i, end }); }
+        return out;
+      },
       _run: (start: number, end: number, of: Any) => { if (type !== 'TEXT' || start < 0 || end <= start || end > String(own.characters).length) throw new Error('in setRange: no such range'); host.writes++; own._runs = [...((own._runs ?? []) as Any[]), { start, end, ...of }]; if (host.instanceAbove(self, true)) raw._over.add('styledTextSegments'); },
       setRangeListOptions: (start: number, end: number, o: { type: string }) => { if (type !== 'TEXT' || start < 0 || end > String(own.characters).length) throw new Error('in setRangeListOptions: no such range'); host.writes++; own._list = o.type === 'NONE' ? undefined : o.type; if (host.instanceAbove(self, true)) raw._over.add('listOptions'); },
       getRangeTextDecoration: () => own.textDecoration ?? 'NONE',
@@ -249,9 +261,12 @@ export class DocsHost {
         if (host.refuseShow && Object.values(p).includes(true)) throw new Error('in setProperties: the host refused');
         host.writes++;
         for (const k of Object.keys(p)) if (!raw.componentProperties?.[k]) throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
+        const variant = Object.entries(p).filter(([k]) => raw.componentProperties[k].type === 'VARIANT');
+        // An instance's own variant, in an instance around it: another of its set's, in its place (`plan-set.ts`).
+        if (variant.length) { if (!own._variantOf) throw new Error('in setProperties: this host has no set for it'); host.quiet(() => (own._variantOf as Any)(self, Object.fromEntries([...Object.entries(raw.componentProperties as Any).filter(([, d]: Any) => d.type === 'VARIANT').map(([k, d]: Any) => [k, d.value]), ...variant]))); }
         host.quiet(() => { for (const n of [self, ...raw.findAll(() => true)]) {
           const ref = (n._own.componentPropertyReferences ?? {}) as Record<string, string>;
-          if (ref.characters && ref.characters in p) { host.needFont(n._own.fontName, 'setProperties'); n._own.characters = p[ref.characters]; for (const x of ['_links', '_runs', '_list']) delete n._own[x]; }
+          if (ref.characters && ref.characters in p) { for (const r of n._faces()) host.needFont(r.fontName, 'setProperties'); n._own.characters = p[ref.characters]; for (const x of ['_links', '_runs', '_list']) delete n._own[x]; }
           if (ref.visible && ref.visible in p) n._own.visible = p[ref.visible];
           if (ref.mainComponent && ref.mainComponent in p) host.swapIn(n, String(p[ref.mainComponent]));
         } });
@@ -264,13 +279,14 @@ export class DocsHost {
       get(t, k) {
         if (typeof k === 'string' && k[0] !== '_') host.reads++;
         if (typeof k === 'string' && raw.removed && !['id', 'removed', '_kids', '_kill'].includes(k)) throw new Error(`in get_${k}: The node with id "${raw.id}" does not exist`);
+        if (k === 'fontName' && own._runs) { const f = raw._faces(); return f.length > 1 ? MIXED : f[0].fontName; }
         return k in t ? t[k] : (own as Any)[k];
       },
       set(t, k, v) {
         if (raw.removed) throw new Error(`in set_${String(k)}: The node with id "${raw.id}" does not exist`);
         host.writes++;
         if ((k === 'x' || k === 'y') && !Number.isFinite(v)) throw new Error(`in set_${k}: Expected number, received ${String(v)}`);
-        if (k === 'characters') host.needFont(own.fontName, 'set_characters');
+        if (k === 'characters') for (const r of raw._faces()) host.needFont(r.fontName, 'set_characters');
         if (k === 'fontName' ) host.needFont(v, 'set_fontName');
         if (/^layoutSizing/.test(String(k)) && v === 'FILL' && !['HORIZONTAL', 'VERTICAL', 'GRID'].includes(raw.parent?.layoutMode)) throw new Error('in set_layoutSizing: FILL can only be set on children of auto-layout frames');
         if (/^layoutSizing/.test(String(k)) && v === 'HUG' && type !== 'TEXT' && !['HORIZONTAL', 'VERTICAL', 'GRID'].includes(String(own.layoutMode))) throw new Error('in set_layoutSizing: HUG can only be set on auto-layout frames');
@@ -288,6 +304,7 @@ export class DocsHost {
         (own as Any)[k] = v;
         if (k === 'fills' || k === 'strokes') raw._inked = { ...modes };
         if (k === 'characters') { delete own._links; delete own._runs; delete own._list; }
+        if (k === 'fontName') delete own._runs;
         if (type === 'TEXT' && k === 'textAutoResize' && v !== 'NONE') own.height = Math.round(Number(own.fontSize) * 1.5);
         // A word retyped in an instance is written into the property the layer is tied to, as Figma writes it, and is listed
         // nowhere: the copy lists `height, width`, as before it (#6881).
@@ -332,6 +349,7 @@ export class DocsHost {
     return {
       root: { get children() { return host.pages; }, findAllWithCriteria: (c: { types: string[] }) => host.pages.flatMap((p) => p.findAllWithCriteria(c)) },
       loadAllPagesAsync: async () => undefined,
+      mixed: MIXED,
       loadFontAsync: async (f: Any) => { if (host.wait) await host.wait('loadFontAsync'); if (host.refuse.has(faceKey(f))) throw new Error('no font'); host.loaded.add(faceKey(f)); },
       createFrame: () => host.fresh('FRAME'), createText: () => host.fresh('TEXT'), createComponent: () => host.fresh('COMPONENT'),
       combineAsVariants: (ns: Any[], parent: Any) => { const s = host.fresh('COMPONENT_SET'); for (const n of ns) s.appendChild(n); parent.appendChild(s); return s; },

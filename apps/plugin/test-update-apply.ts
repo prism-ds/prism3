@@ -6572,6 +6572,48 @@ section('edge — a file built when the disabled edge bound an icon role is corr
   }
 }
 
+section('disabled fill — a file built before a disabled, unchecked Checkbox or Radio had one takes it in place, and a box recolored by hand stays (#7199)');
+{
+  // THE FILE AN EARLIER PLUGIN LEFT: today's definitions with the disabled fill taken away again, and the Radio's dot on
+  // the page's disabled ink. Everything read below comes off the shim's nodes. MUTATION: drop `unchecked.fill.disabled`
+  // from either control and "filled" fails by name.
+  const FILL = 'color/disabled/fill';
+  for (const [id, count] of [['checkbox-control', 6], ['radio-control', 12]] as const) {
+    const def = componentDefs.find((d) => d.id === id)!;
+    const radio = id === 'radio-control';
+    const tokens = Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !k.endsWith('.fill.disabled') && !(radio && k === 'disabled.indicator.on-fill')));
+    const control = def.anatomy!.parts.control!;
+    const old = { ...def, tokens: { ...tokens, ...(radio ? { 'disabled.indicator': 'color.disabled.on-fill' } : {}) },
+      anatomy: { ...def.anatomy!, parts: { ...def.anatomy!.parts, control: { ...control, paintSlots: radio ? ['border'] : control.paintSlots } } } } as typeof def;
+    const now = plansOf(id);
+    const w = await world(id, figmaAnatomySet(old, {}), { extraVars: now.flatMap((p) => planPaintVars(p.root)) });
+    const fillId = await varIdOf(w, FILL);
+    type Paint = { type: string; color: { r: number; g: number; b: number }; boundVariables?: { color?: { id: string } } };
+    const fillsOf = (m: Node): Paint[] => (m.fills as Paint[] | undefined) ?? [];
+    const filled = (m: Node): boolean => fillsOf(m)[0]?.boundVariables?.color?.id === fillId;
+    const due = membersOf(w.set()).filter((m) => /state=disabled/.test(String(m.name)) && (radio || /selection=unchecked/.test(String(m.name))));
+    ok(due.length === count && due.every((m) => fillsOf(m).length === 0), `premise: ${id}'s old build leaves ${due.length} of ${count} disabled member(s) with no fill`);
+    const mine = due.find((m) => /selection=unchecked/.test(String(m.name)))!;
+    mine.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 1 }];
+    const before = identityOf(w.set());
+    const { pre, res } = await confirm(w, [{ def: id, plans: now }]);
+    const hand = [...new Set(pre.sets[0].handEdits.map((h) => h.member))];
+    ok(hand.length === 1 && hand[0] === String(mine.name), `disabled fill/${id} hand edit read: the dry run names the one box somebody recolored, and no untouched one (${hand.join(' | ') || 'none'})`);
+    ok(applyVerdict(res).ok, `disabled fill/${id} applied: the update succeeds (${applyVerdict(res).headline})`);
+    const kept = fillsOf(mine)[0];
+    ok(kept?.color.r === 1 && kept.color.g === 0 && !kept.boundVariables?.color, `disabled fill/${id} kept: the recolored box is still red after the update`);
+    const missed = due.filter((m) => m !== mine && !filled(m)).map((m) => String(m.name));
+    ok(missed.length === 0, `disabled fill/${id} filled: each of the ${count - 1} untouched disabled member(s) takes ${FILL} (${missed.slice(0, 2).join(' | ') || 'none missed'})`);
+    const stray = membersOf(w.set()).filter((m) => !/state=disabled/.test(String(m.name)) && filled(m)).length;
+    ok(stray === 0, `disabled fill/${id} only when disabled: no other member takes it (${stray})`);
+    const after = identityOf(w.set());
+    const moved = [...before.members].filter(([name, b]) => after.members.get(name)?.key !== b.key || after.members.get(name)?.id !== b.id).length;
+    ok(moved === 0, `disabled fill/${id} in place: every member keeps its key and id (${moved} changed)`);
+    const post = (await previewUpdate(w.host, [{ def: id, plans: now }])).sets[0];
+    ok(post.counts.update === 0 && post.handEdits.every((h) => h.member === String(mine.name)), `disabled fill/${id} settled: the next dry run has nothing to redraw and calls no untouched member edited (${JSON.stringify(post.counts)})`);
+  }
+}
+
 section('transparent edge — a file built when it was an unbound black at 0% takes the variable in place (#5637)');
 {
   // The old stroke, by the real executor: a literal black at alpha 0 is the paint the executor wrote before #5637, one solid

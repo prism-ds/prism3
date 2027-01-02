@@ -37,16 +37,19 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
-import { DOC_PANEL_NS, panelPrint, printV5, panelUnedited, readPanelTag } from './src/doc-panel';
+import { DOC_PANEL_NS, panelPrint, printV5, readPanelTag } from './src/doc-panel';
+import { usageUnedited } from './src/usage-read';
 import { drawDocPanel } from './src/usage-draw';
 import { isEarlierDocs, settleSheets } from './src/sheet-place';
 import { earlierIn } from './src/earlier-docs';
 import { readSpecTag, SPEC_PANEL_KEY } from './src/spec-tag';
+import { relocateSets } from './src/page-moves';
 import { SPEC_PANEL_PLAN, specPanelRead, specPanelUnedited, SPEC_PANEL_PRINT } from './src/spec-panel';
 import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_FROM, SHEET_KEY, SHEET_PRINT } from './src/component-sheet';
 import { STAMP_KEY } from './src/write-components';
 import { persistInput } from './src/persist-figma';
-import { readPick } from './src/sheet-pick';
+import { readPick as pickIn, editedSince, SHEET_SEEN } from './src/sheet-pick';
+import { targetOf } from './src/component-facts';
 import { planFor } from './src/ui/component-sheet';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -96,7 +99,10 @@ const act = async (run: (sink: Any) => Promise<void>): Promise<Any> => { fresh()
 const keep = (specs: Any): void => fig.ui.onmessage({ type: 'doc-settings-save', settings: { panels: false, cover: null, styleGuide: null, specs } });
 const settle = async (): Promise<void> => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
 const update = (): Promise<Any> => act((sink) => ACTIONS.drawSpecs(undefined, 'due', sink));
-const select = async (n: Any): Promise<Any> => { fresh(); sel = [n]; posts.length = 0; fig.ui.onmessage({ type: 'draw-sheet' }); for (let i = 0; i < 9000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((r) => setImmediate(r)); return posts.find((p) => p.type === 'component-update-result'); };
+/** What Docs' dialog asks for with `n` selected. `join`: as it asks where the component joins the list. */
+const asks = async (n: Any, join: 'keep' | 'list' | null = 'keep'): Promise<Any> => { const t = await targetOf(n); return { layer: String(n.id), id: typeof t === 'string' ? '' : String((t.target as Any).id), ...(join ? { join } : {}) }; };
+const readPick = (at: Any, sets: Any[] = []): Promise<Any> => pickIn(at, { sets: () => sets, brand: () => true });
+const select = async (n: Any, join: 'keep' | 'list' | null = 'keep'): Promise<Any> => { fresh(); sel = [n]; posts.length = 0; fig.ui.onmessage({ type: 'draw-sheet', of: await asks(n, join) }); for (let i = 0; i < 9000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((r) => setImmediate(r)); return posts.find((p) => p.type === 'component-update-result'); };
 /** What Docs says of the specs. */
 let seq = 0;
 const row = async (): Promise<Any> => { fresh(); posts.length = 0; const n = ++seq; fig.ui.onmessage({ type: 'docs-state-request', seq: n }); for (let i = 0; i < 9000 && !posts.some((p) => p.type === 'docs-state' && p.seq === n); i++) await new Promise((r) => setImmediate(r)); const s = posts.find((p) => p.type === 'docs-state')?.state?.specs; return s && { drawn: s.drawn, toDraw: s.toDraw, stale: s.stale }; };
@@ -150,10 +156,26 @@ console.log('one kind of sheet, whichever way it is drawn (#6803)\n');
   bare(false); await select(tag);
   is([(await readPick({ selection: [tag], children: page.children })).picked?.ours, kept()], [false, CHOSEN('divider')], '#4882 chosen/a set of somebody\'s own named like one of Prism3\'s joins nothing');
   bare(true);
-  is((await readPick({ selection: [tag], children: page.children })).picked, { name: 'tag', ours: true, library: false, drawn: true, lead: 'tag' }, '#4882 pick/the strip is told which component Docs lists it under');
+  is((await readPick({ selection: [tag], children: page.children })).picked, { layer: tag.id, id: tag.id, name: 'Tag', ours: true, library: false, drawn: true, lead: 'tag', page: '↳ Component' }, '#4882 pick/Docs is told which component it lists it under, by the name people read, and the page its sheet goes on');
+  // #7131: on None a press draws one sheet, and None stays. (mutation: `pickDrawn` leaving an unsaved choice unsaved → `none/stays`)
+  store.delete('prism3/prism3:docSettings'); sheets().forEach((n) => n.remove()); await row();
+  const alone = await select(tag, null);
+  is([alone?.completed, sheets().length, kept(), await row()], [true, 1, { choice: 'none', list: [] }, { drawn: ['tag'], toDraw: [], stale: [] }], '#7131 none/stays: in a file that never saved a choice, the one sheet doesn’t read back as a list of one');
+  await select(tag);
+  is(kept(), CHOSEN('tag'), '#7131 none/kept: ticked, it alone is the list');
+  // The dialog opened on Only some, and somebody chose None before the press, or while it drew. (mutation: `pickDrawn` not asking which join → this)
+  const NONE = { choice: 'none', list: ['badge'] };
+  keep(NONE); await settle(); await select(tag, 'list');
+  const before = kept();
+  keep(CHOSEN('badge')); await settle();
+  const post = fig.ui.postMessage; let once = false; fig.ui.postMessage = (m: Any) => { if (m.type === 'sheet-facts') { once = true; store.set('prism3/prism3:docSettings', JSON.stringify({ ...JSON.parse(store.get('prism3/prism3:docSettings')!), specs: NONE })); } post(m); };
+  await select(tag, 'list'); fig.ui.postMessage = post;
+  is([before, once, kept()], [NONE, true, NONE], '#7131 none/chosen meanwhile: joining the list never moves None, before the press or while it draws, and the remembered list stays');
+  keep(CHOSEN('badge')); await settle(); await select(tag, 'list');
+  is(kept(), CHOSEN('badge', 'tag'), '#7131 some/joins: on Only some it joins');
   const other = host.pages.find((p) => p.name === 'Notes'); page = other;
   const far = await select(tag); page = host.pages.find((p) => p.name === '↳ Component');
-  is([far?.completed, sheets().length, other.children.length, far?.lines.includes('It’s under the component, on another page.')], [true, 1, 0, true], 'one kind/asked for from another page, it is still drawn under its set, and the result says where');
+  is([far?.completed, sheets().length, other.children.length, far?.sheet === sheets()[0].id], [true, 1, 0, true], 'one kind/asked for from another page, it is still drawn under its set, and the result names its layer');
 }
 
 console.log('\nwhat was there before\n');
@@ -182,6 +204,49 @@ console.log('\nwhat was there before\n');
   const s = sheets()[0], t = s.findAll((n: Any) => n.type === 'TEXT' && n.name === 'Text')[0]; t.characters = 'Reworded by hand';
   await select(divider);
   is([sheets().length, earlierIn([earlier]).length, words(earlierIn([earlier])[1]).includes('Reworded by hand')], [1, 2, true], 'edited/so does a sheet somebody changed, whichever way the next one is drawn');
+}
+{
+  // #7106: one somebody moved goes back under its set at the next draw, and the run says so. Mutation: `specMovedByHand` giving false (`spec-panel.ts`) → this; giving true → `moved back/not said again`.
+  const { divider } = await open('divider'); keep(CHOSEN('divider')); await settle(); await update();
+  const first = await select(divider), s = sheets()[0]; s.x = 7000; s.y = 90;
+  const v = await select(divider), again = await select(divider), line = 'The specs sheet for divider is back in its place under the set. Somebody had moved one of the two';
+  is([at(sheets()[0]), String(v?.summary).includes(line)], [[100, 760], true], `#7106 moved back/the run says so (${v?.summary})`);
+  is([first, again].map((x: Any) => String(x?.summary).includes('back')), [false, false], `#7106 moved back/not said again (${again?.summary})`);
+  // Beside the usage sheets, which move with the set: one line, for them.
+  const u = await usage(divider); await select(divider);
+  const beside = at(sheets()[0]); u.x = 6000;
+  const w = await select(divider);
+  is([at(sheets()[0]), String(w?.summary).includes('The usage sheet for divider is back under its set'), String(w?.summary).includes('The specs sheet for divider is back')], [beside, true, false], `#7106 moved back/the usage sheets, put back by a specs draw (${w?.summary})`);
+}
+// #7106, the review of #7218: A MOVE PRISM3 MAKES IS NOBODY'S. Update file moves Image from its former page to its own. Mutations: `ownerSet` without the specs (`doc-panel.ts`) → `its sheets go with it`; a page of its own read
+// as moved by hand (`specMovedByHand`) → `left behind by an earlier version`; `a.parent === idOf(set.parent)` out of `sheetsMovedByHand` (`set-moved.ts`) → `on another page`; `!unmoved` out of `homeOf` → `a set reached them`.
+for (const withUsage of [true, false]) {
+  const is2 = withUsage ? 'with usage sheets' : 'alone', { image } = await open('image');
+  page.name = '↳ Image Placeholder'; keep(CHOSEN('image')); await settle();
+  if (withUsage) await usage(image);
+  await select(image);
+  const s = sheets()[0], dx = s.x - image.x, dy = s.y - image.y, from = page;
+  const r = await relocateSets(new Proxy(fig, { get: (t, k) => (k === 'createPageDivider' ? () => host.page('---') : t[k]) })), to = image.parent;
+  page = to; host.current = to;
+  is([r.moved.length, to !== from, s.parent === to, [s.x - image.x, s.y - image.y]], [1, true, true, [dx, dy]], `#7106 moved by Prism3/its sheets go with it to its page, ${is2}`);
+  const v = await select(image);
+  ok(!/back (under|in)/.test(String(v?.summary)) && sheets().length === 1, `#7106 moved by Prism3/and nothing is said of anybody, ${is2} (${v?.summary})`);
+  // As a file an earlier version moved holds it: the sheet left on the former page.
+  from.appendChild(sheets()[0]);
+  const w = await select(image);
+  ok(!/back (under|in)/.test(String(w?.summary)), `#7106 moved by Prism3/left behind by an earlier version, and nothing is said of anybody, ${is2} (${w?.summary})`);
+}
+{
+  // The usage sheets, moved by a specs draw because a set reached them.
+  const { divider } = await open('divider'); keep(CHOSEN('divider')); await settle();
+  const u = await usage(divider); await select(divider);
+  const was = at(u); box('badge', 200, 900, 500, 300, 'COMPONENT_SET');
+  const v = await select(divider);
+  ok(at(u)[1] > was[1]! && !/back (under|in)/.test(String(v?.summary)), `#7106 moved by Prism3/a set reached them, so they move with nothing said (${at(u)}; ${v?.summary})`);
+  // The set dragged from a specs sheet that stands alone: either may have been moved.
+  const t = await open('divider'); keep(CHOSEN('divider')); await settle(); await select(t.divider); t.divider.x = 3000;
+  const w = await select(t.divider);
+  ok(String(w?.summary).includes('The specs sheet for divider is back in its place under the set. Somebody had moved one of the two'), `#7106 moved back/a set dragged from its specs sheet (${w?.summary})`);
 }
 {
   // Copies.
@@ -294,6 +359,51 @@ console.log('\nits place\n');
   ok(looked === 0, `#6891 reads/and looks for nothing under a layer (${looked})`);
 }
 
+{
+  // #7131, the second review: read while it held no sheets, and an older plugin's sheet arrived since. (mutation: an earlier read trusted → this)
+  const { badge, tag } = await open('badge', 'tag'); await select(badge, null);
+  store.delete('prism3/prism3:docSettings');
+  await select(tag, null);
+  is(JSON.parse(store.get('prism3/prism3:docSettings') ?? 'null')?.specs, CHOSEN('badge'), '#7131 older/a sheet that arrived after the last read still counts: None is not written over it');
+  // Deleted just after the press. (mutation: Figma's own error shown → this)
+  const of = await asks(tag, null), post = fig.ui.postMessage; posts.length = 0; sheets().forEach((n) => n.remove());
+  fig.ui.postMessage = (m: Any) => { if (m.type === 'sheet-facts') { tag.remove(); Object.defineProperty(tag, 'name', { configurable: true, get: () => { throw new Error('in get_name: The node with id "1:2" does not exist'); } }); } post(m); };
+  fig.ui.onmessage({ type: 'draw-sheet', of });
+  for (let i = 0; i < 9000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((r) => setImmediate(r));
+  fig.ui.postMessage = post;
+  const v = posts.find((p) => p.type === 'component-update-result');
+  is([v?.ok, v?.summary, sheets().length, tag.removed], [false, 'That component is no longer in this file.', 0, true], '#7131 asked/one deleted just after the press is said in plain words, and nothing is drawn');
+}
+
+console.log('\nwhat the panel can tell of the selection (#7131)\n');
+{
+  const { tag, badge } = await open('tag', 'badge'), here = (sets: Any[], ...selection: Any[]): Promise<Any> => readPick({ selection, children: page.children }, sets);
+  const frame = (more: Any): Any => ({ type: 'FRAME', id: 'f', name: 'Card', parent: page, ...more });
+  const plain = frame({ detachedInfo: null }), loose = frame({ detachedInfo: { type: 'local', componentId: tag.id } });
+  is([await here([]), await here([], tag, badge), await here([], plain), await here([], loose), await here([], { type: 'TEXT', id: 't', parent: loose })].map((x) => x.none), ['nothing', 'several', 'other', 'detached', 'detached'], 'pick/nothing, several layers, a plain layer, a detached copy, and a layer in one are told apart');
+  const copy = tag.children[0].createInstance(), got = (await here([], copy)).picked;
+  is([got.copy, got.id, got.layer, got.name], [true, tag.id, String(copy.id), 'Tag'], 'pick/a copy stands for its set, and says it is a copy');
+  // A duplicate of a set, on its page, or on another one the last read of the file found. (mutation: `twinsOf` asking one of the two → `twins`)
+  const twin = add('tag', 5000), near = (await here([], tag)).picked.twins; twin.remove();
+  const away = host.node('COMPONENT_SET'); away._own.name = 'tag'; const far = (await here([tag, away, badge], tag)).picked.twins; away.remove?.(); Object.defineProperty(away, 'removed', { configurable: true, value: true });
+  is([near, far, (await here([tag, away, badge], tag)).picked.twins], [2, 2, undefined], 'pick/twins: two sets of one name are counted wherever the second is, and one deleted since isn’t');
+  // Edited since its sheet, and by hand alone.
+  const since = (): Promise<boolean> => editedSince(String(tag.id), fig, async () => undefined);
+  const before = await since(); await select(tag); const fresh0 = await since();
+  tag.children[1]._own.opacity = 0.5; const edited = await since();
+  await select(tag); const again = await since();
+  is([before, !!sheets()[0].getSharedPluginData('prism3', SHEET_SEEN), fresh0, edited, again], [false, true, false, true, false], 'pick/edited: not before it has a sheet, nor after one is drawn, but after a hand edit, until it is drawn again');
+  let paused = 0; const ended = await editedSince(String(tag.id), fig, async () => { paused++; throw new Error('moved'); }).then(() => false, () => true);
+  is([ended, paused], [true, 1], 'pick/edited: the read ends at the first variant once the selection has moved');
+  // The one asked for is drawn, whatever is selected by then; one deleted is said, and nothing is drawn.
+  sheets().forEach((n) => n.remove()); const of = await asks(badge, null);
+  const ask = async (): Promise<Any> => { posts.length = 0; fig.ui.onmessage({ type: 'draw-sheet', of }); for (let i = 0; i < 9000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((r) => setImmediate(r)); return posts.find((p) => p.type === 'component-update-result'); };
+  sel = [tag]; await ask();
+  is([sheets().map((n) => n.name), sel[0] === tag], [['Badge specs'], true], 'asked/the component the dialog named is drawn though another is selected, and the selection stays');
+  badge.remove(); sheets().forEach((n) => n.remove()); const gone = await ask();
+  is([gone?.ok, gone?.summary, sheets().length], [false, 'That component is no longer in this file.', 0], 'asked/one deleted since the dialog opened is said, and nothing is drawn');
+}
+
 console.log('\na redraw that is bigger, and what was laid on the last one\n');
 /** Whether `a` covers any of `b`. */
 const over = (a: Any, b: Any): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -402,7 +512,7 @@ console.log('\nits tab, and Clean up\n');
   await select(divider);
   const s = sheets()[0], own = s.children[0].findAll((x: Any) => /^Tab \d+$/.test(x.name) && x.visible !== false).map((x: Any) => x.findAll((y: Any) => y.type === 'TEXT')[0].characters);
   is([tabs(u), own], [['Overview Guidance Specs', 'Overview Guidance Specs'], ['Overview', 'Guidance', 'Specs']], 'tabs/with one, each sheet names all three');
-  ok(await panelUnedited(fig, u), 'tabs/and that is no edit of the usage sheets');
+  ok(await usageUnedited(fig, u), 'tabs/and that is no edit of the usage sheets');
   is(tabs(await usage(divider)), ['Overview Guidance Specs', 'Overview Guidance Specs'], 'tabs/usage drawn again keeps it');
   // Writing in the sheet: a frame people write in, as a component of somebody else's has.
   const f = host.node('FRAME'), t = host.node('TEXT'); Object.assign(f._own, { name: 'Write here: Purpose' }); Object.assign(t._own, { characters: 'Ours to say.' }); f._kids.push(t); t._setParent(f);
@@ -415,7 +525,7 @@ console.log('\nits tab, and Clean up\n');
   f.remove();
   await act((sink) => ACTIONS.panelsClean(true, [], 'specs', undefined, sink));
   const left = page.children.find((n: Any) => readPanelTag(n)?.state === 'live');
-  is([sheets().length, tabs(left), await panelUnedited(fig, left)], [0, ['Overview Guidance', 'Overview Guidance'], true], 'clean up/one with nothing of anybody’s goes, and its tab with it');
+  is([sheets().length, tabs(left), await usageUnedited(fig, left)], [0, ['Overview Guidance', 'Overview Guidance'], true], 'clean up/one with nothing of anybody’s goes, and its tab with it');
 }
 {
   // A sheet that is Prism3's by every mark, with a layer of somebody's in it.
@@ -472,5 +582,16 @@ console.log('\nits tab, and Clean up\n');
   }
   ok(points > 0 && !lost.length, `#6886 specs/typed on an example while the sheet is drawn, at ${points} points: the next draw keeps it (${lost.join(', ') || 'none lost'})`);
 }
+console.log('\nan older file, drawn in before it was read (#7131)\n');
+{
+  // Its sheets are its list. Pressed before any read, in a process that has read nothing of it: the list is read first, and written down. (mutation: the
+  // read left out of `drawOneSheet` → this)
+  const { badge, tag } = await open('badge', 'tag'); await select(badge, null);
+  store.delete('prism3/prism3:docSettings');
+  const again = './src/main.ts?older'; await import(again);   // the plugin opened afresh: it has read nothing
+  await select(tag, null);
+  is(JSON.parse(store.get('prism3/prism3:docSettings') ?? 'null')?.specs, CHOSEN('badge'), 'older/a file from before the choice keeps the list its sheets make, and None is never written over them');
+}
+
 console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);
 process.exit(failed ? 1 : 0);

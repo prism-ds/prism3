@@ -2630,21 +2630,26 @@ const main = async (): Promise<void> => {
     // NEVER CLIPPED: the fixed frame grows to fit its grid and stays fixed. A FRAME BESIDE, WITHIN THE GROWTH (owner question
     // on #2827, review of 4be045f4), 100px to its right: it moves right by the growth, keeping its gap, and is never pushed down.
     const m = await measured();
-    const note = m.sibling('RightNote', m.owner.width + 100, 0), w0 = m.owner.width;
+    const note = m.sibling('RightNote', m.owner.width + 100, 0), w0 = m.owner.width; m.sibling('Clear of it', 0, -9000);
     ok(m.clippedBy() > 0, `39: the precondition: the right column is clipped by ${m.clippedBy()}px`);
-    await draw(m.f.api, contract, { collections: ['core'] });
+    const grew = await draw(m.f.api, contract, { collections: ['core'] });
     ok(m.clippedBy() <= 0 && m.owner.width > w0 && m.owner.primaryAxisSizingMode === 'FIXED' && m.owner.counterAxisSizingMode === 'AUTO' && m.owner.x === 0 && m.owner.y === 0 && m.owner.name === 'My palettes',
       `39: never clipped: a fixed frame you made grows to fit what it holds and stays fixed, its name and place kept (${w0} → ${m.owner.width} wide)`);
     ok(note.y === 0 && note.x === m.owner.width + 100 && pageOverlaps(m.f.prim).length === 0, `39: a frame beside that the growth reaches moves right by it, keeping its gap (${note.x},${note.y}, want ${m.owner.width + 100},0)`);
+    // #7108. Mutation: `pushed` left out of the result, or of `styleGuideSummary` → this; `oursOnPage` not asked → `#7108 a header of Prism3's`.
+    ok(JSON.stringify(grew.pushed) === '["RightNote"]' && styleGuideSummary(grew).lines.includes('Moved to make room for the sheets: RightNote'), `39: #7108 what it pushed is named, and what it left where it was isn't (${JSON.stringify(grew.pushed)})`);
     const was = m.snap();
-    await draw(m.f.api, contract, { collections: ['core'] });
+    const same = await draw(m.f.api, contract, { collections: ['core'] });
+    ok(same.pushed === undefined, `39: #7108 a run that pushes nothing says nothing of it (${JSON.stringify(same.pushed)})`);
     ok(m.snap() === was, `39: a rerun moves and resizes nothing (${m.snap() === was ? 'same' : `${was} → ${m.snap()}`})`);
     // NEVER OVERLAPPING: the frame FIXED in height too, shorter than its grid, with two frames of theirs below it. It grows,
     // and they move down clear of it, in order, their gap kept.
     const h = await measured(), hh = h.height - 1000;
     h.owner.counterAxisSizingMode = 'FIXED'; h.owner.h = hh;
-    const cap = h.sibling('Caption', 0, hh + 100), fonts = h.sibling('Fonts', 0, hh + 100 + 1500 + 300);
-    await draw(h.f.api, contract, { collections: ['core'] });
+    const cap = h.sibling('Caption', 0, hh + 100), fonts = h.sibling('Fonts', 0, hh + 100 + 1500 + 300), header = h.sibling('_Section-header', 0, hh + 100 + 2 * 1800), hy = header.y;
+    const two = await draw(h.f.api, contract, { collections: ['core'] });
+    ok(JSON.stringify(two.pushed) === '["Caption","Fonts"]', `39: #7108 each one, once (${JSON.stringify(two.pushed)})`);
+    ok(header.y > hy && !two.pushed!.includes('_Section-header'), `39: #7108 a header of Prism3's moves with them, and isn't named as anybody's (${hy} → ${header.y})`);
     ok(h.owner.height > hh && cap.y === h.owner.height + 100 && fonts.y === cap.y + 1800 && pageOverlaps(h.f.prim).length === 0,
       `39: never overlapping: the frames below move down clear of a frame that grew, in order, their gaps kept (${hh} → ${h.owner.height} tall; Caption at ${cap.y}, Fonts at ${fonts.y}; ${pageOverlaps(h.f.prim).join('; ') || 'no overlap'})`);
   }

@@ -27,7 +27,7 @@ import { conflictKey, resolveCollisions, type CollisionChoices, type ChoiceTally
 /** How many times one apply resolves the person's choices before the guarded pre-flight decides (#1909). Each pass needs
  *  a choice for a collision the last pass made, which only a renamed name already taken does; this bounds it. */
 const RESOLVE_PASSES = 8;
-import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces, followScripts, scriptTwinFaces, spellScriptTwins } from './preload-fonts';
+import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, scriptFamilyFaces, followScripts, scriptTwinFaces, spellScriptTwins } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
 import { stampBuild } from './build-stamp';
 import { brandMark, markOf, pendingModeRenames, persistInput, restoreInput } from './persist-figma';
@@ -123,7 +123,7 @@ export type ThemePace = { check: () => void; stage: (stage: ApplyStage, done: nu
  */
 export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWrite?: (notes: WriteNotes) => Promise<void>, pace?: ThemePace, choices?: CollisionChoices, modesWere?: unknown, built?: ThemePlans) => {
   pace?.check();
-  const notes = writeNotes();
+  const notes = writeNotes(file.root);
   const wroteModes = new Set<string>();   // #7104
   const tick = Object.assign(async () => { await pace?.tick(); }, { wrote: (node: object, modeId?: string) => { if (modeId !== undefined) wroteModes.add(modeId); notes.wrote(node, modeId); } });
   const plans = built ?? themePlans(input);
@@ -169,14 +169,13 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
   // with harbor's style name, a pair in neither plan), so this reads the file's styles as well as the
   // plan. It never throws: a typeface this Figma genuinely lacks is reported, not fatal.
   // #4472 (JOB 137's second lesson): every brand's family, crossed with each text style's cut, so a style whose family a
-  // brand switch resolves to another face never meets an unloaded cut (`brandFamilyFaces`). #5376: and every mode's own
-  // family, as a custom mode sets it with no `brand` layer (`modeFamilyFaces`).
-  // #5510: with `scripts`, through the `script` variables each text style binds, so the same three readers find the `core`
-  // family and cut behind Latin, and the script's own font beside them (`followScripts`).
+  // brand switch resolves to another face never meets an unloaded cut (`brandFamilyFaces`).
+  // #5510: with `scripts`, through the `script` variables each text style binds, so the same readers find the `core`
+  // family and cut behind Latin, and the script's own font beside them (`followScripts`, `scriptFamilyFaces`).
   const faced = followScripts(textPlan, fontPlan);
   // #5510: a script's cut a brand moves is a `brand` twin, spelled here for the script's font before anything reads it.
   const brandPlan = spellScriptTwins(exec.brand, scriptTwinFaces(exec.brand, faced), stylesByFamily, weightFallbacks);
-  const pf = await preloadFonts(textPlan, fontPreloadApiOf(host), [...brandFamilyFaces(brandPlan, faced), ...modeFamilyFaces(fontPlan, faced)]);
+  const pf = await preloadFonts(textPlan, fontPreloadApiOf(host), [...brandFamilyFaces(brandPlan, faced), ...scriptFamilyFaces(fontPlan, faced)]);
   // EVERY BRAND'S FONTS, CHECKED BEFORE THE WRITE (#5355), with the brand-layer preflight: each brand's families and cuts
   // against this Figma's font list (or, with no list, the preload's own loads). Named in the run log, never refused: a
   // frame switched to that brand shows Figma's missing-font state, and the rest of the theme still applies. None for one brand.
@@ -300,7 +299,7 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       const mv = await applyVarCollectionPlan(motionPlan, vars, mig, tick, bindIn);
       // The twins' own aliases, now that every primitive exists, then each twin no row reads any more removed (#5281 item 2).
       const bl = await bindBrandTwins(brandCuts, bt, vars, mig, tick, bindIn, host, loadFace);
-      await fillKeptModes(keptModes, brandPlan, host.variables, tick, loadFace);
+      bl?.refused.push(...await fillKeptModes(keptModes, brandPlan, host.variables, tick, loadFace));
       const cols = await host.variables.getLocalVariableCollectionsAsync();
       // THE OLD BRAND MODES (#5356, owner decision A): a mode on another collection that a brand in `brand` replaced (the
       // old `brand-b` on `color` and `core`). Kept, never removed here (docs/47 §2.12); the run log names them and offers

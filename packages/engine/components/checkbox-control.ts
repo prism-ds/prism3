@@ -143,7 +143,7 @@ export const checkboxControl: ComponentDef = {
 
   tokens: {
     // ── THE UNCHECKED BOX — the form-field substrate's chrome; an empty checkbox is a small empty
-    // field. No fill (#1011): an empty checkbox is a BORDER on the page, not a filled square. `pressed`
+    // field. No fill (#1011) until it is disabled (below): an empty checkbox is a BORDER on the page, not a filled square. `pressed`
     // is unbound (the field border ladder emits rest/hover only), falling through to the rest border.
     //
     // THE PRESSED BORDER REUSES REST, BY DECISION (#1346, owner 2026-09-13) — not by omission. There is
@@ -196,8 +196,11 @@ export const checkboxControl: ComponentDef = {
     'ring-offset': 'focus.ring.offset',
 
     // ── DISABLED SKIN (contrast-exempt). `restKey` in the projector decides which half reaches a given
-    // coordinate: a disabled unchecked box takes only `disabled.border` (no rest fill), a disabled
-    // checked box only `disabled.fill` (no rest border). The glyph takes the on-fill ink.
+    // coordinate: a disabled checked box takes only `disabled.fill` (no rest border), and a disabled unchecked box
+    // `disabled.border`. The unchecked box has no fill at rest, so its disabled fill is named for the state (#7199, owner
+    // pick A, 2027-01-01): the two borders are one color in Light and HC dark, so without the fill a box nobody can use
+    // looked like one they can. Text field takes the same fill. The glyph takes the on-fill ink.
+    'unchecked.fill.disabled': 'color.disabled.fill',
     'disabled.fill': 'color.disabled.fill',
     'disabled.border': 'color.disabled.border',
     'disabled.icon.on-fill': 'color.disabled.on-fill',
@@ -366,6 +369,7 @@ export const checkboxControl: ComponentDef = {
       'Nest this from Checkbox.Row rather than redrawing the box per host',
       'Let the host row expose selection and state and follow its size, so the nested control tracks the row',
       CHECKED_IN_CONTRAST_THEMES,
+      'Fill the box when it is disabled, checked or not: the disabled border can match the one at rest, so a border alone does not show that the box is out of use',
     ],
     dont: [
       'Place a bare control square as the clickable element — it fails SC 2.5.8 in isolation; the labeled row is the hit target',

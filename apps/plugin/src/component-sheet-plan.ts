@@ -13,10 +13,12 @@
  *
  * DRAFT, FOR THE OWNER: every other word (`SHEET_WORDS`, `AUTHORED`), but the right-to-left section's (`RTL_WORDS`).
  */
+import { RTL_SAMPLES } from './rtl-samples';
 import type { ComponentSpec, RtlMove, RtlSide, RtlWhen } from '@prism3/engine/components';
-import { CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
+import { BASES, CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
 import { coordinate } from './component-facts-model';
 import type { PairSide, RedlineMark, SheetCell, SheetPlan, SheetRead, SheetSection, SheetTable } from './component-sheet-model';
+import { boxed, boxesOf, settled, type CellRow, type Odd } from './component-sheet-odd';
 import { trimNum } from './format-px';
 import { seeThrough, statusLines, type Status } from './component-status';
 
@@ -26,6 +28,15 @@ export const CELL_LIMIT = 4000;
 /** The most unreadable things listed one by one; the rest are counted. */
 const UNREAD_LISTED = 200;
 
+/** The most names in one cell of the variants unlike the rest: eighteen scattered ones make 1,989 characters. The count covers them all. */
+const ODD_NAMED = 3;
+/** The variants unlike the rest, and the line under a block that leaves their values out (#7202). The title is the owner's (2027-01-01); the rest is DRAFT. */
+export const ODD_WORDS = {
+  title: 'Other variants', line: 'What a few variants hold that the ones like them don’t. The tables below show what the rest hold.',
+  head: ['This one', 'The rest', 'Variants'],
+  who: (n: number, of: number, names: string, more: number): string => `${n} of ${of}: ${names}${more ? `; and ${more} more` : ''}`,
+  apart: (n: number): string => `${n} variant${n === 1 ? ' is' : 's are'} unlike the rest, and listed above under “Other variants”.`,
+} as const;
 /** DRAFT wording. */
 export const SHEET_WORDS = {
   lede: 'What this component is made of, read from the file.',
@@ -79,11 +90,6 @@ export const RTL_WORDS = {
   /** DRAFT, these three (#5510): the caption over a drawing the text cursor is marked on, and the ends of a row's padding. */
   marked: 'Right to left. The line is where typing goes on', start: 'start', end: 'end',
 } as const;
-/** Sample Arabic for the right-to-left drawing, by the words Prism3 builds each layer with. DRAFT: no reader of Arabic has checked it. */
-export const RTL_SAMPLES: Readonly<Record<string, string>> = {
-  Label: 'التسمية', Placeholder: 'نص توضيحي', 'Entered text': 'نص مُدخل', 'Selected option': 'الخيار المحدد', 'This is a status message.': 'هذه رسالة حالة.', Show: 'إظهار',
-  'Checkbox label': 'تسمية الخانة', 'Radio option': 'خيار', 'Choice option': 'خيار', 'Supporting text': 'نص مساعد',
-};
 /** What a definition or a person writes, never a file. An `id` is kept on the frame somebody writes in, so never change one. DRAFT. */
 export const AUTHORED = [
   { id: 'purpose', title: 'Purpose', line: 'What this component is for.' },
@@ -121,12 +127,13 @@ const unseen = (v: ReadPaint): boolean => 'raw' in v && v.raw.endsWith(' 0%');
 /**
  * A block's rows as tables: one axis across the top, one table for each value of the others. The first table is whole and
  * each later one holds only the rows that differ from it, so a component with twelve combinations isn't twelve copies.
+ * Later tables that hold the same rows are one, named for all of them (#7202).
  */
-const tables = <P>(r: ReadSpec, rows: ReadRow<P>[], key: string[], across: (a: ReadAxis) => boolean, lines: (parts: P[]) => Map<string, SheetCell>, same = false, shows?: (where: Record<string, string>, columns: string[]) => SheetTable['shows']): SheetTable[] => {
+const tables = (r: ReadSpec, rows: CellRow[], key: string[], across: (a: ReadAxis) => boolean, same = false, shows?: (where: Record<string, string>, columns: string[]) => SheetTable['shows']): SheetTable[] => {
   const axes = r.axes.filter((a) => key.includes(a.name));
   const by = axes.find(across), top = by ?? [...axes].sort((a, b) => b.values.length - a.values.length)[0];
   if (!top) {
-    const all = lines(rows.flatMap((x) => x.parts));
+    const all = new Map(rows.flatMap((x) => [...x.cells]));
     return all.size ? [{ head: [], rows: [...all].map(([name, c]) => ({ name, cells: [c] })) }] : [];
   }
   const groups = new Map<string, { where: Record<string, string>; by: Map<string, Map<string, SheetCell>> }>();
@@ -134,28 +141,35 @@ const tables = <P>(r: ReadSpec, rows: ReadRow<P>[], key: string[], across: (a: R
     const { [top.name]: at, ...rest } = row.where, k = list(rest);
     const g = groups.get(k) ?? { where: rest, by: new Map<string, Map<string, SheetCell>>() };
     groups.set(k, g);
-    g.by.set(at ?? '', lines(row.parts));
+    g.by.set(at ?? '', row.cells);
   }
   const columns = top.values.filter((v) => [...groups.values()].some((g) => g.by.has(v)));
   let first: Map<string, string> | null = null;
-  const out: SheetTable[] = [], alike: string[] = [];
-  for (const [title, g] of groups) {
+  const alike: Record<string, string>[] = [], drawn = new Map<string, { at: Record<string, string>[]; kept: [string, SheetCell[]][] }>();
+  for (const g of groups.values()) {
     const names = [...new Set([...g.by.values()].flatMap((m) => [...m.keys()]))];
     const whole = new Map(names.map((name) => [name, columns.map((c): SheetCell => (g.by.has(c) ? g.by.get(c)!.get(name) ?? { text: SHEET_WORDS.none } : { text: SHEET_WORDS.noVariant }))]));
     const text = new Map([...whole].map(([n, cells]) => [n, JSON.stringify(cells)]));
     // A row the first table has and this one doesn't is a difference too.
     const gone: [string, SheetCell[]][] = first ? [...first.keys()].filter((n) => !whole.has(n)).map((n) => [n, columns.map((c) => ({ text: g.by.has(c) ? SHEET_WORDS.none : SHEET_WORDS.noVariant }))]) : [];
     const kept = [...[...whole].filter(([n]) => !first || first.get(n) !== text.get(n)), ...gone];
-    if (first && !kept.length) { alike.push(title); continue; }
+    if (first && !kept.length) { alike.push(g.where); continue; }
+    // Two later tables that list the same differences are one table, which names both (#7202).
+    const key = first ? JSON.stringify(kept) : '', twin = drawn.get(key);
+    if (twin) twin.at.push(g.where); else drawn.set(key, { at: [g.where], kept });
     first ??= text;
+  }
+  const out: SheetTable[] = [];
+  for (const { at, kept } of drawn.values()) {
+    const title = boxed(at, axes).join('; ');
     // A cell that repeats the first column's says so, as the approved drawing's states do.
     const shown = kept.map(([name, cells]) => ({ name, cells: cells.map((c, i) => (same && i && c.paint && JSON.stringify(c) === JSON.stringify(cells[0]) ? { text: `Same as ${columns[0]}` } : c)) }));
     for (let i = 0; i < columns.length; i += COLUMNS) {
-      const here = columns.slice(i, i + COLUMNS), more = columns.length > COLUMNS ? `${top.name} ${here[0]}${here.length > 1 ? ` to ${here.slice(-1)[0]}` : ''}` : '', on = by && shows?.(g.where, here);
+      const here = columns.slice(i, i + COLUMNS), more = columns.length > COLUMNS ? `${top.name} ${here[0]}${here.length > 1 ? ` to ${here.slice(-1)[0]}` : ''}` : '', on = by && shows?.(at[0], here);
       out.push({ ...(title || more ? { title: cap([title, more].filter(Boolean).join(', ')) } : {}), head: here.map(cap), rows: shown.map((x) => ({ name: x.name, cells: x.cells.slice(i, i + COLUMNS) })), ...(on ? { shows: on } : {}) });
     }
   }
-  if (alike.length) out.push({ head: [], rows: alike.map((a) => ({ name: cap(a), cells: [{ text: 'The same as the first table.' }] })) });
+  if (alike.length) out.push({ head: [], rows: boxed(alike, axes).map((a) => ({ name: cap(a), cells: [{ text: 'The same as the first table.' }] })) });
   return out;
 };
 
@@ -196,6 +210,16 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   add('differs', 'What differs', 'The definition beside this file.', differs.length ? [{ head: ['Definition', 'This file', 'Variants'],
     rows: differs.map((d) => ({ name: `${partName(d.part)}, ${words(d.what)}`, cells: [{ text: d.want }, { text: d.got || SHEET_WORDS.none }, { text: `${d.members} of ${r.members}` }] })) }] : []);
 
+  // THE VARIANTS UNLIKE THE REST (#7202), filled in by the blocks below as each takes its own out.
+  const odd: Odd[] = [], oddSection: SheetSection = { id: 'odd', title: ODD_WORDS.title, line: ODD_WORDS.line, tables: [] };
+  sections.push(oddSection);
+  /** A block's tables, and what its line says of the variants left out of them. */
+  const block = <P extends { part: string }>(rows: ReadRow<P>[], key: string[], base: readonly ReadAxis['kind'][], across: (a: ReadAxis) => boolean, lines: (parts: P[]) => Map<string, SheetCell>, same?: boolean, shows?: Parameters<typeof tables>[5]): { t: SheetTable[]; apart: string } => {
+    const s = settled(r, rows, key, base, lines, r.axes.find((a) => key.includes(a.name) && across(a))?.name), n = new Set(s.odd.flatMap((o) => o.at.map(list))).size;
+    odd.push(...s.odd);
+    return { t: tables(r, s.rows, s.key, across, same, shows), apart: n ? ` ${ODD_WORDS.apart(n)}` : '' };
+  };
+
   // PROPERTIES.
   const dflt = (v: unknown): string => (v === undefined ? '' : `, default ${String(v)}`);
   const TYPE: Record<string, string> = { TEXT: 'Text', BOOLEAN: 'On or off', INSTANCE_SWAP: 'A component', SLOT: 'A slot' };
@@ -231,29 +255,33 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
 
   // SPACING, TYPE, COLOR, EFFECTS.
   const size = (a: ReadAxis): boolean => a.kind === 'size', state = (a: ReadAxis): boolean => a.kind === 'state';
-  const spacing = tables(r, r.redlines, r.redlineKey, size, (parts) => new Map(parts.flatMap((p) => Object.entries(p.values).map(([k, v]): [string, SheetCell] => {
+  const spacing = block(r.redlines, r.redlineKey, BASES.redlines, size, (parts) => new Map(parts.flatMap((p) => Object.entries(p.values).map(([k, v]): [string, SheetCell] => {
     const c = cellOf(v, w, false), rule = 'raw' in v ? rules(p.part, k, v.px) : '';
     return [`${partName(p.part)}, ${words(k)}`, rule && 'raw' in v ? { text: `${v.raw} · derived`, note: rule } : c];
   }))));
-  add('spacing', 'Spacing and size', `A number after a dot is the pixel value in this file.${several(spacing)}`, spacing);
-  const type = tables(r, r.type, r.typeKey, size, (parts) => new Map(parts.map((p) => [partName(p.part), cellOf(p.type, w, false)])));
-  add('type', 'Type', `Text styles, or the font as it is set where there is none.${several(type)}`, type);
+  add('spacing', 'Spacing and size', `A number after a dot is the pixel value in this file.${several(spacing.t)}${spacing.apart}`, spacing.t);
+  const type = block(r.type, r.typeKey, BASES.type, size, (parts) => new Map(parts.map((p) => [partName(p.part), cellOf(p.type, w, false)])));
+  add('type', 'Type', `Text styles, or the font as it is set where there is none.${several(type.t)}${type.apart}`, type.t);
   /** The variant in each state, nearest the default in every property the table doesn't name. */
   const stateAxis = r.axes.find(state)?.name, all = r.variants.map((v) => ({ name: v.name, at: coordinate(v.name) }));
   const inStates = (at: Record<string, string>, columns: string[]): SheetTable['shows'] => {
-    const near = (x: Record<string, string>): number => Object.keys(where).filter((a) => x[a] === where[a]).length;
+    // A variant unlike the rest is no example of them, so it is drawn only where there is no other.
+    const near = (x: Record<string, string>): number => Object.keys(where).filter((a) => x[a] === where[a]).length - (odd.some((o) => o.at.some((y) => list(y) === list(x))) ? r.axes.length + 1 : 0);
     const of = columns.flatMap((c) => {
       const fits = all.filter((v) => v.at[stateAxis!] === c && Object.entries(at).every(([a, x]) => v.at[a] === x));
       return fits.length ? [{ member: fits.reduce((a, b) => (near(b.at) > near(a.at) ? b : a)).name, caption: c }] : [];
     });
     return of.length ? { ...(ctx.ours && at.surface === 'inverse' ? { inverse: true as const } : {}), of } : undefined;
   };
-  const colors = tables(r, r.colors, r.colorKey, state, (parts) => new Map(parts.flatMap((p) => Object.entries(p.roles).flatMap(([role, paints]) => paints.flatMap((v, i): [string, SheetCell][] => (unseen(v) ? [] : [[`${partName(p.part)}, ${role}${i ? ` ${i + 1}` : ''}`, cellOf(v, w, true)]]))))), true, inStates);
+  const colors = block(r.colors, r.colorKey, BASES.colors, state, (parts) => new Map(parts.flatMap((p) => Object.entries(p.roles).flatMap(([role, paints]) => paints.flatMap((v, i): [string, SheetCell][] => (unseen(v) ? [] : [[`${partName(p.part)}, ${role}${i ? ` ${i + 1}` : ''}`, cellOf(v, w, true)]]))))), true, inStates);
   // #5637 (owner decision 2026-12-22): said once in words, since a border nobody sees looks like a mistake in a table.
-  const clear = colors.some((t) => t.rows.some((x) => x.cells.some((c) => c.text.endsWith('color/border/transparent'))));
-  add('color', 'Color', `Each swatch is bound to the variable it names.${clear ? ` ${SHEET_WORDS.clear}` : ''}${several(colors)}`, colors);
-  const effects = tables(r, r.effects, r.effectKey, state, (parts) => new Map(parts.flatMap((p) => [...p.effect.map((v, i): [string, SheetCell] => [`${partName(p.part)}, effect${i ? ` ${i + 1}` : ''}`, cellOf(v, w, false)]), ...(p.opacity ? [[`${partName(p.part)}, opacity`, cellOf(p.opacity, w, false)] as [string, SheetCell]] : [])])));
-  add('effects', 'Effects', `Shadows, blurs and opacity.${several(effects)}`, effects);
+  const clear = colors.t.some((t) => t.rows.some((x) => x.cells.some((c) => c.text.endsWith('color/border/transparent'))));
+  add('color', 'Color', `Each swatch is bound to the variable it names.${clear ? ` ${SHEET_WORDS.clear}` : ''}${several(colors.t)}${colors.apart}`, colors.t);
+  const effects = block(r.effects, r.effectKey, BASES.effects, state, (parts) => new Map(parts.flatMap((p) => [...p.effect.map((v, i): [string, SheetCell] => [`${partName(p.part)}, effect${i ? ` ${i + 1}` : ''}`, cellOf(v, w, false)]), ...(p.opacity ? [[`${partName(p.part)}, opacity`, cellOf(p.opacity, w, false)] as [string, SheetCell]] : [])])));
+  add('effects', 'Effects', `Shadows, blurs and opacity.${several(effects.t)}${effects.apart}`, effects.t);
+  const whoOf = (at: Odd['at']): string => { const all = boxesOf(at, r.axes), named = all.slice(0, ODD_NAMED); return ODD_WORDS.who(at.length, r.members, named.map((b) => b.text).join('; '), at.length - named.reduce((n, b) => n + b.n, 0)); };
+  oddSection.tables = odd.length ? [{ head: [...ODD_WORDS.head], rows: odd.map((o) => ({ name: o.name, cells: [o.got ?? { text: SHEET_WORDS.none }, o.rest ?? { text: SHEET_WORDS.none }, { text: whoOf(o.at) }] })) }] : [];
+  if (!odd.length) sections.splice(sections.indexOf(oddSection), 1);
 
   // BUILT FROM.
   add('nesting', 'Built from', 'Components inside this one.', plain(r.nesting.map((n) => {
@@ -306,7 +334,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
 
   // THE LIMIT, counted on the sheet.
   // What a sheet has to say about itself is never cut to make room: only the blocks read off the layers share the limit.
-  const DATA = new Set(['anatomy', 'spacing', 'type', 'color', 'effects', 'nesting', 'missing']);
+  const DATA = new Set(['odd', 'anatomy', 'spacing', 'type', 'color', 'effects', 'nesting', 'missing']);
   let cells = 0;
   for (const s of sections) for (const t of DATA.has(s.id) ? s.tables : []) {
     const room = Math.max(0, Math.floor((CELL_LIMIT - cells) / Math.max(1, t.head.length))), over = t.rows.length - room;

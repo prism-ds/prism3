@@ -23,9 +23,10 @@ import { agentFacts } from './agent-facts';
 import { fnv } from './style-guide';
 import { SHEET_CLEAR, earlierBox, settleEarlier, sheetSpot } from './sheet-place';
 import { keepEarlier } from './earlier-docs';
-import { markAnchor } from './set-moved';
-import { USAGE_WIDTH, SPECS_TAB, usageTabs } from './usage-sheet';
-import { DOC_PANEL_NS, DOC_PANEL_PRINT, ownPanel, panelFamily, panelPrint, panelSpot, panelRead, readPanelTag, rerecordPrint, setIds, type PNode, type PanelApi, type PanelParent } from './doc-panel';
+import { markAnchor, sheetsMovedByHand } from './set-moved';
+import { USAGE_WIDTHS, SPECS_TAB, usageTabs } from './usage-sheet';
+import { DOC_PANEL_NS, DOC_PANEL_PRINT, ownPanel, panelFamily, panelSpot, readPanelTag, rerecordPrint, setIds, type PNode, type PanelApi, type PanelParent, type SheetBack } from './doc-panel';
+import { sheetsPrint, sheetsRead } from './usage-read';
 import { SHEET_KEY, SPEC_PANEL_PRINT, looseSheets, sheetRead, writtenOn, type SheetPlace } from './component-sheet';
 import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag, nameCopies, nameLeft, removeOwn, surelyOwn, type SpecTag } from './spec-tag';
 import { STAMP_KEY } from './write-components';
@@ -51,7 +52,7 @@ const allSpecPanels = (api: Pick<PanelApi, 'root'>): { node: PNode; tag: SpecTag
  *  look before put it. */
 const specSpots = (set: PNode): { x: number; y: number }[] => {
   const u = liveUsagePanel(set), under = sheetSpot(set, SHEET_FIRST_PLACE, new Set()), beside = (by: number): { x: number; y: number } => ({ x: Number(u!.x) + Number(u!.width) + by, y: Number(u!.y) });
-  return u ? [beside(SHEET_CLEAR), beside(SPEC_GAP)] : [under, { x: under.x + USAGE_WIDTH + SHEET_CLEAR, y: under.y }, panelSpot(set)];
+  return u ? [beside(SHEET_CLEAR), beside(SPEC_GAP)] : [under, ...USAGE_WIDTHS.map((w) => ({ x: under.x + w + SHEET_CLEAR, y: under.y })), panelSpot(set)];
 };
 /** The live specs of `set` beside it that are surely Prism3's (`ownSpec`), wherever else in the file one has gone. */
 export const ownSpecsOf = (api: Pick<PanelApi, 'root'>, set: PNode): PNode[] => {
@@ -98,6 +99,14 @@ const liveUsagePanel = (set: PNode): PNode | undefined =>
 const num = (v: unknown): number => Number(v ?? 0);
 const boxOf = (n: PNode): Box => ({ x: num(n.x), y: num(n.y), width: num(n.width), height: num(n.height) });
 
+/** #7106: whether a set's spec is off every place Prism3 gives it on the set's page, so somebody moved it or the set. One on another page says nothing: an earlier version left it there when it moved the set. Asked while the usage sheets beside it are where they were drawn. */
+export const specMovedByHand = (set: PNode, spec: PNode): boolean => {
+  if (spec.parent !== set.parent) return false;
+  const near = (a: number, b: number): boolean => Math.abs(a - b) <= 0.5;
+  // With no usage sheets it starts at the set's left edge, as far down as the page had room.
+  return !specSpots(set).some((at) => near(num(spec.x), at.x) && near(num(spec.y), at.y)) && !(!liveUsagePanel(set) && near(num(spec.x), num(set.x)) && num(spec.y) >= num(set.y) + num(set.height));
+};
+
 /** A SET'S PLACE FOR ITS SHEET, with what the draw takes the place of (`gone`). The usage sheets move with it where the row has to. */
 const placeSpec = (set: PNode, sheet: PNode, gone: readonly PNode[]): { x: number; y: number } => {
   const u = liveUsagePanel(set), left = u ? num(u.width) + SHEET_CLEAR : 0;
@@ -114,8 +123,8 @@ const placeSpec = (set: PNode, sheet: PNode, gone: readonly PNode[]): { x: numbe
 const tabSpecs = async (set: PNode, on: boolean): Promise<void> => {
   const u = liveUsagePanel(set);
   const mains = u && await mainsOf(u);
-  if (!mains || (await panelRead(u, mains)) !== 'same' || !usageTabs(u, on)) return;
-  u.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(u, false, mains));
+  if (!mains || (await sheetsRead(u, mains)) !== 'same' || !usageTabs(u, on)) return;
+  u.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await sheetsPrint(u, mains));
 };
 /** After Clean up has removed specs: the sets on these pages with none left lose the tab. CAUGHT: a tab left on says a little too much. */
 export const untabSpecs = async (api: Pick<PanelApi, 'root'>, sets: readonly PNode[]): Promise<void> => {
@@ -139,21 +148,25 @@ export const specPanelBehind = (n: PNode, key: string): 'look' | 'component' | n
 /** A sheet somebody edited, set aside. `moved`: it isn't beside its set any more, so it stays where it is and not in Earlier docs. */
 export interface KeptSpec { name: string; moved: boolean }
 /** What `drawSheet` does differently for a set of this file, and what comes after it. Read before anything is made. */
-export const homeOf = (api: Pick<PanelApi, 'root' | 'createFrame' | 'createText' | 'loadFontAsync'>, set: PNode, defId: string): { sheet: SheetPlace; finish: (sheet: PNode, key: string) => Promise<void>; kept: KeptSpec[] } => {
+export const homeOf = (api: Pick<PanelApi, 'root' | 'createFrame' | 'createText' | 'loadFontAsync'>, set: PNode, defId: string): { sheet: SheetPlace; finish: (sheet: PNode, key: string) => Promise<void>; kept: KeptSpec[]; back: SheetBack[] } => {
   const parent = set.parent as PanelParent, kept: KeptSpec[] = [], tag = (n: PNode, state: SpecTag['state']): void => writeTag(n, { v: 1, def: defId, set: String(set.id), state });
   const lead = panelFamily(defId)?.lead ?? defId;
   const old = earlierSpecPanels(api, set, defId);
+  // #7106: read before anything moves. One that is edited goes to Earlier docs, which its own line says.
+  const back: SheetBack[] = [], u = liveUsagePanel(set), unmoved = !u || !sheetsMovedByHand(set, u), away = new Set(unmoved ? old.filter((n) => specMovedByHand(set, n)) : []);
+  const stoodAt = u && `${num(u.x)},${num(u.y)}`;
   // Drawn from the selection before a sheet had its set's tag (#6803).
   // Asked of the whole file, as `ownSpec` is: with two that can't be told apart, either may be somebody's copy.
   const loose = looseSheets(api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: SPEC_PANEL_NS, keys: [SHEET_KEY] } }), { id: String(set.id) }).filter((n) => n.parent === parent && !readSpecTag(n));
   const aside = async (e: PNode, unsure: boolean): Promise<void> => {
+    away.delete(e);
     nameCopies(e, SPEC_PANEL_KEY);
     e.name = asideName(String(e.name), unsure ? 'unsure' : 'edited');
     tag(e, 'kept');
     kept.push({ name: String(e.name), moved: e.parent !== parent });
   };
   return {
-    kept,
+    kept, back,
     sheet: {
       earlier: [...old, ...loose], aside,
       place: (n, gone) => placeSpec(set, n, gone),
@@ -162,6 +175,8 @@ export const homeOf = (api: Pick<PanelApi, 'root' | 'createFrame' | 'createText'
       tabs: usageTabNames(set),
     },
     finish: async (n, key) => {
+      if (!unmoved && u && `${num(u.x)},${num(u.y)}` !== stoodAt) back.push('usage');
+      if (away.size) back.push('specs');
       const stood = earlierBox(parent);
       // Into Earlier docs: what was just set aside, and the copies the look before left beside the set. One on another page stays there.
       for (const k of (parent.children as readonly PNode[]).filter((c) => { const t = c.removed ? null : readSpecTag(c); return t?.state === 'kept' && (t.set === String(set.id) || t.def === lead && defId === lead); })) await keepEarlier(api as never, parent as never, k);
