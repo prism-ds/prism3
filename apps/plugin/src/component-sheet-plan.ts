@@ -101,6 +101,81 @@ export const AUTHORED = [
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** `paddingLeft` → `padding left`. */
 const words = (s: string): string => s.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+/** What a person can set on a layer inside a nested component, in plain words, and Figma's names for it: DRAFT (#7262). Figma's list
+ *  of them is its `NodeChangeProperty`, which `test-component-sheet.ts` lays beside this one (`stokeTopWeight` is Figma's spelling). */
+const SET_WORDS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries({
+  'color': 'fills backgrounds textRangeFills',
+  'color style': 'fillStyleId backgroundStyleId',
+  'stroke': 'strokes',
+  'stroke style': 'strokeStyleId',
+  'stroke width': 'strokeWeight strokeTopWeight stokeTopWeight strokeRightWeight strokeBottomWeight strokeLeftWeight',
+  'stroke position': 'strokeAlign',
+  'stroke ends': 'strokeCap',
+  'stroke corners': 'strokeJoin strokeMiterLimit',
+  'stroke dashes': 'dashPattern',
+  'effects': 'effects',
+  'effect style': 'effectStyleId',
+  'opacity': 'opacity',
+  'blend mode': 'blendMode',
+  'mask': 'isMask maskType',
+  'visibility': 'visible',
+  'rotation': 'rotation relativeTransform',
+  'shape': 'arcData booleanOperation handleMirroring innerRadius pointCount vectorNetwork',
+  'radius': 'cornerRadius topLeftRadius topRightRadius bottomLeftRadius bottomRightRadius',
+  'corner smoothing': 'cornerSmoothing',
+  'width': 'width',
+  'height': 'height',
+  'min width': 'minWidth',
+  'max width': 'maxWidth',
+  'min height': 'minHeight',
+  'max height': 'maxHeight',
+  'padding top': 'paddingTop',
+  'padding right': 'paddingRight',
+  'padding bottom': 'paddingBottom',
+  'padding left': 'paddingLeft',
+  'gap': 'itemSpacing counterAxisSpacing gridRowGap gridColumnGap',
+  'alignment': 'primaryAxisAlignItems counterAxisAlignItems counterAxisAlignContent layoutAlign gridItemsPositioning',
+  'how it resizes': 'layoutGrow primaryAxisSizingMode counterAxisSizingMode layoutSizingHorizontal layoutSizingVertical textAutoResize constraints constrainProportions',
+  'layout direction': 'layoutMode',
+  'wrapping': 'layoutWrap textWrapStyle',
+  'position': 'x y layoutPositioning',
+  'stacking order': 'itemReverseZIndex',
+  'clipping': 'clipsContent',
+  'scrolling': 'overflowDirection',
+  'grid': 'gridAutoTracks',
+  'layout guides': 'layoutGrids gridStyleId guides',
+  'words': 'characters styledTextSegments',
+  'text style': 'textStyleId',
+  'font': 'fontName fontFamily fontStyle openTypeFeatures',
+  'font size': 'fontSize',
+  'font weight': 'fontWeight',
+  'line height': 'lineHeight leadingTrim',
+  'letter spacing': 'letterSpacing',
+  'paragraph spacing': 'paragraphSpacing paragraphIndent listSpacing hangingList hangingPunctuation',
+  'letter case': 'textCase',
+  'underline or strikethrough': 'textDecoration',
+  'text alignment': 'textAlignHorizontal textAlignVertical',
+  'truncation': 'textTruncation maxLines',
+  'link': 'hyperlink',
+  'properties': 'componentProperties componentPropertyDefinitions',
+  'the properties it follows': 'componentPropertyReferences',
+  'which component it is': 'mainComponent',
+  'variable modes': 'explicitVariableModes',
+  'prototype links': 'reactions',
+  'prototype overlay': 'overlayBackground overlayBackgroundInteraction overlayPositionType',
+  'motion': 'animations animationStyles manualKeyframeTracks',
+  'notes': 'annotations',
+  'export settings': 'exportSettings',
+  'dev status': 'devStatus',
+  'lock': 'locked',
+}).flatMap(([say, fields]) => fields.split(' ').map((f) => [f, say])));
+/** Nothing a reader of a sheet can use. */
+const SET_UNSAID = new Set(['name', 'autoRename', 'expanded', 'parent', 'pluginData', 'sharedPluginData', 'type']);
+/** `icon: fills variable, name` → `icon: color variable`, and '' where nothing is left to say. */
+export const setInside = (x: string): string => {
+  const i = x.lastIndexOf(': '), said = x.slice(i + 2).split(', ').flatMap((f) => { const k = f.replace(/ variable$/, ''); return SET_UNSAID.has(k) ? [] : [SET_WORDS[k] ? `${SET_WORDS[k]}${k === f ? '' : ' variable'}` : 'something else']; });
+  return said.length ? `${x.slice(0, i)}: ${[...new Set(said)].filter((f) => !said.includes(`${f} variable`)).join(', ')}` : '';
+};
 const list = (o: Record<string, string>): string => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ');
 
 type Words = { name: (variable: string) => string };
@@ -208,7 +283,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   // WHAT DIFFERS, only where something does: the definition's value beside the file's.
   const differs = ctx.status.flatMap((s) => ('values' in s ? s.values : []));
   add('differs', 'What differs', 'The definition beside this file.', differs.length ? [{ head: ['Definition', 'This file', 'Variants'],
-    rows: differs.map((d) => ({ name: `${partName(d.part)}, ${words(d.what)}`, cells: [{ text: d.want }, { text: d.got || SHEET_WORDS.none }, { text: `${d.members} of ${r.members}` }] })) }] : []);
+    rows: differs.map((d) => ({ name: `${partName(d.part)}, ${words(d.what)}`, cells: [{ text: d.want }, { text: (d.what === 'inside it' ? setInside(d.got) || `${d.got.slice(0, d.got.lastIndexOf(': '))}: its layer’s name` : d.got) || SHEET_WORDS.none }, { text: `${d.members} of ${r.members}` }] })) }] : []);
 
   // THE VARIANTS UNLIKE THE REST (#7202), filled in by the blocks below as each takes its own out.
   const odd: Odd[] = [], oddSection: SheetSection = { id: 'odd', title: ODD_WORDS.title, line: ODD_WORDS.line, tables: [] };
@@ -289,7 +364,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   add('nesting', 'Built from', 'Components inside this one.', plain(r.nesting.map((n) => {
     if (n.kind === 'slot') return [partName(n.part), `A slot${n.properties.length ? `, property ${by(n.properties, membersOf.get(n.part)!)}` : ''}`];
     const names = n.components.map((c) => `${c.name}${c.remote && !r.remote ? ' (library)' : ''}`).join(' or ') || SHEET_WORDS.unread;
-    const inside = n.inside.length ? `. Sets inside it: ${n.inside.join('; ')}` : '';
+    const sets = [...new Set(n.inside.map(setInside).filter(Boolean))], inside = sets.length ? `. Sets inside it: ${sets.join('; ')}` : '';
     if (n.kind === 'swap') return [partName(n.part), `Swappable, property ${by(n.properties, membersOf.get(n.part)!)}${n.shownBy ? `, shown by ${by(n.shownBy, membersOf.get(n.part)!)}` : ''}. Holds ${names}${inside}`];
     const moves = n.rows.length > 1 ? `. Changes with ${n.key.join(', ')}` : '';
     return [partName(n.part), `${names}${Object.keys(n.variant).length ? ` at ${list(n.variant)}` : ''}${moves}${n.exposed ? '. Its properties show on this component' : ''}${inside}`];

@@ -31,7 +31,8 @@ export interface FactNode {
   /** A stroke's dashes, in px. */
   dash?: string;
   fills?: FactPaint[]; strokes?: FactPaint[];
-  /** On an instance: the color this component sets inside it, and every other field it sets on layers inside, by layer. */
+  /** On an instance: the color this component sets inside it, and every other field it sets on layers inside, by layer, as Figma names
+   *  them. One held to a variable says so: `icon: width variable, name`. */
   inner?: FactPaint[]; inside?: string[];
   /** #3038: the color set here on the words inside a nested component. */
   words?: FactPaint[];

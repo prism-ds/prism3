@@ -45,6 +45,7 @@
  *   read every unfinished sheet as edited                     → `unfinished/left by a closed plugin`
  *   read every unfinished sheet as untouched                  → `unfinished/with a person's`
  *   show a raw color at 0%                                    → `plan/a raw color at 0%`
+ *   print what is set inside as Figma names it                 → `#7262 plan/what is set inside`
  *   count an unfinished sheet as drawn                        → `using/a sheet left unfinished`
  *   post a selection's reading after a later one              → `using/a slow answer`
  *   leave the strip unread after a draw                       → `using/the sheet counts`
@@ -70,7 +71,7 @@ import { readFacts, targetOf } from './src/component-facts';
 import { readRecords } from './src/component-records';
 import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_KEY, SHEET_OPEN, SHEET_PIECE, UNFINISHED, breakName, drawSheet, sheetsOf, writtenOn, type SheetResult } from './src/component-sheet';
 import type { SheetPlan } from './src/component-sheet-model';
-import { CELL_LIMIT, planSheet } from './src/component-sheet-plan';
+import { CELL_LIMIT, planSheet, setInside } from './src/component-sheet-plan';
 import { outOfDate, fingerprintOf, STATUS_WORDS } from './src/component-status';
 import { specOfFacts } from './src/component-read';
 import { planFor } from './src/ui/component-sheet';
@@ -117,6 +118,24 @@ ok(!section(library, 'missing') && rows(library, 'unread').some((r) => r[1].star
   is(cells, [{ text: 'Brand/Main at 10%', paint: { var: 'v2', opacity: 0.1 } }, { text: 'Linear gradient, top to bottom at 20%', note: '#000000 · raw (0%) → #FFFFFF · raw (40%)' }], 'plan/a color the layer sees through says by how much, and a gradient its turn, its stops and its opacity');
   is(section(p, 'effects')!.tables[0].rows[0].cells[0], { text: 'drop shadow 0 2 4 0 #000000 20%', note: 'color Brand/Main' }, 'plan/a shadow with a variable names it, and is not called raw');
   is(rows(p, 'anatomy').slice(1), [['mark', 'Text, shown by Show tag (1 of 2 variants) and Show alert (1 of 2 variants)'], ['dot', "Shape, which layer this is in each variant can’t be told"], ['dot [2]', "Shape, when State is Rest, which layer this is in each variant can’t be told"]], 'plan/both properties that show a part, and a part whose layer can’t be told');
+}
+
+{
+  // What is set inside a nested component, in words a reader can use (#7262). The names on the left are Figma's.
+  const say = (inside: string[]): string | undefined => { const f = JSON.parse(JSON.stringify(facts)) as typeof facts; for (const m of f.members) { const b = m.root.kids!.find((k) => k.name === 'badge')!; if (inside.length) b.inside = inside; else delete b.inside; } return rows(planFor({ type: 'sheet-facts', id: 1, facts: f, records, brand: null, written: [] }), 'nesting').find((r) => r[0] === 'badge')?.[1].split('Sets inside it: ')[1]; };
+  is([say(['icon: fills variable, name']), say(['icon: strokes variable, width variable, layoutSizingHorizontal']), say(['a: b: characters, visible', 'icon: topLeftRadius, topRightRadius, itemSpacing']), say(['icon: name', 'icon: autoRename']), say(['dot: name', 'number: opacity'])],
+    ['icon: color variable', 'icon: stroke variable, width variable, how it resizes', 'a: b: words, visibility; icon: radius, gap', undefined, 'number: opacity'], '#7262 plan/what is set inside is said in plain words, and a layer’s name alone is left out');
+  // Every field Figma can list, off its own typings: each has a word, or is one of these, which no layer inside a copy has or no reader can use.
+  const LEFT = 'authorName authorVisible autoRename code codeLanguage connectorEnd connectorEndStrokeCap connectorLineType connectorStart connectorStartStrokeCap description embedData expanded flowStartingPoints linkUnfurlData mediaData name parent pluginData prototypeBackgrounds prototypeStartNode shapeType text textBackground type widgetSyncedState'.split(' ');
+  const typed = /type NodeChangeProperty =([^;]*?)\n(?:type|interface|declare|\/\*\*)/.exec(readFileSync(new URL('../../node_modules/@figma/plugin-typings/plugin-api.d.ts', import.meta.url), 'utf8'))?.[1].match(/'\w+'/g)?.map((x) => x.slice(1, -1)) ?? [];
+  const wordless = typed.filter((f) => ['x: something else', ''].includes(setInside(`x: ${f}`)));
+  is([typed.length > 120, wordless.filter((f) => !LEFT.includes(f)), LEFT.filter((f) => !wordless.includes(f))], [true, [], []], `#7262 plan/each of Figma’s ${typed.length} fields has a word, or is known to have none`);
+  // No word is Figma's own name with its capitals taken apart, but where that is plain already.
+  const PLAIN = 'blend mode, corner smoothing, effects, export settings, font size, font weight, height, letter spacing, line height, max height, max width, min height, min width, opacity, padding bottom, padding left, padding right, padding top, paragraph spacing, rotation, width'.split(', ');
+  is(typed.filter((f) => !LEFT.includes(f)).map((f) => [f, setInside(`x: ${f}`).slice(3)]).filter(([f, say]) => say === f.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase() && !PLAIN.includes(say)), [], '#7262 plan/and none of them is Figma’s own name');
+  is([setInside('x: visible variable'), setInside('x: textRangeFills variable'), setInside('x: strokes, strokes variable'), setInside('x: somethingNew')], ['x: visibility variable', 'x: color variable', 'x: stroke variable', 'x: something else'], '#7262 plan/a bound field, one Figma lists twice, and one Figma adds later');
+  const unlike = (got: string): string[] | undefined => row(planSheet(specOfFacts(facts), undefined, { status: [{ is: 'older', members: 1, values: [{ part: 'badge', what: 'inside it', want: 'as its own component has it', got, members: 1 }] }], print: '', ours: true, written: [] }), 'differs', 'badge, inside it');
+  is([unlike('icon: fills variable, name')?.[1], unlike('icon: name')?.[1]], ['icon: color variable', 'icon: its layer’s name'], '#7262 plan/so is what differs inside, where a name alone is still a difference');
 }
 
 {

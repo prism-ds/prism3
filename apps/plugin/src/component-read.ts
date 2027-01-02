@@ -147,7 +147,7 @@ const followed = (nodes: readonly Node[], ref: string): Followed[] => {
   for (const x of nodes) if (x.refs?.[ref]) { const p = propName(x.refs[ref]); n.set(p, (n.get(p) ?? 0) + 1); }
   return [...n].map(([property, members]) => ({ property, members }));
 };
-type Node = FactNode & { path: ReadPart['path']; glyph: boolean; hiddenAt: boolean };
+type Node = FactNode & { path: ReadPart['path']; glyph: boolean; hiddenAt: boolean; };
 /** A part's layers as a person reads them, a repeated name with its place. */
 export const layerPath = (path: ReadPart['path']): string => path.map((p) => `${p.name}${p.n > 1 ? ` [${p.n}]` : ''}`).join(' / ');
 /** One path for one layer: a slash, a backslash or an opening bracket in a name is escaped, so no two names write one id. */

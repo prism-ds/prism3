@@ -39,8 +39,8 @@ const SHEET_FIRST_PLACE = [{ x: 0, y: 0, width: 880, height: 1 }] as const;
 /** What it was drawn from (`specKey`). Shared, so another tool can read it. */
 export const SPEC_PANEL_PLAN = 'specPanelPlan';
 /** Raise when the look or the words of every sheet change, so each drawn one reads as due again. 4: the sheet of the shared parts, in
- *  place of the 880 panel (#4488). 5: the section for agents (#7135). */
-const SPEC_FORMAT = 5;
+ *  place of the 880 panel (#4488). 5: the section for agents (#7135). 6: the tables that say the same as one, and what is set inside in plain words (#7202, #7262). */
+const SPEC_FORMAT = 6;
 /** Where the look before put a spec: this far right of a usage frame. */
 const SPEC_GAP = 40;
 
