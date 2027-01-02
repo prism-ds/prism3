@@ -1,6 +1,6 @@
 # Ecosystem diagram
 
-An interactive map of Prism3, in two views. **Diagram** reads left to right: inputs, the three interfaces (Web studio, Figma plugin, Agent), the engine, and what it produces. **Compare interfaces** is a table of every feature against the three interfaces. Both are drawn from one data file.
+An interactive map of Prism3, in two views. **Diagram** reads left to right: inputs, the three interfaces (Web Studio, Figma plugin, Agent), the engine, and what it produces. **Compare interfaces** is a table of every feature against the three interfaces. Both are drawn from one data file.
 
 | File | What it is |
 |---|---|
@@ -36,9 +36,9 @@ Deep links: `#trace=<id>`, `#node=<id>`, `#feature=<id>`, `#conn=<id>`, `#check=
 A feature lists the lanes that have it: `web`, `figma`, `agent`. Give the same feature one entry, with one lane per interface, so the compare table shows the sharing. The gate decides what it can from the code:
 
 - **MCP tools are agent-only.** `mcpTools` may sit only in an agent lane.
-- **Plugin messages are Figma-only.** A feature whose figma lane sends a `UiToMain` message cannot claim the web studio.
+- **Plugin messages are Figma-only.** A feature whose figma lane sends a `UiToMain` message cannot claim the web Studio.
 - **Agent commands decide shared or agent-only.** A command that is also a panel message (`apply-theme`, `build-components`, `prune`, `file-setup`, `style-guide`) is something the panel does too, so its feature must have a figma lane. A command with no panel message (`update-components`, `capture-baseline`, `adopt-members`, `status`, `readback`) is agent-only, so its feature must not.
-- **Web and Figma share the studio UI.** The plugin imports the studio's whole entry, so a UI feature is in both unless the code branches on `PRISM3_HOST`. A web-only or figma-only feature (with no plugin message) names an `anchor`: a string from the code that branch guards, found in one of its sources within a few lines after `PRISM3_HOST !== 'figma'` (web) or `PRISM3_HOST === 'figma'` / `isFigma` (figma).
+- **Web and Figma share the Studio UI.** The plugin imports the Studio's whole entry, so a UI feature is in both unless the code branches on `PRISM3_HOST`. A web-only or figma-only feature (with no plugin message) names an `anchor`: a string from the code that branch guards, found in one of its sources within a few lines after `PRISM3_HOST !== 'figma'` (web) or `PRISM3_HOST === 'figma'` / `isFigma` (figma).
 - **Agent tools decide whether the UI has it too.** The gate's `TOOL_MODULE` names the engine export each MCP tool runs. A feature whose agent lane calls a tool can claim web or figma only if that lane's bundle imports the same export, and must claim it if the bundle does. A new MCP tool fails until it has a `TOOL_MODULE` entry.
 
 What it cannot check: whether a `via` line is true, or whether a shared panel behaves the same on both hosts. Read the code before you claim either.

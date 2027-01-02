@@ -455,7 +455,7 @@ const uMid = await send({ type: 'update-sets', defs: [...IDS], previewHash: cBot
 shim.ui.postMessage = uiPost;
 ok(editedAt !== '' && JSON.stringify(mine.strokes).includes('"r":0.8') && (mine.children as Node[]).some((c) => c.name === 'my badge'),
   `#5890 main/kept: an edit made as the run began writing (${editedAt}) outlives it, the red stroke and the added layer both (${(mine.children as Node[]).map((c) => c.name).join(', ')})`);
-const midLine = (uMid?.lines ?? []).find((l: string) => l.startsWith('tag: ') && l.includes('changed while the update was running')) ?? '';
+const midLine = (uMid?.lines ?? []).find((l: string) => l.startsWith('tag: ') && l.includes('changed while Update file was running')) ?? '';
 ok(midLine.includes(String(mine.name)) && midLine.includes('1 variant left') && uMid?.ok === false, `#5890 main/named: the result names the variant left, and isn't a plain ✓ (${uMid?.headline}; ${midLine})`);
 const midSet = uMid?.results?.find((x: any) => x.def === 'tag');
 ok(midSet?.did === 'check', `#5890, #6419 main/results: the set's own result says it has something left to look at, as the run does (${JSON.stringify(midSet)})`);

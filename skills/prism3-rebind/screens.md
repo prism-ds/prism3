@@ -135,6 +135,6 @@ line item at 32 where it gives 4. Before you combine the frames into a set, sort
 
 Never name a variant for a viewport or a width (`desktop`/`mobile`, `wide`/`narrow`): the parent controls
 the width. Where the layout really changes between breakpoints, the variant names the layout
-(`stacked`/`inline`), and the parent picks the member. Where the narrow member is the wide one at a smaller
-width, build one member and let each breakpoint's container set the width. Count the members before you combine them, and record the count, with each
+(`stacked`/`inline`), and the parent picks the variant. Where the narrow variant is the wide one at a smaller
+width, build one variant and let each breakpoint's container set the width. Count the variants before you combine them, and record the count, with each
 axis and its reason, in the log.

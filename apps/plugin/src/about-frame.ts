@@ -260,14 +260,15 @@ export const aboutIsWork = (d: AboutDue | undefined): boolean => d?.state === 'm
 export const ABOUT_ONLY_CHECK = `No version is saved first — only ${ABOUT_NAME} changes, no set.`;
 export const ABOUT_ONLY_DONE = `No version saved first — only ${ABOUT_NAME} changed, no set.`;
 
-/** DRAFT wording. */
-const UNSURE_LINE = 'An earlier version drew it without recording all its words, so Prism3 can’t tell whether anybody changed them.';
-/** The dry run's line for the frame, or ''. DRAFT wording. */
+/** Approved by the owner, 2027-01-01. */
+const UNSURE_LINE = 'an earlier version drew it, so Prism3 can’t tell whether anybody changed it.';
+/** The dry run's line for the frame, or ''. DRAFT wording, except the two lines of a `current` frame (edited, unsure),
+ *  approved by the owner, 2027-01-01. */
 export const aboutDueLine = (d: AboutDue | undefined): string =>
   d?.state === 'missing' ? `${ABOUT_NAME}: to draw on the Cover page.`
     : d?.state === 'stale' ? `${ABOUT_NAME}: ${d.redraw ? `to redraw in the new design, at ${ENGINE_VERSION}` : `to redraw for engine ${ENGINE_VERSION} (drawn for ${d.from.engine || 'an unknown engine'})`}.${d.edited ? ` Your edited copy will be kept aside, named "${ABOUT_EDITED}".` : d.unsure ? ` ${UNSURE_LINE} The one there now will be kept aside, named "${ABOUT_UNSURE}".` : ''}`
-      : d?.state === 'current' && d.edited ? `${ABOUT_NAME}: edited by hand. An Update that writes keeps your copy aside, named "${ABOUT_EDITED}", and draws a new one.`
-        : d?.state === 'current' && d.unsure ? `${ABOUT_NAME}: ${UNSURE_LINE} An Update that writes keeps this one aside, named "${ABOUT_UNSURE}", and draws a new one.`
+      : d?.state === 'current' && d.edited ? `${ABOUT_NAME}: edited by hand. Update file keeps your copy, named "${ABOUT_EDITED}", and draws a new one.`
+        : d?.state === 'current' && d.unsure ? `${ABOUT_NAME}: ${UNSURE_LINE} Update file keeps it, named "${ABOUT_UNSURE}", and draws a new one.`
           : '';
 
 export type AboutOutcome = {

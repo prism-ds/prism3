@@ -139,7 +139,8 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
   /** A palette's extra pins: a row per pin (its color, the step it landed on, a remove button), the Add a color button
    *  below, and the engine's refusal in its own words when it refuses the list. `key` is the lever the edit marks.
    *  Every user-facing string here is DRAFT (#5534) until the owner sees it on screen: "Add a color" (the manifest's
-   *  label), "Step <n>" and the aria-labels. The refusal is the engine's text, unchanged. */
+   *  label) and "Step <n>". A row's "Added color <n>" and "Remove added color <n>" are approved by the owner, 2027-01-01. The refusal is the
+   *  engine's text, unchanged. */
   const pinList = (palette: string, key: string, block?: LeverBlock): { el: HTMLElement; sync: () => void } => {
     const el = hook(h('div', 'p3-list'), 'pin-list');
     const refusal = hook(h('div'), 'pin-refusal');
@@ -158,10 +159,10 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
     const syncs: (() => void)[] = [];
     pinsOf(palette).forEach((_, i) => {
       const row = hook(h('div', 'p3-list-row'), 'pin-row');
-      const cf = colorField(`p3-pin-${palette}-${i}`, `${label} ${i + 1}`, 'pin', (v) => edit(key, () => setPin(palette, i, v), palette));
+      const cf = colorField(`p3-pin-${palette}-${i}`, `Added color ${i + 1}`, 'pin', (v) => edit(key, () => setPin(palette, i, v), palette));
       const rm = hook(h('button', 'p3-btn p3-btn-page p3-btn-icon'), 'pin-remove');
       rm.type = 'button';
-      rm.setAttribute('aria-label', `Remove ${label} ${i + 1}`);   // DRAFT (#5534)
+      rm.setAttribute('aria-label', `Remove added color ${i + 1}`);
       rm.append(glyph('x'));
       rm.onclick = () => edit(key, () => removePin(palette, i), palette);
       row.append(cf.el, rm);
@@ -413,7 +414,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
         const st = brandState.status?.[role];
         const names = ['primary', ...(brandState.brandColors ?? []).map((x) => x.name)];
         sel.set([
-          { v: 'auto', l: auto.reuse ? `Auto · reuses ${auto.reuse} (${hueName(auto.h)}, ${Math.round(auto.h)}°)` : `Auto · synthesized ${hueName(auto.h)}, ${Math.round(auto.h)}°` },
+          { v: 'auto', l: auto.reuse ? `Automatic · reuses ${auto.reuse} (${hueName(auto.h)}, ${Math.round(auto.h)}°)` : `Automatic · synthesized ${hueName(auto.h)}, ${Math.round(auto.h)}°` },
           { v: 'custom', l: st ? `Custom: ${hueName(st.h)}, ${Math.round(st.h)}°` : 'Custom color' },
           ...names.map((p) => ({ v: `use:${p}`, l: `Use ${p}` })),
         ], statusSource(role));

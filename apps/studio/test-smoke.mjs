@@ -3128,7 +3128,7 @@ s4eArm: for (const brand of BRANDS) {
   const before = await inputAt(page);
   const autoBefore = await floorAuto(), groundBefore = await groundOf(`S4e ${brand}: before the pick`);
   if (deadPages.has(page)) continue s4eArm;
-  ok(wasStep !== null && wasStep !== '200' && autoBefore === `Auto · follows background.secondary (${wasPal} ${wasStep})` && groundBefore === `${wasPal}.${wasStep}`,
+  ok(wasStep !== null && wasStep !== '200' && autoBefore === `Automatic · follows background.secondary (${wasPal} ${wasStep})` && groundBefore === `${wasPal}.${wasStep}`,
     `S4e ${brand}: before, the floor's Auto follows background.secondary at the emission's ${wasPal} ${wasStep}, and text.secondary is measured on ${wasPal}.${wasStep} — read ${JSON.stringify(autoBefore)}, ${JSON.stringify(groundBefore)}`);
   // #5976: on Color › Contrast, every row of All pairs draws the color behind its sample.
   await surfPage(page, 'floor');
@@ -3143,10 +3143,10 @@ s4eArm: for (const brand of BRANDS) {
     `S4e ${brand}: the Secondary pick persists surfaces.light.secondary = 200 and no override — persisted surfaces ${JSON.stringify(after?.surfaces)}, overrides ${JSON.stringify(after?.overrides)}`);
   const autoAfter = await floorAuto(), groundAfter = await groundOf(`S4e ${brand}: after the pick`);
   if (deadPages.has(page)) continue s4eArm;
-  ok(autoAfter === 'Auto · follows background.secondary (neutral 200)', `S4e ${brand}: the floor's Auto label follows the pick: "Auto · follows background.secondary (neutral 200)" — read ${JSON.stringify(autoAfter)}`);
+  ok(autoAfter === 'Automatic · follows background.secondary (neutral 200)', `S4e ${brand}: the floor's Auto label follows the pick: "Automatic · follows background.secondary (neutral 200)" — read ${JSON.stringify(autoAfter)}`);
   ok(groundAfter === 'neutral.200', `S4e ${brand}: the floor-gated text.secondary re-derives against neutral.200 — read ${JSON.stringify(groundAfter)} (was ${groundBefore})`);
   const raw1 = await brandRaw();
-  const atAuto = `S4e ${brand}: Return to Auto`;
+  const atAuto = `S4e ${brand}: Return to Automatic`;
   const autoSel = '[data-p3="levers-pane"] [data-p3="step-picker-auto"]';
   if (await bounded(page, `${atAuto}: the secondary picker opens`, () => hooks.click(page.locator(SURF('secondary')), { timeout: INPUT_MS }))
     && await drawn(page, autoSel, `${atAuto}: the secondary picker`)) {
@@ -3160,7 +3160,7 @@ s4eArm: for (const brand of BRANDS) {
   if (deadPages.has(page)) continue s4eArm;
   const cleared = await inputAt(page);
   ok(!('secondary' in (cleared?.surfaces?.light ?? {})) && JSON.stringify(cleared?.surfaces) === JSON.stringify(before?.surfaces),
-    `S4e ${brand}: Return to Auto clears surfaces.light.secondary, the surfaces as loaded — persisted ${JSON.stringify(cleared?.surfaces)} (loaded ${JSON.stringify(before?.surfaces)})`);
+    `S4e ${brand}: Return to Automatic clears surfaces.light.secondary, the surfaces as loaded — persisted ${JSON.stringify(cleared?.surfaces)} (loaded ${JSON.stringify(before?.surfaces)})`);
   const autoBack = await floorAuto();
   ok(autoBack === autoBefore, `S4e ${brand}: and the floor's Auto label is back to ${JSON.stringify(autoBefore)} — read ${JSON.stringify(autoBack)}`);
   // A light page's tiers draw on any palette the brand has but a status one (#5976), so their pickers offer the Inverse
@@ -3193,14 +3193,14 @@ s4eArm: for (const brand of BRANDS) {
   // (Light, Page Black) or white (Dark, Page White) while the floor stays a neutral step, so the label names the
   // floor alone. EXPECTED: the literal label, and the floor the engine measures the floor-gated text.secondary on
   // (its picker's hint), the two read through different controls.
-  for (const [m, pageKey, want] of [['light', 'black', 'Auto · neutral 950'], ['dark', 'white', 'Auto · neutral 050']]) {
+  for (const [m, pageKey, want] of [['light', 'black', 'Automatic · neutral 950'], ['dark', 'white', 'Automatic · neutral 050']]) {
     if (!await previewMode(page, m)) { if (deadPages.has(page)) continue s4eArm; continue; }
     const at = `S4e ${brand}: ${m}, Page ${pageKey}`;
     if (!await pickStep(at, 'base', pageKey)) { if (deadPages.has(page)) continue s4eArm; continue; }
     const persisted = (await inputAt(page))?.surfaces?.[m]?.base;
     const label = await floorAuto(), ground = await groundOf(at);
     if (deadPages.has(page)) continue s4eArm;
-    ok(persisted === pageKey && label === want && `Auto · ${String(ground).split('.').join(' ')}` === want,
+    ok(persisted === pageKey && label === want && `Automatic · ${String(ground).split('.').join(' ')}` === want,
       `S4e ${brand}: ${m}, Page ${pageKey} (a ladder end): the floor's Auto reads ${JSON.stringify(want)}, the floor text.secondary is measured on — read ${JSON.stringify(label)}, against ${JSON.stringify(ground)}, base ${JSON.stringify(persisted)}`);
   }
   const errs = drain();
@@ -4031,7 +4031,7 @@ s5aArm: for (const brand of BRANDS) {
   // THE #330 ASSERTION: Auto produces the value its own words promised.
   await withPicker(page, `S5a ${brand}`, ROLE, (pk) => hooks.click(pk.locator('[data-p3="step-picker-auto"]'), { timeout: INPUT_MS })); if (deadPages.has(page)) continue s5aArm;
   const after = await readIRow(page, ROLE);
-  ok(after?.swatch === before?.swatch, `${brand}: Return to Auto returns the color the Auto label named (was ${before?.swatch}, now ${after?.swatch}) (#330)`);
+  ok(after?.swatch === before?.swatch, `${brand}: Return to Automatic returns the color the Auto label named (was ${before?.swatch}, now ${after?.swatch}) (#330)`);
   ok(after?.label === before?.label, `${brand}: the Auto label is unchanged after the round trip ("${before?.label}" → "${after?.label}") (#330)`);
 
   // --- 2a-ii. the overlay wash is presented as a wash, not as a ramp step (#1210) ---------------
@@ -4654,10 +4654,10 @@ for (const brand of BRANDS) {
     await waitChecked(page, TEMPO, lightTempo);
     const b = await persistedBrand(page);
     ok(b?.modeLevers?.dark?.tempo === undefined && b?.motionPersonality?.tempo === brandBefore,
-      `#1854 (Q22): ${brand}: previewing Dark, Return to Auto clears modeLevers.dark.tempo (persisted ${JSON.stringify(b?.modeLevers?.dark ?? null)})`);
+      `#1854 (Q22): ${brand}: previewing Dark, Return to Automatic clears modeLevers.dark.tempo (persisted ${JSON.stringify(b?.modeLevers?.dark ?? null)})`);
     const autoLine = await page.evaluate(() => document.querySelector('[data-p3="tempo-auto"]:not([hidden])')?.textContent ?? null);
     const label = LEVER_TEMPO_LABEL(lightTempo);
-    ok(autoLine === `Auto · follows Light (${label})`, `Q22: ${brand}: previewing Dark under Auto, the tempo says "Auto · follows Light (${label})" (says ${JSON.stringify(autoLine)})`);
+    ok(autoLine === `Automatic · follows Light (${label})`, `Q22: ${brand}: previewing Dark under Auto, the tempo says "Automatic · follows Light (${label})" (says ${JSON.stringify(autoLine)})`);
     await checkShown(`${brand}/Dark/Auto`, lightTempo);
     // The Auto-chip rule (#2078): on Auto, Light's tempo chip is the checked one; choosing it writes nothing.
     const onAuto = (await persistedBrand(page))?.modeLevers?.dark?.tempo === undefined && await waitChecked(page, TEMPO, lightTempo);
@@ -4959,7 +4959,7 @@ await hooks.arm('smoke arm 17 of 42', async () => {
   ok(b2?.modeLevers?.dark?.easings?.[role] === undefined,
     `Q22: ${brand}: previewing Dark, picking Light's own curve (${lightCurve}) for ${role} returns it to Auto (dark ${JSON.stringify(b2?.modeLevers?.dark ?? null)})`);
   const label = await page.evaluate((r) => document.querySelector(`[data-p3="easing-pick"][data-role="${r}"] .p3-btn-label`)?.textContent ?? null, role);
-  ok(label === `Auto · follows Light (${lightCurve})`, `Q22: ${brand}: under Auto, the ${role} row says "Auto · follows Light (${lightCurve})" (says ${JSON.stringify(label)})`);
+  ok(label === `Automatic · follows Light (${lightCurve})`, `Q22: ${brand}: under Auto, the ${role} row says "Automatic · follows Light (${lightCurve})" (says ${JSON.stringify(label)})`);
   const errs = drain();
   ok(errs.length === 0, `${brand} / easing: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
@@ -6560,7 +6560,7 @@ s5bArm: for (const brand of BRANDS) {
   await withPicker(page, `S5b ${brand}`, ROLE, (pk) => hooks.click(pk.locator('[data-p3="step-picker-auto"]'), { timeout: INPUT_MS })); if (deadPages.has(page)) continue s5bArm;
   const back = await readEdgeRow(page, ROLE);
   ok(back?.swatch === before?.swatch && back?.label === before?.label && (await outline())[0]?.edge === o0[0]?.edge,
-    `${brand}: Return to Auto returns the edge the Auto label named (${back?.swatch}, "${back?.label}")`);
+    `${brand}: Return to Automatic returns the edge the Auto label named (${back?.swatch}, "${back?.label}")`);
 
   const errs = drain();
   ok(errs.length === 0, `${brand}: 0 console errors across the edge drive${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
@@ -7073,8 +7073,8 @@ for (const c of REFUSED_CASES) {
   ok(!!seededRaw && atBoot === seededRaw,
     `#1989 ${c.label}: right after boot, before any click, the saved brand is still in storage, unchanged — ${atBoot === seededRaw ? 'same blob' : `now ${JSON.stringify(atBoot)?.slice(0, 60)}`}`);
   const notice = await readNotice(page);
-  ok((notice.text ?? '').includes("Your saved brand couldn't be opened") && (notice.text ?? '').includes(c.mention),
-    `#1989 ${c.label}: the card says the saved brand couldn't be opened, with the engine's reason naming ${c.mention} — read ${JSON.stringify((notice.text ?? '').slice(0, 140))}`);
+  ok((notice.text ?? '').includes("Your saved brand couldn’t be opened") && (notice.text ?? '').includes(c.mention),
+    `#1989 ${c.label}: the card says the saved brand couldn’t be opened, with the engine's reason naming ${c.mention} — read ${JSON.stringify((notice.text ?? '').slice(0, 140))}`);
 
   // ── Export: a design.md that still carries what was refused, so the designer keeps their brand ──
   const [dl] = await Promise.all([
@@ -7204,7 +7204,7 @@ await hooks.arm('smoke arm 41 of 42', async () => {
   const offOut = await exportedUnderline();
   ok(offOut === null, `#2942 Q5 A: ${brand}: off, the export carries no core.font.underline (got ${JSON.stringify(offOut)})`);
   const lineOff = await linkLine();
-  ok(lineOff === 'Auto', `#2942: ${brand}: Components › Link reads "Auto" with the switch off (read ${JSON.stringify(lineOff)})`);
+  ok(lineOff === 'Automatic', `#2942: ${brand}: Components › Link reads "Automatic" with the switch off (read ${JSON.stringify(lineOff)})`);
   const errs = drain();
   ok(errs.length === 0, `#2942 ${brand}: 0 console errors across the underline edits${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
@@ -7394,7 +7394,7 @@ await hooks.arm('#6055 two tabs', async () => {
   await a.waitForFunction(() => !!document.querySelector('[data-message="change-refused"]'), null, { timeout: 5000 }).catch(() => {});
   const why = await a.evaluate(() => document.querySelector('[data-message="change-refused"]')?.textContent ?? '');
   await hooks.click(a.locator('[data-p3="message-more"]'));
-  ok(/#FF0000 is too far/.test(why) && /this tab has stopped saving/.test(await strip(a)), `#6055 a refusal made while the question is up has a card of its own, and the question stays behind it ("${why.slice(0, 80)}")`);
+  ok(/#FF0000 is too different/.test(why) && /this tab has stopped saving/.test(await strip(a)), `#6055 a refusal made while the question is up has a card of its own, and the question stays behind it ("${why.slice(0, 80)}")`);
   const [copy] = await Promise.all([a.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(a.locator('[data-p3="saving-keep-this"]'))]);
   const text = copy ? await readFile(await copy.path(), 'utf8') : '';
   ok(text === foreign && /"v":3/.test(await a.evaluate(() => localStorage.getItem('prism3:brandInput'))), `#6055 keeping this one downloads a brand this tab can't open before replacing it (${copy?.suggestedFilename()}, ${text})`);

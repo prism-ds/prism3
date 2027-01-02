@@ -177,7 +177,7 @@ export const captureSlotMigration = async (set: MigNode, entry: SlotEntry, rootP
         continue;
       }
       const main = await r.getMainComponentAsync?.();
-      if (!main) { cap.lost.push(`${r.name}: its component could not be read, so it can't become an item`); continue; }
+      if (!main) { cap.lost.push(`${r.name}: its component could not be read, so it can’t become an item`); continue; }
       let props = valuesOf(r, false);
       if (entry.within) {
         if (swapped.has(String(r.id))) cap.lost.push(`${r.name}: swapped to ${String(main.name ?? 'another component')} by hand, and the slot keeps its default button there`);
@@ -306,13 +306,13 @@ export const instanceLine = (set: string, c: InstanceCapture): string => {
   if (c.nested) return `${where}: ${c.lost[0]}.`;
   if (c.now === 'changed') return changedLine(where, savedRows(c));
   if (c.rows.some((r) => r.at !== undefined) || (!c.rows.length && c.lost.length)) {
-    const kept = c.rows.length ? `${c.rows.length} button${c.rows.length === 1 ? '' : 's'} keep${c.rows.length === 1 ? 's' : ''} ${c.rows.length === 1 ? 'its' : 'their'} changes on the slot's default buttons, in order (${c.rows.map(quoted).join('; ')})` : 'nothing carries';
-    const lost = c.lost.length ? ` Can't carry over: ${c.lost.join('; ')}.` : '';
+    const kept = c.rows.length ? `${c.rows.length} button${c.rows.length === 1 ? '' : 's'} keep${c.rows.length === 1 ? 's' : ''} ${c.rows.length === 1 ? 'its' : 'their'} changes on the slot’s default buttons, in order (${c.rows.map(quoted).join('; ')})` : 'nothing carries';
+    const lost = c.lost.length ? ` Can’t carry over: ${c.lost.join('; ')}.` : '';
     return `${where}: ${kept}.${lost}`;
   }
   const moves = `${c.rows.length} row${c.rows.length === 1 ? '' : 's'} become${c.rows.length === 1 ? 's' : ''} ${c.rows.length} item${c.rows.length === 1 ? '' : 's'} in the slot, in order (${c.rows.map(quoted).join('; ')})`;
   const hidden = c.hidden.length ? ` Hidden, so left out: ${c.hidden.join(', ')}.` : '';
-  const lost = c.lost.length ? ` Can't carry over: ${c.lost.join('; ')}.` : '';
+  const lost = c.lost.length ? ` Can’t carry over: ${c.lost.join('; ')}.` : '';
   return `${where}: ${moves}.${hidden}${lost}`;
 };
 
@@ -328,7 +328,7 @@ export const migrationLines = (set: string, m: SlotMigration): string[] => {
   const items = moving.reduce((k, c) => k + c.rows.length, 0);
   const lossy = moving.filter((c) => c.lost.length).length;
   return [
-    `${set}: the rows move into the "${m.slot}" slot. ${moving.length} instance${moving.length === 1 ? '' : 's'} in this file carried across, ${items} item${items === 1 ? '' : 's'} in all${lossy ? `, ${lossy} with something that can't carry over` : ''}.`,
+    `${set}: the rows move into the "${m.slot}" slot. ${moving.length} instance${moving.length === 1 ? '' : 's'} in this file carried across, ${items} item${items === 1 ? '' : 's'} in all${lossy ? `, ${lossy} with something that can’t carry over` : ''}.`,
     ...m.instances.map((c) => instanceLine(set, c)),
   ];
 };
@@ -383,7 +383,7 @@ export const fillSlots = async (setName: string, entry: SlotEntry, live: LiveRow
         const write: Record<string, Val> = {};
         for (const [k, v] of Object.entries(r.props)) {
           const to = keys.find((y) => y.split('#')[0] === k.split('#')[0]);
-          if (to) write[to] = v; else out.misses.push(`${where}: ${r.row} ${k.split('#')[0]} -> the slot's button has no such property`);
+          if (to) write[to] = v; else out.misses.push(`${where}: ${r.row} ${k.split('#')[0]} -> the slot’s button has no such property`);
         }
         if (!Object.keys(write).length) continue;
         try { x.setProperties?.(write); } catch (err) { out.misses.push(`${where}: ${r.row} values -> REFUSED (${failureDetail(err)})`); continue; }
@@ -407,7 +407,7 @@ export const fillSlots = async (setName: string, entry: SlotEntry, live: LiveRow
     const aside: string[] = [];
     for (const [i, r] of c.rows.entries()) {
       const main = l.rows[i]?.main;
-      if (!main?.createInstance) { out.misses.push(`${where}: ${r.row} -> NOT MADE (its component can't be instanced here)`); continue; }
+      if (!main?.createInstance) { out.misses.push(`${where}: ${r.row} -> NOT MADE (its component can’t be instanced here)`); continue; }
       let x: MigNode;
       try { x = main.createInstance(); } catch (err) { out.misses.push(`${where}: ${r.row} -> NOT MADE (${failureDetail(err)})`); continue; }
       made.push(x);
@@ -427,7 +427,7 @@ export const fillSlots = async (setName: string, entry: SlotEntry, live: LiveRow
       }
     }
     if (out.misses.length > missed) {
-      for (const x of made) { try { x.remove?.(); } catch (err) { out.misses.push(`${where}: removing an item that didn't take its values -> REFUSED (${failureDetail(err)})`); } }
+      for (const x of made) { try { x.remove?.(); } catch (err) { out.misses.push(`${where}: removing an item that didn’t take its values -> REFUSED (${failureDetail(err)})`); } }
       refused();
       continue;
     }

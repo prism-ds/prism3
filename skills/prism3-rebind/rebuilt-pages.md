@@ -119,7 +119,7 @@ chose, so each write replaces a decision, and the owner needs to see each one an
    accept, also screenshot one instance of each state variant: a dropped feature loses no override, so
    only the picture shows it.
 8. **Audit each local component set against the variant rule** (section 3, "Building a local
-   component"), read-only first. For every axis, compare the members that differ only on it, and name
+   component"), read-only first. For every axis, compare the variants that differ only on it, and name
    what changes: layout or structure, color for a state or a status, or something the rule sends
    elsewhere (one part's visibility, text, a nested choice, width). An axis named for a viewport or a width
    (`desktop`/`mobile`) is reported too, even where its layout changes: it is renamed for that layout. Report each set as its variant count

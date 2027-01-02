@@ -142,7 +142,7 @@ const mcp = () => [
       tasks: `Offered only to a session that negotiated ${BRIDGE_TASKS_SINCE}. An older session gets no tasks capability, no execution field on figma_run, and no tasks/* methods, and a figma_run sent with task runs as a plain call.`,
     },
     // #4646 step 3: elicitation is the client's capability, so it is not in `capabilities`; when the bridge uses it.
-    elicitation: `Before an update-components or update-file confirm that overwrites hand edits, brings variants with no as-built record to the plan or marks variants deprecated, or a prune confirm, the bridge asks the person with a form elicitation naming what it changes, from the check this bridge ran, and sends nothing unless they accept. Only a session that negotiated ${BRIDGE_ELICITATION_SINCE} or later, whose client declares form elicitation, is asked; any other session gets the confirm unasked, as before.`,
+    elicitation: `Before an update-components or update-file confirm that overwrites hand edits, brings variants with no record of how Prism3 built them to Prism3’s values or marks variants deprecated, or a prune confirm, the bridge asks the person with a form elicitation naming what it changes, from the check this bridge ran, and sends nothing unless they accept. Only a session that negotiated ${BRIDGE_ELICITATION_SINCE} or later, whose client declares form elicitation, is asked; any other session gets the confirm unasked, as before.`,
     // #4646 step 2: the skills served over MCP, each with the checkout file it is read from.
     skills: BRIDGE_SKILLS.map((name) => ({ uri: `${SKILL_BASE}${name}/SKILL.md`, source: `skills/${name}/SKILL.md` })),
     source: at('tools/figma-bridge/server.ts', /^const isMain/, 'isMain'),
@@ -173,8 +173,8 @@ export const WRITES: Record<string, string> = {
   'panels-add': 'Docs\' settings in the file\'s plugin data: usage sheets added.',
   'docs-select': 'Docs\' settings in the file\'s plugin data: which components usage sheets or specs are kept for.',
   'style-guide-select': 'Docs\' settings in the file\'s plugin data: the style-guide selection, and with add the style-guide queue.',
-  'capture-baseline': 'Plugin data only: the as-built record on members built before it existed.',
-  'adopt-members': 'Plugin data only: records and stamps members Prism3 did not build, so an update can bring them to the plan.',
+  'capture-baseline': 'Plugin data only: the record of how Prism3 built a variant, for variants built before the record existed.',
+  'adopt-members': 'Plugin data only: records and stamps variants Prism3 did not build, so an update can bring them to Prism3’s values.',
   'draw-specs': 'Canvas frames, and the parts they are drawn from: a specs sheet under each set of a component, right of its usage sheets, replacing its earlier unedited one and keeping an edited one in the page\'s "Earlier docs" frame. Never a component set, a variable or a style.',
   inspect: 'Nothing. Reads the listed nodes and their descendants; pages are loaded, never switched to.',
   'component-keys': 'Nothing. Reads every local component set and component, page by page.',

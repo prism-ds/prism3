@@ -106,14 +106,14 @@ for (const [def, layer, words, noun] of KINDS) {
     const i = copy();
     Object.defineProperty(under(i).find((x) => x.type === 'TEXT')!, 'characters', { get: () => { throw new Error('not now'); } });
     const got = await said([page('Samples', i)]);
-    is(String(got.startsWith(`It waits for a copy of ${def} on the page Samples, because Prism3 couldn't read it (`)), 'true', "unread: one Figma won't read holds it, and is named");
+    is(String(got.startsWith(`It waits for a copy of ${def} on the page Samples, because Prism3 couldn't read it (`)), 'true', "unread: one Figma won’t read holds it, and is named");
     // One deleted meanwhile, which refuses every read but its id. The line is still made, and the one beside it is still read (the review of #7017).
     const dead = copy(), beside = copy('Ours');
     for (const k of ['parent', 'type', 'name', 'children', 'overrides']) Object.defineProperty(dead, k, { get: () => { throw new Error('does not exist'); } });
     const all = await said([page('Samples', beside)]).catch((e: Error) => `ended the run: ${e.message}`);
-    is(String(all.startsWith(`It waits for a copy of ${def} on a page Prism3 couldn't read, because Prism3 couldn't read it (`) && all.includes(line('the page Samples'))) + (all.startsWith('ended') ? all : ''), 'true', 'unread/gone: one that refuses every read holds only its own component, and the rest are still read');
+    is(String(all.startsWith(`It waits for a copy of ${def} on a page Prism3 couldn’t read, because Prism3 couldn't read it (`) && all.includes(line('the page Samples'))) + (all.startsWith('ended') ? all : ''), 'true', 'unread/gone: one that refuses every read holds only its own component, and the rest are still read');
     main.getInstancesAsync = async () => { throw new Error('not now'); };
-    is(String((await said([])).startsWith(`It waits for the copies of ${def}: size=medium, because Prism3 couldn't read it (`)), 'true', "unread/all: so does a variant whose copies Figma won't list");
+    is(String((await said([])).startsWith(`It waits for the copies of ${def}: size=medium, because Prism3 couldn't read it (`)), 'true', "unread/all: so does a variant whose copies Figma won’t list");
     main.getInstancesAsync = async () => copies;
   }
   {
@@ -128,7 +128,7 @@ for (const [def, layer, words, noun] of KINDS) {
       const re = copy('Ours', [], 'my words'); re.name = name;
       is(await said([page('Tag', sheet(ns, re))]), onSheet, `sheet, renamed (${ns}): words typed on a layer renamed there hold it`);
       const lost = copy('Ours'); lost.name = name; lost.getMainComponentAsync = async () => null;
-      is(await said([page('Tag', sheet(ns, lost))]), onSheet, `sheet, no component (${ns}): so do those on a copy whose component Figma won't return`);
+      is(await said([page('Tag', sheet(ns, lost))]), onSheet, `sheet, no component (${ns}): so do those on a copy whose component Figma won’t return`);
       const fine = copy(words, [], 'my words'); fine.name = name;
       is(await said([page('Tag', sheet(ns, fine))]), '', `sheet, renamed only (${ns}): a layer renamed with nothing else changed holds nothing`);
     }

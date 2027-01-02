@@ -43,7 +43,7 @@ ok(scopeLine({ from: 'current-page', frames: 2, layers: 2 }) === 'Reading this p
 ok(scopeLine({ from: 'whole-file', frames: 3, layers: 1, page: 2, pages: 6 }) === 'Reading the whole file: page 2 of 6, 1 layer', '#5563 scope: a whole file names the page', scopeLine({ from: 'whole-file', frames: 3, layers: 1, page: 2, pages: 6 }));
 ok(START_COPY.openLeft(1) === '1 pick to confirm' && START_COPY.openLeft(2) === '2 picks to confirm', '#2075 count: one pick, two picks, never "pick(s)"', [START_COPY.openLeft(1), START_COPY.openLeft(2)]);
 const aliasLine = (n: number): string[] => checkLines({ refused: null, brokenAliases: n, failures: [] } as unknown as Parameters<typeof checkLines>[0]);
-ok(aliasLine(1)[0] === '1 alias does not resolve' && aliasLine(2)[0] === '2 aliases do not resolve', '#2075 checks: one alias does, two aliases do, never "alias(es)"', [aliasLine(1), aliasLine(2)]);
+ok(aliasLine(1)[0] === '1 variable points to a value that doesn’t exist' && aliasLine(2)[0] === '2 variables point to a value that doesn’t exist', '#2075 checks: one alias does, two aliases do, never "alias(es)"', [aliasLine(1), aliasLine(2)]);
 ok(START_COPY.openScanHint === 'A scan the Prism3 plugin saved, or an agent captured, as a scan file (.json).', '#2075 copy: the import hint, owner 2026-12-12');
 ok(START_COPY.defaults === 'Not in the file: using the default', '#2075 copy: the defaults section, owner 2026-12-12');
 

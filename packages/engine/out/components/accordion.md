@@ -17,7 +17,7 @@ One expand and collapse section: a header that names the content, and a panel th
 
 ## Anatomy
 
-Shown on the default member: expansion `collapsed`, iconPosition `leading`, indicator `chevron`, size `medium`.
+Shown on the default variant: expansion `collapsed`, iconPosition `leading`, indicator `chevron`, size `medium`.
 
 1. **Container** — One section: the header, the panel when open, and the rule under it.
 2. **Header** — The header row and the hit target: the whole row is the button, so a click anywhere on it opens or closes the section.
@@ -135,7 +135,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 48 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 48 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -143,16 +143,16 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/header` | frame | every member |
-| `container/header/titleRow` | frame | every member |
+| `container` | frame | every variant |
+| `container/header` | frame | every variant |
+| `container/header/titleRow` | frame | every variant |
 | `container/header/titleRow/leadingIndicator` | frame | iconPosition=leading |
 | `container/header/titleRow/leadingIndicator/leadingGlyph` | instance | iconPosition=leading |
-| `container/header/titleRow/titleBox` | frame | every member |
-| `container/header/titleRow/titleBox/label` | text | every member |
-| `container/content` | slot | every member, hidden at expansion=collapsed |
-| `container/content/placeholder` | text | every member, hidden at expansion=collapsed |
-| `container/divider` | instance | every member |
+| `container/header/titleRow/titleBox` | frame | every variant |
+| `container/header/titleRow/titleBox/label` | text | every variant |
+| `container/content` | slot | every variant, hidden at expansion=collapsed |
+| `container/content/placeholder` | text | every variant, hidden at expansion=collapsed |
+| `container/divider` | instance | every variant |
 | `container/header/focusRing` | instance | state=focus-visible |
 | `container/header/titleRow/trailingIndicator` | frame | iconPosition=trailing |
 | `container/header/titleRow/trailingIndicator/trailingGlyph` | instance | iconPosition=trailing |
@@ -197,7 +197,7 @@ Keyed by `size`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/header/titleRow/titleBox/label` | `type.label.md.default` |
 | size=medium | `container/content/placeholder` | `type.body.md.default` |

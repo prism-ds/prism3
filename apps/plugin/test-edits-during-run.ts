@@ -102,7 +102,7 @@ const check = async (w: World, t = target) => {
   return { edited: p.states.filter((s) => s.state === 'handEdited').map((s) => s.member), update: p.counts.update, add: p.counts.add, p };
 };
 const line = (l: string[], what: string): string => l.find((x) => x.includes(what)) ?? '';
-const LEFT = 'changed while the update was running', KEPT = 'made while the update was running kept', TWICE = 'somebody else added';
+const LEFT = 'changed while Update file was running', KEPT = 'made while Update file was running kept', TWICE = 'somebody else added';
 /** Whether turning a variant's size off keeps it, as the removal asks right before it removes one. */
 const kept = async (m: Layer): Promise<boolean> => !!await recordKeepsNow(m, m.name, target);
 const settled = (w: World): boolean => w.set.children.every((m) => !m.getSharedPluginData('prism3', UPDATING_KEY));
@@ -133,10 +133,10 @@ for (const choice of ['keep', 'overwrite', 'accept'] as const) {
   ok(red(a) && has(b, 'my badge') && !text(c) && [a, b, c].every((m) => !wrote(m)), `before/kept (${choice}): a stroke, an added layer and a deleted one, made before their variants' turn, all stay, and nothing is written there`);
   const l = line(lines, LEFT);
   ok([a, b, c].every((m) => l.includes(m.name)) && !l.includes(w.members[5].name) && l.includes('3 variants') && r.outcomes[0].updated.length === 7 && !v.ok && v.completed, `before/named (${choice}): the result names those three, and counts 7 updated (${v.headline}; ${l})`);
-  ok(Object.keys(ledgerAfter(r.outcomes, () => ({} as never))).length === 0, `before/still due (${choice}): the set isn't recorded as current`);
+  ok(Object.keys(ledgerAfter(r.outcomes, () => ({} as never))).length === 0, `before/still due (${choice}): the set isn’t recorded as current`);
   const n = await check(w);
   ok([a, b, c].every((m) => n.edited.includes(m.name)) && n.edited.length === 3, `before/next check (${choice}): the next check counts exactly those three as edited by hand (${n.edited.length})`);
-  ok(await kept(a) && await kept(b) && await kept(c) && !await kept(w.members[5]), `before/size turned off (${choice}): were their size turned off next, all three would be kept, and one nobody touched wouldn't (#5556)`);
+  ok(await kept(a) && await kept(b) && await kept(c) && !await kept(w.members[5]), `before/size turned off (${choice}): were their size turned off next, all three would be kept, and one nobody touched wouldn’t (#5556)`);
   if (choice !== 'keep') continue;
   const again = await run(w, {});
   ok(red(a) && has(b, 'my badge') && !text(c) && wrote(a) && !line(again.lines, LEFT), 'before/next run: the next run updates the first around its stroke, and still leaves the other two');
@@ -177,9 +177,9 @@ for (const choice of ['keep', 'overwrite', 'accept'] as const) {
   // Before the set's turn. Mutation: `changedSince` finding nothing → `before the set/kept`.
   const w = await world(), a = w.members[2], b = w.members[7], gone = w.members[8];
   const { lines, r } = await run(w, { saving: () => { a.strokes = RED; badge(w, b); gone.remove(); } });
-  ok(red(a) && has(b, 'my badge') && !wrote(a) && !wrote(b) && [a, b].every((m) => line(lines, LEFT).includes(m.name)) && r.outcomes[0].updated.length === 7, `before the set/kept: edits made after the check and before the set's turn stay, and are named (${line(lines, LEFT)})`);
+  ok(red(a) && has(b, 'my badge') && !wrote(a) && !wrote(b) && [a, b].every((m) => line(lines, LEFT).includes(m.name)) && r.outcomes[0].updated.length === 7, `before the set/kept: edits made after the check and before the set’s turn stay, and are named (${line(lines, LEFT)})`);
   // Mutation: a variant missing from the set built whatever the check said → `before the set/deleted`.
-  ok(w.set.children.length === 9 && line(lines, LEFT).includes(gone.name), `before the set/deleted: a variant deleted then isn't made again, and is named (${w.set.children.length} variants)`);
+  ok(w.set.children.length === 9 && line(lines, LEFT).includes(gone.name), `before the set/deleted: a variant deleted then isn’t made again, and is named (${w.set.children.length} variants)`);
   ok((await check(w)).edited.length === 2, 'before the set/next check: and the next check counts both edits');
 }
 {
@@ -194,12 +194,12 @@ for (const choice of ['keep', 'overwrite', 'accept'] as const) {
     if (when === 'as its pass starts') w.waits.pages = add;
     const { r, lines, v } = await run(w, when === 'before the set' ? { saving: add } : {});
     const o = r.outcomes[0];
-    if (when === 'before the set') ok(!r.failed && !!o?.refused && w.members.every((m) => !wrote(m)) && line(lines, "can't read its properties").length > 0, `copy/before the set: the set is left as it is, and the result says why (${v.headline}; ${lines[0]})`);
+    if (when === 'before the set') ok(!r.failed && !!o?.refused && w.members.every((m) => !wrote(m)) && line(lines, "can’t read its properties").length > 0, `copy/before the set: the set is left as it is, and the result says why (${v.headline}; ${lines[0]})`);
     else ok(!r.failed && wrote(a) && !(copy.children ?? []).length && o.updated.length === 10, `copy/not written: the copy is left alone, and the variant it was made from is updated (${v.headline}; ${lines[0]})`);
   }
 }
 
-console.log('An edit inside a variant\'s own write (#5890)');
+console.log('An edit inside a variant’s own write (#5890)');
 /** The edit lands inside the variant's first `call` once the build is writing it. `sooner`: once the set's own writes are done,
  *  while the variant is read for the build, on a set built from these plans. */
 const inside = async (call: 'setTextStyleIdAsync' | 'loadFontAsync' | 'getMainComponentAsync', edit: (m: Layer, w: World) => void, choices?: UpdateChoices, at = 4, sooner?: AnatomyPlan[]) => {
@@ -220,19 +220,19 @@ const inside = async (call: 'setTextStyleIdAsync' | 'loadFontAsync' | 'getMainCo
     }
   }
   const out = await run(w, { ...(choices ? { choices } : {}), before: () => { live = true; } });
-  if (!fired) throw new Error(`premise: no ${call} inside the variant's write`);
+  if (!fired) throw new Error(`premise: no ${call} inside the variant’s write`);
   return { ...out, w, m };
 };
 {
   // Mutations: `mayDrop` always true → `swap wait/added`; `theirs` always false → `style wait/named`; `deleted` always false → `style wait/deleted`.
   const root = await inside('setTextStyleIdAsync', (m) => { m.strokes = RED; });
   ok(red(root.m), 'style wait/written: a stroke set on a variant while its label is being styled stays');
-  ok(line(root.lines, LEFT).includes(root.m.name) || line(root.lines, KEPT).includes(root.m.name), `style wait/named: and the result names it (${line(root.lines, 'while the update')})`);
+  ok(line(root.lines, LEFT).includes(root.m.name) || line(root.lines, KEPT).includes(root.m.name), `style wait/named: and the result names it (${line(root.lines, 'while Update file')})`);
   ok((await check(root.w)).edited.join() === root.m.name, 'style wait/next check: and the next check counts it, alone');
   const add = await inside('setTextStyleIdAsync', (m, w) => { badge(w, m); badge(w, named(m, 'content')); });
   ok(has(add.m, 'my badge') && has(named(add.m, 'content'), 'my badge') && (await check(add.w)).edited.join() === add.m.name, 'style wait/added: a layer added then isn\'t deleted, on the variant or inside it');
   const swap = await inside('getMainComponentAsync', (m, w) => { badge(w, named(m, 'labelCheck')); });
-  ok(has(named(swap.m, 'labelCheck'), 'my badge') && line(swap.lines, LEFT).includes(swap.m.name), `swap wait/added: nor is one added to a row Prism3 comes to next, while it waits to read an instance (${has(named(swap.m, 'labelCheck'), 'my badge')}; ${line(swap.lines, 'while the update')})`);
+  ok(has(named(swap.m, 'labelCheck'), 'my badge') && line(swap.lines, LEFT).includes(swap.m.name), `swap wait/added: nor is one added to a row Prism3 comes to next, while it waits to read an instance (${has(named(swap.m, 'labelCheck'), 'my badge')}; ${line(swap.lines, 'while Update file')})`);
   // A set whose own properties move too: read once before those writes and once after. Mutation: the two not compared → `set-wide writes/kept`.
   const wide = await inside('getMainComponentAsync', (m, w) => { badge(w, named(m, 'labelCheck')); }, undefined, 4, plansOlder);
   ok(has(named(wide.m, 'labelCheck'), 'my badge') && line(wide.lines, LEFT).includes(wide.m.name) && (await check(wide.w)).edited.join() === wide.m.name, `set-wide writes/kept: an edit made after the set's properties are written, before the build begins, stays (${line(wide.lines, LEFT)})`);
@@ -241,7 +241,7 @@ const inside = async (call: 'setTextStyleIdAsync' | 'loadFontAsync' | 'getMainCo
   const later = (m: Layer): Layer => named(m, 'content').children.at(-1)!;
   for (const [what, pick] of [['a layer not reached yet', later], ['the one being written', text], ['the row around it', (m: Layer) => named(m, 'content')]] as const) {
     const last = await inside('setTextStyleIdAsync', (m) => { pick(m).remove(); });
-    ok(!pick(last.m) === (what !== 'a layer not reached yet') && (what !== 'a layer not reached yet' || later(last.m).name !== later(last.w.members[0]).name) && !last.r.outcomes[0].stopped && (await check(last.w)).edited.join() === last.m.name, `style wait/deleted: ${what}, deleted then, isn't made again (${(named(last.m, 'content')?.children ?? []).map((c) => c.name).join(', ')})`);
+    ok(!pick(last.m) === (what !== 'a layer not reached yet') && (what !== 'a layer not reached yet' || later(last.m).name !== later(last.w.members[0]).name) && !last.r.outcomes[0].stopped && (await check(last.w)).edited.join() === last.m.name, `style wait/deleted: ${what}, deleted then, isn’t made again (${(named(last.m, 'content')?.children ?? []).map((c) => c.name).join(', ')})`);
   }
   const away = await inside('setTextStyleIdAsync', (m) => { m.remove(); });
   ok(!away.r.outcomes[0].stopped && away.w.set.children.length === 9 && away.r.outcomes[0].updated.length === 9 && line(away.lines, LEFT).includes(away.m.name), 'style wait/variant deleted: the rest of the set is still updated, and it is named');
@@ -271,13 +271,13 @@ for (const [when, at] of [['before its turn', 0], ['inside its write', 4], ['aft
     let layer!: Layer, own = '';
     const o = await both((m) => { layer = pick(m); own = layer.name; layer.name = 'my layer'; }, what === 'a row not reached yet' ? 'getMainComponentAsync' : undefined);
     const there = (): boolean => !layer.removed && layer.name === 'my layer' && !!named(o.m, 'my layer') && !named(o.m, own);
-    ok(there(), `rename/kept (${what}, ${when}): the layer keeps its new name, and isn't made again under the old one`);
-    ok(words(o) && (await check(o.w)).edited.join() === o.m.name, `rename/named (${what}, ${when}): the result names the variant, and the next check counts it, alone (${line(o.lines, 'while the update')})`);
+    ok(there(), `rename/kept (${what}, ${when}): the layer keeps its new name, and isn’t made again under the old one`);
+    ok(words(o) && (await check(o.w)).edited.join() === o.m.name, `rename/named (${what}, ${when}): the result names the variant, and the next check counts it, alone (${line(o.lines, 'while Update file')})`);
     await run(o.w, { t: { ...target, plans: plansOlder } });
     ok(there(), `rename/next update (${what}, ${when}): and the next update leaves it`);
   }
   const o = await both((m) => { row(m).opacity = 0.4; });
-  ok(row(o.m).opacity === 0.4 && words(o) && (await check(o.w)).edited.join() === o.m.name, `opacity/named (${when}): an opacity set on the row stays, the result names it, and the next check counts it (${line(o.lines, 'while the update')})`);
+  ok(row(o.m).opacity === 0.4 && words(o) && (await check(o.w)).edited.join() === o.m.name, `opacity/named (${when}): an opacity set on the row stays, the result names it, and the next check counts it (${line(o.lines, 'while Update file')})`);
   await run(o.w, { t: { ...target, plans: plansOlder } });
   ok(row(o.m).opacity === 0.4, `opacity/next update (${when}): and the next update keeps it`);
 }
@@ -296,7 +296,7 @@ for (const [when, at] of [['before its turn', 0], ['inside its write', 4], ['aft
       } });
       const { lines } = await run(w, { t, before: () => { live = true; } });
       const stays = (): boolean => !!mine && !inst.removed && inst.parent && JSON.stringify(shape(inst)) === mine;
-      ok(stays() && line(lines, 'while the update').includes(m.name) && (await check(w, t)).edited.join() === m.name, `own wait/${what} (${part}): it stays, the result names the variant, and the next check counts it, alone (${line(lines, 'while the update')})`);
+      ok(stays() && line(lines, 'while Update file').includes(m.name) && (await check(w, t)).edited.join() === m.name, `own wait/${what} (${part}): it stays, the result names the variant, and the next check counts it, alone (${line(lines, 'while Update file')})`);
       await run(w, { t });
       await run(w, { t: { def: 'tab-item', plans: older } });
       ok(stays(), `own wait/${what}, next update (${part}): and the updates after it leave it (${JSON.stringify(shape(inst))})`);
@@ -315,7 +315,7 @@ for (const [when, at] of [['before its turn', 0], ['inside its write', 4], ['aft
       return waits.mainComponent;
     } });
     const was = label.isExposedInstance, { lines } = await run(w, { t, before: () => { live = true; } });
-    ok(was === true && done && label.isExposedInstance === false && line(lines, 'while the update').includes(m.name) && (await check(w, t)).edited.join() === m.name, `exposed off/${when} #7025: it stays off, the result names the variant, and the next check counts it, alone (${done}, ${label.isExposedInstance}; ${line(lines, 'while the update')})`);
+    ok(was === true && done && label.isExposedInstance === false && line(lines, 'while Update file').includes(m.name) && (await check(w, t)).edited.join() === m.name, `exposed off/${when} #7025: it stays off, the result names the variant, and the next check counts it, alone (${done}, ${label.isExposedInstance}; ${line(lines, 'while Update file')})`);
     await run(w, { t });
     await run(w, { t: { def: 'text-field', plans: older } });
     ok(label.isExposedInstance === false, `exposed off/${when}, next update #7025: and the updates after it leave it`);
@@ -329,14 +329,14 @@ for (const def of ['tooltip', 'image', 'progress'] as const) {
   const MINE = [{ windingRule: 'NONZERO', data: 'M 0 0 L 9 0 L 9 9 Z' }];
   const vector = (m: Layer): any => glyph(m)?.children?.find((c) => c.type === 'VECTOR');
   const redrawn = (m: Layer): boolean => JSON.stringify(vector(m)?.vectorPaths) === JSON.stringify(MINE);
-  for (const [when, at, i] of [["before the set's turn", 0, 3], ['before its turn', 2, 3], ['after it is written', 4, 0]] as const) {
+  for (const [when, at, i] of [["before the set’s turn", 0, 3], ['before its turn', 2, 3], ['after it is written', 4, 0]] as const) {
     // Mutation: `art` out of the look → `redraw/kept` and `redraw/named`.
     const w = await world(older, [...now, ...older]), m = w.members[i];
     for (const x of w.members) x.setSharedPluginData('prism3', 'memberStamp', x.getSharedPluginData('prism3', 'memberStamp').replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
     const edit = (): void => { vector(m).vectorPaths = MINE; };
     const { lines, r } = await run(w, { t, ...(at ? { at, edit } : { saving: edit }) });
     ok(redrawn(m) && !r.outcomes[0].stopped, `redraw/kept (${def}, ${when}): a glyph somebody redraws keeps their drawing`);
-    ok(line(lines, when === 'after it is written' ? KEPT : LEFT).includes(m.name) && (await check(w, t)).edited.join() === m.name, `redraw/named (${def}, ${when}): the result names the variant, and the next check counts it, alone (${line(lines, 'while the update')})`);
+    ok(line(lines, when === 'after it is written' ? KEPT : LEFT).includes(m.name) && (await check(w, t)).edited.join() === m.name, `redraw/named (${def}, ${when}): the result names the variant, and the next check counts it, alone (${line(lines, 'while Update file')})`);
     await run(w, { t });
     await run(w, { t: { def, plans: older } });
     ok(redrawn(m), `redraw/next update (${def}, ${when}): and the updates after it keep the drawing`);
@@ -357,7 +357,7 @@ for (const def of ['tooltip', 'image', 'progress'] as const) {
   } } });
   // Mutation: any distance between two points passing → this.
   if (drawn) { ok(scaled.every((m) => [...r.outcomes[0].meanwhile?.left ?? [], ...r.outcomes[0].meanwhile?.kept ?? []].includes(m.name)), `redraw/scaled and redrawn (${def}): one whose first point somebody moves as well is (${JSON.stringify(r.outcomes[0].meanwhile ?? null)})`); continue; }
-  ok(!r.outcomes[0].meanwhile && r.outcomes[0].updated.length === 4, `redraw/scaled (${def}): one Figma only scales with its frame isn't read as redrawn (${JSON.stringify(r.outcomes[0].meanwhile ?? null)})`);
+  ok(!r.outcomes[0].meanwhile && r.outcomes[0].updated.length === 4, `redraw/scaled (${def}): one Figma only scales with its frame isn’t read as redrawn (${JSON.stringify(r.outcomes[0].meanwhile ?? null)})`);
   }
 }
 
@@ -417,14 +417,14 @@ console.log('Every layer, at every wait inside its variant (#5890, third review 
       live = false;
       const stays = (): boolean => !node.removed && all(m).includes(node) && JSON.stringify(E.reads(node)) === val;
       const c = await check(w, t), at = `${node.name} at wait ${k}`;
-      const wrong = !did ? '' : !stays() ? `${at}: written over` : !line(lines, 'while the update').includes(m.name) ? `${at}: not named` : !c.edited.includes(m.name) ? `${at}: not counted` : '';
-      return { n, did, wrong, waits, names: all(m).map((x) => x.name), layers: all(m).length, quiet: !line(lines, 'while the update') && !c.edited.length };
+      const wrong = !did ? '' : !stays() ? `${at}: written over` : !line(lines, 'while Update file').includes(m.name) ? `${at}: not named` : !c.edited.includes(m.name) ? `${at}: not counted` : '';
+      return { n, did, wrong, waits, names: all(m).map((x) => x.name), layers: all(m).length, quiet: !line(lines, 'while Update file') && !c.edited.length };
     };
   };
   for (const def of ['tab-item', 'text-field'] as const) {
     const now = figmaAnatomySet(componentDefs.find((d) => d.id === def)!, { swapTarget: SWAP_TARGET }).filter((p) => JSON.stringify(p).includes(def === 'tab-item' ? '"focusRing"' : '"caret"')).slice(0, 1), go = runs(def, now, spaced(now));
     const none = await go(0, 0, 'lifted');
-    ok(none.quiet && none.n >= 5 && none.layers >= 5, `each wait/nobody's edit (${def}): ${none.n} waits inside the variant, ${none.layers} layers, and nothing is named`);
+    ok(none.quiet && none.n >= 5 && none.layers >= 5, `each wait/nobody’s edit (${def}): ${none.n} waits inside the variant, ${none.layers} layers, and nothing is named`);
     for (const edit of Object.keys(EDITS)) {
       const wrong: string[] = [];
       let made = 0;
@@ -447,7 +447,7 @@ console.log('Every layer, at every wait inside its variant (#5890, third review 
       const o = await go(i + 1, none.names.indexOf(w.split('.')[0]), edit);
       if (o.did) { made++; if (o.wrong) wrong.push(`${edit}, ${o.wrong}`); }
     }
-    ok(none.quiet, `own style write/nobody's edit (${what}): nothing is named`);
+    ok(none.quiet, `own style write/nobody’s edit (${what}): nothing is named`);
     ok(made > 0 && !wrong.length, `own style write/${what} (${def}): in all ${made} runs a size or a blur given to that layer meanwhile stays, is named and is counted (${wrong.join('; ')})`);
   }
 }
@@ -467,7 +467,7 @@ const textKey = (w: World): string => Object.entries((w.set as any).componentPro
     return { now: (w.set as any).componentPropertyDefinitions[key]?.defaultValue as string, lines: applyVerdict(r).lines, due: !Object.keys(ledgerAfter(r.outcomes, () => ({} as never))).length };
   };
   const plain = await go(false), mine = await go(true);
-  ok(plain.now !== 'Older' && !line(plain.lines, 'property left'), `property/control: with nobody editing, the update moves the label's default (${plain.now})`);
+  ok(plain.now !== 'Older' && !line(plain.lines, 'property left'), `property/control: with nobody editing, the update moves the label’s default (${plain.now})`);
   // Mutation: `asChecked` always true → `property/kept`.
   ok(mine.now === 'Mine' && line(mine.lines, '1 property left').includes(LEFT) && mine.due, `property/kept: a default somebody typed since the check stays, is named, and the set stays due (${mine.now}; ${line(mine.lines, 'property left')})`);
 }
@@ -498,7 +498,7 @@ const textKey = (w: World): string => Object.entries((w.set as any).componentPro
   let k = 0;
   await applyUpdate(w.host, w.api, [target], previewHashOf(pre), { chunk: 1, yieldTo: async () => { if (++k === 3) { a.strokes = RED; b.strokes = RED; } if (k === 5) throw new Error('the host stopped'); } });
   const n = await check(w);
-  ok([a, b].every((m) => n.edited.includes(m.name)) && n.edited.length === 2, `stop/counted: after a stop, an edit made while it ran is counted on a variant already written, and on one it hadn't reached (${n.edited.length})`);
+  ok([a, b].every((m) => n.edited.includes(m.name)) && n.edited.length === 2, `stop/counted: after a stop, an edit made while it ran is counted on a variant already written, and on one it hadn’t reached (${n.edited.length})`);
   await run(w, {});
   ok(red(a) && red(b) && [a, b].every(wrote), 'stop/kept: and the next run finishes both around it');
 }
@@ -529,7 +529,7 @@ for (const at of ['before it is built', 'after it is built'] as const) {
   const same = w.set.children.filter((c) => key(c.name) === key(planned[1]));
   ok(planned.length === 3 && same.length === 1 && same[0] === theirs && w.set.children.length === 10, `added ${at}/once: the variant is in the set once, and it is theirs (${w.set.children.length} variants)`);
   ok(r.outcomes[0].added === 2 && line(lines, TWICE).includes(planned[1]), `added ${at}/named: two are added, and the result names the third (${v.headline}; ${line(lines, TWICE)})`);
-  ok(w.page.children.filter((c) => c.type === 'COMPONENT').length === 0, `added ${at}/nothing left over: the one this run built isn't left on the page`);
+  ok(w.page.children.filter((c) => c.type === 'COMPONENT').length === 0, `added ${at}/nothing left over: the one this run built isn’t left on the page`);
 }
 {
   // #6873: AN UPDATE THAT FAILS WITH ITS NEW VARIANTS BUILT and not yet in the set DELETES NOTHING, since no read of a variant shows
@@ -602,14 +602,14 @@ console.log('Nobody editing, every set (#5890)');
       await writeBaseline(m);   // the real pixels above are what Prism3 built, so the record holds them (#6294)
     }
     const { r } = await run(w, { t });
-    ok(pinned >= 9 && !r.outcomes[0].meanwhile && r.outcomes[0].updated.length === now.length && (await check(w, t)).edited.length === 0, `job 172/nobody's edit (minimum width ${least}${how}): Comfortable to Compact updates all ${now.length} pending Buttons, ${pinned} with the spinner in the middle, and none reads as changed by somebody (${JSON.stringify(r.outcomes[0].meanwhile?.left ?? [])})`);
+    ok(pinned >= 9 && !r.outcomes[0].meanwhile && r.outcomes[0].updated.length === now.length && (await check(w, t)).edited.length === 0, `job 172/nobody’s edit (minimum width ${least}${how}): Comfortable to Compact updates all ${now.length} pending Buttons, ${pinned} with the spinner in the middle, and none reads as changed by somebody (${JSON.stringify(r.outcomes[0].meanwhile?.left ?? [])})`);
   }
 }
 {
   // Figma gives a layer, or a variant, a new id as it settles a set (#1473, #1516). Mutation: `settled` answering the old id → `new id/nobody's edit`.
   const w = await world(), a = w.members[0], b = w.members[1], c = w.members[8], d = w.members[9];
   const { r } = await run(w, { at: 4, edit: () => { named(a, 'content').id = 'N:new-1'; b.id = 'N:new-2'; named(c, 'content').id = 'N:new-3'; d.id = 'N:new-4'; } });
-  ok(!r.outcomes[0].meanwhile && r.outcomes[0].updated.length === 10 && w.members.every(wrote), `new id/nobody's edit: a layer and a variant Figma gives a new id, before and after their turn, aren't read as changed (${JSON.stringify(r.outcomes[0].meanwhile ?? null).slice(0, 200)})`);
+  ok(!r.outcomes[0].meanwhile && r.outcomes[0].updated.length === 10 && w.members.every(wrote), `new id/nobody’s edit: a layer and a variant Figma gives a new id, before and after their turn, aren’t read as changed (${JSON.stringify(r.outcomes[0].meanwhile ?? null).slice(0, 200)})`);
 }
 {
   // THE OTHER HALF: Prism3's own writes, and what Figma moves with them, are nobody's edit. Every set Prism3 builds, updated
@@ -632,7 +632,7 @@ console.log('Nobody editing, every set (#5890)');
     sets++; variants += o?.updated.length ?? 0;
     if (!o || o.meanwhile || o.skipped.length || o.stopped || o.updated.length !== now.length) wrong.push(`${d.id} (${o?.updated.length} of ${now.length}, ${o?.refused}): ${JSON.stringify(o?.meanwhile ?? o?.stopped ?? o?.skipped ?? r.refusedAll)}`);
   }
-  ok(sets > 60 && variants > (from === 'other spacing' ? 300 : 200) && !wrong.length, `every set/nobody's edit (${from}): ${variants} variants of ${sets} sets updated, and none read as changed by somebody (${wrong.slice(0, 5).join('; ')})`);
+  ok(sets > 60 && variants > (from === 'other spacing' ? 300 : 200) && !wrong.length, `every set/nobody’s edit (${from}): ${variants} variants of ${sets} sets updated, and none read as changed by somebody (${wrong.slice(0, 5).join('; ')})`);
   }
 }
 console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);

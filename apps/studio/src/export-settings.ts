@@ -204,9 +204,9 @@ export const DTCG_SETTINGS: readonly SettingDef[] = [
     sources: ['generated'],
     admits: 'file-count',
     label: 'Files',
-    // #2552 (DRAFT wording): "one file holds everything" stopped being true when the download became the
+    // #2552 (DRAFT wording for the first option's label; `desc` approved by the owner, 2027-01-01): "one file holds everything" stopped being true when the download became the
     // base + overlays, so the copy and the first option's label now name the per-mode split.
-    desc: 'One file per mode: the base, then an overlay for each other mode, for phone sizes and for reduced motion. Splitting also writes a file per top-level group — same names, spread out, and they merge back.',
+    desc: 'One file for each mode, phone sizes and reduced motion. One per group also splits each by top-level group.',
     options: [
       { value: 'single', label: 'One per mode' },
       { value: 'per-group', label: 'One per group' },

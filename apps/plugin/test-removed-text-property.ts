@@ -109,14 +109,14 @@ const check = async (w: World, t: UpdateTarget, ledger: ComponentRename[]) => {
   const p = (await previewUpdate(w.host, [t], undefined, ledger)).sets[0];
   return { edits: p.handEdits.map((h) => `${h.member} › ${h.path}`), current: p.counts.current, p };
 };
-const LEFT = 'changed while the update was running';
+const LEFT = 'changed while Update file was running';
 const T: UpdateTarget = { def: 'toast', plans: BARE }, L = ledgerOf('toast', ['message']);
 const MSG = 'content/message';
 
 console.log('A text property removed (#6660)');
 {
   const w = await world(TOAST, BARE);
-  ok(textProps(w).join() === 'message' && w.members.length === 2 && w.members.every((m) => !!named(m, 'message').componentPropertyReferences?.characters), `premise: Toast's message is driven by a text property on both variants (${textProps(w).join()})`);
+  ok(textProps(w).join() === 'message' && w.members.length === 2 && w.members.every((m) => !!named(m, 'message').componentPropertyReferences?.characters), `premise: Toast’s message is driven by a text property on both variants (${textProps(w).join()})`);
   const { o, v } = await run(w, T, L);
   ok(!textProps(w).length && w.members.every((m) => !named(m, 'message').componentPropertyReferences?.characters && named(m, 'message').characters === SAYS), 'removed/gone: the property goes, and each message keeps its words');
   ok(o.updated.length === 2 && !o.skipped.length && !o.meanwhile && !o.kept.length && v.ok, `removed/one run: one run updates both variants, and names no edit (${v.headline}; ${JSON.stringify([o.skipped, o.misses, o.content])})`);
@@ -141,7 +141,7 @@ console.log('Words typed on the set, where the property goes (#6417)');
     named(w.members[0], 'message').characters = 'Saved to your bag';
     const says = (): string => w.members.map((m) => named(m, 'message')?.characters).join(' | ');
     const { pre, v } = await run(w, t, real, { choices: { handEdits } });
-    ok(says() === 'Saved to your bag | Saved to your bag' && textProps(w).join() === 'message', `typed/waits (${what}): Toast's update leaves the words typed over its message, on both variants (${says()})`);
+    ok(says() === 'Saved to your bag | Saved to your bag' && textProps(w).join() === 'message', `typed/waits (${what}): Toast’s update leaves the words typed over its message, on both variants (${says()})`);
     ok(pre.blockers.some((b) => b.includes('"message"') && b.includes('"Status message"')) && v.lines.some((l) => l.includes('It waits') && l.includes('"message"')) && !v.ok, `typed/said (${what}): the check and the result name the property and what clears it (${v.lines[0]})`);
     named(w.members[0], 'message').characters = SAYS;
     const again = await run(w, t, real, { choices: { handEdits } });
@@ -149,7 +149,7 @@ console.log('Words typed on the set, where the property goes (#6417)');
   }
 }
 
-console.log("Toast's own change (#2456): the property goes, and a nested Title takes the text's place");
+console.log("Toast's own change (#2456): the property goes, and a nested Title takes the text’s place");
 {
   const t = { def: 'toast', plans: SHIPPED }, real = COMPONENT_RENAMES as ComponentRename[];
   const titled = (w: World): boolean => w.members.every((m) => { const n = named(m, 'title') as any; return n?.type === 'INSTANCE' && !named(m, 'message') && Object.values(n.componentProperties).some((p: any) => p.value === SAYS); });
@@ -196,7 +196,7 @@ for (const how of ['stopped', 'closed'] as const) {
   ok(c.edits.join() === `${a.name} › ${MSG}` && named(a, 'message').characters === 'Typed after the stop', `stopped/typed after: words typed after a stop are the one edit the next check lists, and the next run keeps them (${c.edits.join('; ')})`);
 }
 
-console.log("A person's edit beside it");
+console.log("A person’s edit beside it");
 for (const [what, edit, stays] of [
   ['recolored', (m: Layer) => { named(m, 'message').fills = RED; }, (m: Layer) => red(named(m, 'message').fills)],
   ['hidden', (m: Layer) => { named(m, 'message').visible = false; }, (m: Layer) => named(m, 'message').visible === false],
@@ -206,7 +206,7 @@ for (const [what, edit, stays] of [
   edit(a);
   const { o, pre } = await run(w, T, L), c = await check(w, T, L);
   ok(pre.handEdits.length === 1 && stays(a) && !stays(b) && o.updated.length === 2 && !o.meanwhile && !o.turnedOff, `before/${what}: a variant ${what} by hand keeps it, and both are updated around it (${o.updated.length} updated; ${JSON.stringify(o.skipped)})`);
-  ok(c.edits.join() === `${a.name} › ${path}`, `before/${what}, next check: that edit is the only one listed, and the freed words aren't (${c.edits.join('; ')})`);
+  ok(c.edits.join() === `${a.name} › ${path}`, `before/${what}, next check: that edit is the only one listed, and the freed words aren’t (${c.edits.join('; ')})`);
 }
 {
   // The edit is in a layer the update rebuilds, so its whole variant is left. The property goes from it all the same.
@@ -215,7 +215,7 @@ for (const [what, edit, stays] of [
   const w = await start(), [a, b] = w.members;
   const { o } = await run(w, t, L), c = await check(w, t, L);
   ok(o.updated.join() === b.name && red(named(a, 'close').fills) && !textProps(w).length, `left out/kept: a variant left for its own edit keeps it, and the other is updated (${o.updated.join()})`);
-  ok(c.edits.join() === `${a.name} › controls/close`, `left out/next check: its message isn't listed as edited too (${c.edits.join('; ')})`);
+  ok(c.edits.join() === `${a.name} › controls/close`, `left out/next check: its message isn’t listed as edited too (${c.edits.join('; ')})`);
   named(a, 'message').characters = 'Mine';
   ok((await check(w, t, L)).edits.join() === `${a.name} › ${MSG},${a.name} › controls/close`, 'left out/typed later: words typed there afterward are');
   for (const [what, edit] of [['recolored before', (x: World) => { named(x.members[0], 'message').fills = RED; }], ['typed meanwhile', undefined]] as const) {
@@ -332,7 +332,7 @@ const place = (w: World, main: Layer, typed: string | undefined, resets: boolean
     // From its delta review: a copy deleted since the check refuses every read. Toast waits, and the run goes on to its end.
     const w = await world(TOAST, SHIPPED), one = place(w, w.members[0], undefined, true); samples(w);
     const r = await run(w, t, real, { since: () => { for (const k of ['parent', 'type', 'name', 'children', 'overrides']) Object.defineProperty(one.inst, k, { configurable: true, get: () => { throw new Error('The node does not exist'); } }); } }).catch((e: Error) => e);
-    ok(!(r instanceof Error) && !r.pre.blockers.length && r.o?.refused?.startsWith("It waits for a copy of toast on a page Prism3 couldn't read, because") === true && textProps(w).join() === 'message', `#6701 placed/deleted since the check: Toast waits, naming why, and the run isn't ended by it (${r instanceof Error ? r.message : r.o?.refused ?? r.r.refusedAll})`);
+    ok(!(r instanceof Error) && !r.pre.blockers.length && r.o?.refused?.startsWith("It waits for a copy of toast on a page Prism3 couldn’t read, because") === true && textProps(w).join() === 'message', `#6701 placed/deleted since the check: Toast waits, naming why, and the run isn’t ended by it (${r instanceof Error ? r.message : r.o?.refused ?? r.r.refusedAll})`);
   }
   // Typed after the check, before the first write.
   const w = await world(TOAST, SHIPPED), one = place(w, w.members[0], undefined, true); samples(w);
@@ -353,7 +353,7 @@ for (const resets of [true, false]) {
   {
     const w = await world(TOAST, BARE), [a, b] = w.members, one = place(w, b, 'Added to bag', resets);
     const { o } = await run(w, T, CARRY, { soon: () => { one.text().characters = 'Typed now'; } });
-    ok(o.updated.join() === a.name && !!o.meanwhile?.placed.includes(b.name) && one.text().characters === 'Typed now', `placed/typed (${how}): words typed on one once the property has gone are a person's, and its variant is left (${o.updated.join()}; ${JSON.stringify(o.meanwhile ?? null)})`);
+    ok(o.updated.join() === a.name && !!o.meanwhile?.placed.includes(b.name) && one.text().characters === 'Typed now', `placed/typed (${how}): words typed on one once the property has gone are a person’s, and its variant is left (${o.updated.join()}; ${JSON.stringify(o.meanwhile ?? null)})`);
   }
 }
 
@@ -376,7 +376,7 @@ const NINE = ['text-field', 'select', 'textarea', 'password-field', 'card-number
       sets++;
       if (textProps(w).length || !o || o.skipped.length || o.meanwhile || o.kept.length || c.edits.length) wrong.push(`${id}: ${JSON.stringify(o ? [o.updated.length, o.skipped, o.meanwhile, textProps(w)] : r.refusedAll)} ${c.edits.slice(0, 2).join()}`);
     }
-    ok(sets >= (rtl ? 5 : 20) && !wrong.length, `${rtl ? 'right to left' : 'every set'}/nobody's edit: on ${sets} sets, removing every text property leaves no variant out and lists no edit (${wrong.slice(0, 4).join(' / ')})`);
+    ok(sets >= (rtl ? 5 : 20) && !wrong.length, `${rtl ? 'right to left' : 'every set'}/nobody’s edit: on ${sets} sets, removing every text property leaves no variant out and lists no edit (${wrong.slice(0, 4).join(' / ')})`);
   }
 }
 {

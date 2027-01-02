@@ -17,7 +17,7 @@ A labeled set of tags in a row that wraps onto more lines, with the same space b
 
 ## Anatomy
 
-Shown on the default member: size `medium`.
+Shown on the default variant: size `medium`.
 
 1. **Container** — The group: a column holding the items slot. It fills the width it is given.
 2. **Items** — The items: a native slot holding the Tag instances, three by default, in a row that wraps onto more lines. A designer adds, removes and reorders tags in place.
@@ -115,7 +115,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 3 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 3 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -123,11 +123,11 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/items` | slot | every member |
-| `container/items/tag1` | instance | every member |
-| `container/items/tag2` | instance | every member |
-| `container/items/tag3` | instance | every member |
+| `container` | frame | every variant |
+| `container/items` | slot | every variant |
+| `container/items/tag1` | instance | every variant |
+| `container/items/tag2` | instance | every variant |
+| `container/items/tag3` | instance | every variant |
 
 ### Spacing and size
 
@@ -158,7 +158,7 @@ Keyed by `size`.
 
 ### Color
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
 ### Nesting and properties
 

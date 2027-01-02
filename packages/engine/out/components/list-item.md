@@ -17,7 +17,7 @@ One item in a List: a marker in a fixed-width column, then short text that wraps
 
 ## Anatomy
 
-Shown on the default member: type `unordered`, size `medium`.
+Shown on the default variant: type `unordered`, size `medium`.
 
 1. **Row** — The item: the marker column, then the text. Top-aligned, so a wrapping item keeps its marker on the first line.
 2. **Marker box** — The marker column: one width per type, and one text line tall or as tall as its icon, so the marker sits on the first line and the text of every item in the list starts at one edge.
@@ -111,7 +111,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 12 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 12 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -119,11 +119,11 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `row` | frame | every member |
-| `row/markerBox` | frame | every member |
+| `row` | frame | every variant |
+| `row/markerBox` | frame | every variant |
 | `row/markerBox/bullet` | frame | type=unordered |
-| `row/textCell` | frame | every member |
-| `row/textCell/title` | instance | every member |
+| `row/textCell` | frame | every variant |
+| `row/textCell/title` | instance | every variant |
 | `row/markerBox/number` | text | type=ordered |
 | `row/markerBox/icon` | swap | type=icon |
 
@@ -241,7 +241,7 @@ Keyed by `size`, `type`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `row/markerBox/number` | `type.body.md.default` |
 | size=x-small | `row/markerBox/number` | `type.body.xs.default` |

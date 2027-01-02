@@ -35,7 +35,7 @@ export const sharedPick = (rows: readonly CollisionView[], picks: Picks): Collis
 
 /** The choices to post: one per listed row, nothing else, and nothing at all until every row has one. */
 export const choicesToPost = (rows: readonly CollisionView[], picks: Picks): CollisionChoices | null =>
-  allChosen(rows, picks) ? Object.fromEntries(rows.map((r) => [r.key, must(picks[r.key], `${r.key}'s choice`)])) : null;
+  allChosen(rows, picks) ? Object.fromEntries(rows.map((r) => [r.key, must(picks[r.key], `${r.key}’s choice`)])) : null;
 
 /** What the panel posts (the review of #3518): the choices the refusal says that apply already used, then this list's.
  *  So a Rename onto a name someone else holds asks only for the new name, and the apply can finish. */
@@ -44,7 +44,7 @@ export const withEarlier = (earlier: CollisionChoices | null, choices: Collision
 /** DRAFT copy (#1909), the owner's call, listed in the PR body. */
 export const COLLISION_COPY = {
   title: 'Already in this file',
-  intro: (n: number): string => `${n} item${n === 1 ? '' : 's'} Prism3 writes ${n === 1 ? 'is' : 'are'} already in this file, made by someone else. Nothing was written. Choose what happens to each, then apply again.`,
+  intro: (n: number): string => `${n} item${n === 1 ? '' : 's'} Prism3 writes ${n === 1 ? 'is' : 'are'} already in this file, made by someone else. Nothing was written. Choose what happens to each, then run Update file again.`,
   /** The row's select before a choice: no choice is the refusal. */
   unchosen: 'Choose',
   choice: { skip: 'Skip', rename: 'Rename' } as Record<CollisionChoice, string>,

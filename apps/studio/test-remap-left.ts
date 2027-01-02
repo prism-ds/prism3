@@ -87,7 +87,7 @@ eq(come(list(values, fromFile), hand)[0], [['#ffffff', null, 'Same value'], ['#f
   const all = list();
   eq(told(all, new Map([[near.key, null], [ink.key, 'V:text/secondary']]), got.unread).matches.map((m) => [m.value, m.role]), [['#101010', 'b/color/text/secondary']], '#5563 stopped/a row that turns up later goes by its own answer');
   eq(decided(new Map(), true, { ...l, rows: [], wide: [] }, new Set(), got.unread)?.matches.length, 2, '#5563 stopped/a run of the shorter list leaves them kept');
-  eq([1, 2].map(REMAP_COPY.unread), ["1 match wasn't reached before the scan stopped, so it's still kept.", "2 matches weren't reached before the scan stopped, so they're still kept."], '#5563 stopped/the page says they are kept');
+  eq([1, 2].map(REMAP_COPY.unread), ["1 match wasn’t reached before the scan stopped, so it’s still kept.", "2 matches weren’t reached before the scan stopped, so they’re still kept."], '#5563 stopped/the page says they are kept');
 }
 
 // EVERY WAY A LIST CAN STOP HAVING AN ENTRY, against what happens next. `page` does what `shell/remap.ts` does with a scan and an answer; its own

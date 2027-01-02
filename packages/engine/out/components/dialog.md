@@ -17,7 +17,7 @@ A modal panel over the page for a short task or a decision the user makes before
 
 ## Anatomy
 
-Shown on the default member: placement `center`, footer `inline`, title `title`.
+Shown on the default variant: placement `center`, footer `inline`, title `title`.
 
 1. **Panel** — The panel: the surface, its shadow and its corners. It pads the top and bottom; the header, body and footer pad their own sides, so a divider runs edge to edge.
 2. **Header** (optional) — The header: the title and description, then the close button at the end edge. Shown by default.
@@ -158,7 +158,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 64 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 64 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -166,14 +166,14 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `panel` | frame | every member |
-| `panel/header` | frame | every member |
+| `panel` | frame | every variant |
+| `panel/header` | frame | every variant |
 | `panel/header/titleBox` | frame | title=title or both or description |
 | `panel/header/titleBox/title` | text | title=title or both |
-| `panel/header/close` | instance | every member |
-| `panel/headerDivider` | instance | every member |
-| `panel/body` | slot | every member |
-| `panel/body/placeholder` | text | every member |
+| `panel/header/close` | instance | every variant |
+| `panel/headerDivider` | instance | every variant |
+| `panel/body` | slot | every variant |
+| `panel/body/placeholder` | text | every variant |
 | `panel/footerDivider` | instance | footer=inline or stacked or fill |
 | `panel/footer` | frame | footer=inline or stacked or fill |
 | `panel/footer/actionsInline` | instance | footer=inline |
@@ -229,13 +229,13 @@ Keyed by `placement`.
 
 ### Type
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
-| every member | `panel/header/titleBox/title` | `type.label.lg.emphasis` |
-| every member | `panel/body/placeholder` | `type.body.md.default` |
-| every member | `panel/header/titleBox/description` | `type.body.md.default` |
+| every variant | `panel/header/titleBox/title` | `type.label.lg.emphasis` |
+| every variant | `panel/body/placeholder` | `type.body.md.default` |
+| every variant | `panel/header/titleBox/description` | `type.body.md.default` |
 
 ### Color
 

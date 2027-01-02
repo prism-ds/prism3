@@ -17,7 +17,7 @@ The atomic switch control — the painted pill track, its traveling thumb and th
 
 ## Anatomy
 
-Shown on the default member: selection `off`, size `medium`, status `default`.
+Shown on the default variant: selection `off`, size `medium`, status `default`.
 
 1. **Track** — The pill-shaped track, twice as wide as it is tall; a person clicks the whole labeled row, not the track alone.
 2. **Thumb** — The thumb, which moves from one end of the track to the other; its position shows the state.
@@ -107,7 +107,7 @@ The atom has no copy of its own; all label, helper and error text belongs to the
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 40 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 40 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -115,8 +115,8 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `track` | frame | every member |
-| `track/thumb` | frame | every member |
+| `track` | frame | every variant |
+| `track/thumb` | frame | every variant |
 | `track/focusRing` | instance | state=focus-visible |
 
 ### Spacing and size

@@ -17,7 +17,7 @@ A slider picks an approximate value, or a range between two values, by moving a 
 
 ## Anatomy
 
-Shown on the default member: size `medium`, type `single`, header `value`.
+Shown on the default variant: size `medium`, type `single`, header `value`.
 
 1. **Container** — The slider: the field (label, value, track and milestones), then the optional inputs and message. It fills its column.
 2. **Field** — The header, the track and the milestones, with no space between them.
@@ -166,7 +166,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 120 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 120 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -174,24 +174,24 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/field` | frame | every member |
+| `container` | frame | every variant |
+| `container/field` | frame | every variant |
 | `container/field/header` | frame | header=value or both or label |
-| `container/field/header/valueSingle` | text | 30 of 120 members |
-| `container/field/control` | frame | every member |
-| `container/field/control/track` | frame | every member |
-| `container/field/control/track/bar` | frame | every member |
-| `container/field/control/track/thumb` | instance | every member |
-| `container/field/control/track/spaceEnd` | frame | every member |
-| `container/field/milestones` | frame | every member |
-| `container/field/milestones/minLabel` | text | every member |
-| `container/field/milestones/milestone` | text | every member |
-| `container/field/milestones/maxLabel` | text | every member |
-| `container/inputs` | frame | every member |
+| `container/field/header/valueSingle` | text | 30 of 120 variants |
+| `container/field/control` | frame | every variant |
+| `container/field/control/track` | frame | every variant |
+| `container/field/control/track/bar` | frame | every variant |
+| `container/field/control/track/thumb` | instance | every variant |
+| `container/field/control/track/spaceEnd` | frame | every variant |
+| `container/field/milestones` | frame | every variant |
+| `container/field/milestones/minLabel` | text | every variant |
+| `container/field/milestones/milestone` | text | every variant |
+| `container/field/milestones/maxLabel` | text | every variant |
+| `container/inputs` | frame | every variant |
 | `container/inputs/inputSingle` | instance | type=single |
-| `container/message` | instance | every member |
+| `container/message` | instance | every variant |
 | `container/field/header/label` | instance | header=both or label |
-| `container/field/header/valueRange` | text | 30 of 120 members |
+| `container/field/header/valueRange` | text | 30 of 120 variants |
 | `container/field/control/track/spaceStart` | frame | type=range |
 | `container/field/control/track/thumbMin` | instance | type=range |
 | `container/inputs/inputMin` | instance | type=range |
@@ -282,7 +282,7 @@ Keyed by `size`, `type`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/field/header/valueSingle` | `type.body.sm.default` |
 | size=medium | `container/field/milestones/minLabel` | `type.body.xs.default` |

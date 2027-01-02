@@ -459,7 +459,8 @@ const plural = (n: number): string => `${n} set${n === 1 ? '' : 's'}`;
 const FACET_WORD: Readonly<Record<FacetView, string>> = { size: 'size', color: 'color', type: 'text', effect: 'effects', layout: 'layout', content: 'contents' };
 const partWord = (p: string): string => p.replace(/[-_]+/g, ' ').trim();
 /** What an engine update moved, in one line (#3082 Q811 A): each part and what moved in it, each part added or
- *  dropped, then the variants; three at most, then how many more. DRAFT (Q2909.10 A). */
+ *  dropped, then the variants; three at most, then how many more. DRAFT (Q2909.10 A), except the "Prism3 update" lead and "its drawing changed" (approved
+ *  by the owner, 2027-01-01). */
 export const engineWhy = (m: MovedView): string => {
   const items = [
     ...m.parts.map((p) => `${partWord(p.part)} ${p.facets.map((f) => FACET_WORD[f]).join(' and ')}`),
@@ -467,8 +468,8 @@ export const engineWhy = (m: MovedView): string => {
     ...m.dropped.map((p) => `drops ${partWord(p)}`),
     ...(m.set ? ['variants'] : []),
   ];
-  if (!items.length) return 'Engine update: its drawing changed';
-  return `Engine update: ${items.slice(0, 3).join(', ')}${items.length > 3 ? `, ${items.length - 3} more` : ''}`;
+  if (!items.length) return 'Prism3 update: its drawing changed';
+  return `Prism3 update: ${items.slice(0, 3).join(', ')}${items.length > 3 ? `, ${items.length - 3} more` : ''}`;
 };
 
 /** #3713 (3 of 4): why Update file is disabled, said beside it; null while it is enabled, and while the check is out
@@ -615,7 +616,7 @@ export const UPDATE_COPY = {
   updateStep: 'Update sets in place',
   /** A due set's one-line reason (#3082 Q811 A): a setting it follows, or what an engine update moved in its drawing. */
   dueWhy: (d: Extract<SetDueView, { state: 'due' }>): string => (d.reason === 'engine' ? (d.moved ? engineWhy(d.moved) : UPDATE_COPY.engineUnprinted)
-    : d.reason === 'executor' ? 'Engine update: Prism3 draws components differently' : d.reason === 'panel' ? 'Engine update: Prism3 draws usage sheets differently'
+    : d.reason === 'executor' ? 'Prism3 update: it draws components differently' : d.reason === 'panel' ? 'Prism3 update: it draws usage sheets differently'
     // #4895 (approved by the owner, 2026-12-04): only the description Prism3 writes on the set moved.
     : d.reason === 'description' ? 'Due · its description changed'
     // #5012 (Q5012.2 A, DRAFT wording approved by the owner, 2026-12-17): the set was moved away from its labels,
@@ -624,8 +625,8 @@ export const UPDATE_COPY = {
     : d.reason === 'labels' ? 'Due · its canvas labels weren’t drawn'
     : d.reason === 'moved' ? 'Due · the set moved' : 'Due · its settings changed'),
   /** #3090 finding 1: an engine update over a set recorded before Prism3 kept a print of its drawing, so nothing can be
-   *  named; the next update records the print. DRAFT (Q2909.10 A). */
-  engineUnprinted: 'Engine update: built by an earlier Prism3, so the changes can’t be listed',
+   *  named; the next update records the print. Approved by the owner, 2027-01-01 (Q2909.10 A). */
+  engineUnprinted: 'Prism3 update: built by an earlier version, so the changes can’t be listed',
   /** #3302 (the owner's Q3302.1–.3 A, 2026-11-02; the strings approved as written): the check's progress in the dialog's
    *  foot, "Reading this file…" until every set is found, then "Checked n of N sets"; and the line of the set being
    *  checked now. A set not reached yet has no line. */
@@ -638,8 +639,8 @@ export const UPDATE_COPY = {
     [`Couldn’t check the sets: ${why.replace(/[.\s]+$/, '')}`, ...(out.length ? [`Left out of this update: ${andList(out)}`] : []), ...(ended ? [] : ['Close this and try again.'])].join('. '),
   /** #6758, DRAFT: the second line of a ticked row such a run leaves out. */
   notChecked: 'Not in this update · its check failed',
-  /** #3421 (DRAFT, Q3421.1): a set only Theme's variables and styles block, with Theme ticked. */
-  afterTheme: 'Updated after Theme — Theme writes the variables and styles it binds first',
+  /** #3421 (approved by the owner, 2027-01-01, Q3421.1): a set only Theme's variables and styles block, with Theme ticked. */
+  afterTheme: 'Updated after Theme — Theme first writes the variables and styles it uses',
   /** #5252 (the owner's option D, 2026-12-11; the words as mocked in "Option D: grouped"): the Queue's subgroup for the sets
    *  Theme unblocks, its heading (its count beside it, #5867) and the reason said once under it, in place of `afterTheme` on every row. */
   afterThemeTitle: 'After Theme',
@@ -647,11 +648,12 @@ export const UPDATE_COPY = {
     : 'Theme writes the variables and styles these sets bind first, so they update after Theme.',
   checked: (c: CheckedSetView, theme = false, nameOf?: (id: string) => string): string => c.blocked ? (theme && c.themeBlocked ? UPDATE_COPY.afterTheme : blockedLine(c.reasons, theme, nameOf))
     : c.upToDate ? 'No variant changes' : checkedLine(c),
-  /** #3421 (owner decision Q39 A; DRAFT, Q3421.3–.6): the Kept edits section, and each kept set's line. */
+  /** #3421 (owner decision Q39 A; DRAFT, Q3421.3–.6, except `keptLine`, approved by
+   *  the owner, 2027-01-01): the Kept edits section, and each kept set's line. */
   kept: 'Kept edits',
   keptSub: (n: number): string => `${plural(n)} ${n === 1 ? 'holds' : 'hold'} hand edits over changes Prism3 makes. Each stays here until Use Prism3’s is chosen for it, or its edits stop being listed.`,
   keptLine: (h: { readonly members: number; readonly changes: readonly string[] }): string =>
-    `${h.members} variant${h.members === 1 ? ' keeps' : 's keep'} out ${h.changes.length} of Prism3’s values${h.changes.length ? `: ${h.changes.slice(0, 3).join(', ')}${h.changes.length > 3 ? `, ${h.changes.length - 3} more` : ''}` : ''}`,
+    `${h.members} variant${h.members === 1 ? ' keeps' : 's keep'} your edits in place of ${h.changes.length} of Prism3’s values${h.changes.length ? `: ${h.changes.slice(0, 3).join(', ')}${h.changes.length > 3 ? `, ${h.changes.length - 3} more` : ''}` : ''}`,
   /** #5484 (Q-HE2 A), DRAFT: the name of a set's two choices, as a group. */
   keptChoice: (name: string): string => `Edits on ${name}`,
   /** #2956 (owner decisions 2026-11-17, approved): the state, its two actions and the quiet reason line, shown only when
@@ -941,8 +943,8 @@ export const UPDATE_COPY = {
   /** DRAFT (#5392): an empty former page's second line and status word, and the note under Pages. */
   /** #4882 (Q-DX9 A), DRAFT for the owner: the cover's second line. */
   cleanCoverLine: 'Cover · set to None in Docs',
-  /** #6846, DRAFT. */
-  cleanPageLine: 'Page a move left empty · Prism3 can’t tell who made it',
+  /** #6846. DRAFT, except `cleanPageLine` (approved by the owner, 2027-01-01). */
+  cleanPageLine: 'Page left empty by a move · Prism3 can’t tell who made it',
   cleanPagesNote: 'A page is listed only while nothing else is on it, and removed only if that is still so.',
   cleanWord: { stale: 'Stale', panels: 'Set to None', specs: 'Set to None', guides: 'Set to None', cover: 'Set to None', retired: 'Retired', empty: 'Empty' },
   /** A held row's second line, in place of its own. */
@@ -955,7 +957,7 @@ export const UPDATE_COPY = {
   /** DRAFT (#5198 slice 4): the chevron's accessible name, which the board draws as a bare chevron. */
   cleanSlideOpen: (collection: string): string => `Stale variables in ${collection}`,
   /** #1577: the styles admitted by their description alone, named under Styles (not on the board; asked on #5198). */
-  cleanConsequence: 'Deleting a style or variable unbinds any layer that uses it.',
+  cleanConsequence: 'Deleting a style or variable removes it from any layer that uses it.',
   remove: (n: number): string => `Remove ${n} item${n === 1 ? '' : 's'}`,
   /** #3711 (Q-UF2 A), DRAFT: the button while the update passes changes on to files that use the library, and the
    *  callout above it that names each one. */
@@ -1021,9 +1023,9 @@ export const blockedWhy = (line: string, nameOf: (id: string) => string = (id) =
   if (/^an axis Prism3 removed would collapse variants/.test(line))
     return { why: 'a property it drops would merge variants into one.', next: null };
   // D3721.4: only the agent's Adopt clears this, and Studio has none; its write path is #3714.
-  if ((m = line.match(/^the axes change, and (\d+) members? not built by Prism3/)))
+  if ((m = line.match(/^the axes change, and (\d+) variants? not built by Prism3/)))
     return { why: `its properties change, and ${s_(Number(m[1]), 'variant', 'variants')} not built by Prism3 would be left behind.`, next: 'Remove the extra variants in Figma, or send it with Report a problem.' };
-  if ((m = line.match(/^renaming (.+) would give it the name of another member \((.+)\)$/)))
+  if ((m = line.match(/^renaming (.+) would give it the name of another variant \((.+)\)$/)))
     return { why: `renaming ${m[1]} would clash with ${m[2]}.`, next: 'Rename or remove one of them in Figma.' };
   if ((m = line.match(/^(\d+) variants share the coordinate (.+?) \(/)))
     return { why: `${m[1]} variants share one name, ${m[2]}.`, next: 'Rename or remove the extra one in Figma.' };

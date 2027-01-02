@@ -17,7 +17,7 @@ A small, static marker of one of three types. A status label is short text in th
 
 ## Anatomy
 
-Shown on the default member: type `status`, style `contained`, size `medium`, emphasis `subtle`, tone `neutral`.
+Shown on the default variant: type `status`, style `contained`, size `medium`, emphasis `subtle`, tone `neutral`.
 
 1. **Surface** — The badge body, sized by what it holds: a small-radius label around a status text, a circle around one digit that grows into a pill, or the round dot itself. A subtle status label is the tone's tint with a 1px edge in the tone's border color, drawn inside the edge so it adds no size. A bold badge is the solid tone fill with no edge. Neither paints an interactive color. In the inline style it paints nothing and has no padding: a dot and the label on one text line, as tall as the line.
 2. **Dot cell** — A cell one line of the label tall, at the start of an inline status. It centers the dot on the first line, so the dot stays there when the label wraps.
@@ -129,7 +129,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 50 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 50 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -137,7 +137,7 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `surface` | frame | every member |
+| `surface` | frame | every variant |
 | `surface/label` | text | type=status |
 | `surface/dotCell` | frame | style=inline |
 | `surface/dotCell/statusDot` | frame | style=inline |
@@ -195,7 +195,7 @@ Keyed by `size`, `style`, `type`.
 
 Keyed by `size`, `style`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium, style=contained | `surface/label` | `type.label.sm.emphasis` |
 | size=medium, style=contained | `surface/count` | `type.label.sm.emphasis` |

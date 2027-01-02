@@ -285,7 +285,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     } else body.push(plan.off.length > 1 ? 'No overrides are set in either mode.' : 'No overrides are set in this mode.');
     // An added brand's own mode doesn't stop the change (#1946): it carries its own per-mode input, so the confirm has
     // nothing to say about it.
-    body.push(`Turning ${MODE_NAME[mode]} on again starts from Auto.`);
+    body.push(`Turning ${MODE_NAME[mode]} on again starts from Automatic.`);
     return inlineConfirm('mode-off-confirm', {
       // Every item the list names counts: role overrides, per-mode settings, anchors and surfaces.
       title: `Turn off ${MODE_NAME[mode]}${plan.off.length > 1 ? ' and high contrast dark' : ''}${plan.drops.length ? `: drops ${plural(plan.drops.length, 'setting')}` : ''}`,
