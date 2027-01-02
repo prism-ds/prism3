@@ -16,7 +16,7 @@
  * resolved, less the general patterns no component plays (`PATTERNS_WITHOUT_COMPONENT`), so a brand that moves a component's
  * track onto one brings it out.
  */
-import { MOTION_PRESET_DEFAULTS, PATTERNS_WITHOUT_COMPONENT, exitStepOf, presetAdvisories, presetSlotTargets, type Theme } from '@prism3/engine';
+import { MOTION_PRESET_DEFAULTS, motionOnPhone, PATTERNS_WITHOUT_COMPONENT, exitStepOf, presetAdvisories, presetSlotTargets, type Theme } from '@prism3/engine';
 import { currentMode, theme } from '../state/store';
 import { presetIsOwn } from '../state/feel-input';
 import { presetSlotSet, type PresetHalf } from '../state/motion-input';
@@ -25,7 +25,7 @@ import { motionContext, sideOf } from '../preview/motion-context';
 import { tileScene, trackTiming } from '../preview/sections/index';
 import { glyph, h, hook, pickedMark } from '../shell/dom';
 import { stateLine, subLine } from '../ui/lever-kit';
-import { DETAILS_COPY, PRESET_GROUPS, PRESET_SAYS, WALL_COPY as W } from '../ui/motion-words';
+import { DETAILS_COPY, PHONE_COPY, PRESET_GROUPS, PRESET_SAYS, WALL_COPY as W } from '../ui/motion-words';
 
 const reducedMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -112,6 +112,11 @@ const chosen = (mo: Theme['motion'], o: WallOpts, say: (t: string) => void): HTM
   if (p.exit) {
     box.append(stepper(mo, preset, 'exit', o, say));
     if (presetSlotSet(preset, 'exit', 'duration') === undefined && stepOf(p.exit) !== null) box.append(subLine(W.follows));
+  }
+  // What a phone plays instead (#1756), where the brand says so: read here, set under All details.
+  if (mo.phonePresets?.some((x) => x.preset === preset)) {
+    const ms = (path: string): string => `${trackTiming(motionOnPhone(mo), currentMode, path).ms}ms`;
+    box.append(hook(subLine(PHONE_COPY.now(ms(preset), p.exit ? ms(`${preset}.exit`) : null)), 'preset-tweak-phone'));
   }
   const all = hook(h('button', 'p3-btn p3-btn-ghost p3-mo-nav'), 'preset-tweak-details');
   all.type = 'button';

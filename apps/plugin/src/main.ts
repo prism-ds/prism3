@@ -20,6 +20,7 @@
  */
 import { movedSetsOf, type MarkNode } from './set-moved';
 import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, buildMeanwhileLines, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote, typeLeftBehindNotes } from './apply-summary';
+import { missNoteOf } from './miss-note';
 import { ENGINE_VERSION, currentDefId, currentRtlComponents, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
@@ -1552,9 +1553,12 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     // Every reading kept, for the end-of-run summary. 54 objects for a 648 build — the memory is nothing
     // and the alternative is a running aggregate that cannot report a distribution.
     const reports: ComponentProgress[] = [];
+    const depLines = new Map<string, readonly string[]>();
     const { alsoBuilt, r } = await labelAfterBuilds(async (landed: Landed) => {
       const alsoBuilt = await prebuildDependencies(def, {
-        defs: cat.defs, project, host: figma as unknown as DepHost, build: (d) => buildOne(d, [], landed),
+        defs: cat.defs, project, host: figma as unknown as DepHost,
+        // #6972: each one's miss lines kept, so its sizes are counted apart too.
+        build: async (d) => { const one = await buildOne(d, [], landed); depLines.set(d.id, one.misses.filter((x) => !/^member .* -> (ALREADY PRESENT|STALE) /.test(x))); return one; },
       });
       const r = await buildOne(def, reports, landed);
       return { alsoBuilt, r };
@@ -1572,7 +1576,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       // #4185 B: the screen gets a count, never the list: a starved file can produce one miss per binding per
       // member. The lines go to the console (every one) and the in-memory run log (at most REASONS_MAX).
       const real = r.misses.filter((x) => !/^member .* -> (ALREADY PRESENT|STALE) /.test(x));   // #4185 B: one line on screen;
-      const missNote = missesLine(real.length);   // each engine-internal miss line goes to the run log (`annotate`) and the console
+      const missNote = missNoteOf(real);   // each engine-internal miss line goes to the run log (`annotate`) and the console
       if (real.length) console.log(`[prism3] build ${def.id}: ${real.length} misses\n${real.join('\n')}`);
       // THE STALE REASON, appended once (#827) — see `staleNote` for why the reason and the remedy are
       // one clause. The per-member STALE lines are not on screen (`real` drops them), so this one clause is
@@ -1620,7 +1624,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       const buildCauses = [...(own ? [] : r.set === null
         ? [cause('bad', def.id, CAUSE_WHAT.failed, [head[0], ...(missNote ? [missNote] : [])])]
         : [cause('warn', def.id, CAUSE_WHAT.built, [...(missNote ? [missNote] : []), ...(r.stale && staleItem ? [staleItem] : [])])]),
-        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [missesLine(d.misses)])),
+        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [depLines.has(d.id) ? missNoteOf(depLines.get(d.id)!) : missesLine(d.misses)])),
         ...unfinished.map((d) => cause('warn', d.id, CAUSE_WHAT.built, d.l.map((x) => x.slice(`${d.id}: `.length))))];
       // A missing furniture template makes the run a warning (Q284.3 A, `withTemplateWarning`); a missing `_Doc-block` is
       // the run's note, with the fix that works on this file (#3467 Q2 A, Q5 A; `fix` is read before the settle, above).
