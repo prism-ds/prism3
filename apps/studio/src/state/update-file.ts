@@ -151,8 +151,6 @@ export const ticksWith = (d: Ticks, p: Picks, sets: readonly string[]): Ticks =>
   return { ...d, setup: item('setup'), theme: item('theme'), guides: item('guides'), panels: item('panels'), specs: item('specs'), cover: item('cover'),
     update: new Set(sets.filter((id) => pickedOf(p, id))), kept: new Map([...p.kept].filter(([id]) => sets.includes(id) || pickedOf(p, id))) };
 };
-/** #2956: the quiet reason line under an Updates off set: only when it turned off by itself (`auto`), else null. */
-export const offReasonOf = (d: SetDueView | undefined): string | null => (d?.state === 'off' && d.by === 'auto' ? UPDATE_COPY.offReason : null);
 /** #5510 (owner decision Q-RC11 A): why a right-to-left set waits for a later update while Theme isn't in this one, or null
  *  when it doesn't: the file has no Arabic type yet, or its saved brand, which a build reads, doesn't list the set (review of
  *  #6604). Theme writes both. */
@@ -168,7 +166,7 @@ export const offRowsOf = (catalog: Catalog, f: Pick<FileSets, 'present' | 'due' 
   const has = (id: string): boolean => catalog.some((e) => e.id === id), byList = (id: string): boolean => { const d = f.due[id]; return d?.state === 'off' && d.by === 'list'; };
   const unlisted = f.present.filter((id) => ltrIdOf(id) !== id && (byList(id) || !has(id)));
   return [
-    ...offSetsOf(catalog, f).filter((id) => !unlisted.includes(id)).map((id) => ({ id, line: offReasonOf(f.due[id]), turnOn: true })),
+    ...offSetsOf(catalog, f).filter((id) => !unlisted.includes(id)).map((id) => ({ id, line: null, turnOn: true })),
     ...unlisted.filter((id) => !isPrivate(id)).map((id) => ({ id, line: has(id) ? waitsForTheme(f, id, false) : UPDATE_COPY.offUnlisted, turnOn: false })),
   ];
 };
@@ -656,10 +654,9 @@ export const UPDATE_COPY = {
     `${h.members} variant${h.members === 1 ? ' keeps' : 's keep'} your edits in place of ${h.changes.length} of Prism3’s values${h.changes.length ? `: ${h.changes.slice(0, 3).join(', ')}${h.changes.length > 3 ? `, ${h.changes.length - 3} more` : ''}` : ''}`,
   /** #5484 (Q-HE2 A), DRAFT: the name of a set's two choices, as a group. */
   keptChoice: (name: string): string => `Edits on ${name}`,
-  /** #2956 (owner decisions 2026-11-17, approved): the state, its two actions and the quiet reason line, shown only when
-   *  the update turned it off by itself. The group's line and the actions' accessible names are DRAFT. */
+  /** #2956 (owner decisions 2026-11-17, approved): the state and its two actions. The group's line and the actions'
+   *  accessible names are DRAFT. */
   off: 'Updates off',
-  offReason: 'Turned off when an update couldn’t apply around your edits.',
   /** DRAFT (#5510): a right-to-left set the brand no longer lists. */
   offUnlisted: 'Not in this brand’s right-to-left list any more, so it isn’t updated.',
   /** The owner's words (Q-RC11 A). */
@@ -684,7 +681,7 @@ export const UPDATE_COPY = {
     const n = c.noBaseline, one = n === 1, it = one ? 'it' : 'them', stuck = c.overwriteEnds?.stuck ?? 0;
     return `Waits for you: Prism3 has no record of ${one ? '1 variant' : `${n} variants`}. `
       + (c.handEdited ? `${UPDATE_COPY.handChoice.unrecorded} replaces ${it} and keeps the edits on the ${c.handEdited === 1 ? '1 variant' : `${c.handEdited} variants`} edited by hand. ${UPDATE_COPY.handChoice.overwrite} replaces those too. ` : `${UPDATE_COPY.handChoice.overwrite} replaces ${it}. `)
-      + (stuck ? `Keep mine can’t keep ${it} here: this update changes the layers of ${one ? 'it' : stuck === n ? 'all of them' : `${stuck} of them`}, so it would leave ${stuck === 1 ? 'that one' : 'those'} and turn this set’s updates off.`
+      + (stuck ? `Keep mine can’t keep ${it} here: this update changes the layers of ${one ? 'it' : stuck === n ? 'all of them' : `${stuck} of them`}, so it would leave ${stuck === 1 ? 'that one as it is' : 'those as they are'}.`
         : c.handEdited ? `Keep mine keeps them all as they are, in later updates too, stops listing those edits${n < c.members ? ', and updates the rest' : ''}.`
         : `Keep mine keeps ${it} as ${one ? 'it is' : 'they are'}, in later updates too${n < c.members ? ', and updates the rest' : ''}.`);
   },

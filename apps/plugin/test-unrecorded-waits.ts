@@ -134,13 +134,12 @@ for (const [what, edit, kept] of [
   // A version that drops a layer can't keep a variant whole and update it too: it is left, as an edited one is.
   const w = await world(), m = w.at(A), fewer = NEXT.map((p) => { const q = clone(p), c = part(q.root, 'content'); c.children = c.children.filter((x: Any) => x.name !== 'leadingVisual'); return q; });
   w.forget(m);
-  const CANT = "Keep mine can't keep it here: this update adds, removes or moves layers in it, so it would leave that one and turn this set's updates off", row = checkedSetOf((await w.check(tag(fewer))).sets[0]!, 'tag');
+  const CANT = "Keep mine can't keep it here: this update adds, removes or moves layers in it, so it would leave that one as it is", row = checkedSetOf((await w.check(tag(fewer))).sets[0]!, 'tag');
   const was = faceOf(m), { o } = await w.run(tag(fewer), { handEdits: 'accept' });
   ok(row.rebuilds?.includes(SAY(CANT)) === true && !row.overwriteEnds?.accept && row.overwriteEnds?.stuck === 1, `accept/restructured, said before: the row says Accept as baseline can’t keep it here, and doesn’t offer it as a way out (${JSON.stringify(row.overwriteEnds)}; ${row.rebuilds})`);
-  ok(faceOf(m) === was && o.skipped.length === 1 && o.skipped[0]!.member === A && o.updated.length === TAG.length - 1 && !!o.turnedOff, `accept/restructured: where the version drops a layer the variant is left whole and named, and the rest update (${JSON.stringify(o.skipped)}; ${o.updated.length})`);
-  w.set().setSharedPluginData('prism3', 'updatesOff', '');
+  ok(faceOf(m) === was && o.skipped.length === 1 && o.skipped[0]!.member === A && o.updated.length === TAG.length - 1 && w.set().getSharedPluginData('prism3', 'updatesOff') === '', `accept/restructured: where the version drops a layer the variant is left whole and named, the rest update, and the set's updates stay on (#6418) (${JSON.stringify(o.skipped)}; ${o.updated.length})`);
   const over = await w.run(tag(fewer), { handEdits: 'overwrite' });
-  ok(over.o.updated.includes(A) && !part(m, 'leadingVisual'), `accept/restructured, then overwrite: with updates back on, Overwrite writes it (${over.o.updated.length})`);
+  ok(over.o.updated.includes(A) && !part(m, 'leadingVisual'), `accept/restructured, then overwrite: Overwrite writes it (${over.o.updated.length})`);
 }
 
 {

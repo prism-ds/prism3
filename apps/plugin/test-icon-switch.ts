@@ -25,11 +25,14 @@
  *   · a variant with no record not asked, kept or skipped (`ownSwaps`) → `no record/…`;
  *   · one the plan no longer has asked too → `no record/retired, …`;
  *   · only the variants the run writes asked for an icon of somebody's → `chosen/a layer …`;
+ *   · an icon somebody swapped on a turned-off size not asked (`offIds`) → `turned off/swapped`; one Prism3 switched itself taken for theirs (`shown`) → `turned off/switched twice`; held
+ *     under Use Prism3's → `turned off/swapped, Use Prism3's`;
  *   · a library's icon swapped for the file's of the same name (`libraryStays` false) → `library/one variant`, `library/a part's own icon, keep`; the default moved over one → `library/untouched,
  *     Keep mine`; over one no variant shows → `library/start alone`; kept under Use Prism3's as well (`keepsLibrary` true) → `library/no record, Use Prism3's`, `library/a part's own icon, overwrite`, and the default alone → `library/start alone, Use Prism3's`;
  *     any component of the name taken for a library's → `library/not a library's`; not said in the result → `library/…, named`; known by the plan's name alone
  *     → `library/Prism3's renamed, …`; somebody's own swap said to be Prism3's renamed (`picked`, `pickedStart` empty) → `library/swapped in, …`; a default Figma can't find not said → `library/start not found, …`.
  */
+import { coordKey } from '@prism3/engine';
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
@@ -294,6 +297,45 @@ for (const how of ['renamed', 'still there', 'Prism3\'s', 'another core name'] a
   search.plans = WAS;
   const s = await w.check(), named = s.handEdits.filter((h) => h.path.endsWith('/leadingVisual')).map((h) => h.member);
   ok(same(named, [a.name]), `renamed/and accepted: a fade accepted before the icon was renamed is still named and kept, on that variant alone (${named.length})`);
+}
+
+console.log('An icon somebody chose on a size the brand turned off (#7225)');
+for (const how of ['swapped', 'only faded'] as const) {
+  const w = await world(), t = w.targets.find((x) => x.def === 'search-field')!, size = /size=(\w+)/.exec(w.set.children[0].name)![1], of = (n: { name: string }): boolean => n.name.includes(`size=${size}`);
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
+  await w.record();
+  const a = w.set.children.find(of)!, icon = w.icon(a);
+  if (how === 'swapped') w.show(a, w.comp(MINE)); else icon.opacity = 0.4;
+  t.plans = PLANS.filter((p) => !of({ name: planComponentName(p) }));
+  (t as { sizes?: unknown }).sizes = { off: new Map(PLANS.filter((p) => of({ name: planComponentName(p) })).map((p) => [coordKey(planComponentName(p))!, p])) };
+  const r = await w.run(), rest = [...new Set(w.set.children.filter((m) => !of(m)).map((m) => w.icon(m).mainComponent!.name))].join(), size0 = w.set.children.filter(of).length;
+  ok(r.updated === 6 - size0 && size0 > 0 && rest === SEARCH && icon.mainComponent!.name === (how === 'swapped' ? MINE : SEARCH), `turned off/${how} #7225: ${how === 'swapped' ? 'their icon stays there' : 'the new icon goes in there too'}, and the sizes that are on take Prism3's (${icon.mainComponent!.name}; ${rest}; ${r.updated} updated, ${size0} off; ${r.why})`);
+}
+{
+  // Prism3 moves the icon twice. The first switch reaches the faded variant too, and its record still names the icon before it.
+  const w = await world(), t = w.targets.find((x) => x.def === 'search-field')!, size = /size=(\w+)/.exec(w.set.children[0].name)![1], of = (n: { name: string }): boolean => n.name.includes(`size=${size}`);
+  const planned = (to?: string): AnatomyPlan[] => PLANS.filter((p) => !of({ name: planComponentName(p) })).map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; if (to) for (const n of nodes(q.root as unknown as P)) if (n.swapTarget === SEARCH) n.swapTarget = to; return q; });
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
+  await w.record();
+  const a = w.icon(w.set.children.find(of)!);
+  a.opacity = 0.4;
+  (t as { sizes?: unknown }).sizes = { off: new Map(PLANS.filter((p) => of({ name: planComponentName(p) })).map((p) => [coordKey(planComponentName(p))!, p])) };
+  t.plans = planned();
+  await w.run();
+  const first = a.mainComponent!.name;
+  t.plans = planned('icon/copy');
+  const r = await w.run(), starts = w.set.componentPropertyDefinitions[w.key].defaultValue === w.comp('icon/copy').id;
+  ok(first === SEARCH && starts && w.shows() === 'icon/copy', `turned off/switched twice #7225: an icon Prism3 switched itself on a faded variant isn't taken for somebody's, and the set goes on to the next one (${first} → ${w.shows()}; the start moved: ${starts}; ${r.why})`);
+}
+{
+  const w = await world(), t = w.targets.find((x) => x.def === 'search-field')!, size = /size=(\w+)/.exec(w.set.children[0].name)![1], of = (n: { name: string }): boolean => n.name.includes(`size=${size}`);
+  w.set.editComponentProperty(w.key, { defaultValue: w.comp(OLD).id });
+  await w.record();
+  w.show(w.set.children.find(of)!, w.comp(MINE));
+  t.plans = PLANS.filter((p) => !of({ name: planComponentName(p) }));
+  (t as { sizes?: unknown }).sizes = { off: new Map(PLANS.filter((p) => of({ name: planComponentName(p) })).map((p) => [coordKey(planComponentName(p))!, p])) };
+  const r = await w.run({ handEdits: 'overwrite' });
+  ok(w.set.componentPropertyDefinitions[w.key].defaultValue === w.comp(SEARCH).id && w.shows() === SEARCH, `turned off/swapped, Use Prism3's #7225: the set starts with Prism3's icon (${w.shows()}; ${r.why})`);
 }
 
 console.log("A library's icon, where the file holds one of the same name (#7061, owner decision A)");
