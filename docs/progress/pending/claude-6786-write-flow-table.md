@@ -12,8 +12,12 @@ next check is a second panel opened on the same file. Undo is read off the whole
 ### What it found
 - #7207: an agent's `update-components` is filed in History as "Build set", its preview included.
 - #7208: a newer release's refusal reads Failed for Theme, a brand change, adding a set and Docs' Update file.
+- #7242: a Stop that arrives just after the next set is announced leaves it unwritten, and its row can read Updated. It
+  showed first as a flake in CI.
 
 ### Traps for whoever extends it
+- A Stop click returns before the plugin has the message. A row that lets the run go on has to wait for it, or it
+  passes only when the machine is quick.
 - A panel closed part way is a held host call that is never released: Figma ends the plugin. Closing only the page left
   `main.js` running to the end.
 - A newer release's stamp has to be written as the write's own message arrives. Written earlier, the panel sometimes

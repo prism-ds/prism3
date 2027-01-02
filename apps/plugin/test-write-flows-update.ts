@@ -9,7 +9,7 @@
  *
  * INDEPENDENCE (docs/34): each row's words, rows and due sets are typed here. The four checks are `flow-table.ts`'s.
  */
-import { atProgress, closeWorld, editBrandColor, finish, go, openUpdates, openWorld, runFlow, settled, stop, untick, type Flow, type Observed, type Row } from './flow-table';
+import { atProgress, closeWorld, editBrandColor, finish, go, openUpdates, openWorld, rowWord, runFlow, settled, stop, untick, type Flow, type Observed, type Row } from './flow-table';
 import { dim, FOUR, setNamed } from './flow-files';
 import { BASELINE_KEY } from './src/member-baseline';
 import { BUILT_BY_KEY } from './src/build-stamp';
@@ -27,6 +27,11 @@ const during = async (r: Row, when: Parameters<Row['holdAfter']>[0], then: () =>
   await settled(r);
 };
 const DONE = /^File updated$/;
+/** Stop, pressed, and gone from the panel to the plugin's side of the bridge: the click alone can return before it has. */
+const pressStop = async (r: Row): Promise<void> => {
+  await stop(r).click();
+  for (const end = Date.now() + 10_000; !r.asked.some((m) => m.type === 'update-stop'); await new Promise((q) => setTimeout(q, 10))) if (Date.now() > end) throw new Error('premise: the panel never sent its Stop');
+};
 const ALL = { 'Variables and styles': 'Applied', Tag: 'Updated', Divider: 'Updated', Link: 'Updated' };
 const THEME_ONLY = { 'Variables and styles': 'Applied', Tag: 'Not run', Divider: 'Not run', Link: 'Not run' };
 const kept: readonly [string, (o: Observed) => boolean] = ['2: the edit is said to be kept', (o) => /your edit was kept/.test(o.drawer) && /Tag \| 1 edit kept/.test(o.drawer)];
@@ -43,12 +48,23 @@ const updates: Flow = {
       expect: { title: /^Stopped after Theme$/, history: 'With problems', rows: THEME_ONLY, due: ['divider', 'link', 'tag'] },
     },
     'stop-check': {
-      act: (r) => during(r, atProgress('update', 'check'), () => stop(r).click()),
+      act: (r) => during(r, atProgress('update', 'check'), () => pressStop(r)),
       expect: { title: /^Stopped after the check$/, history: 'With problems', rows: THEME_ONLY, due: ['divider', 'link', 'tag'] },
     },
     'stop-between': {
-      act: (r) => during(r, atProgress('update', 'work', 1), () => stop(r).click()),
+      act: (r) => during(r, atProgress('update', 'work', 1), () => pressStop(r)),
       expect: { title: /^Stopped after Divider$/, history: 'With problems', rows: { Tag: 'Updated', Divider: 'Updated', Link: 'Not run' }, due: ['link'], also: [kept] },
+    },
+    'stop-last': {
+      // Stop is pressed while the second set is written and reaches the plugin only once it has announced the last one, which it then leaves.
+      act: (r) => {
+        r.holdBack((m) => m.type === 'update-stop', atProgress('update', 'work', 2));
+        return during(r, atProgress('update', 'work', 1), () => pressStop(r));
+      },
+      expect: {
+        title: /^Stopped after Divider$/, history: 'With problems', rows: { Tag: 'Updated', Divider: 'Updated' }, due: ['link'],
+        also: [kept, ['2: the set it announced and then left reads Not run', (o) => rowWord(o.drawer, 'Link') === 'Not run', '#7242']],
+      },
     },
     closed: {
       // Figma ends the plugin when its panel closes: the held call is never let go.
@@ -123,7 +139,6 @@ const updates: Flow = {
     },
   },
   cannot: {
-    'stop-last': 'no Stop is offered on the last set: nothing follows that it could skip (#6714)',
   },
 };
 
