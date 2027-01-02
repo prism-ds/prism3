@@ -46,7 +46,7 @@ import { activitySteps, fileHistory, onRunsKeptHere, runsKeptHere, kindOf, ENDIN
 import { startSaid, startEnded, startStepOf, NOTHING_DONE, stepsShown, type StartDone, type StartRead } from './state/start-steps';
 import { starterToAdd } from './state/starter-set';
 import { agentLinkOff, agentNotAwaited, agentOpensUpdates } from './shell/start-agent';
-import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
+import { openUpdateFile, updatesShown, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
 import type { BrandMovedLend } from './shell/brand-moved';
@@ -544,7 +544,7 @@ const startLend = (): StartLend => ({
   open: () => !firstRun(),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
-  ...(PRISM3_HOST === 'figma' ? { agent: { read: () => host.agentSeen, connect: (on) => commit.setAgentLink(on), openList: () => commit.openAgentApps() } } : {}),
+  ...(PRISM3_HOST === 'figma' ? { agent: { read: () => host.agentSeen, connect: (on) => { linkPressed(on); commit.setAgentLink(on); }, openList: () => commit.openAgentApps() } } : {}),
   ...(PRISM3_HOST === 'figma' ? { steps: {
     shown: startWaits,
     read: startRead,
@@ -605,7 +605,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (PRISM3_HOST === 'figma') startAgentWorks(!!host.agentWrite && SETS_UP.has(host.agentWrite.cmd));   // #6310 (Q-ST2 A)
   // #6310 (Q-AG3 B): the one time Updates opens by itself, for a person who began from Start's card.
   if (PRISM3_HOST === 'figma' && m.kind === 'agent-started' && m.writes && SETS_UP.has(m.cmd) && agentOpensUpdates()) openWhenNotTyping();
-  if (PRISM3_HOST === 'figma' && m.kind === 'agent-link-state' && !m.state.on) agentLinkOff();
+  if (PRISM3_HOST === 'figma' && m.kind === 'agent-link-state' && !m.state.on) { turnedOff = false; agentLinkOff(); }
   // #2879: any answer to the restore ends "Reading this file"; the library answer opens its home below.
   if (home?.kind === 'reading' && (m.kind === 'restore-input' || m.kind === 'restore-input-error' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-library')) home = null;
   // #4469: Export manifest's answer, downloaded as it lands. DRAFT file name, for owner approval.
@@ -2420,10 +2420,14 @@ const typesIn = (n: Element | null): n is HTMLElement => !!n && n.matches('texta
 /** A press is on its way: the mouse is down, or a tap is being turned into one. A field loses the keyboard here, before the
  *  press has reached its button. */
 let pressing = false;
+/** The person turned the link off and the host hasn't said so yet: a slow host doesn't open Updates (#6310). */
+let turnedOff = false;
+const linkPressed = (on: boolean): void => { turnedOff = !on; if (!on) agentLinkOff(); };
 // `main.ts` is imported with no window too (#5013).
 if (PRISM3_HOST === 'figma' && typeof window !== 'undefined') {
   window.addEventListener('mousedown', () => { pressing = true; }, true);
   for (const t of ['mouseup', 'dragend'] as const) window.addEventListener(t, () => { pressing = false; }, true);
+  window.addEventListener('p3-agent-link', (e) => linkPressed((e as CustomEvent<{ on: boolean }>).detail.on));
 }
 /** How long after a press the host has to answer it: one that turned the link off is heard before Updates looks. */
 const PRESS_ANSWER_MS = 500;
@@ -2433,9 +2437,15 @@ const openWhenNotTyping = (): void => {
   const field = document.activeElement;
   if (!typesIn(field)) { openUpdateFile(); return; }
   field.addEventListener('blur', () => {
-    const look = (): void => { if (host.agentSeen?.on !== false) openWhenNotTyping(); };
+    const since = updatesShown();
+    const look = (): void => {
+      // A second press on its way is waited for as the first was: the click runs in the same turn as `mouseup`, so a
+      // timer set there comes after it.
+      if (pressing) { window.addEventListener('mouseup', () => setTimeout(look, PRESS_ANSWER_MS), { once: true, capture: true }); return; }
+      // Opened meanwhile, or the link off: there is nothing left to open.
+      if (updatesShown() === since && !turnedOff && host.agentSeen?.on !== false) openWhenNotTyping();
+    };
     if (!pressing) { setTimeout(look, 0); return; }
-    // The click runs in the same turn as `mouseup`, so a timer set there comes after it.
     window.addEventListener('mouseup', () => setTimeout(look, PRESS_ANSWER_MS), { once: true, capture: true });
   }, { once: true });
 };

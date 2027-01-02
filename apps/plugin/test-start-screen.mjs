@@ -1395,6 +1395,50 @@ console.log('\nStart: Updates opens for your own agent (#6310)');
         ok((await page.evaluate(() => window.__pressed === true)) && (await p.drawer()), '#6310 leaving the field by a press elsewhere: the button does its job, then Updates opens');
         await end(p, 'a press elsewhere');
       }
+      // A second press held across the half second the first one started.
+      {
+        const p = await waiting(), { page } = p;
+        // Left by a press on the page's title, which does nothing of its own.
+        await hooks.hover(page.locator('[data-p3="review-title"]'));
+        await page.mouse.down();
+        await page.mouse.up();
+        await page.waitForTimeout(350);
+        await hooks.hover(page.locator('[data-p3="agent-toggle"]'));
+        await page.mouse.down();
+        await page.waitForTimeout(400);
+        await page.mouse.up();
+        await page.waitForTimeout(100);
+        const sent = await page.evaluate(() => window.__links);
+        await p.send(link(false));
+        await wait(p);
+        ok(JSON.stringify(sent) === '[false]' && !(await p.drawer()), `#6310 a second press within the half second: it does its job too, and Updates stays shut (${JSON.stringify(sent)}, open ${await p.drawer()})`);
+        await end(p, 'a second press');
+      }
+      // A host that takes longer than the wait to say the link is off.
+      {
+        const p = await waiting(), { page } = p;
+        await hooks.hover(page.locator('[data-p3="agent-toggle"]'));
+        await page.mouse.down();
+        await page.mouse.up();
+        await page.waitForTimeout(900);
+        const early = await p.drawer();
+        await p.send(link(false));
+        ok(!early && !(await p.drawer()), `#6310 a slow host: the press that turned the link off is remembered, so Updates doesn't open while the host answers (${JSON.stringify([early, await p.drawer()])})`);
+        await end(p, 'a slow host');
+      }
+      // Opened by hand with the press that left the field, and folded: it isn't opened again.
+      {
+        const p = await waiting(), { page } = p;
+        await hooks.hover(page.locator('[data-p3="update-file"]'));
+        await page.mouse.down();
+        await page.mouse.up();
+        await page.waitForTimeout(100);
+        const byHand = await p.drawer();
+        await hooks.click(page.locator('[data-p3="update-collapse"]').first());
+        await wait(p);
+        ok(byHand && !(await p.drawer()), `#6310 opened by hand as the field is left, then folded: it isn't opened again (${JSON.stringify([byHand, await p.drawer()])})`);
+        await end(p, 'opened by hand');
+      }
       {
         const p = await waiting(), { page } = p;
         await page.keyboard.press('Tab');

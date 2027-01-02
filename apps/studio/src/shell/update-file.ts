@@ -260,6 +260,9 @@ export type UpdateFileLend = {
 /** #4864: the mounted drawer's open, for the plugin's add notice (its View updates, `open-update-file`, read by the plugin's
  *  UI entry), and since #4992 S4 for History's "Update again" too. Nothing while no Updates drawer is mounted. */
 let opener: ((docs?: boolean) => void) | null = null;
+/** How many times the drawer has been opened, by anybody: a wait to open it by itself ends once somebody has (#6310). */
+let shows = 0;
+export const updatesShown = (): number => shows;
 /** `docs` (#4882, Q-DX2 A): Docs' own Update file. The drawer opens, checks, and starts a run of the Docs rows alone. */
 export const openUpdateFile = (docs = false): void => { opener?.(docs); };
 /** #4992 S3 (board B11): the minimized strip's line while a run goes, "Updating · 4 of 7 · Veil", or null with no run.
@@ -640,6 +643,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     endLinger();
     toast.hide();
     open = true;
+    shows++;
     tab = 'queue';
     pruneAsked = false;
     panelsAsked = false; specsAsked = false; earlierAsked = false; coverAsked = false;

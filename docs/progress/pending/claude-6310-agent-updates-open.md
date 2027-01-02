@@ -15,3 +15,7 @@ opened with **Open it** does.
 
 Delta fix: a press that leaves a field does its own job before Updates looks again (mouse, tap and keyboard), and a brand
 of your own held on a card names no agent when opened.
+
+Merged #7216 into the Theme row (both its badge and the agent line). A second press within the wait is waited for too, a
+drawer opened by hand meanwhile is left alone, and the person's own press to turn the link off is remembered however long
+the host takes.

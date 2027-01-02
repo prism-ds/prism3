@@ -267,6 +267,13 @@ export const mountAgentLink = (): void => {
   let shownShort: string | null = null;
   let shownError = false;
 
+  /** The person's own press on a switch of the link. Said to the panel too (#6310): one that turned it off is remembered
+   *  there, however long the host takes to answer. */
+  const switchLink = (on: boolean): void => {
+    window.dispatchEvent(new CustomEvent('p3-agent-link', { detail: { on } }));
+    post({ type: 'agent-link', on });
+  };
+
   // The Agent toggle (#5866): a rail tile that is a switch. A click switches the link: the main thread is the authority, so
   // the tile shows only the state it publishes (`render`), never its own click. Its tooltip repeats the word only where a
   // short window has dropped it (`rail.ts` `fit`), and otherwise shows only while it has something to add (`data-says`).
@@ -274,7 +281,7 @@ export const mountAgentLink = (): void => {
   const { btn: chip, mark: chipMark, tip: chipTip } = tile('agent-toggle', agentSwitchName(false));
   chip.classList.add('p3-agent-tile');
   chip.setAttribute('role', 'switch');
-  chip.addEventListener('click', () => post({ type: 'agent-link', on: !state?.on }));
+  chip.addEventListener('click', () => switchLink(!state?.on));
   const needs = hook(h('span', 'p3-agent-needs', '!'), 'agent-needs');
   needs.setAttribute('aria-hidden', 'true');
   needs.hidden = true;
@@ -322,7 +329,7 @@ export const mountAgentLink = (): void => {
   const homeStatus = hook(h('span', 'p3-home-agentstatus'), 'home-agent-status');
   homeStatus.id = 'p3-home-agent-status';
   homeText.append(h('span', 'p3-home-agenttitle', 'Agent link'), homeStatus);
-  const homeSwitch = switchEl('home-agent-switch', 'Agent link', () => post({ type: 'agent-link', on: !state?.on }));
+  const homeSwitch = switchEl('home-agent-switch', 'Agent link', () => switchLink(!state?.on));
   homeSwitch.el.setAttribute('aria-describedby', homeStatus.id);
   homeRow.append(homeText, homeSwitch.el);
 
@@ -364,7 +371,7 @@ export const mountAgentLink = (): void => {
   restore.addEventListener('click', () => post({ type: 'minimize-ui', minimized: false }));
   const turnOff = hook(h('button', 'p3-btn', 'Turn off'), 'agent-strip-off');
   turnOff.type = 'button'; turnOff.setAttribute('aria-label', 'Turn off Agent link'); turnOff.title = 'Turn off Agent link';  // #4184 6 A (DRAFT): the name says what it turns off; the 480px strip keeps the short word
-  turnOff.addEventListener('click', () => post({ type: 'agent-link', on: false }));
+  turnOff.addEventListener('click', () => switchLink(false));
   strip.append(stripDot, stripText, restore, turnOff);
   document.body.append(strip);
   let minimized = false;
