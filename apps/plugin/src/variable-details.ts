@@ -25,13 +25,14 @@ import { NS } from './persist-figma';
 import { EMISSION_KEY, fnv } from './theme-emission';
 import { clearPutDown, putDown, readPutDown } from './put-down';
 import { RECORD_PART } from './theme-record';
+import { countOf } from './count-of';
 
 export const DETAILS_KEY = 'themeDetails';
 const partKey = (i: number): string => `${DETAILS_KEY}.${i}`;
 export const DETAILS = ['description', 'scopes', 'code', 'hidden'] as const;
 export type Detail = (typeof DETAILS)[number];
 /** A variable whose own detail was left (`kept`), or written with no way to tell whose it was (`unsure`), by name. */
-export type DetailNote = { name: string; fields: Detail[] };
+export type DetailNote = { name: string; fields: Detail[]; /** A style's (#678), which is known here by its kind and name. */ style?: true };
 
 const PRINT = 5, NONE = '-'.repeat(PRINT);
 /** A list of scopes has no order. */
@@ -63,14 +64,14 @@ export const openDetails = (root: SharedDataPort, by: 'theme' | 'paste' = 'paste
 export const pastedSince = (root: SharedDataPort): boolean => { const ix = readIndex(root); return !ix || ix.open === 'paste'; };
 
 /** One Theme run's reading of them. `begin` before its first write; `asked` before each write of a field: true where it is a person's, and is to be left. */
-export type VariableDetails = { begin(): void; asked(id: string, name: () => string, f: Detail, held: unknown, want: unknown): boolean; made(id: string): void;
+export type VariableDetails = { begin(): void; asked(id: string, name: () => string, f: Detail, held: unknown, want: unknown, style?: boolean): boolean; made(id: string): void;
   stamp(): void; readonly kept: DetailNote[]; readonly unsure: DetailNote[] };
 export const variableDetails = (root: SharedDataPort): VariableDetails => {
   let ix: Index | null = null, last: Map<string, string> | null = null, sure = false;
   const now = new Map<string, string[]>(), mine = new Map<string, string[]>(), fresh = new Set<string>();
   const kept = new Map<string, DetailNote>(), unsure = new Map<string, DetailNote>();
-  const note = (to: Map<string, DetailNote>, id: string, name: () => string, f: Detail): void => {
-    const had = to.get(id) ?? { name: name(), fields: [] };
+  const note = (to: Map<string, DetailNote>, id: string, name: () => string, f: Detail, style?: boolean): void => {
+    const had = to.get(id) ?? { name: name(), fields: [], ...(style ? { style: true as const } : {}) };
     if (!had.fields.includes(f)) to.set(id, { ...had, fields: [...had.fields, f] });
   };
   const at = (s: string | undefined, i: number): string => s?.slice(i * PRINT, (i + 1) * PRINT) || NONE;
@@ -93,7 +94,7 @@ export const variableDetails = (root: SharedDataPort): VariableDetails => {
         openDetails(root, 'theme');
       } catch { /* a root that can't be read holds no record */ }
     },
-    asked: (id, name, f, held, want) => {
+    asked: (id, name, f, held, want, style) => {
       const i = DETAILS.indexOf(f), to = print(want), is = print(held);
       put(now, id, i, to);
       if (to !== at(last?.get(id), i)) ahead(id);
@@ -101,8 +102,8 @@ export const variableDetails = (root: SharedDataPort): VariableDetails => {
       if (is === to || fresh.has(id)) return false;
       const was = at(last?.get(id), i);
       if (was === is) return false;
-      if (is !== at(last?.get(id), DETAILS.length + i) && (!sure || was === NONE)) { note(unsure, id, name, f); return false; }
-      note(kept, id, name, f);
+      if (is !== at(last?.get(id), DETAILS.length + i) && (!sure || was === NONE)) { note(unsure, id, name, f, style); return false; }
+      note(kept, id, name, f, style);
       put(mine, id, i, is);
       return true;
     },
@@ -142,7 +143,7 @@ const fieldsOf = (l: readonly DetailNote[]): string => {
   const w = DETAILS.filter((f) => l.some((x) => x.fields.includes(f))).map((f) => WORD[f]);
   return w.length > 1 ? `${w.slice(0, -1).join(', ')} or ${w[w.length - 1]}` : w[0] ?? '';
 };
-const count = (l: readonly DetailNote[]): string => `${l.length} ${l.length === 1 ? 'variable' : 'variables'}`;
+const count = (l: readonly DetailNote[]): string => countOf(l.filter((x) => !x.style).length, l.filter((x) => x.style).length);
 /** Every one of them, for the run log: the result names three. */
 export const detailLines = (kept: readonly DetailNote[], unsure: readonly DetailNote[]): string[] => ([['kept as set by hand', kept], ['replaced, and may have been set by hand', unsure]] as const)
   .flatMap(([what, l]) => l.map((x) => `[prism3 #7102] ${x.name}: ${x.fields.map((f) => WORD[f]).join(', ')} ${what}`));

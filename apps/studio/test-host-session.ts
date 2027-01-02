@@ -550,7 +550,7 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   // ones kept past the next reading → `docs-state: edits read again`)
   const mine = { layer: '1:2', name: 'Badge', id: 'badge' }, withEdits = { guides: { ...row, edited: [] }, usage: { ...row, edited: [mine] }, specs: { ...row, edited: [] }, cover: { ...row, edited: [] } };
   const read = step(a.next, { kind: 'docs-state', seq: 2, state: withEdits, busy: false, error: null });
-  const edited = step(read.next, { kind: 'theme-edits', edits: { list: [{ id: '', variant: 'color/text', fields: [{ what: 'dark' }] }], print: 'a', styles: 0, contrast: '' } }), unsure = step(edited.next, { kind: 'theme-edits', edits: null });
+  const edited = step(read.next, { kind: 'theme-edits', edits: { list: [{ id: '', variant: 'color/text', fields: [{ what: 'dark' }] }], print: 'a', contrast: '' } }), unsure = step(edited.next, { kind: 'theme-edits', edits: null });
   ok(read.next.themeEdits === undefined && edited.next.themeEdits?.list.length === 1 && unsure.next.themeEdits === null && same(edited.topics, ['host:update']), 'theme-edits: the last answer is held, one that can\'t tell included, and the Updates drawer repaints');
   const gone = step(read.next, { kind: 'layers-gone', ids: ['1:2'] });
   ok(same(gone.next.layersGone, ['1:2']) && same(gone.topics, ['host:docstate', 'host:update']), 'layers-gone: the deleted ones are kept, and repaint Docs and the Updates drawer, which both show layers');

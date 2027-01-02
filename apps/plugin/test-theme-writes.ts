@@ -19,7 +19,7 @@
  *   same/float32        the same on a host that hands numbers back at float32. `Math.fround` dropped, or `/ 100` from
  *                       `samePct` → fails.
  *   color/writes        one color changed: every variable write is a value that moved, and each that moved is written.
- *   edited/<what>       somebody changes every value or link of the variables: each stays (#678). Or every one of a text style's field: Theme puts back every one.
+ *   edited/<what>       somebody changes every value or link of the variables: each stays (#678), and so does every text style's setting. But a font read through its two links is the links', and those are put back where the links are as Theme left them.
  *                       `theirs` not asked in `looked` → a variable's; a comparison dropped from `holdsRow` → the arm of that field.
  *   details/<what>      a description, scopes, a code name or the publishing switch set by hand is left and named (#7102). `asked` always false (`variable-details.ts`) → fails;
  *                       the held value printed in place of Prism3's → the second Theme of each fails; `unsure` not noted → `…, an older file`; no print on a stop → `details/stopped`.
@@ -136,7 +136,7 @@ console.log('One color changed');
   ok(differing(linesOf(fresh), linesOf(f)).length === 0, 'color/file: the file is what a new file with that brand holds');
 }
 
-console.log('Somebody changed it first: a variable\'s value stays (#678), and a text style\'s field is put back');
+console.log('Somebody changed it first: a variable\'s value stays, and a text style whole (#678)');
 {
   const other = (f: FileShim, v: Any): Any => f.vars.find((x) => x !== v && x.resolvedType === v.resolvedType && !Object.values(x.valuesByMode).some(isLink))!;
   const nudge = (x: Any): Any => (typeof x === 'number' ? x + 0.25 : typeof x === 'string' ? `${x} edited` : 'r' in x ? { ...x, r: x.r > 0.5 ? x.r - 0.01 : x.r + 0.01 }
@@ -169,7 +169,7 @@ console.log('Somebody changed it first: a variable\'s value stays (#678), and a 
     edit(f);
     const edited = differing(was, linesOf(f)).length;
     await again(f);
-    const left = differing(was, linesOf(f)), kept = !what.startsWith('a style') && !what.startsWith('an underline');
+    const left = differing(was, linesOf(f)), kept = what !== 'a style\'s font';
     ok(edited >= least && left.length === (kept ? edited : 0), `edited/${what}: ${edited} changed, ${left.length} left${left.length && !kept ? ` (${left[0]!.slice(0, 160)})` : ''}`);
   }
 }

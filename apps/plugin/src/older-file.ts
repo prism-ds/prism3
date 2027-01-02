@@ -137,7 +137,7 @@ export const movedFromRecord = async (host: ThemeHost, plansOf: () => ThemePlans
   const { file, values, styles } = await againstRecord(host, rec, plans, tick), by = new Map<string, string[]>();
   for (const [id, mode] of values.moved) by.set(id, [...by.get(id) ?? [], mode]);
   const vars = new Map((await (file.variables as VariablesApi).getLocalVariablesAsync()).map((v) => [v.id, v]));
-  return { moved: [...[...by].map(([id, modes]) => ({ id, modes })), ...styles.moved.map((id) => ({ id, modes: [''] }))], knows: (id, m) => !vars.has(id) || values.vouched(vars.get(id)!, m) };
+  return { moved: [...[...by].map(([id, modes]) => ({ id, modes })), ...styles.moved.map((id) => ({ id, modes: [''] }))], knows: (id, m) => (vars.has(id) ? values.vouched(vars.get(id)!, m) : styles.vouched.has(id) || styles.moved.includes(id)) };
 };
 
 /** The places in the file that the record can't vouch for, each by the variable's id and its mode's, or the style's id: none when the

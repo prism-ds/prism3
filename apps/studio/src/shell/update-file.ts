@@ -1657,7 +1657,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         box: pick('update-pick', on ? 'remove-item=theme' : 'add-item=theme', UPDATE_COPY.groupTheme, on, toggleTheme, on ? 'add-item=theme' : 'remove-item=theme') });
       // #678 (Q-HE4 A): what the update does with what somebody changed, as chosen. After the row is recorded for the run, whose own row doesn't carry it; the checkbox is described by it.
       const words = its === null ? [UPDATE_COPY.themeUnsure, ...(on ? [UPDATE_COPY.themeWritesAll] : [])].join(' ') : !found?.length ? null
-        : [lost ? UPDATE_COPY.themeDropped(themeHeld!.choice) : '', choice === null ? UPDATE_COPY.themeChoose(found.length) : choice === 'overwrite' ? (on ? UPDATE_COPY.useWhy(found.length, 0) : '') : on && its!.styles ? UPDATE_COPY.themeStyles(its!.styles) : ''].filter(Boolean).join(' ') || null;
+        : [lost ? UPDATE_COPY.themeDropped(themeHeld!.choice) : '', choice === null ? UPDATE_COPY.themeChoose(found.length) : choice === 'overwrite' ? (on ? UPDATE_COPY.useWhy(found.length, 0) : '') : ''].filter(Boolean).join(' ') || null;
       const text = row.querySelector('.p3-upd-qtext');
       if (words) {
         const note = line('update-theme-edits', words);

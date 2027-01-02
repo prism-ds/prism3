@@ -50,6 +50,7 @@ import { readsAsEngines, type StyleKind } from './prune-figma';
 import { fnv } from './theme-emission';
 import type { ThemeHost } from './theme-ports';
 import { KEPT, type HandValues } from './hand-values';
+import { realStyle } from './styles-kept';
 import { clearPutDown, putDown, readPutDown } from './put-down';
 import type { Moved } from './theme-edits';
 import { RECORD_PART } from './theme-record';
@@ -83,9 +84,9 @@ const textValue = (s: AnyStyle): unknown => {
 };
 
 /** A style's kind and name, which a duplicate keeps. */
-const styleKey = (s: AnyStyle): string => `${'paints' in s ? 'paint' : 'effects' in s ? 'effect' : 'layoutGrids' in s ? 'grid' : 'animationEntries' in s ? 'animation' : 'text'}/${s.name}`;
+export const styleKey = (s: AnyStyle): string => `${'paints' in s ? 'paint' : 'effects' in s ? 'effect' : 'layoutGrids' in s ? 'grid' : 'animationEntries' in s ? 'animation' : 'text'}/${s.name}`;
 /** A style's one value, whichever kind it is, and a variable's in one mode. */
-const styleValue = (s: AnyStyle): string => canon(('paints' in s ? unbound(s.paints) : 'effects' in s ? unbound(s.effects) : 'layoutGrids' in s ? unbound(s.layoutGrids)
+export const styleValue = (s: AnyStyle): string => canon(('paints' in s ? unbound(s.paints) : 'effects' in s ? unbound(s.effects) : 'layoutGrids' in s ? unbound(s.layoutGrids)
   : 'animationEntries' in s ? entriesPrint(s as unknown as AnimationStyleNode) : textValue(s)) ?? null);
 const varValue = (x: unknown): string => (typeof x === 'object' ? canon(x) : String(x));
 
@@ -179,11 +180,12 @@ export const writeNotes = (/** #678: where each value that moves is put down as 
       if (root && r) try { last = heldOf(root, brandMark(root).mark); going!.from(readPutDown(root, HELD_KEY).parts); } catch { /* a root that can't be read holds no stamp */ }
     },
     get started() { return started; },
-    wrote(node, modeId) {
+    wrote(given, modeId) {
+      const node = realStyle(given as object);   // what the style holds, kept or not (#678)
       const { id } = node as { id: string };
       themed.add(id);
       if (!this.hands?.left(id, modeId ?? '')) this.hands?.settled(id, modeId ?? '');
-      if (modeId === undefined) { const x = { '': styleValue(node as AnyStyle) }; set.set(id, x); styles.set(id, styleKey(node as AnyStyle)); put(id, x); return; }
+      if (modeId === undefined) { const x = { '': styleValue(node as AnyStyle) }; set.set(id, x); styles.set(id, styleKey(node as AnyStyle)); if (!this.hands?.left(id, '')) put(id, x); return; }
       const v = node as { variableCollectionId: string; valuesByMode: Record<string, unknown> };
       collections.add(v.variableCollectionId);
       const had = set.get(id);

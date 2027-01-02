@@ -651,7 +651,7 @@ const writesKnown = async (next: ThemeWrite, was: FileSeen, { mark, values }: Pi
  *  file still holds that brand with the values it wrote. Answers the file as it was just read, which the window knows. */
 class ThemeStop extends Error { constructor(readonly verdict: { loadable: boolean; variables?: true; edits?: true } | null, readonly line: string, readonly refusal?: OverrideRefusal, /** #678 */ readonly changed: readonly string[] = []) { super(line); } }
 /** #678: WHAT SOMEBODY CHANGED IS NO REASON TO STOP once it has been named. The panel's write goes on where the file still holds exactly the list the choice was made over, and nothing else moved;
- *  over any other list it stops, and the list is read again. An agent's goes on with each variable kept, and its result names them: only a style, which Theme still writes over, stops it. */
+ *  over any other list it stops, and the list is read again. An agent's goes on with each kept, and its result names them. */
 const stopTheme = async (next: ThemeWrite, sink: ActionSink, replace = false, edits?: EditChoice): Promise<Passed> => {
   const { input } = next;
   if (sink !== uiSink) {
@@ -677,6 +677,8 @@ const stopTheme = async (next: ThemeWrite, sink: ActionSink, replace = false, ed
   const stale = !!edits && !!look?.print && !shown;
   // Where nobody chose, each is kept, but for an agent's `replace` over what it was just told. Prism3's goes only where the list named the place: a variable Theme would take out has no line there, so it stays.
   const go = async (was: FileSeen | null = null, quiet = false): Promise<Passed> => {
+    // A theme that can't be read can't be told from one somebody changed, whatever was answered.
+    if (!values && mark) throw new ThemeStop(null, UNREAD_LINE, agent ? wholeRunRefusal('theme-values-moved') : undefined);
     const over = shown ? edits!.choice === 'overwrite' : agent && replace && was === agentTold;
     // A record that vouches for every place this write reaches says so of no other.
     const seen = look ?? (values && !values.bare ? await movedHere(figma, values, handBack()).catch(() => null) : null);
@@ -716,7 +718,7 @@ const stopTheme = async (next: ThemeWrite, sink: ActionSink, replace = false, ed
   const hand = !brandIsNew && comingKnown && look?.moved.length && (!look.sure ? !(await noLine()) : await fileAgrees(figma, mark, values, handBack(), next, apartOf(look))) ? look : null;
   // What this update doesn't reach is at no risk, and stays marked.
   const quiet = !!hand && await noLine();
-  if (hand && (shown || quiet || (agent && !replace && hand.sure && !hand.moved.some((m) => m.modes.includes(''))))) return go(null, quiet);
+  if (hand && (shown || quiet || (agent && !replace && hand.sure))) return go(null, quiet);
   if (agent) { agentTold = told; const r = wholeRunRefusal(brandIsNew ? 'theme-brand-moved' : 'theme-values-moved'); const names = await namesIn(next, look); throw new ThemeStop(null, `${r.line}${changedLine(names, !!look?.sure)}`, r, names); }
   fileTold = told;
   if (brandIsNew) {
@@ -738,6 +740,7 @@ const changedLine = (l: readonly string[], sure: boolean): string => (l.length ?
 const BRAND_MOVED_LINE = "This file’s brand changed since Prism3 last read it. Nothing was written. Load the file’s brand, or replace it with the one on screen.";
 const BRAND_MOVED_UNREAD = "This file’s brand changed since Prism3 last read it, and this version of Prism3 can’t read it. Nothing was written. You can replace it with the one on screen.";
 /** DRAFT (#678). */
+const UNREAD_LINE = 'Prism3 couldn’t read this file’s variables and styles, so it can’t tell what somebody changed. Nothing was written. Try again, or close the plugin and open it again.';
 const EDITS_MOVED_LINE = 'Somebody changed variables or styles by hand, and the list in Updates is new since you last saw it. Nothing was written. Look at the list, then update again.';
 const VALUES_MOVED_LINE = "Prism3 can’t tell whether this file’s variables and styles are still its saved brand’s. Nothing was written. You can replace them with the brand on screen.";
 
@@ -2758,8 +2761,8 @@ const sendThemeEdits = async (input: BrandInput | undefined, modesWere?: unknown
     themeLook = { here, look, runs, brand };
   }
   const { here, look } = themeLook, { plans } = emissionMemoOf(input);
-  const contrast = look ? brokenPairsLine(brokenPairs(plans, here)) : '', written = writtenBy(plans), named = stylesBy(plans), styles = editsBeside(here.filter((e) => 'style' in e), written, named).length;
-  postToUi({ type: 'theme-edits', list: look && editsBeside(here, written, named), ...(styles ? { styles } : {}), ...(look?.print ? { print: look.print } : {}), ...(look && !look.sure && look.moved.length ? { unsure: true as const } : {}), ...(contrast ? { contrast } : {}) });
+  const contrast = look ? brokenPairsLine(brokenPairs(plans, here)) : '', written = writtenBy(plans), named = stylesBy(plans);
+  postToUi({ type: 'theme-edits', list: look && editsBeside(here, written, named), ...(look?.print ? { print: look.print } : {}), ...(look && !look.sure && look.moved.length ? { unsure: true as const } : {}), ...(contrast ? { contrast } : {}) });
 };
 const fileDue = async (input: BrandInput | undefined, seq: number, modesWere?: unknown): Promise<void> => {
   try {

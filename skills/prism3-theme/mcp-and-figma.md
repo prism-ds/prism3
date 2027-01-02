@@ -30,7 +30,7 @@ listed). Each contrast failure says its `brand` and `appearance`. Report `droppe
   `apply-theme`'s `input`. A refused apply names each collision with its key: ask the owner which to skip or rename, and
   send `collisions` back. Then run `file-setup`, which draws the cover from the new brand.
 - `apply-theme` replaces the file's brand settings. If the file already has a brand, ask first, and start from that
-  brand's own `design.md`. It keeps a variable somebody changed by hand and names it in the result. Send `replace: true`
+  brand's own `design.md`. It keeps a variable or style somebody changed by hand and names it in the result. Send `replace: true`
   only once the owner has seen those names and wants Prism3's values.
 - **To add a brand beside the one it has,** the owner opens the brand menu in the plugin, chooses **Add a brand…** and imports its
   `design.md`, then runs Update file with Theme ticked. Don't send the second brand alone as `apply-theme`'s `input`: it

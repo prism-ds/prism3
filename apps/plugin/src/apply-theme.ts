@@ -42,8 +42,9 @@ import { leftOutOf, stampLeftOut } from './theme-left-out';
 import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
 import { hostAsWritten, lostModesOf, noteModeNames, renamedModesOf, type NamedMode } from './written-modes';
-import { holdsRow, onlyWhatDiffers, plannedLinks } from './write-differs';
+import { onlyWhatDiffers, plannedLinks } from './write-differs';
 import { handValues } from './hand-values';
+import { keptStyles } from './styles-kept';
 import { movedHere } from './theme-edits';
 import { variableDetails } from './variable-details';
 import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree, STYLE_RENAMES } from '@prism3/engine/figma';
@@ -280,7 +281,9 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       // THE STYLE RENAME PASS (#1040): a style the engine renamed takes its new name in place first, so the writer
       // finds it under that name and the layers using it follow. A no-op while the record is empty.
       const sr = await renameStylesForPlan(stylesPlan, host, renames.length ? [...modeStyleRules(renames), ...STYLE_RENAMES] : undefined);
-      const noted = notedStyles(stylesPlan, host, tick);
+      // #678: a style somebody changed is kept, by what the three writers below are handed.
+      const styled = keptStyles(host, notes.hands, details);
+      const noted = notedStyles(stylesPlan, styled.host, tick);
       const s = await applyStylesPlan(stylesPlan, noted.port, noted.tick, bindIn);
       // GRID STYLES (#1480): one reusable Figma Grid Style per breakpoint (`sm`, …; renamed in place from `Grid / sm`, #2467), sourced from
       // the same layout data as the numeric `layout` collection. STATIC — a grid style cannot mode-switch
@@ -288,7 +291,7 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       // of truth). The global `figma` structurally satisfies the GridStylesApi port (createGridStyle +
       // getLocalGridStylesAsync). No binding, so nothing here can miss.
       await pace?.stage('grid', 3);
-      const gs = await applyGridStylePlan(gridPlan, host, tick);
+      const gs = await applyGridStylePlan(gridPlan, styled.host, tick);
       // TYPOGRAPHY (#237): core/font + type-sets variables first (bound targets must exist), then Text
       // Styles.
       await pace?.stage('type-vars', 4);
@@ -299,7 +302,7 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       // The Text Style port needs figma's style/font surface + figma.variables' getter (`theme-ports.ts`).
       await pace?.stage('text-styles', 5);
       const tr = await renameTextStylesForPlan(textPlan, textApiOf(host));   // #1040, as for the styles above
-      const ts = await applyTextStylePlan(textPlan, { ...textApiOf(host), holds: holdsRow }, tick, bindIn);
+      const ts = await applyTextStylePlan(textPlan, styled.text, tick, bindIn);
       // MOTION (#2412): TIMING durations + EASING curves, roles and springs, through the same mixed-type
       // executor. AFTER the FLOAT axes (#4589): a `motion/distance/*` aliases the `space/*` variable they wrote.
       await pace?.stage('motion', 6);

@@ -30201,7 +30201,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // #678 (Q-HE4 A): what somebody changed in the theme. Nothing found: nothing said. Edits: the badge, the press and the list a component's row has, and, once
     // ticked, that the update writes over them; its checkbox is described by that. Can't tell: it says so. The words are typed here (DRAFT).
     // Keep mine is chosen until somebody says otherwise; Use Prism3's puts Theme in; where the host can't say whose they are, neither is, and the update waits.
-    // Mutations: `themeEdits` not handed to the drawer → `edits listed`; null read as none → `can't tell`; `list.append(edits.list)` dropped → `edits open`; the choice not ticking Theme, or `themeStyles` dropped
+    // Mutations: `themeEdits` not handed to the drawer → `edits listed`; null read as none → `can't tell`; `list.append(edits.list)` dropped → `edits open`; the choice not ticking Theme
     // → `choices`; `themeChoiceOf` keeping one made over another list → `another list`; `themeWaits` not holding the button → `waits`; the choice or its print not sent (`startUpdate`, `postTheme`) → `sent`.
     const themeEdits = () => page.evaluate(() => { const r = document.querySelector('.p3-upd-pick[data-id="theme"]'), n = r?.querySelector('[data-p3="update-theme-edits"]'), b = r?.querySelector('[role="checkbox"]'), box = document.querySelector('[data-p3="update-edits"][data-id="theme"]'), bd = document.querySelector('[data-p3="update-body"]');
       return { badge: r?.querySelector('[data-p3="update-hand-badge"]')?.textContent ?? null, press: r?.querySelector('[data-key="edits=theme"]')?.textContent ?? null, note: n?.checkVisibility() ? n.textContent : null, described: !!n && b?.getAttribute('aria-describedby') === n.id, on: b?.getAttribute('aria-checked') ?? null,
@@ -30216,7 +30216,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'theme-edits', list: [] });
     await settle(page);
     const had0 = await themeEdits();
-    const X_SENT = { type: 'theme-edits', list: X_EDITS, print: 'aaaa1111', styles: 1, contrast: 'With your colors kept, a contrast pair Prism3 checks fails: text/primary on background/primary in light is 4.1:1, and needs 4.5:1.' };
+    const X_SENT = { type: 'theme-edits', list: X_EDITS, print: 'aaaa1111', contrast: 'With your colors kept, a contrast pair Prism3 checks fails: text/primary on background/primary in light is 4.1:1, and needs 4.5:1.' };
     const choose = async (words) => { await hooks.click(page.locator('[data-p3="update-theme-choice"] [role="radio"]', { hasText: words })); await settle(page); };
     await postMsg(page, X_SENT);
     await settle(page);
@@ -30233,8 +30233,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await choose('Use Prism3’s');
     const had2 = await themeEdits();
     await shot('edits-open');
-    ok(JSON.stringify([kept.on, kept.choices, kept.note, kept.described, kept.sideways <= 0, had1.on, had2.on, had2.choices, had2.contrast]) === JSON.stringify(['true', 'Keep mine*,Use Prism3’s', 'Keep mine keeps variables. This update still writes over the style.', true, true, 'false', 'true', 'Keep mine,Use Prism3’s*', null]),
-      `${where}: #678 choices: with Keep mine, ticked, it says what it can't keep; Use Prism3's ticks Theme, and no contrast is said of colors that go (${JSON.stringify([kept, had2])})`);
+    ok(JSON.stringify([kept.on, kept.choices, kept.note, kept.described, kept.sideways <= 0, had1.on, had2.on, had2.choices, had2.contrast]) === JSON.stringify(['true', 'Keep mine*,Use Prism3’s', null, false, true, 'false', 'true', 'Keep mine,Use Prism3’s*', null]),
+      `${where}: #678 choices: with Keep mine, ticked, it says nothing more; Use Prism3's ticks Theme, and no contrast is said of colors that go (${JSON.stringify([kept, had2])})`);
     ok(had2.press === 'Hide 3 edits' && had2.next && had2.label === '3 edits: Variables and styles' && had2.on === 'true' && had2.described && had2.note === 'This update replaces 3 edits. The version it saves first is the way back.' && JSON.stringify(had2.presses) === '[]' && had2.sideways <= 0
       && JSON.stringify(had2.items) === JSON.stringify([['color/background/primary', 'light, hc-light | Yours: #CC1A1A | Prism3’s: core/palette/white', 'dark | Yours: core/palette/neutral/800 | Prism3’s: core/palette/neutral/950'], ['space/100', 'Default | Yours: 10 | Prism3’s: 8'], ['body/md/default', 'Text style']]),
       `${where}: #678 edits open: each variable and style, its modes, yours beside Prism3's, and, ticked, that the update replaces them (${JSON.stringify(had2)})`);
@@ -30242,7 +30242,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { ...X_SENT, print: 'bbbb2222' });
     await settle(page);
     const moved = await themeEdits();
-    ok(moved.choices === 'Keep mine*,Use Prism3’s' && moved.note === 'Use Prism3’s was dropped because the changes here are others now. Choose again. Keep mine keeps variables. This update still writes over the style.',
+    ok(moved.choices === 'Keep mine*,Use Prism3’s' && moved.note === 'Use Prism3’s was dropped because the changes here are others now. Choose again.',
       `${where}: #678 another list: a choice made over other changes is dropped, and the row says so (${JSON.stringify(moved)})`);
     await postMsg(page, { ...X_SENT, print: 'cccc3333', unsure: true, contrast: '' });
     await settle(page);

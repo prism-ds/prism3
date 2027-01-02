@@ -1043,7 +1043,7 @@ export type MainToUi =
   /** #4882: of the layers `select-layers` named, the ones the file no longer holds. Not sent when it holds them all. */
   | { type: 'layers-gone'; ids: string[] }
   /** #678: the variables and styles somebody changed in the theme, beside what the next update writes (`theme-edits.ts`). `null`: nothing in the file says what Prism3 left there. */
-  | { type: 'theme-edits'; list: ListedEdit[] | null; /** What a choice made over this list is sent back with; '' for none. */ print?: string; /** Nothing says whose these are: each is a place the update would change, and it waits for a choice. */ unsure?: true; /** How many of them are styles, which an update still writes over. */ styles?: number;
+  | { type: 'theme-edits'; list: ListedEdit[] | null; /** What a choice made over this list is sent back with; '' for none. */ print?: string; /** Nothing says whose these are: each is a place the update would change, and it waits for a choice. */ unsure?: true;
       /** DRAFT, in words: the contrast pairs these colors fail where they are kept. */ contrast?: string }
   /** #7131: the layers `select-layers` named that are in view and selected now. Not sent where none could be, as while a run holds the file. */
   | { type: 'layers-shown'; ids: string[] }
