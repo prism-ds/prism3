@@ -48,7 +48,7 @@ import { overrideTypes } from './member-baseline';
 import { realYield } from './write-components';
 import { pacer } from './pace';
 import { withFaces } from './stand-in-faces';
-import { FIGMA_OPACITY_PROPS, FIGMA_POSITION_PROPS, FIGMA_SCALE_PROPS } from './write-animation-styles';
+import { NOT_CARRIED, FIGMA_OPACITY_PROPS, FIGMA_POSITION_PROPS, FIGMA_SCALE_PROPS } from './write-animation-styles';
 import type { YieldFn } from './write-components';
 
 // ── The catalog: what the plan reads ───────────────────────────────────────────────────────────────
@@ -1319,7 +1319,7 @@ const planAnimationStyles = (catalog: SgCatalog): SgTable[] => {
     // A style's Plays cell says what it doesn't carry yet (#4608 review, finding 3), and a folder with no reduced style
     // says what reduced motion does to its element (the owner's decision of 2026-11-26 on #4608). DRAFT copy.
     ...styles.map((s) => {
-      const plays = `${s.entries.join(' · ') || '—'}${s.notCarried?.length ? ` (not carried yet: ${listOf(s.notCarried)})` : ''}`;
+      const plays = `${s.entries.join(' · ') || '—'}${s.notCarried?.length ? ` (not carried${s.notCarried.every((w) => w === NOT_CARRIED.distance) ? '' : ' yet'}: ${listOf(s.notCarried)})` : ''}`;
       const reduced = byName.get(`${s.folder}${ANIM_SEP}reduced`)?.description || animationReducedWords(s.folder) || '—';
       return row(s.id, s.folder, plays, reduced, s.description);
     }),

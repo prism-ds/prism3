@@ -931,7 +931,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
           effects: { total: s.effects.total, created: s.effects.created, bound: s.effects.bound },
           gradients: { total: s.paints.total, created: s.paints.created, stopsBound: s.paints.bound },
           gridStyles: { total: gs.total, created: gs.created, renamed: gs.renamed, skipped: gs.skipped },
-          animationStyles: { written: as.written, total: as.total, created: as.created, ...(as.renamed ? { renamed: as.renamed } : {}), entries: as.entries, bound: as.bound, ...(as.skipped ? { skipped: as.skipped } : {}), ...(as.listed !== undefined ? { listed: as.listed } : {}), ...(as.kept?.length ? { kept: as.kept } : {}), ...(as.theirs?.length ? { theirs: as.theirs } : {}), ...(as.noLongerWritten?.length ? { noLongerWritten: as.noLongerWritten } : {}) },
+          animationStyles: { written: as.written, total: as.total, created: as.created, ...(as.renamed ? { renamed: as.renamed } : {}), entries: as.entries, bound: as.bound, ...(as.skipped ? { skipped: as.skipped } : {}), ...(as.listed !== undefined ? { listed: as.listed } : {}), ...(as.kept?.length ? { kept: as.kept } : {}), ...(as.theirs?.length ? { theirs: as.theirs } : {}), ...(as.noLongerWritten?.length ? { noLongerWritten: as.noLongerWritten } : {}), ...(as.travelOnly?.length ? { travelOnly: as.travelOnly } : {}), ...(as.drawOnly?.length ? { drawOnly: as.drawOnly } : {}) },
           fontsLoaded: pf.brandLoaded, fontVars: { total: fontVarTotal, created: fontVarCreated },
           motion: { total: motionTotal, created: motionCreated, replaced: mv.replaced },
           textStyles: { total: ts.total, created: ts.created }, bindings: r.bound + f.bound + tv.bound + mv.bound + ts.bound + (bl?.bound ?? 0),
