@@ -48,7 +48,7 @@ Component settings, such as how buttons place their icons, are in the **Componen
 
 On **Type**, each text type, **Every text type** and how headings scale between mobile and desktop start closed. Select a line to open it, or search for a setting. <!-- src: apps/studio/src/shell/pages.ts@"id: 'type', label: '".."title: 'Every text type'" -->
 
-On the web, in Chrome or Edge on a computer, **Show fonts on this computer** under the font families lists what is installed, so you can search it by name. The list stays in your browser. <!-- src: apps/studio/src/ui/font-combo.ts@"export const LOCAL_FONTS_COPY".."} as const;" -->
+On the web, in Chrome or Edge on a computer, **Show fonts on this computer**, under Headings and Body, lists what is installed, so you can search it by name. The list stays in your browser. <!-- src: apps/studio/src/ui/font-combo.ts@"export const LOCAL_FONTS_COPY".."} as const;" -->
 
 A brand file, from an agent or an earlier version, may carry personality words, which fill settings the file leaves unset. A control they fill says so; pick another value on it to change it. <!-- src: apps/studio/src/ui/lever-kit.ts@"export const PERSONALITY_SOURCE"#29442b09 -->
 On **Palettes**, your colors are pinned as anchors on their ramps and never shifted. <!-- src: apps/studio/src/shell/pages.ts@"id: 'palettes', label" -->
