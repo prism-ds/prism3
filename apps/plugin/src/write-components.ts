@@ -69,7 +69,7 @@ import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
 import { iconOptions, optionsMade, optionsWas, recordOptions } from './swap-options';
-import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, liveSnap, isLibraryIcon, liveMainOf, mainOf, propId, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
+import { KEEPS_SIZE, BASELINE_KEY, acceptedIn, baselineDiff, UNKNOWN_HELD, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, liveSnap, isLibraryIcon, liveMainOf, mainOf, propId, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { partsOf, strokesKept } from './strokes-in';
 import { withSettings } from './layer-settings';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
@@ -1030,6 +1030,21 @@ export const relayOldGrid = (
  * characters, and a revision is an integer. A JSON blob would be the general answer and buys nothing at 26 bytes.
  */
 export const STAMP_KEY = 'memberStamp';
+/**
+ * #7263: A FILL PRISM3 STARTED DRAWING, and the revision that first drew it. An update keeps an edited layer whole, and on
+ * these two controls the layer a person restyles (the variant's own frame, with its border) is the one that gained the
+ * fill, so Keep held the new look back. The fill is written on a kept layer that has NO paint, on a variant stamped before
+ * `since`: before then Prism3 drew none there, so an empty fill is nobody's choice to keep. One taken off later stays off.
+ */
+const NEW_FILLS: Readonly<Record<string, { since: number; on: RegExp }>> = {
+  'checkbox-control': { since: 147, on: /selection=unchecked, .*state=disabled/ },
+  'radio-control': { since: 147, on: /state=disabled/ },
+};
+/** #7263: whether an update keeping `member` whole still writes its new fill (`NEW_FILLS`). Asked by the write and by what it says was held back. */
+export const takesNewFill = (component: string, name: string, member: unknown): boolean => {
+  const rule = NEW_FILLS[component], m = member as { fills?: unknown; getSharedPluginData?(ns: string, k: string): string } | null | undefined;
+  return !!rule && !!m && rule.on.test(name) && Array.isArray(m.fills) && m.fills.length === 0 && Number(revHalf(m.getSharedPluginData?.(NS, STAMP_KEY) ?? '')) < rule.since;
+};
 export const memberStamp = (plan: AnatomyPlan): string => `${ENGINE_VERSION}|${planStamp(plan)}|${EXECUTOR_REVISION}`;
 
 /**
@@ -2344,6 +2359,20 @@ const writeComponentSet = async (
     if (!isLibraryIcon(main, name)) return false;
     opts.update?.libraryKept?.(keepsLibrary, path, name, String(main!.name ?? ''));
     return true;
+  };
+  /** #7263: the kept variants given a new fill (`NEW_FILLS`), and whether each read as its record until then. */
+  const filled = new Map<string, boolean>();
+  const fillKept = async (member: Wr, spec: { name: string; root: FigmaNodePlan }, keep: ReadonlySet<string>): Promise<void> => {
+    const component = plans[0]?.component ?? '', want = spec.root.paints?.fills;
+    const variable = want ? byName.get(want) : undefined, bare = (): boolean => takesNewFill(component, spec.name, member);
+    if (!variable || !keep.has('.') || !bare()) return;
+    const prior = readBaseline(member), was = baselineOf(await asked(() => snapshotMember(member)));
+    if (!bare() || during?.theirs(member)) return;
+    let base = { r: 0, g: 0, b: 0 };
+    try { const v = (variable as { resolveForConsumer?(n: unknown): { value: unknown } }).resolveForConsumer?.(member)?.value as typeof base | undefined; if (typeof v?.r === 'number') base = { r: v.r, g: v.g, b: v.b }; } catch { /* the black base, as `paint` */ }
+    during?.wrote(member);
+    member.fills = [api.variables.setBoundVariableForPaint({ type: 'SOLID', color: base }, 'color', variable)];
+    filled.set(spec.name, !!prior && !baselineDiff(prior, was).changed.includes('.'));
   };
   const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void; attach: (frame: Wr) => void }): Promise<Wr | null> => {
     let node: Wr;
@@ -3816,62 +3845,67 @@ const writeComponentSet = async (
       const strokes = strokesKept(prior, now, entry, stamp, stampByMember.get(mName) ?? '', snap, partAt);
       const accepted = acceptedIn(prior, now, entry.keep, !!entry.accept, since ?? undefined)   // #6969: before the hashes below are put back
         .filter((p) => entry.accept || !strokes.theirs.has(p) || prior?.accepted?.includes(p));
-      if (!entry.accept) for (const p of entry.keep) if (prior?.nodes[p] !== undefined) now.nodes[p] = prior.nodes[p];
+      // #7263: a kept variant given a new fill that read as its record before: as it stands is its record, and what was
+      // kept on it is marked as a person's. One that differed keeps its old hashes, so it still reads as edited.
+      const asItStands = filled.get(mName) === true && !since?.changed.has('.');
+      if (asItStands && !accepted.includes('.')) accepted.push('.');
+      const keptAsWas = asItStands ? new Set([...entry.keep].filter((p) => p !== '.')) : entry.keep;
+      if (!entry.accept) for (const p of keptAsWas) if (prior?.nodes[p] !== undefined) now.nodes[p] = prior.nodes[p];
       // Reactions kept as a hand edit keep their recorded hash too (#2466), for the same reason.
       if (!entry.accept && entry.keep.has(REACTIONS_PATH) && prior?.reactions !== undefined) now.reactions = prior.reactions;
       // So does artwork kept as a hand edit (#2343 PR 2): recording the redraw as built would launder it.
-      if (!entry.accept) for (const p of entry.keep) if (prior?.art?.[p] !== undefined) now.art = { ...(now.art ?? {}), [p]: prior.art[p] };
+      if (!entry.accept) for (const p of keptAsWas) if (prior?.art?.[p] !== undefined) now.art = { ...(now.art ?? {}), [p]: prior.art[p] };
       // And an instance's own part (#3474), for the same reason: the dry run compares it in place of the node's hash.
-      if (!entry.accept) for (const p of entry.keep) {
+      if (!entry.accept) for (const p of keptAsWas) {
         if (prior?.own?.[p] !== undefined) now.own = { ...(now.own ?? {}), [p]: prior.own[p] };
         else if (now.own?.[p] !== undefined) { const { [p]: _gone, ...rest } = now.own; now.own = Object.keys(rest).length ? rest : undefined; }
       }
       // And an instance's own properties (#4070), for the same reason: compared in place of its own part.
-      if (!entry.accept) for (const p of entry.keep) {
+      if (!entry.accept) for (const p of keptAsWas) {
         if (prior?.inst?.[p] !== undefined) now.inst = { ...(now.inst ?? {}), [p]: prior.inst[p] };
         else if (now.inst?.[p] !== undefined) { const { [p]: _gone, ...rest } = now.inst; now.inst = Object.keys(rest).length ? rest : undefined; }
       }
       // And the ink on the words inside it (#3038): the edit recorded as built would be painted over by the next update.
-      if (!entry.accept && now.ink) for (const p of entry.keep) {
+      if (!entry.accept && now.ink) for (const p of keptAsWas) {
         if (prior?.ink?.[p] !== undefined) now.ink[p] = prior.ink[p];
         else delete now.ink[p];
       }
       // And the words typed inside it (#2781), for the same reason.
-      if (!entry.accept && now.words) for (const p of entry.keep) {
+      if (!entry.accept && now.words) for (const p of keptAsWas) {
         if (prior?.words?.[p] !== undefined) now.words[p] = prior.words[p];
         else delete now.words[p];
       }
       // And what is set on it by value (#6900). A record from before that has no answer, and says so.
-      if (!entry.accept && now.held) for (const p of entry.keep) {
+      if (!entry.accept && now.held) for (const p of keptAsWas) {
         if (now.nodes[p] === undefined) continue;
         if (!prior?.held) now.held[p] = UNKNOWN_HELD;
         else if (prior.held[p] !== undefined) now.held[p] = prior.held[p];
         else delete now.held[p];
       }
       // And the combined shapes in its icon (#7096), for the same reason. A record from before says nothing of them, and goes on saying nothing.
-      if (!entry.accept && now.shapes) for (const p of entry.keep) {
+      if (!entry.accept && now.shapes) for (const p of keptAsWas) {
         if (prior?.shapes?.[p] !== undefined) now.shapes[p] = prior.shapes[p];
         else delete now.shapes[p];
       }
       // And where a moved or resized layer sat (#6294): its new place recorded as built would be put back by the next update. A record
       // from before that has none, so the layer keeps none.
-      if (!entry.accept && now.place) for (const p of entry.keep) {
+      if (!entry.accept && now.place) for (const p of keptAsWas) {
         if (prior?.place?.[p] !== undefined) now.place[p] = prior.place[p];
         else delete now.place[p];
       }
       // And a setting no hash holds (#7099).
-      if (!entry.accept && now.settings && prior?.settings) for (const p of entry.keep) {
+      if (!entry.accept && now.settings && prior?.settings) for (const p of keptAsWas) {
         if (prior.settings[p] !== undefined) now.settings[p] = prior.settings[p];
         else delete now.settings[p];
       }
       // And a node's hash without its bound paints' opacity (#3527), for the same reason: compared in place of the node's.
-      if (!entry.accept) for (const p of entry.keep) {
+      if (!entry.accept) for (const p of keptAsWas) {
         if (prior?.tint?.[p] !== undefined) now.tint = { ...(now.tint ?? {}), [p]: prior.tint[p] };
         else if (now.tint?.[p] !== undefined) { const { [p]: _gone, ...rest } = now.tint; now.tint = Object.keys(rest).length ? rest : undefined; }
       }
       // And a node's field digest (#5389, #5266): the edit recorded as built would make the next check name no field.
       // A prior path with no digest under this `fv` (an earlier record's) keeps none, so it still says so.
-      if (!entry.accept && now.fields) for (const p of entry.keep) {
+      if (!entry.accept && now.fields) for (const p of keptAsWas) {
         const was = prior?.fv === now.fv ? prior?.fields?.[p] : undefined;
         if (was !== undefined) now.fields[p] = was;
         else delete now.fields[p];
@@ -3928,6 +3962,7 @@ const writeComponentSet = async (
       // (below, after the wire loop and every read-back), so a run that stops here leaves a member that reads out
       // of date and whose changes so far read as the update's own, and the next run finishes it (§7).
       wr(existing).setSharedPluginData?.(NS, UPDATING_KEY, JSON.stringify([...inPlace.keep]));
+      await fillKept(wr(existing), spec, inPlace.keep);
       const parts = new Map<string, Wr>();
       const expose: Wr[] = [];
       try {
