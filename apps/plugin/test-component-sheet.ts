@@ -25,7 +25,7 @@
  *   leave a swatch's plain edge out                           → `draw/a white swatch`
  *   take back every layer that isn't in the sheet             → `out/`, each piece taken out, both ways
  *   take back a sheet somebody moved                          → `out/a sheet moved, and the draw then fails`
- *   leave `foreign` out of `changed`                          → `out/a note in a row that isn't finished`
+ *   leave `foreign` out of `changed`                          → `out/a note in a row while the next one waits`
  *   remove the new frame wherever it is                       → `out/an empty frame taken out`
  *   replace an earlier sheet wherever it is                   → `out/an earlier sheet taken to another page`
  *   replace the earlier sheet when the new one is gone        → `out/the new sheet deleted at the last moment`
@@ -34,6 +34,14 @@
  *   put a layer in without asking whether the sheet stands    → `wait/`, the sheet deleted
  *   draw on after a part was taken out, and call it drawn     → `wait/`, a section or a row deleted or taken out
  *   place the sheet at the end                                → `place/`
+ *   put a row in the sheet before it is whole                 → `unfinished/no half-drawn row`
+ *   leave a row's texts loose while they wait                 → `unfinished/no half-drawn row`
+ *   read a layer deleted from a waiting row as Figma refusing → `row/the row deleted`, `row/a text in it deleted`
+ *   take a waiting row back whatever it holds                 → `row/a shape put in it, and the draw fails`, and the sheet deleted
+ *   draw with a text somebody took out of a waiting row       → `row/a text taken out of it`
+ *   ask the row for a color's value                           → `row/a color's value`
+ *   leave a stray row, or take one somebody changed           → `stray/`
+ *   ask a stray row for its layers and words alone            → `stray/`, every touch but those three
  *   read every unfinished sheet as edited                     → `unfinished/left by a closed plugin`
  *   read every unfinished sheet as untouched                  → `unfinished/with a person's`
  *   show a raw color at 0%                                    → `plan/a raw color at 0%`
@@ -397,18 +405,18 @@ console.log('\nwhat people do to it while it is still being drawn\n');
     ok(threw && !!x && alive(g, x) && was !== '' && text(x).join() === was && left === stands && sheets === stands && g.specs.children.length === stands + (where === 'to another page' ? 0 : 1), `out/${what} taken ${where}, then ${how}: it stays as it was, and nothing of the draw’s is left loose`);
   }
   for (const how of ['the sheet deleted', 'the draw failing'] as const) {
-    // A row is unfinished while its colors are looked up.
+    // While the next row's colors are looked up.
     const g = file(); let row: Any = null, copy: Any = null;
     const variable = async (): Promise<null> => { const s = g.specs.children[0]; if (row) return null; row = rowOf(s); if (!row) return null; copy = s.children[0].clone(); g.specs.appendChild(copy); g.specs.appendChild(row); if (how === 'the draw failing') throw new Error('Figma stopped.'); s.remove(); return null; };
     await drawSheet(g.host.api, g.specs, g.parts, theirs, { member: () => undefined, variable, pause: async () => undefined }).catch(() => undefined);
-    ok(!!row && alive(g, row) && alive(g, copy), `out/a row that isn’t finished, and a copy of a piece, then ${how}: both stay`);
+    ok(!!row && alive(g, row) && alive(g, copy), `out/a row, and a copy of a piece, while the next row waits, then ${how}: both stay`);
   }
   for (const end of ['fails', 'finishes'] as const) {
     const g = file(); let note: Any = null, left = 0;
     const variable = async (): Promise<null> => { const at = note ? null : rowOf(g.specs.children[0]); if (!at) return null; note = g.host.node('TEXT'); g.host.loaded.add('Inter|Regular'); note.characters = 'a note in a row'; at.appendChild(note); if (end === 'fails') throw new Error('Figma stopped.'); return null; };
     await drawSheet(g.host.api, g.specs, g.parts, theirs, { member: () => undefined, variable, pause: async () => undefined, left: () => { left++; } }).catch(() => undefined);
     const b = await g.draw();
-    ok(!!note && alive(g, note) && b.kept === 1 && left === (end === 'fails' ? 1 : 0), `out/a note in a row that isn’t finished, and the draw ${end}: the sheet stays with it, at the next draw too`);
+    ok(!!note && alive(g, note) && b.kept === 1 && left === (end === 'fails' ? 1 : 0), `out/a note in a row while the next one waits, and the draw ${end}: the sheet stays with it, at the next draw too`);
   }
   for (const [where, go] of [['on the page', (_g: Any, s: Any) => { s.x = 9000; }], ['to another page', WHERE[1][1]], ['into a group', WHERE[2][1]]] as const) {
     const g = file(); let s: Any = null, left = 0;
@@ -500,6 +508,49 @@ console.log('\na sheet, a section or a row deleted or moved, at every point the 
     const { points, bad } = await gone(of, act);
     ok(points > 10 && !bad.length, `wait/${what} ${what === 'the sheet' && act === 'taken out' ? 'moved' : act}, at each of ${points} points${bad.length ? `: ${bad.length} wrong, first ${bad.slice(0, 2).join('; ')}` : ''}`);
   }
+  // THE ROW STILL WAITING, which isn't in the sheet yet: a loose layer of the page, where a person can reach it too.
+  const waitingRow = (w: Awaited<ReturnType<typeof world>>): Any => w.specs.children.find((c: Any) => c.type === 'FRAME' && c !== w.old && c !== newest(w));
+  const loose = (w: Awaited<ReturnType<typeof world>>, sheet: Any): Any[] => w.specs.children.filter((c: Any) => c.type !== 'COMPONENT' && ![w.old, w.set, sheet].includes(c));
+  const meddle = async (act: (w: Awaited<ReturnType<typeof world>>, row: Any) => Any, then: 'finishes' | 'fails' | 'sheet deleted', right: (w: Awaited<ReturnType<typeof world>>, x: Any, r: SheetResult | Error) => boolean): Promise<[number, string[]]> => {
+    let points = 0; const bad: string[] = [];
+    for (let i = 0; i < 400; i++) {
+      const w = await world(); let n = -1, x: Any = null;
+      const r = await w.draw(async () => {
+        // Nobody can reach the page until the code that made the row has handed back.
+        if (++n !== i) return; await null; const row = waitingRow(w); if (!row?.children.length) return;
+        x = act(w, row); if (then === 'fails') throw new TypeError('Figma stopped.'); if (then === 'sheet deleted') newest(w).remove();
+      }).catch((e: Error) => e);
+      if (n < i) break;
+      // A font or a style Figma refuses is named and drawn without, so that refusal fails nothing.
+      if (!x || (then === 'fails' && !(r instanceof Error) && r.drawn)) continue;
+      points++;
+      if (w.old.removed !== (then === 'finishes' && !(r instanceof Error) && r.drawn) || !right(w, x, r)) bad.push(`wait ${i}: ${r instanceof Error ? r.message : JSON.stringify({ cut: r.cut, drawn: r.drawn })}, left ${loose(w, newest(w)).map((c) => c.name)}`);
+    }
+    return [points, bad];
+  };
+  const onPage = (w: Awaited<ReturnType<typeof world>>, x: Any): boolean => { for (let p = x; p && !p.removed; p = p.parent) if (p === w.specs) return true; return false; };
+  const putShape = (w: Awaited<ReturnType<typeof world>>, row: Any): Any => { const x = w.host.node('RECTANGLE'); row.appendChild(x); return x; };
+  const aText = (row: Any): Any => row.children.find((c: Any) => c.type === 'TEXT');
+  const cutShort = (r: SheetResult | Error): boolean => !(r instanceof Error) && r.cut === true && !r.drawn;
+  const MEDDLE: [string, (w: Any, row: Any) => Any, 'finishes' | 'fails' | 'sheet deleted', (w: Any, x: Any, r: SheetResult | Error) => boolean][] = [
+    ['the row deleted: the rest is drawn, it isn\'t called drawn, and nothing is left loose', (_w, row) => { row.remove(); return row; }, 'finishes', (w, _x, r) => cutShort(r) && !loose(w, newest(w)).length],
+    ['a text in it deleted: the same', (_w, row) => { const t = aText(row); t?.remove(); return t; }, 'finishes', (w, _x, r) => cutShort(r) && !loose(w, newest(w)).length],
+    ['a text taken out of it: it stays where it was put', (w, row) => { const t = aText(row); if (t) w.specs.appendChild(t); return t; }, 'finishes', (w, x, r) => cutShort(r) && x.parent === w.specs && loose(w, newest(w)).length === 1],
+    ['a text taken out of it, and the draw fails: it stays where it was put', (w, row) => { const t = aText(row); if (t) w.specs.appendChild(t); return t; }, 'fails', (w, x) => x.parent === w.specs && loose(w, newest(w)).length === 1],
+    ['a shape put in it: it is in the sheet', putShape, 'finishes', (w, x, r) => !(r instanceof Error) && r.drawn && onPage(w, x) && !loose(w, r.sheet).length],
+    ['a shape put in it, and the draw fails: the row stays with it', putShape, 'fails', (w, x, r) => r instanceof Error && onPage(w, x) && x.parent.children.length > 1],
+    ['a shape put in it, and the sheet deleted: the row stays with it', putShape, 'sheet deleted', (w, x, r) => r instanceof Error && onPage(w, x) && loose(w, newest(w)).length === 1],
+  ];
+  for (const [what, act, then, right] of MEDDLE) {
+    const [points, bad] = await meddle(act, then, right);
+    ok(points > 2 && !bad.length, `#7202 row/${what} (${points} points${bad.length ? `, ${bad.length} wrong: ${bad.slice(0, 2).join('; ')}` : ''})`);
+  }
+  {
+    // The hex beside a swatch is the one the sheet's own modes give: a row that isn't in the sheet yet may show others.
+    const g = file(), from: boolean[] = [], inSheet = (x: Any): boolean => { for (let p = x; p; p = p.parent) if (p.type === 'FRAME' && p.getSharedPluginData('prism3', SHEET_KEY)) return true; return false; };
+    await drawSheet(g.host.api, g.specs, g.parts, theirs, { member: () => undefined, pause: async () => undefined, variable: async () => ({ resolveForConsumer: (x: Any) => { from.push(inSheet(x)); return { value: { r: 1, g: 0, b: 0, a: 1 } }; } }) as Any });
+    ok(from.length > 2 && from.every(Boolean), `#7202 row/a color's value is asked of a layer in the sheet, each of ${from.length} times`);
+  }
   {
     // Nowhere near the component or the sheet before it, at any point, and named so a person can tell it from that one.
     const w = await world(), seen = new Set<string>(); let wrong = 0;
@@ -512,26 +563,60 @@ console.log('\na sheet, a section or a row deleted or moved, at every point the 
     const w = await world(); let n = -1, stop: () => void = () => undefined; const closed = new Promise<void>((x) => { stop = x; });
     // Closed: that call is never answered, so the draw goes no further and cleans nothing up.
     await Promise.race([closed, w.draw(() => { if (++n !== i) return; stop(); return new Promise<void>(() => undefined); })]);
+    // A row's texts wait together: the others are answered before anybody looks.
+    await new Promise((done) => { setTimeout(done, 0); });
     w.host.wait = null;
     return { w, left: newest(w), reached: n >= i };
   };
   {
-    let points = 0; const bad: string[] = [];
+    let points = 0, strays = 0, half = 0; const bad: string[] = [];
     for (let i = 0; i < 400; i++) {
       const { w, left, reached } = await abandon(i);
       if (!reached) break;
       if (!left || w.old.removed) continue;
       points++;
+      // Everything in a section has its print, or is a frame to write in: a row is in the sheet whole, or not at all.
+      for (const x of left.findAll((n: Any) => n.name === 'Sections')[0]?.children.flatMap((c: Any) => c.children) ?? []) if (!x.getSharedPluginData('prism3', SHEET_PIECE) && !x.getSharedPluginData('prism3', AUTHOR_PRINT)) half++;
+      strays = Math.max(strays, loose(w, left).length);
       const r = await w.draw();
-      if (!left.removed || r.replaced !== 2 || r.kept || w.specs.children.filter((c: Any) => c.type === 'FRAME').length !== 1 || !text(r.sheet).includes('From before.')) bad.push(`wait ${i}: replaced ${r.replaced}, kept ${r.kept}`);
+      if (!left.removed || r.replaced !== 2 || r.kept || w.specs.children.filter((c: Any) => c.type === 'FRAME').length !== 1 || loose(w, r.sheet).length > 1 || !text(r.sheet).includes('From before.')) bad.push(`wait ${i}: replaced ${r.replaced}, kept ${r.kept}`);
     }
     ok(points > 10 && !bad.length, `unfinished/left by a closed plugin at each of ${points} points: the next draw replaces it, and says nobody edited it${bad.length ? `: ${bad.length} wrong, first ${bad.slice(0, 2).join('; ')}` : ''}`);
+    is([half, strays], [0, 1], '#7202 unfinished/no half-drawn row is ever in a sheet, and a plugin closed part way leaves one loose layer at most');
+    // A row left waiting goes with the next draw, unless somebody has changed it.
+    const note = (x: Any): Any => { x.annotations = [{ label: 'Ask about this' }]; return x; }, set = (k: string, v: unknown, of: (row: Any) => Any = (row) => row) => (_w: Any, row: Any): Any => { const x = of(row); if (x) x[k] = v; return x && row; };
+    const link = [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }], red = [solid(1, 0, 0)], aSwatch = (row: Any): Any => row.children.find((c: Any) => c.type === 'FRAME');
+    const TOUCHES: [string, ((w: Any, row: Any) => Any) | null][] = [
+      ['as it was left', null], ['with a shape in it', putShape], ['copied', (_w, row) => row.clone()],
+      ['with its words changed', (w, row) => { const t = aText(row); if (t) { w.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = 'Mine.'; } return t; }],
+      ['with a note on it', (_w, row) => note(row)], ['with a note on a text in it', (_w, row) => aText(row) && note(aText(row)) && row], ['with a link', set('reactions', link)], ['with a link on a text in it', set('reactions', link, aText)],
+      ['moved across', set('x', 400)], ['moved down', set('y', 30)], ['renamed', set('name', 'Mine')], ['with a text in it renamed', set('name', 'Mine', aText)],
+      ['made wider', (_w, row) => { row.resize(row.width + 40, row.height); return row; }], ['made taller, which fixes its height', set('layoutSizingVertical', 'FIXED')], ['with a text in it resized', (_w, row) => { const t = aText(row); t?.resize(300, 40); return t && row; }],
+      ['recolored', set('fills', red)], ['with a text in it recolored', set('fills', red, aText)], ['with a swatch in it recolored', set('fills', red, aSwatch)], ['locked', set('locked', true)], ['hidden', set('visible', false)], ['with a text in it hidden', set('visible', false, aText)], ['faded', set('opacity', 0.5)], ['with an export setting', set('exportSettings', [{ format: 'PNG' }])],
+      ['with its texts in another order', (_w, row) => { const ts = row.children.filter((c: Any) => c.type === 'TEXT'); if (ts.length < 2) return null; row.insertChild(row.children.length, ts[0]); return row; }],
+    ];
+    // The points where a row waits, found by the first case, which tries them all.
+    const waits: number[] = [];
+    for (const [what, change] of TOUCHES) {
+      let tried = 0, wrong = 0;
+      for (const i of change ? waits : Array.from({ length: 400 }, (_, x) => x)) {
+        const { w, left, reached } = await abandon(i);
+        if (!reached) break;
+        const row = left && !w.old.removed ? loose(w, left).find((c) => c.type === 'FRAME') : null; if (!row) continue; if (!change) waits.push(i);
+        const x = change ? change(w, row) : row; if (!x) continue;
+        if (what === 'copied') w.specs.appendChild(x);
+        tried++;
+        const r = await w.draw(), stays = loose(w, r.sheet);
+        if (change ? !stays.length || x.removed || stays.length !== 1 : stays.length) wrong++;
+      }
+      ok(tried > 2 && !wrong, `#7202 stray/a row a closed plugin left, ${what}: the next draw ${change ? 'leaves it' : 'takes it away'} (${tried} points${wrong ? `, ${wrong} wrong` : ''})`);
+    }
   }
   const THEIRS: [string, (w: Any, s: Any) => Any][] = [
     ['words in a frame to write in', (_w, s) => { const at = frameOf(s, 'purpose'); at.children[0].characters = 'Mine.'; return at; }],
     ['a row reworded', (w, s) => { const t = s.findAll((x: Any) => x.type === 'TEXT' && x.characters === 'None')[0]; w.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = 'Mine.'; return t; }],
     ['a note', (w, s) => { const t = w.host.node('TEXT'); t.characters = 'Mine.'; s.appendChild(t); return t; }],
-    ['a shape in the row it stopped in', (w, s) => { const at = s.findAll((x: Any) => x.getSharedPluginData('prism3', SHEET_PIECE)[0] === '?')[0]; if (!at) return null; const x = w.host.node('RECTANGLE'); at.appendChild(x); return x; }],
+    ['a shape in the last row it drew', (w, s) => { const at = lastRow(s); if (!at) return null; const x = w.host.node('RECTANGLE'); at.appendChild(x); return x; }],
   ];
   for (const [what, act] of THEIRS) {
     let tried = 0, bad = 0;
