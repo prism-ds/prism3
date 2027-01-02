@@ -13,7 +13,7 @@ import { canon } from './persist-figma';
 
 type Obj = Record<string, any>;
 /** `values`: each value that would be another. `removed`: each variable. `fields`: each other field of a variable or a style. */
-export type WouldChange = { values: { v: Obj; modeId: string }[]; removed: Obj[]; fields: { on: Obj; field: string; style: boolean }[] };
+export type WouldChange = { values: { v: Obj; modeId: string }[]; removed: Obj[]; fields: { on: Obj; field: string; style: boolean; to: unknown }[] };
 
 /** Shared plugin data, read from the file and written to a copy. */
 const dataOf = (real: Obj) => {
@@ -122,7 +122,7 @@ export const dryRun = async (host: ThemeHost, write: (stand: ThemeHost) => Promi
     for (const [field, x] of Object.entries(over)) {
       const was = real[field];
       if (field === 'valuesByMode') { for (const m of Object.keys(was)) if (differs(was[m], x[m])) out.values.push({ v: real, modeId: m }); }
-      else if (differs(was, x)) out.fields.push({ on: real, field, style: isStyle });
+      else if (differs(was, x)) out.fields.push({ on: real, field, style: isStyle, to: x });
     }
   }
   return out;

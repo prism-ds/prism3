@@ -38,7 +38,7 @@
  * (`write-animation-styles.ts`).
  */
 import type { ThemePlans } from './apply-theme';
-import { COMING_KEY, HELD_KEY } from './file-moved';
+import { COMING_KEY, HELD_KEY, type Apart } from './file-moved';
 import { dryRun, readOnce } from './dry-run';
 import { NS, canon, type SharedDataPort } from './persist-figma';
 import { availableStylesByFamily, fillMissingWeights, resolveCutPlan } from './preload-fonts';
@@ -108,6 +108,18 @@ export const themeData = (root: SharedDataPort): string => [HELD_KEY, COMING_KEY
  *  these too, and a stamp compares none. Nothing else is let by. */
 export const NOT_COMPARED: ReadonlySet<string> = new Set(['name', 'description', 'scopes', 'hiddenFromPublishing', 'codeSyntax']);
 
+/** #678: whether a style's field already holds what the next Theme writes there (`to`), as Figma gives it back: a color's digits, a field nobody set, a linked line height in pixels, a linked shadow's lost spread. */
+export const holdsAlready = (on: Obj, field: string, to: unknown): boolean => {
+  if ((field === 'lineHeight' || field === 'letterSpacing') && on.boundVariables?.[field]) return true;
+  const fresh = { ...NEW.effect, ...NEW.paint } as Obj;
+  const bare = (held: any, want: any): unknown => {
+    if (Array.isArray(held)) return held.map((x, i) => bare(x, Array.isArray(want) ? want[i] : undefined));
+    if (!held || typeof held !== 'object' || !want || typeof want !== 'object') return held;
+    return Object.fromEntries(Object.entries(held).filter(([k, x]) => k in want || (x !== undefined && x !== fresh[k] && !(k === 'boundVariables' && !Object.keys(x as Obj).length)))
+      .map(([k, x]) => [k, k === 'spread' && x === 0 && held.boundVariables ? want[k] : bare(x, want[k])]));
+  };
+  return canon(kept(to, bare(on[field], to)) ?? null) === canon(to ?? null);
+};
 /** The file's values and styles, each against the record of what the last Theme wrote. */
 const againstRecord = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlans, tick?: () => Promise<void>) => {
   const file = readOnce(host), fonts = await availableStylesByFamily(fontPreloadApiOf(host));
@@ -119,20 +131,21 @@ const againstRecord = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlan
 };
 /** #678: the places whose value isn't the recorded one, in a file whose stamp can't say (`movedFrom`): one an older Prism3 or an agent's paste last wrote. Only what the record names, so a
  *  variable, mode or style a person added isn't one. Null with no whole record. `plansOf`: the saved brand's plans, asked for only then. */
-export const movedFromRecord = async (host: ThemeHost, plansOf: () => ThemePlans | null, tick?: () => Promise<void>): Promise<Moved[] | null> => {
+export const movedFromRecord = async (host: ThemeHost, plansOf: () => ThemePlans | null, tick?: () => Promise<void>): Promise<{ moved: Moved[]; knows(id: string, modeId: string): boolean } | null> => {
   const rec = readRecord(host.root), plans = rec && plansOf();
   if (!rec || !plans) return null;
-  const { values, styles } = await againstRecord(host, rec, plans, tick), by = new Map<string, string[]>();
+  const { file, values, styles } = await againstRecord(host, rec, plans, tick), by = new Map<string, string[]>();
   for (const [id, mode] of values.moved) by.set(id, [...by.get(id) ?? [], mode]);
-  return [...[...by].map(([id, modes]) => ({ id, modes })), ...styles.moved.map((id) => ({ id, modes: [''] }))];
+  const vars = new Map((await (file.variables as VariablesApi).getLocalVariablesAsync()).map((v) => [v.id, v]));
+  return { moved: [...[...by].map(([id, modes]) => ({ id, modes })), ...styles.moved.map((id) => ({ id, modes: [''] }))], knows: (id, m) => !vars.has(id) || values.vouched(vars.get(id)!, m) };
 };
 
 /** The places in the file that the record can't vouch for, each by the variable's id and its mode's, or the style's id: none when the
  *  file is as its last Theme left it, wherever this one writes. Every value and style the record names is compared, and so is every
  *  place `write` would change (`dry-run.ts`), whether the record names it or not. `plansOf` is asked only for a file this is
  *  about: the plans of its saved brand, for the shape of a style's row and the names Theme writes now. */
-export const unvouched = async (host: ThemeHost, plansOf: () => ThemePlans | null, write: (stand: ThemeHost) => Promise<unknown>, tick?: () => Promise<void>): Promise<string[]> => {
-  const rec = beforeStamps(host.root) ? readRecord(host.root) : null, plans = rec && plansOf();
+export const unvouched = async (host: ThemeHost, plansOf: () => ThemePlans | null, write: (stand: ThemeHost) => Promise<unknown>, tick?: () => Promise<void>, /** #678 */ apart?: Apart, /** #678: in a file an agent's paste wrote since its stamp, too. */ pasted = false): Promise<string[]> => {
+  const rec = pasted || beforeStamps(host.root) ? readRecord(host.root) : null, plans = rec && plansOf();
   if (!rec || !plans) return ['no record'];
   const { file, values, styles } = await againstRecord(host, rec, plans, tick);
   const would = await dryRun(file, write), odd = [...values.odd, ...styles.odd];
@@ -142,7 +155,8 @@ export const unvouched = async (host: ThemeHost, plansOf: () => ThemePlans | nul
   // Theme keeps an animation style a person changed, told by a record on the style. One it writes that has none it would write over.
   const animations = (host as { getLocalCustomAnimationStylesAsync?(): Promise<AnimationStyleNode[]> }).getLocalCustomAnimationStylesAsync;
   if (typeof animations === 'function') odd.push(...unrecordedOf(plans.animationPlan, await animations.call(host)).map((s) => s.id));
-  return [...new Set(odd)];
+  const passed = new Set([...apart ?? []].flatMap(([id, modes]) => [...modes].map((m) => (m ? `${id}|${m}` : id))));
+  return [...new Set(odd)].filter((x) => !passed.has(x));
 };
 export const recordAgrees = async (...a: Parameters<typeof unvouched>): Promise<boolean> => { try { return !(await unvouched(...a)).length; } catch { return false; } };
 

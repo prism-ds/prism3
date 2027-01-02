@@ -168,8 +168,10 @@ console.log('\n2. #6017: a run that left something out');
   const write = hit.setValueForMode;
   for (const m of Object.keys(hit.valuesByMode)) hit.valuesByMode[m] = 1;   // changed since, so Theme has it to write (#6595)
   hit.setValueForMode = () => { throw new Error('in setValueForMode: no permission'); };
-  await apply(aurora);   // #6009: a value changed by hand is asked about first, so the answer is Replace it
-  const ref = await send({ type: 'apply-theme', input: aurora, replace: true }, 'apply-result'), due = await row(aurora);
+  // #678: a value changed by hand is kept unless Prism3's is chosen over the list that names it.
+  await send({ type: 'file-sets-request', input: aurora, seq: 9001 }, 'file-sets');
+  const list = await send({ type: 'due-request', input: aurora, seq: 9002 }, 'theme-edits');
+  const ref = await send({ type: 'apply-theme', input: aurora, edits: { choice: 'overwrite', print: list?.print } }, 'apply-result'), due = await row(aurora);
   hit.setValueForMode = write;
   ok(ref?.ok === false && due.due === true && due.line === null, `#6017 refused: after a refused value Theme stays due (${ref?.headline}, ${J(due)})`);
   const clean = await apply(aurora), upToDate = await row(aurora);

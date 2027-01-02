@@ -684,6 +684,13 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const apply = async (b: BrandInput): Promise<any> => {
     let r = await send({ type: 'apply-theme', input: b }, ['apply-result']);
     if (r?.brandMoved) r = await send({ type: 'apply-theme', input: b, replace: true }, ['apply-result']);   // #6009: `writeOld` leaves no stamp
+    // #678: nor a record of its own, and one border color differs, so that one is listed and Prism3's is chosen over the list.
+    if (r?.brandMoved?.edits) {
+      await send({ type: 'file-sets-request', input: b, seq: 9001 }, ['file-sets']);
+      const l = await send({ type: 'due-request', input: b, seq: 9002 }, ['theme-edits']);
+      if (l?.list?.length !== 1) throw new Error(`premise: one place is listed (${JSON.stringify(l?.list)?.slice(0, 300)})`);
+      r = await send({ type: 'apply-theme', input: b, edits: { choice: 'overwrite', print: l.print } }, ['apply-result']);
+    }
     if (r?.ok !== true) throw new Error(`premise: Apply Theme did not run clean (${JSON.stringify(r)?.slice(0, 400)})`);
     return r;
   };

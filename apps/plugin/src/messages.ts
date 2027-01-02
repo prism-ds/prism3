@@ -56,6 +56,8 @@ export type UiToMain =
     collisions?: Record<string, 'skip' | 'rename'>;
     /** #6009: the person's "Replace it" for the brand the last refusal's `brandMoved` was about, and for no later one. */
     replace?: true;
+    /** #678: Keep mine or Use Prism3's for the variables somebody changed, and the print of the list it was made over (`theme-edits`). Over any other, nothing is written. */
+    edits?: { choice: 'keep' | 'overwrite'; print: string };
     /** #5828: for each custom mode renamed or added in the panel, the names its Figma mode can have, newest first, so Theme
      *  renames that one (`resolveModes`): none for a mode added since. Absent when every mode has its own. Never stored. */
     modesWere?: Readonly<Record<string, readonly string[]>> }
@@ -655,7 +657,7 @@ export type MainToUi =
     /** #6009: refused because the file's brand changed since this panel last read or wrote it, so the panel can offer to
      *  load that brand (`loadable`: this build can read it) or replace it. The panel's refusal only. `variables`: the
      *  variables or styles moved and the saved brand didn't, or the plugin can't tell, so there is no brand to load. */
-    brandMoved?: { loadable: boolean; variables?: true } }
+    brandMoved?: { loadable: boolean; variables?: true; /** #678: each place that moved is on the list in Updates, which is read again: nothing to ask in a dialog. */ edits?: true } }
   /** #3394: the agent link's `set-override`. `preview`: a `confirm: false` call, which writes nothing (`ok` when no change is
    *  refused). Otherwise a write, `applied` when the Theme write ran and stored the brand. Its own kind and its own Activity
    *  row, "Color override" (Q3394.7 A), never Theme's `apply-result`. `lines`: one per change, before → after, or one per
@@ -1041,7 +1043,8 @@ export type MainToUi =
   /** #4882: of the layers `select-layers` named, the ones the file no longer holds. Not sent when it holds them all. */
   | { type: 'layers-gone'; ids: string[] }
   /** #678: the variables and styles somebody changed in the theme, beside what the next update writes (`theme-edits.ts`). `null`: nothing in the file says what Prism3 left there. */
-  | { type: 'theme-edits'; list: ListedEdit[] | null }
+  | { type: 'theme-edits'; list: ListedEdit[] | null; /** What a choice made over this list is sent back with; '' for none. */ print?: string; /** Nothing says whose these are: each is a place the update would change, and it waits for a choice. */ unsure?: true; /** How many of them are styles, which an update still writes over. */ styles?: number;
+      /** DRAFT, in words: the contrast pairs these colors fail where they are kept. */ contrast?: string }
   /** #7131: the layers `select-layers` named that are in view and selected now. Not sent where none could be, as while a run holds the file. */
   | { type: 'layers-shown'; ids: string[] }
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and

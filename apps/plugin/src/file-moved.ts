@@ -49,6 +49,7 @@ import { isMarkedOwned, type Markable } from './provenance';
 import { readsAsEngines, type StyleKind } from './prune-figma';
 import { fnv } from './theme-emission';
 import type { ThemeHost } from './theme-ports';
+import { KEPT, type HandValues } from './hand-values';
 import { clearPutDown, putDown, readPutDown } from './put-down';
 import type { Moved } from './theme-edits';
 import { RECORD_PART } from './theme-record';
@@ -125,20 +126,24 @@ export const readValues = async (host: ThemeHost, tick?: () => Promise<void>, kn
 const HASH = 8;
 const hash = (s: string): string => fnv(s).slice(0, HASH);
 const same = (s: string): string => s;
+/** #678: the hash of a variable's value as Figma holds it, or, `read`, of one `readValues` read. */
+export const valueHash = (x: unknown, read = false): string => hash(read ? x as string : varValue(x));
+/** #678: the places a person changed, which a comparison passes over: by variable or style, its modes. */
+export type Apart = ReadonlyMap<string, ReadonlySet<string>>;
 /** The id `was` knows one of `now`'s by: its own, or, for a style `was` has under another id, that one. */
 const idIn = (was: Pick<FileValues, 'vars' | 'styles'>, now: Pick<FileValues, 'styles'>): ((id: string) => string) => {
   const byKey = new Map([...was.styles].map(([id, key]) => [key, id]));
   return (id) => (was.vars.has(id) ? id : byKey.get(now.styles.get(id) ?? '') ?? id);
 };
 /** Whether `now` holds a value `was` did not, in anything that is Theme's in either: a person's own variable changing stops nothing, since no write would touch it (#7105). `as` spells `now`'s values as `was` has them: hashed, for a stamp. */
-const moved = async (was: Pick<FileValues, 'vars' | 'collections' | 'themed' | 'styles'>, now: FileValues, as: (s: string) => string, tick?: () => Promise<void>): Promise<boolean> => {
+const moved = async (was: Pick<FileValues, 'vars' | 'collections' | 'themed' | 'styles'>, now: FileValues, as: (s: string) => string, tick?: () => Promise<void>, apart?: Apart): Promise<boolean> => {
   if ([...now.collections].some((c) => !was.collections.has(c))) return true;
   const at = idIn(was, now);
   for (const [id, modes] of now.vars) {
     const old = was.vars.get(at(id));
     if (!old) { if (now.themed.has(id)) return true; continue; }
     if (!was.themed.has(at(id)) && !now.themed.has(id)) { await tick?.(); continue; }
-    if (Object.keys(modes).some((m) => old[m] !== as(modes[m]!))) return true;
+    if (Object.keys(modes).some((m) => old[m] !== as(modes[m]!) && !apart?.get(id)?.has(m))) return true;
     await tick?.();
   }
   return false;
@@ -149,7 +154,8 @@ export const valuesMoved = (was: FileValues, now: FileValues, tick?: () => Promi
 
 /** The notes of one Theme write: `start` with the file as it was read just before, and whether this window knew it; `wrote` for each
  *  value as it is set; then `values`, all this window knows. */
-export type WriteNotes = { start(read: FileValues | null, known: boolean): void; readonly started: boolean; readonly wrote: NonNullable<Tick['wrote']>; values(): FileValues | null };
+export type WriteNotes = { start(read: FileValues | null, known: boolean): void; readonly started: boolean; readonly wrote: NonNullable<Tick['wrote']>; values(): FileValues | null;
+  /** #678: what this write leaves as a person's. None until it is told. */ hands: HandValues | null };
 export const writeNotes = (/** #678: where each value that moves is put down as it is set. */ root?: SharedDataPort): WriteNotes => {
   let read: FileValues | null = null, known = false, started = false;
   const set = new Map<string, Record<string, string>>(), themed = new Set<string>(), collections = new Set<string>(), styles = new Map<string, string>();
@@ -167,14 +173,16 @@ export const writeNotes = (/** #678: where each value that moves is put down as 
     } catch { /* as above */ }
   };
   return {
+    hands: null,
     start: (r, k) => {
       read = r; known = k; started = true;
       if (root && r) try { last = heldOf(root, brandMark(root).mark); going!.from(readPutDown(root, HELD_KEY).parts); } catch { /* a root that can't be read holds no stamp */ }
     },
     get started() { return started; },
-    wrote: (node, modeId) => {
+    wrote(node, modeId) {
       const { id } = node as { id: string };
       themed.add(id);
+      if (!this.hands?.left(id, modeId ?? '')) this.hands?.settled(id, modeId ?? '');
       if (modeId === undefined) { const x = { '': styleValue(node as AnyStyle) }; set.set(id, x); styles.set(id, styleKey(node as AnyStyle)); put(id, x); return; }
       const v = node as { variableCollectionId: string; valuesByMode: Record<string, unknown> };
       collections.add(v.variableCollectionId);
@@ -182,7 +190,7 @@ export const writeNotes = (/** #678: where each value that moves is put down as 
       // One this write made: Figma fills its other modes as it makes it, in this same step.
       const x = !had && !read?.vars.has(id) ? Object.fromEntries(Object.entries(v.valuesByMode).map(([m, y]) => [m, varValue(y)])) : { [modeId]: varValue(v.valuesByMode[modeId]) };
       set.set(id, { ...had, ...x });
-      put(id, x);
+      if (!this.hands?.still(id, modeId)) put(id, x);
     },
     values: () => {
       if (!read) return null;
@@ -242,27 +250,31 @@ export { HELD_KEY };
 /** The collections, the mode lists, by variable or style its mode list's index and a hash per mode, in that order, and the ones that aren't Theme's (`heldIds`, #7105). */
 type Held = { readonly c: readonly string[]; readonly m: readonly (readonly string[])[]; readonly r: Readonly<Record<string, readonly [number, string]>>; readonly o?: readonly string[]; /** Each style's kind and name, by id (#678). */ readonly s?: Readonly<Record<string, string>> };
 
-/** Leave the stamp beside the brand `mark` names (`brandMark`), after a write: in parts, as the value record is, its index last.
- *  `known` is `WriteNotes.values`, never a read of the file. */
-export const stampHeld = async (root: SharedDataPort, mark: string, known: FileValues | null, tick?: () => Promise<void>): Promise<void> => {
-  root.setSharedPluginData(NS, HELD_KEY, '');
-  if (!known || !mark) { await clearPutDown(root, HELD_KEY, tick); return; }
+/** The stamp for `known`, made with the thread handed back, and then left beside the brand `mark` names in one step: a run cut off while it was being made has the one before, never none (#678). In
+ *  parts, as the value record is, its index last. `known` is `WriteNotes.values`, never a read of the file. What was put down as it ran goes after (`clearPutDown`). */
+export const heldStamp = async (known: FileValues | null, tick?: () => Promise<void>, /** #678 */ kept?: Apart): Promise<(root: SharedDataPort, mark: string) => void> => {
+  if (!known) return (root) => root.setSharedPluginData(NS, HELD_KEY, '');
   await tick?.();
   const lists = new Map<string, number>();
   const r: Record<string, [number, string]> = {};
   for (const [id, modes] of known.vars) {
     const ids = Object.keys(modes), list = ids.join('|');
     if (!lists.has(list)) lists.set(list, lists.size);
-    r[id] = [lists.get(list)!, ids.map((m) => hash(modes[m]!)).join('')];
+    r[id] = [lists.get(list)!, ids.map((m) => (kept?.get(id)?.has(m) ? KEPT : hash(modes[m]!))).join('')];
     await tick?.();
   }
   const held: Held = { c: [...known.collections], m: [...lists.keys()].map((l) => l.split('|')), r, o: Object.keys(r).filter((id) => !known.themed.has(id)), s: Object.fromEntries(known.styles) };
   const text = JSON.stringify(held);
-  let parts = 0;
-  for (let i = 0; i < text.length; i += RECORD_PART) root.setSharedPluginData(NS, partKey(parts++), text.slice(i, i + RECORD_PART));
-  root.setSharedPluginData(NS, HELD_KEY, JSON.stringify({ v: 1, parts, brand: hash(mark) }));
-  await clearPutDown(root, HELD_KEY, tick);   // all of it is in the stamp
+  return (root, mark) => {
+    root.setSharedPluginData(NS, HELD_KEY, '');
+    if (!mark) return;
+    let parts = 0;
+    for (let i = 0; i < text.length; i += RECORD_PART) root.setSharedPluginData(NS, partKey(parts++), text.slice(i, i + RECORD_PART));
+    root.setSharedPluginData(NS, HELD_KEY, JSON.stringify({ v: 1, parts, brand: hash(mark) }));
+  };
 };
+/** The stamp and its end, where no brand is saved with it. */
+export const stampHeld = async (root: SharedDataPort, mark: string, known: FileValues | null, tick?: () => Promise<void>): Promise<void> => { (await heldStamp(known, tick))(root, mark); await clearPutDown(root, HELD_KEY, tick); };
 
 type HeldValues = Pick<FileValues, 'vars' | 'collections' | 'themed' | 'styles'>;
 /** The stamp left with the saved brand `mark` names, or null: none, one left with another brand, or one that does not read. */
@@ -279,15 +291,15 @@ const heldOf = (root: SharedDataPort, mark: string): HeldValues | null => {
 };
 /** Whether the file's values are the ones the stamp holds for the saved brand `mark` names. False when the plugin can't tell:
  *  no values, no stamp, one left with another brand, one that does not read, or another brand on its way. */
-export const heldAgrees = async (root: SharedDataPort, mark: string, now: FileValues | null, tick?: () => Promise<void>): Promise<boolean> => {
+export const heldAgrees = async (root: SharedDataPort, mark: string, now: FileValues | null, tick?: () => Promise<void>, apart?: Apart): Promise<boolean> => {
   if (!now || !mark) return false;
   try { if (onItsWay(root, mark)) return false; } catch { return false; }
   const was = heldOf(root, mark);
-  return !!was && !(await moved(was, now, hash, tick));
+  return !!was && !(await moved(was, now, hash, tick, apart));
 };
 /** #678: the places in the file whose value is neither the stamp's nor one put down since, by variable and mode, or by style. Null when the stamp can't say: there is none, or
- *  it knows none of this file's variables. A place it doesn't name is a person's own, or nobody's, and isn't here. */
-export const movedFrom = async (root: SharedDataPort, mark: string, now: FileValues, tick?: () => Promise<void>): Promise<Moved[] | null> => {
+ *  it knows none of this file's variables. `knows`: whether either has the place at all. A place it doesn't name is a person's own, or nobody's, and isn't here. */
+export const movedFrom = async (root: SharedDataPort, mark: string, now: FileValues, tick?: () => Promise<void>): Promise<{ moved: Moved[]; knows(id: string, modeId: string): boolean } | null> => {
   const was = heldOf(root, mark);
   if (!was || ![...now.vars.keys()].some((id) => !now.styles.has(id) && was.vars.has(id))) return null;
   const since = new Map(readPutDown(root, HELD_KEY).entries.map(([id, text]) => [id, new Map(text.split('|').map((x) => x.split('=') as [string, string]))]));
@@ -296,8 +308,8 @@ export const movedFrom = async (root: SharedDataPort, mark: string, now: FileVal
     const old = was.vars.get(at(id)), late = since.get(id);
     if (!late && !was.themed.has(at(id))) { await tick?.(); continue; }   // a person's own, which the stamp holds too (#7105)
     const off = Object.keys(modes).filter((m) => { const is = hash(modes[m]!), a = old?.[m], b = late?.get(m); return (a !== undefined || b !== undefined) && is !== a && is !== b; });
-    if (off.length) out.push({ id, modes: off });
+    if (off.length) out.push({ id, modes: off, ...(off.every((m) => old?.[m] === KEPT && !late?.has(m)) ? { kept: true as const } : {}) });
     await tick?.();
   }
-  return out;
+  return { moved: out, knows: (id, m) => was.vars.get(at(id))?.[m] !== undefined || !!since.get(id)?.has(m) };
 };

@@ -22,7 +22,7 @@ import type { AgentSeen } from './agent-setup';
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import type { SheetPick } from '../../../plugin/src/component-sheet-model';
 import { brandTheme, type BrandInput } from '@prism3/engine';
-import type { BrandMoved, IconOfferView, ListedEditView, MovesView, SizesOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
+import type { BrandMoved, IconOfferView, ThemeEditsView, MovesView, SizesOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
 import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups, DocsOutput, DocsRow, DocsState } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { joinSeed, withRecovered, type SeedOutcome } from '../provenance';
@@ -300,7 +300,7 @@ export interface HostSession {
   /** #4882: the drawings Show on canvas found deleted, by layer id, until the hand edits are read again. */
   readonly layersGone: readonly string[];
   /** #678: the variables and styles somebody changed, as the host last read them: null where it can't tell, absent before it has. */
-  readonly themeEdits?: readonly ListedEditView[] | null;
+  readonly themeEdits?: ThemeEditsView | null;
   /** #7131: the layers last shown on the canvas because somebody asked. */
   readonly layersShown: readonly string[];
   /** What Update file's checklist read when it opened (#2909): the def ids whose set the file holds, and whether Set up
@@ -550,7 +550,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // #7097: an agent's run that wrote nothing, or not all, answers the agent. What the panel is asking the person stays as it was;
       // Activity has the agent's row.
       if (!m.ok && prev.agentRun?.op === 'apply' && !prev.agentRun.settled) return { ...s, applyState: { ok: false, headline: m.headline, summary: m.summary, lines: m.lines, ...declinedOf(m) } };
-      return { ...s, liveDue: m.ok && s.liveDue ? { ...s.liveDue, theme: false } : s.liveDue, applyState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, ...(!m.ok && (m.brandMoved || m.collisions) ? { asked: true as const } : {}), ...declinedOf(m) }, openDetail: m.ok ? null : 'apply', collisions: m.ok ? null : m.collisions, collisionsChosen: m.ok || !m.collisions ? null : m.chosen, brandMoved: m.ok ? null : m.brandMoved };
+      return { ...s, liveDue: m.ok && s.liveDue ? { ...s.liveDue, theme: false } : s.liveDue, applyState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, ...(!m.ok && ((m.brandMoved && !m.brandMoved.edits) || m.collisions) ? { asked: true as const } : {}), ...declinedOf(m) }, openDetail: m.ok ? null : 'apply', collisions: m.ok ? null : m.collisions, collisionsChosen: m.ok || !m.collisions ? null : m.chosen, brandMoved: m.ok || m.brandMoved?.edits ? null : m.brandMoved };
     case 'component-result': {
       // The progress clears with the verdict, so a next build's first render cannot show this run's fraction.
       // S8.2 (G9): the verdict that answers the panel's own pending build is recorded against the set it posted.
@@ -655,7 +655,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return { ...s, docsState: { seq: m.seq, state, error: m.error }, ...(read && s.layersGone.length ? { layersGone: [] } : {}) };
     }
     case 'theme-edits':
-      return { ...s, themeEdits: m.list };
+      return { ...s, themeEdits: m.edits };
     case 'layers-shown':
       return { ...s, layersShown: m.ids };
     case 'layers-gone':

@@ -273,9 +273,9 @@ accepts('style-guide-catalog: a table\'s sheet', { type: 'style-guide-catalog', 
     { kind: 'docs-state', seq: 6, state: { guides: row, usage: row, specs: row, cover: whole }, busy: false, error: null });
   accepts('docs-state: a row missing', { type: 'docs-state', seq: 4, state: { guides: row, usage: row, specs: row } }, { kind: 'docs-state', seq: 4, state: null, busy: false, error: null });
   const edit = { id: '', member: '', variant: 'color/text', fields: [{ what: 'dark', yours: '#112233', prism3: 'core/palette/neutral/900', yoursColor: '#112233' }] };
-  accepts('theme-edits: one edit, with no set\'s variant to stop listing', { type: 'theme-edits', list: [edit] }, { kind: 'theme-edits', list: [{ id: '', variant: 'color/text', fields: edit.fields }] });
-  accepts('theme-edits: none found is not the same as can\'t tell', { type: 'theme-edits', list: [] }, { kind: 'theme-edits', list: [] });
-  accepts('theme-edits: can\'t tell', { type: 'theme-edits', list: null }, { kind: 'theme-edits', list: null });
+  accepts('theme-edits: one edit, with no set\'s variant to stop listing', { type: 'theme-edits', list: [edit], print: 'a1', unsure: true, styles: 1, contrast: 'Low.' }, { kind: 'theme-edits', edits: { list: [{ id: '', variant: 'color/text', fields: edit.fields }], print: 'a1', unsure: true, styles: 1, contrast: 'Low.' } });
+  accepts('theme-edits: none found is not the same as can\'t tell', { type: 'theme-edits', list: [] }, { kind: 'theme-edits', edits: { list: [], print: '', styles: 0, contrast: '' } });
+  accepts('theme-edits: can\'t tell', { type: 'theme-edits', list: null }, { kind: 'theme-edits', edits: null });
   accepts('layers-gone: ids alone', { type: 'layers-gone', ids: ['1:2', 7] }, { kind: 'layers-gone', ids: ['1:2'] });
   accepts('docs-state: a held file', { type: 'docs-state', seq: 5, state: null, busy: true }, { kind: 'docs-state', seq: 5, state: null, busy: true, error: null });
 }

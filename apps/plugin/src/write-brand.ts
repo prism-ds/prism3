@@ -183,18 +183,28 @@ export const bindBrandTwins = async (
   bindIn?: readonly string[],
   styles?: EffectStylesReader,
   load?: LoadFace,
+  /** #678: a twin whose value a person changed stays, whether or not a brand still needs it. */ theirs?: (id: string, name: () => string) => boolean,
 ): Promise<BrandLayerResult | null> => {
   if (!plans.length || !first) return null;
   const r = await applyVarCollectionPlan([...plans], vars, mig, tick, bindIn, load);
   const plan = plans[0]!;
   const root = plan.rows[0]?.name.split('/')[0] ?? '';
-  const { removed, kept } = await removeOrphanTwins(vars, plan.name, root, plan.rows.map((row) => row.name), tick, styles);
+  const planned = new Set(plan.rows.map((row) => row.name)), stay = new Set<string>();
+  // It reads as one that can't be removed, so what it links to is still in use, and the paste's own step carries nothing for it.
+  const mayGo: VariablesApi = theirs ? { ...vars, getLocalVariablesAsync: async (type) => (await vars.getLocalVariablesAsync(type)).map((v) => {
+    if (!v.name.startsWith(`${root}/brand/`) || planned.has(v.name) || !theirs(v.id, () => v.name)) return v;
+    stay.add(v.name);
+    // A copy of what the removal reads: Figma's own object can't be read through another.
+    return { id: v.id, name: v.name, variableCollectionId: v.variableCollectionId, valuesByMode: v.valuesByMode } as unknown as typeof v;
+  }) } : vars;
+  const { removed, kept } = await removeOrphanTwins(mayGo, plan.name, root, plan.rows.map((row) => row.name), tick, styles);
   return {
     brands: [...plan.modes],
     total: plan.rows.length,
     created: first.collections.reduce((n, c) => n + c.created, 0),
     removed,
-    kept,
+    // The result names those with the other values kept, and this line gives another reason.
+    kept: kept.filter((n) => !stay.has(n)),
     bound: r.bound,
     misses: [...first.misses, ...r.misses],
     refused: [...first.refused, ...r.refused],
