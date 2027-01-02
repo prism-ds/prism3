@@ -24,16 +24,16 @@ const row = (o: object = {}): any => ({ choice: 'all', drawn: [], toDraw: [], st
 console.log("Docs' rows (#4882)");
 is(docsLines('usage', row({ choice: 'none' })), [{ tone: 'none', text: 'Not drawn' }], 'nothing: not drawn');
 is(docsLines('usage', row({ drawn: ['a', 'b'] })), [{ tone: 'ok', text: '2 components up to date' }], 'up to date');
-is(docsLines('specs', row({ toDraw: ['a'] })), [{ tone: 'due', text: '1 component to draw' }], 'to draw: one is singular');
+is(docsLines('specs', row({ toDraw: ['a'] })), [{ tone: 'due', text: '1 sheet to draw' }], 'to draw: one is singular');
 is(docsLines('usage', row({ drawn: ['a'], toDraw: ['b'], stale: [{ id: 'c', why: ['words'] }] })),
   [{ tone: 'due', text: '1 component out of date: their text changed' }, { tone: 'due', text: '1 component to draw' }, { tone: 'ok', text: '1 component up to date' }], 'order: due before what stands');
 is(docsLines('usage', row({ stale: [{ id: 'a', why: ['moved'] }, { id: 'b', why: ['look', 'words'] }, { id: 'c', why: ['look'] }] })),
   [{ tone: 'due', text: '3 components out of date: Prism3 draws them differently now, and a component was moved' }], 'reasons: the commonest first, two at most');
-is(docsLines('specs', row({ choice: 'none', drawn: ['a'] })), [{ tone: 'none', text: '1 component drawn' }, { tone: 'none', text: 'None keeps what is drawn until you remove it in Updates › Clean up.' }], 'none: what is drawn stays, and is not called up to date');
+is(docsLines('specs', row({ choice: 'none', drawn: ['a'] })), [{ tone: 'none', text: '1 sheet drawn' }, { tone: 'none', text: 'None keeps what is drawn until you remove it in Updates › Clean up.' }], 'none: what is drawn stays, and is not called up to date');
 is(docsLines('usage', row({ unknown: ['a', 'b'] })), [{ tone: 'none', text: '2 components not checked yet. Check them in Updates.' }], 'unknown: said, never as up to date');
 is(docsLines('usage', row({ off: ['a'] })), [{ tone: 'none', text: '1 component left as it is: updates are off' }], 'off: said, never as due');
 is(docsLines('specs', row({ drawn: ['a'], toDraw: ['b', 'c'], failed: [{ id: 'b', reason: '"Notes" is in the way' }] })),
-  [{ tone: 'bad', retry: true, text: 'Couldn’t draw 1 of 2 components: "Notes" is in the way. The one drawn stays.' }, { tone: 'due', text: '1 component to draw' }, { tone: 'ok', text: '1 component up to date' }], 'failed: said once, with its reason, and the rest still due');
+  [{ tone: 'bad', retry: true, text: 'Couldn’t draw 1 of 2 sheets: "Notes" is in the way. The one drawn stays.' }, { tone: 'due', text: '1 sheet to draw' }, { tone: 'ok', text: '1 sheet up to date' }], 'failed: said once, with its reason, and the rest still due');
 is(docsLines('specs', row({ toDraw: ['b'], failed: [{ reason: 'the version could not be saved' }] })),
   [{ tone: 'bad', retry: true, text: 'The last run ended before it drew any: the version could not be saved.' }], 'failed: a whole run');
 is(docsLines('cover', row({ stale: [{ id: 'cover', why: ['version'] }] })), [{ tone: 'due', text: 'Out of date: it shows an earlier Prism3 version' }], 'cover: no count');
@@ -43,14 +43,14 @@ const of = sheetsBy([{ key: 't1', group: 'color' }, { key: 't2', group: 'color' 
 is(bySheet(row({ drawn: ['t1', 't2', 't3', 't4'] }), of).drawn, ['color', 'type', 't4'], 'sheets: four tables are three sheets');
 is(docsLines('guides', bySheet(row({ drawn: ['t1', 't3'], stale: [{ id: 't2', why: ['values'] }] }), of)), [{ tone: 'due', text: '1 sheet out of date: token values changed' }, { tone: 'ok', text: '1 sheet up to date' }], 'sheets: one part out of date is the sheet');
 is(docsLines('guides', bySheet(row({ drawn: ['t1'], toDraw: ['t2', 't3'] }), of)), [{ tone: 'due', text: '1 sheet out of date: tokens were added or removed' }, { tone: 'due', text: '1 sheet to draw' }], 'sheets: a part missing is out of date, a whole one is to draw');
-is(docsLines('specs', row({ toDraw: ['a'], stale: [{ id: 'b', why: ['component'] }], failed: [{ id: 'a', reason: 'R' }, { id: 'b', reason: 'R' }] })), [{ tone: 'bad', retry: true, text: 'Couldn’t draw 2 components: R.' }], 'failed: said once, not again as due or to draw');
+is(docsLines('specs', row({ toDraw: ['a'], stale: [{ id: 'b', why: ['component'] }], failed: [{ id: 'a', reason: 'R' }, { id: 'b', reason: 'R' }] })), [{ tone: 'bad', retry: true, text: 'Couldn’t draw 2 sheets: R.' }], 'failed: said once, not again as due or to draw');
 is(docsLines('cover', row({ choice: 'none', drawn: ['cover'] })), [{ tone: 'none', text: 'Cover drawn' }, { tone: 'none', text: 'None keeps what is drawn until you remove it in Updates › Clean up.' }], 'cover: under None, as the other rows say');
 is(docsLines('cover', row({ choice: 'none', drawn: ['cover'], stays: true })), [{ tone: 'none', text: 'Cover drawn' }, { tone: 'none', text: 'Edited by hand, so Clean up leaves it.' }], 'cover: an edited one is said to stay');
 // #4882 (Q-DX7 A): how the last run went, on a row that still owes something, and on none that doesn't.
 const last = { by: 'failure', at: 'guides', drawn: 1, failed: 1, notRun: 1, why: { guides: 'the page is locked' }, skipped: ['specs'], missed: ['guides'] } as const;
 is(docsLines('guides', row({ drawn: ['a'], toDraw: ['b', 'c'] }), last), [{ tone: 'bad', retry: true, text: 'Couldn’t draw 2 of 3 sheets: the page is locked. The one drawn stays.' }, { tone: 'ok', text: '1 sheet up to date' }], 'last: the run’s own reason, where the host kept none');
-is(docsLines('specs', row({ toDraw: ['a'] }), last), [{ tone: 'none', retry: true, text: 'Not run: the last run stopped at Style guides.' }, { tone: 'due', text: '1 component to draw' }], 'last: a row never run says so');
-is(docsLines('specs', row({ drawn: ['a'] }), last), [{ tone: 'ok', text: '1 component up to date' }], 'last: a row that owes nothing says nothing of it');
+is(docsLines('specs', row({ toDraw: ['a'] }), last), [{ tone: 'none', retry: true, text: 'Not run: the last run stopped at Style guides.' }, { tone: 'due', text: '1 sheet to draw' }], 'last: a row never run says so');
+is(docsLines('specs', row({ drawn: ['a'] }), last), [{ tone: 'ok', text: '1 sheet up to date' }], 'last: a row that owes nothing says nothing of it');
 
 // ── people's own work (PR 9) ── (mutations: notes counted as an edit → `edits: each kind`; `elsewhere` not read → `edits: moved`; `unsure`
 // not read → `edits: each kind`; the cover's stays said twice → `edits: a cover that stays`)

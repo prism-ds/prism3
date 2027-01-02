@@ -20,6 +20,7 @@
  */
 import { movedSetsOf, type MarkNode } from './set-moved';
 import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, buildMeanwhileLines, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote, typeLeftBehindNotes } from './apply-summary';
+import { missNoteOf } from './miss-note';
 import { ENGINE_VERSION, currentDefId, currentRtlComponents, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
@@ -143,7 +144,7 @@ import { AGENT_COMMANDS, failedResult } from './agent-protocol';
 import { dropFor as dropViewsFor, dropViews, keepView, keptView, notePrint, variablesPrint, viewEpoch, watchViews } from './member-views';
 import { breakingOf, type CheckProgress } from './update-plan';
 import { WHY, type Reason } from './update-reasons';
-import { isRetired, retireNames } from './icon-retire';
+import { isRetired, noteLists, retireNames } from './icon-retire';
 import { bySize, freeSizes, sizeOf, sizesLeftOut, sizesOfferOf, type SizeOff } from './size-removal';
 import { hostPorts, locateSets, markedIn, removable, previewUpdate, OVER, type HostSetView, sentOf, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, unnotedEdits, checkedSetOf, recordLateLinks, hasScriptMode, notPrism3s, WAITS_FOR_THEME } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
@@ -152,7 +153,7 @@ import { scanLayers } from './layer-scan';
 import { applyRemap, remapVerdict, type RemapHost } from './remap-apply';
 import { SAVED_KEY, keepMatches, readMatches } from './remap-saved';
 import { scopeWatch, selectionWatch } from './scan-scope';
-import { readPick } from './sheet-pick';
+import { SHEET_SEEN, editedSince, factsMark, readPick } from './sheet-pick'; import type { SheetAsk, SheetPick } from './component-sheet-model';
 import { ownBindings } from './own-bindings';
 import { matchTargets, type TargetsHost } from './match-targets';
 import type { ScopeChoice } from './file-facts-figma';
@@ -1443,6 +1444,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       // #5930: a set with no record gets one here only where a second slot property of Prism3's own is still there: nothing else says whose it is.
       const leftover = prior ? leftoverSlots(prior, project(target), made) : [];
       const record = (set: unknown): void => { if (recordable || slotsLeft(set, project(target), before, leftover).length) recordMade(set, project(target), before, leftover); };
+      if (target.id === 'icon') noteLists(figma.root as unknown as Parameters<typeof noteLists>[0]);   // #5929: before the file gains any
       const built = await applyComponentPlan(project(target), once, {
         made,   // #5930
         // #1554: the resolved section page, or undefined → `currentPage` (unmapped def / pre-#1554 default).
@@ -1549,9 +1551,12 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     // Every reading kept, for the end-of-run summary. 54 objects for a 648 build — the memory is nothing
     // and the alternative is a running aggregate that cannot report a distribution.
     const reports: ComponentProgress[] = [];
+    const depLines = new Map<string, readonly string[]>();
     const { alsoBuilt, r } = await labelAfterBuilds(async (landed: Landed) => {
       const alsoBuilt = await prebuildDependencies(def, {
-        defs: cat.defs, project, host: figma as unknown as DepHost, build: (d) => buildOne(d, [], landed),
+        defs: cat.defs, project, host: figma as unknown as DepHost,
+        // #6972: each one's miss lines kept, so its sizes are counted apart too.
+        build: async (d) => { const one = await buildOne(d, [], landed); depLines.set(d.id, one.misses.filter((x) => !/^member .* -> (ALREADY PRESENT|STALE) /.test(x))); return one; },
       });
       const r = await buildOne(def, reports, landed);
       return { alsoBuilt, r };
@@ -1569,7 +1574,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       // #4185 B: the screen gets a count, never the list: a starved file can produce one miss per binding per
       // member. The lines go to the console (every one) and the in-memory run log (at most REASONS_MAX).
       const real = r.misses.filter((x) => !/^member .* -> (ALREADY PRESENT|STALE) /.test(x));   // #4185 B: one line on screen;
-      const missNote = missesLine(real.length);   // each engine-internal miss line goes to the run log (`annotate`) and the console
+      const missNote = missNoteOf(real);   // each engine-internal miss line goes to the run log (`annotate`) and the console
       if (real.length) console.log(`[prism3] build ${def.id}: ${real.length} misses\n${real.join('\n')}`);
       // THE STALE REASON, appended once (#827) — see `staleNote` for why the reason and the remedy are
       // one clause. The per-member STALE lines are not on screen (`real` drops them), so this one clause is
@@ -1617,7 +1622,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       const buildCauses = [...(own ? [] : r.set === null
         ? [cause('bad', def.id, CAUSE_WHAT.failed, [head[0], ...(missNote ? [missNote] : [])])]
         : [cause('warn', def.id, CAUSE_WHAT.built, [...(missNote ? [missNote] : []), ...(r.stale && staleItem ? [staleItem] : [])])]),
-        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [missesLine(d.misses)])),
+        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [depLines.has(d.id) ? missNoteOf(depLines.get(d.id)!) : missesLine(d.misses)])),
         ...unfinished.map((d) => cause('warn', d.id, CAUSE_WHAT.built, d.l.map((x) => x.slice(`${d.id}: `.length))))];
       // A missing furniture template makes the run a warning (Q284.3 A, `withTemplateWarning`); a missing `_Doc-block` is
       // the run's note, with the fix that works on this file (#3467 Q2 A, Q5 A; `fix` is read before the settle, above).
@@ -1853,6 +1858,7 @@ const readPresent = (onPage?: (done: number, total: number) => void): Promise<Fi
     const off = offOf(found, ids);
     const out: FileRead = { ids, nodes: found.nodes, kinds: found.kinds, names: found.names, frames, paneled, off };
     if (gen === presentGen) { presentCache = ids; panelCache = paneled; offCache = off; lastRead = out; }
+    setsFound = found.nodes.filter((_, i) => found.kinds[i] === 'COMPONENT_SET');
     legacyHasPanels = any;
     watchSets();
     return out;
@@ -1943,6 +1949,8 @@ let presentRead: Promise<FileRead> | null = null;
 /** #5190: the last read's whole answer, its nodes included, kept and dropped with `presentCache`, so the hand-edit pass
  *  after the read at open finds the sets in it instead of loading and searching every page a second time. */
 let lastRead: FileRead | null = null;
+/** #7131: the sets that read found, kept past it, for Docs to say a name is taken twice without reading the file again. */
+let setsFound: readonly unknown[] = [];
 /** Moved by each write's start and end (`guarded`): a read begun before it does not leave its answer as the cache. */
 let presentGen = 0;
 /**
@@ -3340,7 +3348,7 @@ const specRun = (brand: BrandInput | null | undefined): SpecRun => {
  * definition gets it in its place under the set (`homeOf`), whichever page is open. Any other component's is drawn on the open page,
  * clear of what is there. Answers with why there is none, or with what was drawn. DRAFT wording.
  */
-const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant' | 'layer' }, run: SpecRun, opts: { version?: boolean; left?: () => void } = {}): Promise<string | { drew: SheetResult; parts: ReturnType<typeof fileComponentsPageFor>; both: boolean; home: PNode | null; /** The component Docs lists it under. */ lead: string | null; kept: readonly KeptSpec[]; late: boolean }> => {
+const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant' | 'layer' }, run: SpecRun, opts: { version?: boolean; left?: () => void; /** For one Prism3 built here: before the version, and after it. */ read?: () => Promise<void>; settle?: () => void } = {}): Promise<string | { drew: SheetResult; parts: ReturnType<typeof fileComponentsPageFor>; both: boolean; home: PNode | null; /** The component Docs lists it under. */ lead: string | null; kept: readonly KeptSpec[]; late: boolean }> => {
   const { pause, brand } = run;
   // A right-to-left set Prism3 built here is on its component's own sheet (#5510, Q-RC17 A), where the file has that component. Somebody's own
   // set of that name, or a library's, is another component than this file's, so it gets its own.
@@ -3373,7 +3381,10 @@ const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant
   if (!answer?.plan) return 'The panel could not lay the sheet out.';
   // Read before the draw, so a set changed while it runs is due again.
   const key = homeDef ? specKeyOf(set!, homeDef, brand ?? null, run.materialize(), turned) : '';
+  const listed = homeDef && prism3Built(set as never) ? specLead(homeDef.id) : null;
+  if (listed) await opts.read?.();
   if (opts.version) await saveVersion(figma, { run: 'specs', sets: [{ set: facts.name, name: facts.name }] });
+  if (listed) opts.settle?.();
   const parts = fileComponentsPageFor(figma as unknown as Parameters<typeof fileComponentsPageFor>[0]);
   await (parts.page as { loadAsync?(): Promise<void> }).loadAsync?.();
   const script = turned && (await figma.variables.getLocalVariableCollectionsAsync()).find((c) => c.name === SCRIPT_COLLECTION), modeId = script && turned.explicitVariableModes[script.id];
@@ -3385,23 +3396,38 @@ const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant
   });
   // CAUGHT: the sheet stands and the one before it is gone. Without its last line it reads as due, so the next run finishes it.
   let late = false;
-  if (home && drew.drawn) try { await home.finish(drew.sheet as unknown as PNode, key); } catch { late = true; }
-  return { drew, parts, both: !!own && answer.plan.sections.some((s) => s.pair), home: set, lead: homeDef && prism3Built(set as never) ? specLead(homeDef.id) : null, kept: home?.kept ?? [], late };
+  if (home && drew.drawn) try { await home.finish(drew.sheet as unknown as PNode, key); (drew.sheet as unknown as PNode).setSharedPluginData?.(SHEET_NS, SHEET_SEEN, factsMark(facts)); } catch { late = true; }
+  return { drew, parts, both: !!own && answer.plan.sections.some((s) => s.pair), home: set, lead: listed, kept: home?.kept ?? [], late };
 };
-/** A component drawn from the selection joins Chosen (#4882, Q-DX5 A, owner decision 2026-12-23), one Prism3 built alone: somebody's own
- *  set can have the name of one. Under All it is kept already. */
-const pickDrawn = (lead: string): void => {
+/** A component drawn from the selection (#7131, owner decision 2027-01-01), one Prism3 built alone: somebody's own set can have the
+ *  name of one. It joins the list only as the person was told (`SheetAsk.join`), asked of the choice the file has now: a large sheet takes a
+ *  while, and somebody may have chosen None meanwhile. Under All it is kept already. */
+const pickDrawn = (lead: string, join: SheetAsk['join']): void => {
   try {
-    const was = readDocSettings(figma.root).specs ?? legacySpecs ?? NONE_KEPT, specs = withPicked(was, [lead], true, []);
+    const was = readDocSettings(figma.root).specs ?? legacySpecs ?? NONE_KEPT;
+    if (!join || (join === 'list' && was.choice !== 'chosen')) return;
+    const specs = withPicked(was, [lead], true, []);
     if (JSON.stringify(specs) !== JSON.stringify(was)) keepDocs({ ...docsBase(), specs });
   } catch { /* the next pick keeps it */ }
 };
+/** Before a sheet is drawn in a file with no saved choice: what the file's own sheets make the choice, written down (#7131). Read after the
+ *  draw, the new sheet would count as one of a list. Before it, so one undo can't take this back and leave the sheet. */
+const settleChoice = (): void => { if (!readDocSettings(figma.root).specs && legacySpecs) keepDocs({ ...docsBase(), specs: legacySpecs }); };
 /**
- * DRAW ONE SHEET FOR THE SELECTED COMPONENT (#4365 PR 3, Q4365.3 A), whoever made it, in the file that is open. The selection
- * may be the component, a layer in it, or a copy of it from a library (`specSheet`). DRAFT wording. No line names the component
- * or its layers: someone else's names are private, and a run's result can be copied into a report.
+ * DRAW ONE SHEET FOR ONE COMPONENT (#4365 PR 3, Q4365.3 A; #7131), whoever made it, in the file that is open: the one Docs' dialog
+ * names. It was the selection when the dialog opened, as the component, a layer in it, or a copy of it from a library (`specSheet`), and
+ * what is selected now doesn't matter. The view and the selection stay where they are: the dialog has Show on canvas. DRAFT wording. No
+ * line names the component or its layers: someone else's names are private, and a run's result can be copied into a report.
  */
-const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
+const askedFor = async (of: SheetAsk): Promise<{ target: unknown; from?: 'instance' | 'variant' | 'layer' } | null> => {
+  const at = async (id: string): Promise<BaseNode | null> => { const n = await figma.getNodeByIdAsync(id).catch(() => null); return n?.removed ? null : n; };
+  // By the layer first, which is the one way to a library's component; then by the component, where that layer has gone or changed.
+  const layer = await at(of.layer), found = layer && await targetOf(layer);
+  if (found && typeof found !== 'string' && String((found.target as BaseNode).id) === of.id) return found;
+  const own = await at(of.id);
+  return own?.type === 'COMPONENT_SET' || own?.type === 'COMPONENT' ? { target: own } : null;
+};
+const drawOneSheet = async (of: SheetAsk, outer: ActionSink): Promise<void> => {
   const sink: ActionSink = { post: (m) => activityLog.asSpecs(() => outer.post(m)), data: (d) => outer.data(d) };
   const no = (why: string): void => postVerdict({ type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: why, lines: [why], causes: [{ ...runCause('✗ no sheet drawn', ''), reasons: [why] }] }, sink);
   // DRAFT. The new sheet was deleted, or part of it taken out, while it was drawn: said plainly, and never as a sheet drawn.
@@ -3410,21 +3436,18 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     const headline = '✗ sheet not finished', lines = ['Part of the new sheet was deleted or taken out while it was being drawn, so it isn’t finished.', 'It stays on the page, marked “(unfinished)”. An earlier sheet stays too.'];
     postVerdict({ type: 'component-update-result', ok: false, headline, summary: lines.join(' '), lines, causes: [{ ...runCause(headline, ''), reasons: lines }] }, sink);
   };
-  let left = false;
+  let left = false, target: Awaited<ReturnType<typeof askedFor>> = null;
+  const LOST = 'That component is no longer in this file.';
   try {
-    const page = figma.currentPage, picked = page.selection;
-    if (picked.length !== 1) return no(picked.length ? 'Select one component, then draw its sheet.' : 'Select a component, or a copy of one, then draw its sheet.');
-    const target = await targetOf(picked[0]);
-    if (typeof target === 'string') return no(`${target}.`);
+    target = await askedFor(of);
+    if (!target) return no(LOST);
     let brand: BrandInput | null | undefined;
     try { brand = restoreInput(figma.root); } catch { brand = undefined; }
-    const got = await specSheet(target, specRun(brand), { version: true, left: () => { left = true; } });
+    const got = await specSheet(target, specRun(brand), { version: true, left: () => { left = true; }, settle: settleChoice,
+      read: async () => { if (!readDocSettings(figma.root).specs) await readSpecs(await readPresent()); } });
     if (typeof got === 'string') return no(got);
-    const { drew: o, parts, both, home, kept, late, lead } = got;
-    if (lead && !o.cut) pickDrawn(lead);
-    // Somebody may have moved the sheet to another page, or gone to one: then Figma may refuse this, and the sheet is drawn all the same.
-    const here = o.sheet && (!home || pageHolding(home as never)?.id === page.id);
-    if (here) try { page.selection = [o.sheet as unknown as SceneNode]; figma.viewport.scrollAndZoomIntoView([o.sheet as unknown as SceneNode]); } catch { /* it stands, and the result says so */ }
+    const { drew: o, parts, both, kept, late, lead } = got;
+    if (lead && !o.cut) pickDrawn(lead, of.join);
     if (o.cut) return notWhole();
     // A file with no brand lacks every color and style the parts bind: one fact, said once.
     const bare = o.misses.includes('color/background/primary'), lacks = o.misses.filter((m) => !(bare && /^color\/| text style$/.test(m)));
@@ -3436,10 +3459,12 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
       ...(bare ? ['This file holds no Prism3 brand, so the sheet is in plain colors and type.'] : []),
       ...(lacks.length ? [`Drawn without ${lacks.slice(0, 3).join(', ')}${lacks.length > 3 ? ` and ${lacks.length - 3} more` : ''}.`] : []),
     ];
-    const said = o.replaced > 1 ? `Replaced ${o.replaced} sheets for the selected component with one.` : o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', carried = [...(here ? [] : ['It’s under the component, on another page.']), ...(both ? ['It covers both directions.'] : []), ...(o.written ? [`${o.written} section${o.written === 1 ? '' : 's'} somebody wrote ${o.written === 1 ? 'is' : 'are'} on it as written.`] : [])], headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
-    postVerdict({ type: 'component-update-result', ok: !items.length, completed: true, headline, summary: [said, ...carried, ...items].join(' '), lines: [said, ...carried, ...items], causes: items.length ? [{ ...runCause(headline, ''), reasons: items }] : [] }, sink);
+    const said = o.replaced > 1 ? `Replaced ${o.replaced} sheets for the selected component with one.` : o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', carried = [...(both ? ['It covers both directions.'] : []), ...(o.written ? [`${o.written} section${o.written === 1 ? '' : 's'} somebody wrote ${o.written === 1 ? 'is' : 'are'} on it as written.`] : [])], headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
+    postVerdict({ type: 'component-update-result', ok: !items.length, completed: true, sheet: String((o.sheet as unknown as PNode).id), headline, summary: [said, ...carried, ...items].join(' '), lines: [said, ...carried, ...items], causes: items.length ? [{ ...runCause(headline, ''), reasons: items }] : [] }, sink);
   } catch (e) {
     if (e instanceof SheetStopped) return e.how === 'deleted' ? no(gone) : notWhole();
+    // Deleted while it was read or drawn: Figma's own error says nothing a person can use.
+    if (!left && (target?.target as { removed?: boolean } | undefined)?.removed) return no(LOST);
     const why = failureDetail(e), lines = [why, ...(left ? ['Somebody changed the unfinished sheet, so it stays on the page.'] : [])];
     postVerdict({ type: 'component-update-result', ok: false, headline: '✗ sheet failed', summary: lines.join(' '), lines, causes: [runCause('✗ sheet failed', why)] }, sink);
   }
@@ -3693,8 +3718,18 @@ const panelScan = async (choice?: ScopeChoice): Promise<void> => {
 };
 /** #5563: what the panel's scope control says could be read, kept with the canvas while the control is on screen. */
 const scopeNow = scopeWatch(() => figma, (scope) => postToUi({ type: 'scan-scope', scope }));
-/** #4882 (PR 11): the strip's reading of the selection, while it is on screen. */
-const pickNow = selectionWatch(() => figma, () => readPick(figma.currentPage), (pick) => postToUi({ type: 'sheet-pick', pick }));
+/** #4882 (PR 11), #7131: Docs › Specs' reading of the selection, while it is on screen. What takes longer, whether the component was
+ *  edited since its sheet, follows the answer, and ends where the selection moves or a write starts. */
+let picks = 0;
+const sayPick = (pick: SheetPick): void => {
+  const at = ++picks, p = pick.picked;
+  postToUi({ type: 'sheet-pick', pick });
+  if (!p?.lead || guard.held()) return;
+  const runs = guard.runs(), pause = handBack(), live = (): boolean => at === picks && guard.runs() === runs;
+  void editedSince(p.id, figma as unknown as FactsHost, async () => { await pause(); if (!live()) throw OVER; })
+    .then((edited) => { if (edited && live()) postToUi({ type: 'sheet-pick', pick: { picked: { ...p, edited: true } } }); }).catch(() => { /* ended, or unreadable: nothing is said of it */ });
+};
+const pickNow = selectionWatch(() => figma, () => readPick(figma.currentPage, { sets: () => setsFound, brand: () => !!brandOf(undefined) }), sayPick);
 /** #5563: a frame picked in the control's list, selected as a click on the canvas would. The view and the selection move, the
  *  file does not. Refused quietly while a write holds the file, as `showSet` is. */
 const selectFrame = (id: string): void => {
@@ -3721,6 +3756,7 @@ const selectLayers = async (ids: readonly string[]): Promise<void> => {
   const here = nodes.filter((n) => pageOf(n) === page);
   page.selection = here;
   figma.viewport.scrollAndZoomIntoView(here);
+  postToUi({ type: 'layers-shown', ids: here.map((n) => n.id) });
 };
 /** #5563: the matches earlier Remap runs kept in the file (`remap-saved.ts`), read afresh: a teammate may have added some. */
 const sendSaved = (): void => {
@@ -4354,7 +4390,7 @@ const layerEdits = async (_cmd: NodeWriteCmd, run: () => Promise<NodeWriteResult
   postToUi(v);
 };
 
-const drawSheetGuarded = guarded('build-components', drawSelectedSheet);
+const drawSheetGuarded = guarded('build-components', drawOneSheet);
 
 export const ACTIONS: AgentActions = {
   applyTheme: guarded('apply-theme', thenRestamp(applyTheme)),
@@ -4749,9 +4785,9 @@ onUiMessage((msg: UiToMain) => {
       if (fileSeen) brandWatch.knows(fileSeen.mark);   // #6739: the brand now on the panel's screen
       return;
     case 'draw-sheet':
-      // #4365 PR 3: Docs › Specs, one sheet for the selected component, under the same hold as Draw specs.
+      // #4365 PR 3: Docs › Specs, one sheet for the component its dialog names, under the same hold as Draw specs.
       // Read again after it: the page has another sheet, and the selection may be as it was.
-      void drawSheetGuarded(uiSink).finally(() => pickNow.again());
+      void drawSheetGuarded({ layer: String(msg.of?.layer ?? ''), id: String(msg.of?.id ?? ''), ...(msg.of?.join === 'keep' || msg.of?.join === 'list' ? { join: msg.of.join } : {}) }, uiSink).finally(() => pickNow.again());
       return;
     case 'sheet-watch':
       pickNow.set(msg.on === true);

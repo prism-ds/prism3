@@ -48,7 +48,8 @@
  * were kept as a hand edit. Either failing makes the verdict a failure.
  */
 import { instancesInFile } from './live-instances';
-import { failureDetail, leftInFile, missesLine } from './apply-summary';
+import { failureDetail, leftInFile } from './apply-summary';
+import { missNoteOf } from './miss-note';
 import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetLayout, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
 import { combineOf, coordKey, keptSwitch, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, partialWriteOf, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
@@ -76,7 +77,7 @@ import { isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type Pa
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { WHY, type Reason } from './update-reasons';
-import { uncheckedIn, uncheckedLine, drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, renamedIconsLine, type RenamedIcon, removedPropertiesLine, renamedPropertiesLine, ownDefaultsLine, type OwnDefault, type HostSetView } from './update-plan';
+import { uncheckedIn, uncheckedLine, drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, renamedIconsLine, type RenamedIcon, removedPropertiesLine, renamedPropertiesLine, ownDefaultsLine, ownOptionsLine, type OwnDefault, type HostSetView } from './update-plan';
 import { cantMove, moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -94,7 +95,7 @@ import { cause, runCause, mergeCauses, CAUSE_WHAT } from './causes';
 import { andList } from '../../studio/src/state/update-scope';
 import { UPDATES_OFF_COPY, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { SIZES_COPY, notOurs, closeUp, keptSizeLines, bySize, seenIn, readSize, type SizeOff, type SizeRefused } from './size-removal';
-import { RETIRE_COPY, holdUnproven, noneRetired, retiredLines, retireFaults, retireIcons, type IconsRetired, type Live as IconLive, type Root } from './icon-retire';
+import { RETIRE_COPY, holdUnproven, noneRetired, noteLists, retiredLines, retireFaults, retireIcons, type IconsRetired, type Live as IconLive, type Root } from './icon-retire';
 import { COVER_NAME, coverIsWork, coverLine, coverPageOnlyLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 
 type MergeNode = { name?: string; remove?: () => void; getInstancesAsync?: () => Promise<PlacedNode[]> };
@@ -248,6 +249,8 @@ export type SetOutcome = {
   renamedProperties?: { name: string; was: string }[];
   /** #6417 — the defaults somebody gave Prism3's own properties, kept. */
   ownDefaults?: OwnDefault[];
+  /** #5929 — the preferred values somebody set on Prism3's own icon swaps, kept. */
+  ownOptions?: OwnDefault[];
   mergedSlots?: string[];
   /** #6921 — the variants it wrote "Strokes included in layout" on where nobody can say whose the value was. Absent when none. */
   strokesUnsure?: string[];
@@ -1290,10 +1293,17 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       if (k && (now[k].type === 'SLOT') === slots) live.editComponentProperty?.(k, { name: String(x.to) });
     }
   };
+  type Recorded = LiveNode & { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void };
+  const recordText = (c: LiveNode): string => (c as Recorded).getSharedPluginData?.(NS, BASELINE_KEY) ?? '';
+  const setRecordText = (c: LiveNode, raw: string): void => (c as Recorded).setSharedPluginData?.(NS, BASELINE_KEY, raw);
+  const holdNames = (c: LiveNode, raw: string): void => { if (raw) setRecordText(c, JSON.stringify({ ...(JSON.parse(raw) as object), asNamed: 1 })); };
   // ── TURNED-OFF VARIANTS STILL AS RECORDED (#5556). A property renamed, removed, retyped or added on the set changes their
   // layers too, and the build never records them, so each would read as edited by hand. Each one as recorded now is recorded
   // again after the build. NEVER one a person changed: it is compared whole (`faceOf`, inside instances) across every wait.
   let clean: { c: LiveNode; was: string }[] = [];
+  // #6968: once a property is renamed, a record under its old name reads as nobody's. So a record this run has still to write again says
+  // otherwise (`asNamed`), from the turn of the rename until it is written: a stop in between then keeps the variant.
+  const unmarked = new Map<LiveNode, string>();
   if (p.sizesOff) {
     const off = new Map(p.sizesOff.map((s) => [s.id, s] as const));
     for (const c of kidsOf(live)) {
@@ -1303,6 +1313,11 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       if (!await recordKeepsNow(c, s.member, t, opts.ledger)) clean.push({ c, was });
     }
     clean = clean.filter((x) => faceOf(x.c, NONE) === x.was);
+    const renamed = new Set(p.properties.rename.map((x) => String(x.from)));
+    const linked = (n: LiveNode): boolean => Object.values((n as { componentPropertyReferences?: Record<string, string> | null }).componentPropertyReferences ?? {}).some((id) => renamed.has(id.slice(0, id.lastIndexOf('#'))))
+      || (n.type !== 'INSTANCE' && kidsOf(n).some(linked));
+    // No `await` from here to the renames.
+    if (renamed.size) for (const c of kidsOf(live)) if (off.has(idOf(c)) && linked(c)) { const raw = recordText(c); holdNames(c, raw); unmarked.set(c, raw); }
   }
   if (p.properties.rename.some((x) => x.type === 'SLOT')) renameProps(true);
   const layerMap = partRenames(t.def, opts.ledger);
@@ -1368,7 +1383,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // retype or a removal deletes (the build's pass adds the retyped one back), and a default is edited
   renameProps(false);
   const defsBefore = propertyKeys(live), madeBefore = readMade(live);
-  for (const k of ['keptProperties', 'renamedProperties', 'ownDefaults', 'mergedSlots', 'renamedIcons'] as const) if (p[k]) Object.assign(out, { [k]: p[k] });
+  for (const k of ['keptProperties', 'renamedProperties', 'ownDefaults', 'ownOptions', 'mergedSlots', 'renamedIcons'] as const) if (p[k]) Object.assign(out, { [k]: p[k] });
   // #6921: of the variants the check named, the ones this run wrote, by the name they have now. A run that stops has written some it didn't
   // finish, and the next finds Prism3's value there and says nothing, so each whose setting has moved is named now.
   type Box = { type?: string; removed?: boolean; strokesIncludedInLayout?: unknown; children?: readonly Box[] };
@@ -1447,13 +1462,14 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     // And only where the build wires them, on the first layer of that name: the same one on another layer is a person's.
     const wired = added.size ? planSetLayout(t.plans, 'recordAgain').refs.flatMap((r) => (added.has(r.prop) ? [`${r.part}|${r.field}|${added.get(r.prop)}`] : [])) : [];
     for (const { c, was, now } of written) {
-      if (faceOf(c, new Set(wired)) !== now) continue;
+      // #6968: a record left as it was must go on differing, though a rename alone no longer makes it.
+      if (faceOf(c, new Set(wired)) !== now) { holdNames(c, recordText(c)); continue; }
       const full = faceOf(c, NONE);
-      if (full === was) continue;
-      const d = c as LiveNode & { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void };
-      const old = d.getSharedPluginData?.(NS, BASELINE_KEY) ?? '';
+      // Nothing of it moved, so its record is as good as it was.
+      if (full === was) { const raw = unmarked.get(c); if (raw !== undefined) setRecordText(c, raw); continue; }
+      const old = recordText(c);
       await writeBaseline(c);
-      if (faceOf(c, NONE) !== full) d.setSharedPluginData?.(NS, BASELINE_KEY, old);
+      if (faceOf(c, NONE) !== full) holdNames(c, old);
     }
   };
 
@@ -2153,6 +2169,7 @@ export const applyUpdate = async (
     // Once each (#5391): a former page left holding only its header is named by the move, and again once that header goes.
     if (h.emptied.length) res.emptied = [...new Set([...(res.emptied ?? []), ...h.emptied])];
   }
+  noteLists(host.root as unknown as Root);   // #5929: before the icon set gains any
   // AN EARLIER RECORD, UPGRADED BEFORE THE FIRST SET IS WRITTEN (#5389, `upgradeRecord`): on every member of every set
   // the check read, but one it leaves off (updates off) or refuses, each path proven as recorded is stored in the current
   // format. Here, before the sets, because a nested set written below moves what an instance of it reads through: after
@@ -2557,8 +2574,8 @@ const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped
  *  apply around. That is Keep doing what it says, so it is neither a failure nor a set the run stopped at. A set left for any
  *  other reason (no as-built record, #2364) is still not updated; a variant somebody made themselves is never Prism3's to write. */
 const keptWhole = (o: SetOutcome): boolean => isIdle(o) && !isDue(o.meanwhile) && !!o.aroundEdits?.length && o.skipped.every((x) => x.reason === NOT_OURS || o.aroundEdits!.includes(x.member));
-/** #6419: how many of a person's edits are still in the set: its layers', the properties they added, and the defaults they changed. */
-const editsLeftIn = (o: SetOutcome): number => (o.edits ?? 0) + (o.keptProperties?.length ?? 0) + (o.ownDefaults?.length ?? 0);
+/** #6419: how many of a person's edits are still in the set: its layers', the properties they added, and the defaults and preferred values they changed. */
+const editsLeftIn = (o: SetOutcome): number => (o.edits ?? 0) + (o.keptProperties?.length ?? 0) + (o.ownDefaults?.length ?? 0) + (o.ownOptions?.length ?? 0);
 /** #6419: HOW EACH SET WENT, as data, so the panel's receipt never has to guess it from the step's own verdict. A set the run
  *  never reached is not in it. */
 /** #6823: the components somebody moved out of a set that this set's update changed. */
@@ -2671,6 +2688,7 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
       o.keptProperties ? keptPropertiesLine(o.keptProperties) : '',
       o.renamedProperties ? renamedPropertiesLine(o.renamedProperties) : '',
       o.ownDefaults ? ownDefaultsLine(o.ownDefaults) : '',
+      o.ownOptions ? ownOptionsLine(o.ownOptions) : '',
       o.renamedIcons ? renamedIconsLine(o.renamedIcons, true) : '',
       o.mergedSlots ? mergedSlotsLine(o.mergedSlots) : '',
       o.deprecated.length ? `${o.deprecated.length} marked deprecated` : '',
@@ -2759,7 +2777,7 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
     if (o.editedMisses?.length) lines.push(`${o.set}: not written because the variant is hand-edited — ${o.editedMisses.slice(0, 3).join('; ')}${o.editedMisses.length > 3 ? '; …' : ''}.`);
     // #4370 (#4185 B, owner decision 2026-11-20 on #4364): the same one line the build shows, counting bindings; the raw
     // lines go to the console and the run log (`otherMisses`), never the screen.
-    if (others.length) lines.push(`${o.set}: ${missesLine(others.length)}`);
+    if (others.length) lines.push(`${o.set}: ${missNoteOf(others)}`);
     // The set is not verified by exactly the lines above (identity, content, a member not finished, a part not written).
     if (o.identity.length || o.content.length || o.misses.length) {
       causes.push(cause('warn', o.def, CAUSE_WHAT.notVerified, lines.slice(at).map((l) => l.slice(`${o.set}: `.length))));
