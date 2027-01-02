@@ -8,12 +8,14 @@
  *
  * Mutations, each failing the line named:
  *   measure every layer a row names                           → `marks/every component`, `marks/Textarea`
+ *   ask for the layers of the set's first variant             → `marks/a default that isn't first`
  *   measure none                                              → `marks/Textarea`, `marks/and there is something to hold`
  */
 import './fast-yield';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
 import { hostOf } from './read-compare';
+import { foreignHost, node, type N } from './sheet-fixture';
 import { buildSet, plansFor } from './sheet-harness';
 import { readFacts } from './src/component-facts';
 import type { FactNode } from './src/component-facts-model';
@@ -41,6 +43,15 @@ is(wrong, [], `marks/every component: each measurement is on a layer the drawn v
 is(said.get('textarea'), ['whole gap', 'whole buildWidth', 'body/control paddingLeft', 'body/control paddingRight', 'body/control paddingTop', 'body/control minWidth'], 'marks/Textarea: its frame is measured, and the footer its default variant lacks is not');
 // The stand-in leaves a set of one variant with no property in that variant's name, so Scrim's can't be matched by it here.
 is(none, ['scrim'], 'marks/the variant a sheet draws is in the set');
+
+{
+  // The variant drawn is the default, wherever it stands in the set: here the second, with a footer the first lacks, and no header.
+  const part = (name: string, pad: number): N => node('FRAME', name, { layoutMode: 'HORIZONTAL', paddingLeft: pad, children: [] }), open = { type: 'VARIANT', defaultValue: 'Yes', variantOptions: ['No', 'Yes'] };
+  const set = node('COMPONENT_SET', 'Panel', { key: 'p', remote: false, componentPropertyDefinitions: { Open: open }, children: [
+    node('COMPONENT', 'Open=No', { layoutMode: 'VERTICAL', children: [part('header', 11)] }), node('COMPONENT', 'Open=Yes', { layoutMode: 'VERTICAL', children: [part('footer', 13)] })] });
+  const plan = planFor({ type: 'sheet-facts', id: 1, facts: await readFacts(set, foreignHost), records: await readRecords(set, () => null), brand: null, written: [] }), example = plan.sections.find((s) => s.example)!.example!;
+  is([example.member, example.marks.map((m) => `${m.path.join('/')} ${m.prop}`)], ['Open=Yes', ['footer paddingLeft']], "marks/a default that isn't first: its own layers are measured, and not the first variant's");
+}
 is([seen > 70, marks > 200], [true, true], 'marks/and there is something to hold');
 
 console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);
