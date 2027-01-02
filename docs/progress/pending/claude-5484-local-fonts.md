@@ -14,3 +14,6 @@ list, as the plugin's search Figma's.
 - **Draft words:** the button, the two lines and the list's name.
 - **Size:** Studio's script grows 415 B gzip; the chrome CSS 4 B. The script was already over its warning size.
 - **Pictures:** `docs/superpowers/notes/5484-local-fonts/`.
+- **After the review.** The browser's answer is announced ("Waiting for the browser to share its fonts.", then the
+  count or the refusal). The press stays focusable while it waits; once the fonts are listed, focus moves to "Add
+  font family". A redraw from the font list keeps what is typed there. The waiting words are DRAFT.
