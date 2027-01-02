@@ -479,6 +479,18 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
     await reset();
   }
   {
+    // #6968: one record that can't be read is taken as none, as everywhere else, and stops nothing.
+    await oldName();
+    const x = checked()[1], broken = '{"v":';
+    x.setSharedPluginData(NS, BASELINE_KEY, broken);
+    keep(['small', 'medium'], T);
+    const u = await update(await check(T), T, T);
+    const again = await check(T);
+    ok(!String(u.headline).startsWith('✗') && x.getSharedPluginData(NS, BASELINE_KEY) === broken && j(again.sizes?.kept) === j(['tag large kept (15 variants): Prism3 has no record of how it was built (1 variant).']),
+      `property/damaged record: one broken record stops no update, and is left as it is (${u.headline}; ${j(again.sizes?.kept)})`);
+    await reset();
+  }
+  {
     // A swap inside a nested instance, which shows only in the layers under it.
     let x: any;
     await stillEdited('property/edited inside: a nested instance changed while the records are written stays edited', () => at(checked()[0], 'setSharedPluginData', BASELINE_KEY, () => {
