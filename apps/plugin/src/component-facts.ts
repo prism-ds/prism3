@@ -113,9 +113,11 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
   };
   /** Whether a side is a set number, not one the content or the parent gives. Figma says so (`layoutSizing…`); a host that
    *  doesn't is read by the older fields that field is made of. */
-  const fixed = (n: unknown, side: 'Horizontal' | 'Vertical'): boolean => {
+  const fixed = (n: unknown, side: 'Horizontal' | 'Vertical', hidden: boolean): boolean => {
     const s = get(n, `layoutSizing${side}`);
-    if (typeof s === 'string') return s === 'FIXED';
+    // Figma lays out nothing that doesn't show, and then says FIXED of a text whose row or words give its size (#7262). So for a hidden
+    // one the older fields have to agree: they keep what was set.
+    if (typeof s === 'string' && !(s === 'FIXED' && hidden && get(n, 'type') === 'TEXT')) return s === 'FIXED';
     const type = str(get(n, 'type')), mode = str(get(n, 'layoutMode')), up = str(get(get(n, 'parent'), 'layoutMode'));
     if (up === 'HORIZONTAL' || up === 'VERTICAL') {
       if ((up === 'HORIZONTAL') === (side === 'Horizontal') ? get(n, 'layoutGrow') === 1 : get(n, 'layoutAlign') === 'STRETCH') return false;
@@ -130,16 +132,19 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
   const boundOn = (x: unknown, n: unknown, main: unknown): string[] => {
     const id = str(get(x, 'id')).slice(`I${str(get(n, 'id'))};`.length), at = id.includes(';') ? `I${id}` : id;
     const twin = (main as { findOne?: (f: (c: unknown) => boolean) => unknown } | null)?.findOne?.((c) => str(get(c, 'id')) === at);
-    const mine = (get(x, 'boundVariables') ?? {}) as Raw, its = (twin ? get(twin, 'boundVariables') ?? {} : {}) as Raw;
+    // A paint's variable is on the paint, and Figma lists it on the layer as well.
+    const of = (l: unknown): Raw => { const inks = (k: string): string[] => ((get(l, k) as Raw[] | undefined)?.map?.((p) => aliasOf(p, 'color')) ?? []).filter(Boolean); return { ...(get(l, 'boundVariables') as Raw | undefined), ...Object.fromEntries(['fills', 'strokes'].flatMap((k) => (inks(k).length ? [[k, inks(k)]] : []))) }; };
+    const mine = of(x), its = twin ? of(twin) : {};
     return [...new Set([...Object.keys(mine), ...Object.keys(its)])].filter((k) => !twin || JSON.stringify(mine[k]) !== JSON.stringify(its[k]));
   };
-  const read = async (n: unknown, isRoot: boolean): Promise<FactNode> => {
+  const read = async (n: unknown, isRoot: boolean, under = false): Promise<FactNode> => {
     const type = str(get(n, 'type')), unread: string[] = [];
     const out: FactNode = { name: isRoot ? str(get(n, 'name')) : layerPart(n as never), type };
     const live = type === 'INSTANCE' ? await liveMainOf(n as never) : null;
     // On an instance, only what this component sets on it (header). `null`: the host doesn't list them, so all is kept.
     const own = type === 'INSTANCE' ? ownOverrides(n as never, live) : null;
     const mine = (k: string): boolean => own === null || own.includes(k);
+    const hidden = under || get(n, 'visible') === false;
     if (get(n, 'visible') === false) out.hidden = true;
     const refs = get(n, 'componentPropertyReferences') as Record<string, unknown> | null | undefined;
     if (refs && Object.keys(refs).length) out.refs = Object.fromEntries(Object.entries(refs).map(([k, v]) => [k, String(v)]));
@@ -177,7 +182,7 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
     if (strokes && Array.isArray(dash) && dash.length) out.dash = dash.map((d) => round(Number(d))).join(' ');
     number('opacity', (v) => v !== 1);
     for (const [k, side] of [['width', 'Horizontal'], ['height', 'Vertical']] as const) {
-      number(k, () => (live ? typeof live[k] === 'number' && live[k] !== get(n, k) && get(n, `layoutSizing${side}`) === 'FIXED' : fixed(n, side)));
+      number(k, () => (live ? typeof live[k] === 'number' && live[k] !== get(n, k) && get(n, `layoutSizing${side}`) === 'FIXED' : fixed(n, side, hidden)));
     }
     if (Object.keys(bound).length) out.bound = bound;
     if (Object.keys(px).length) out.px = px;
@@ -216,9 +221,10 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
         const own = new Set(set ? [] : ((live as { findAll?: (f: (x: unknown) => boolean) => unknown[] } | null)?.findAll?.(isText) ?? []).map((t) => inkOf(get(t, 'fills'))));
         for (const x of all.call(n, (c) => (set ? set.has(str(get(c, 'id'))) : isText(c) ? Array.isArray(get(c, 'fills')) && !own.has(inkOf(get(c, 'fills'))) : str(get(c, 'type')) === 'VECTOR'))) {
           const fields = set?.get(str(get(x, 'id'))) ?? ['fills'];
-          const paintSet = fields.includes('fills') || (fields.includes('boundVariables') && !!(get(x, 'fills') as Raw[] | undefined)?.some?.((p) => aliasOf(p, 'color')));
+          // Its color is set here where Figma lists it, or where its variable isn't the one the component's own layer has.
+          const on = fields.includes('boundVariables') ? boundOn(x, n, live) : [], paintSet = fields.includes('fills') || on.includes('fills');
           if (paintSet) (isText(x) ? words : inner).push(...paints(x, 'fills', unread) ?? []);
-          const rest = fields.filter((f) => !(paintSet && ['fills', 'boundVariables'].includes(f))).flatMap((f) => (f === 'boundVariables' ? boundOn(x, n, live).map((k) => `${k} variable`) : [f]));
+          const rest = fields.filter((f) => f !== 'fills').flatMap((f) => (f === 'boundVariables' ? on.filter((k) => k !== 'fills').map((k) => `${k} variable`) : [f]));
           if (set && rest.length) inside.push(`${str(get(x, 'name'))}: ${rest.join(', ')}`);
         }
         const once = (l: FactPaint[]): FactPaint[] => [...new Map(l.map((p) => [JSON.stringify(p), p])).values()];
@@ -232,7 +238,7 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
         out.kids = [];
         const seen = new Map<string, number>();
         for (const c of kids) {
-          const k = await read(c, false), at = (seen.get(k.name) ?? 0) + 1;
+          const k = await read(c, false, hidden), at = (seen.get(k.name) ?? 0) + 1;
           seen.set(k.name, at);
           if (at > 1) k.n = at;
           out.kids.push(k);

@@ -15,7 +15,7 @@
  */
 import { RTL_SAMPLES } from './rtl-samples';
 import type { ComponentSpec, RtlMove, RtlSide, RtlWhen } from '@prism3/engine/components';
-import { BASES, CANNOT_KNOW, MISSING_NAMED, NOT_READ, PX_NAME, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
+import { BASES, CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
 import { coordinate } from './component-facts-model';
 import type { PairSide, RedlineMark, SheetCell, SheetPlan, SheetRead, SheetSection, SheetTable } from './component-sheet-model';
 import { boxed, boxesOf, settled, type CellRow, type Odd } from './component-sheet-odd';
@@ -101,17 +101,80 @@ export const AUTHORED = [
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** `paddingLeft` → `padding left`. */
 const words = (s: string): string => s.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
-/** What is set on a layer inside a nested component, in plain words: DRAFT (#7262). Anything else is its name in Figma with the words apart. */
-const SET_WORDS: Readonly<Record<string, string>> = {
-  fills: 'color', strokes: 'stroke', characters: 'words', styledTextSegments: 'words', visible: 'whether it shows', componentProperties: 'its properties', mainComponent: 'which component it is', fillStyleId: 'color style', strokeStyleId: 'stroke style', textStyleId: 'text style', effectStyleId: 'effect style',
-  effects: 'effects', fontName: 'font', reactions: 'prototype links', annotations: 'notes', locked: 'lock', devStatus: 'dev status', layoutSizingHorizontal: 'how its width is set', layoutSizingVertical: 'how its height is set', textAutoResize: 'how it wraps', topLeftRadius: 'radius', topRightRadius: 'radius', bottomLeftRadius: 'radius', bottomRightRadius: 'radius',
-};
+/** What a person can set on a layer inside a nested component, in plain words, and Figma's names for it: DRAFT (#7262). Figma's list
+ *  of them is its `NodeChangeProperty`, which `test-component-sheet.ts` lays beside this one (`stokeTopWeight` is Figma's spelling). */
+const SET_WORDS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries({
+  'color': 'fills backgrounds textRangeFills',
+  'color style': 'fillStyleId backgroundStyleId',
+  'stroke': 'strokes',
+  'stroke style': 'strokeStyleId',
+  'stroke width': 'strokeWeight strokeTopWeight stokeTopWeight strokeRightWeight strokeBottomWeight strokeLeftWeight',
+  'stroke position': 'strokeAlign',
+  'stroke ends': 'strokeCap',
+  'stroke corners': 'strokeJoin strokeMiterLimit',
+  'stroke dashes': 'dashPattern',
+  'effects': 'effects',
+  'effect style': 'effectStyleId',
+  'opacity': 'opacity',
+  'blend mode': 'blendMode',
+  'mask': 'isMask maskType',
+  'visibility': 'visible',
+  'rotation': 'rotation relativeTransform',
+  'shape': 'arcData booleanOperation handleMirroring innerRadius pointCount vectorNetwork',
+  'radius': 'cornerRadius topLeftRadius topRightRadius bottomLeftRadius bottomRightRadius',
+  'corner smoothing': 'cornerSmoothing',
+  'width': 'width',
+  'height': 'height',
+  'min width': 'minWidth',
+  'max width': 'maxWidth',
+  'min height': 'minHeight',
+  'max height': 'maxHeight',
+  'padding top': 'paddingTop',
+  'padding right': 'paddingRight',
+  'padding bottom': 'paddingBottom',
+  'padding left': 'paddingLeft',
+  'gap': 'itemSpacing counterAxisSpacing gridRowGap gridColumnGap',
+  'alignment': 'primaryAxisAlignItems counterAxisAlignItems counterAxisAlignContent layoutAlign gridItemsPositioning',
+  'how it resizes': 'layoutGrow primaryAxisSizingMode counterAxisSizingMode layoutSizingHorizontal layoutSizingVertical textAutoResize constraints constrainProportions',
+  'layout direction': 'layoutMode',
+  'wrapping': 'layoutWrap textWrapStyle',
+  'position': 'x y layoutPositioning',
+  'stacking order': 'itemReverseZIndex',
+  'clipping': 'clipsContent',
+  'scrolling': 'overflowDirection',
+  'grid': 'gridAutoTracks',
+  'layout guides': 'layoutGrids gridStyleId guides',
+  'words': 'characters styledTextSegments',
+  'text style': 'textStyleId',
+  'font': 'fontName fontFamily fontStyle openTypeFeatures',
+  'font size': 'fontSize',
+  'font weight': 'fontWeight',
+  'line height': 'lineHeight leadingTrim',
+  'letter spacing': 'letterSpacing',
+  'paragraph spacing': 'paragraphSpacing paragraphIndent listSpacing hangingList hangingPunctuation',
+  'letter case': 'textCase',
+  'underline or strikethrough': 'textDecoration',
+  'text alignment': 'textAlignHorizontal textAlignVertical',
+  'truncation': 'textTruncation maxLines',
+  'link': 'hyperlink',
+  'properties': 'componentProperties componentPropertyDefinitions',
+  'the properties it follows': 'componentPropertyReferences',
+  'which component it is': 'mainComponent',
+  'variable modes': 'explicitVariableModes',
+  'prototype links': 'reactions',
+  'prototype overlay': 'overlayBackground overlayBackgroundInteraction overlayPositionType',
+  'motion': 'animations animationStyles manualKeyframeTracks',
+  'notes': 'annotations',
+  'export settings': 'exportSettings',
+  'dev status': 'devStatus',
+  'lock': 'locked',
+}).flatMap(([say, fields]) => fields.split(' ').map((f) => [f, say])));
 /** Nothing a reader of a sheet can use. */
-const SET_UNSAID = new Set(['name', 'autoRename', 'expanded', 'parent', 'pluginData', 'sharedPluginData', 'relativeTransform']);
+const SET_UNSAID = new Set(['name', 'autoRename', 'expanded', 'parent', 'pluginData', 'sharedPluginData', 'type']);
 /** `icon: fills variable, name` → `icon: color variable`, and '' where nothing is left to say. */
-const setInside = (x: string): string => {
-  const i = x.lastIndexOf(': '), said = x.slice(i + 2).split(', ').flatMap((f) => { const k = f.replace(/ variable$/, ''); return SET_UNSAID.has(k) ? [] : [`${SET_WORDS[k] ?? words(PX_NAME[k] ?? k)}${k === f ? '' : ' variable'}`]; });
-  return said.length ? `${x.slice(0, i)}: ${[...new Set(said)].join(', ')}` : '';
+export const setInside = (x: string): string => {
+  const i = x.lastIndexOf(': '), said = x.slice(i + 2).split(', ').flatMap((f) => { const k = f.replace(/ variable$/, ''); return SET_UNSAID.has(k) ? [] : [SET_WORDS[k] ? `${SET_WORDS[k]}${k === f ? '' : ' variable'}` : 'something else']; });
+  return said.length ? `${x.slice(0, i)}: ${[...new Set(said)].filter((f) => !said.includes(`${f} variable`)).join(', ')}` : '';
 };
 const list = (o: Record<string, string>): string => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ');
 

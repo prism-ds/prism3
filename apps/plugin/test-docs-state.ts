@@ -77,7 +77,7 @@ is(specsRow({ choice: 'none', list: ['link'] }, states), { choice: 'none', drawn
   const [, body] = key.split(':');
   ok(specPanelBehind(drawnFrom(key), key) === null, 'specs: why: drawn from today\'s plan, it is not behind');
   ok(specPanelBehind(drawnFrom(`3:${body}`), key) === 'look', 'specs: why: drawn in an earlier format, a newer Prism3 draws it another way');
-  ok(specPanelBehind(drawnFrom(`5:0000`), key) === 'component', 'specs: why: drawn in this format from another plan, the component or its settings changed');
+  ok(specPanelBehind(drawnFrom(`6:0000`), key) === 'component', 'specs: why: drawn in this format from another plan, the component or its settings changed');
 }
 
 // A component is counted once, by its family's lead, whichever of its sets a sheet is for (#4488 PR 7).

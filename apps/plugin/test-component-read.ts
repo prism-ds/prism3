@@ -92,25 +92,34 @@ const plain = await readSet(node('COMPONENT', 'Card', { layoutMode: 'NONE', widt
 is([plain.axes, plain.members, plain.missing, values(plain, 'root', {})], [[], 1, { count: 0, pairs: [], some: [] }, { height: { raw: '100', px: 100 }, width: { raw: '200', px: 200 } }], 'single/a component with no variants');
 is(roles(plain, 'root', {}), { fill: [{ raw: 'image' }, { gradient: 'linear', stops: [{ at: 0, color: { variable: 'Brand/Main', id: 'v2' } }, { at: 1, color: { raw: '#000000 0%' } }] }] }, 'single/an image is called one, and a gradient names each stop');
 {
-  // A text that doesn't show is given the size it last had (#7262). Typed as Figma gave Dialog's description: fixed, 52 by 112.
-  const v = (open: string, kids: N[]): N => node('COMPONENT', `Open=${open}`, { layoutMode: 'VERTICAL', children: kids }), sized = { textStyleId: 's1', layoutSizingHorizontal: 'FIXED', layoutSizingVertical: 'FIXED' };
-  const off = { ...sized, visible: false, componentPropertyReferences: { visible: 'Show description#1:1' }, width: 52, height: 112 }, held = { width: varOf('v1') };
-  const read = await readSet(node('COMPONENT_SET', 'Dialog', { key: 'd', remote: false, componentPropertyDefinitions: { Open: { type: 'VARIANT', defaultValue: 'No', variantOptions: ['No', 'Yes'] } }, children: [
-    v('No', [node('TEXT', 'description', off), node('TEXT', 'note', { ...sized, visible: false, width: 200, height: 40 }), node('TEXT', 'bound', { ...off, boundVariables: held }), node('FRAME', 'cell', { layoutMode: 'NONE', visible: false, width: 16, height: 16, layoutSizingHorizontal: 'FIXED', layoutSizingVertical: 'FIXED' }), node('FRAME', 'box', { layoutMode: 'VERTICAL', visible: false, children: [node('TEXT', 'inner', { ...sized, width: 31, height: 9 })] })]),
-    v('Yes', [node('TEXT', 'description', off), node('TEXT', 'note', { ...sized, width: 200, height: 60 }), node('TEXT', 'bound', { ...off, boundVariables: held }), node('FRAME', 'cell', { layoutMode: 'NONE', visible: false, width: 16, height: 16, layoutSizingHorizontal: 'FIXED', layoutSizingVertical: 'FIXED' }), node('FRAME', 'box', { layoutMode: 'VERTICAL', visible: false, children: [node('TEXT', 'inner', { ...sized, width: 31, height: 9 })] })])] }));
-  const px = (part: string, open: string): unknown => { const x = values(read, part, { Open: open }) as Record<string, { px?: number }> | undefined; return x && Object.fromEntries(Object.entries(x).map(([k, y]) => [k, y.px])); };
-  is([px('description', 'No'), px('box/inner', 'No'), px('cell', 'No')], [undefined, undefined, { height: 16, width: 16 }], '#7262 spacing/a hidden text has no size, nor one in a hidden frame; a hidden frame set to a size keeps it');
-  is([px('note', 'No'), px('note', 'Yes')], [{ width: 200 }, { height: 60, width: 200 }], '#7262 spacing/a hidden text keeps what the same one shows in another variant');
-  is((values(read, 'bound', { Open: 'No' }) as Record<string, { id?: string }>)?.width?.id, 'v1', '#7262 spacing/a hidden text held to a variable keeps it');
+  // A HIDDEN TEXT (#7262). Figma says FIXED of every side of one, as it gave Dialog's description at 52 by 112; the older fields tell a size
+  // somebody set from one the row or the words gave.
+  const said = { textStyleId: 's1', layoutSizingHorizontal: 'FIXED', layoutSizingVertical: 'FIXED' }, off = { ...said, visible: false, componentPropertyReferences: { visible: 'Show#1:1' } };
+  const kids = (shown: boolean): N[] => [
+    node('TEXT', 'stretched', { ...off, layoutAlign: 'STRETCH', textAutoResize: 'HEIGHT', width: 52, height: 112 }), node('TEXT', 'hugging', { ...off, textAutoResize: 'WIDTH_AND_HEIGHT', width: 52, height: 20 }),
+    node('TEXT', 'boxed', { ...off, textAutoResize: 'NONE', width: 240, height: 48 }), node('TEXT', 'wide', { ...off, textAutoResize: 'HEIGHT', width: 240, height: 40 }),
+    node('TEXT', 'two', { ...(shown ? { ...said, layoutSizingVertical: 'HUG' } : off), textAutoResize: 'HEIGHT', width: shown ? 300 : 240, height: 40 }),
+    node('TEXT', 'held', { ...off, layoutAlign: 'STRETCH', textAutoResize: 'HEIGHT', width: 52, height: 112, boundVariables: { width: varOf('v1') } }),
+    node('FRAME', 'box', { layoutMode: 'VERTICAL', visible: false, layoutSizingHorizontal: 'HUG', layoutSizingVertical: 'HUG', children: [node('TEXT', 'inner', { ...said, layoutAlign: 'STRETCH', textAutoResize: 'HEIGHT', width: 31, height: 9 })] }),
+    node('FRAME', 'cell', { layoutMode: 'NONE', visible: false, width: 16, height: 16, layoutSizingHorizontal: 'FIXED', layoutSizingVertical: 'FIXED' })];
+  const read = await readSet(node('COMPONENT_SET', 'Dialog', { key: 'd', remote: false, componentPropertyDefinitions: { Size: { type: 'VARIANT', defaultValue: 'S', variantOptions: ['S', 'L'] } }, children: [['S', false], ['L', true]].map(([z, shown]) => node('COMPONENT', `Size=${z}`, { layoutMode: 'VERTICAL', children: kids(shown as boolean) })) }));
+  const px = (part: string, size = 'S'): unknown => { const x = values(read, part, { Size: size }) as Record<string, { px?: number }> | undefined; return x && Object.fromEntries(Object.entries(x).map(([k, y]) => [k, y.px])); };
+  is([px('stretched'), px('hugging'), px('box/inner')], [undefined, undefined, undefined], '#7262 spacing/a hidden text stretched to its row, or as wide as its words, has no size of its own, in a hidden frame too');
+  is([px('boxed'), px('wide'), px('two'), px('two', 'L'), px('cell')], [{ height: 48, width: 240 }, { width: 240 }, { width: 240 }, { width: 300 }, { height: 16, width: 16 }], '#7262 spacing/a size somebody set is kept while it is hidden, beside another where it shows');
+  is((values(read, 'held', { Size: 'S' }) as Record<string, { id?: string }>)?.width?.id, 'v1', '#7262 spacing/a hidden text held to a variable keeps it');
 }
 {
-  // What Figma lists as `boundVariables` on a layer inside: only the one that isn't its component's is set here.
-  const inner = (more: N): N => node('INSTANCE', 'icon', { id: 'I7:1;3:3', ...more }), main = (found: boolean): N => node('COMPONENT', 'Close', { id: '3:1', parent: { type: 'PAGE' }, findOne: (f: (x: unknown) => boolean) => [node('INSTANCE', 'icon', { id: '3:3', boundVariables: { width: varOf('v1'), strokes: [varOf('v2')] } })].find((x) => found && f(x)) ?? null });
-  const inside = async (found: boolean): Promise<unknown> => (await readSet(node('COMPONENT', 'Card', { layoutMode: 'NONE', children: [node('INSTANCE', 'close', { id: '7:1', getMainComponentAsync: async () => main(found), overrides: [{ id: 'I7:1;3:3', overriddenFields: ['boundVariables', 'name'] }],
-    findAll: (f: (x: unknown) => boolean) => [inner({ boundVariables: { width: varOf('v1'), strokes: [varOf('v3')] } })].filter(f) })] }))).nesting[0];
-  is([await inside(true), await inside(false)].map((n) => (n as { inside: string[] }).inside), [['icon: strokes variable, name'], ['icon: width variable, strokes variable, name']], '#7262 nesting/a variable set inside is named by its field, and not one the component itself has');
+  // What Figma lists as `boundVariables` on a layer inside: only the ones that aren't its component's are set here. The second layer is two copies deep.
+  const own = { boundVariables: { width: varOf('v1') }, strokes: [boundPaint('v2')], fills: [boundPaint('v2')] }, twins = [node('INSTANCE', 'icon', { id: '3:3', ...own }), node('VECTOR', 'deep', { id: 'I3:3;9:9', ...own })];
+  const inside = async (more: N, found = true, deep = false): Promise<unknown> => {
+    const main = node('COMPONENT', 'Close', { id: '3:1', parent: { type: 'PAGE' }, findOne: (f: (x: unknown) => boolean) => (found ? twins.find((x) => f(x)) ?? null : null) }), id = deep ? 'I7:1;3:3;9:9' : 'I7:1;3:3';
+    const card = await readSet(node('COMPONENT', 'Card', { layoutMode: 'NONE', children: [node('INSTANCE', 'close', { id: '7:1', getMainComponentAsync: async () => main, overrides: [{ id, overriddenFields: ['boundVariables', 'name'] }], findAll: (f: (x: unknown) => boolean) => [node('VECTOR', deep ? 'deep' : 'icon', { ...own, id, ...more })].filter(f) })] }));
+    return [(card.nesting[0] as { inside: string[] }).inside[0], !!(roles(card, 'close', {}) as { icon?: unknown } | undefined)?.icon];
+  };
+  is([await inside({ strokes: [boundPaint('v3')] }), await inside({ strokes: [boundPaint('v3')] }, false), await inside({ strokes: [boundPaint('v3')] }, true, true)], [['icon: strokes variable, name', false], ['icon: width variable, strokes variable, name', true], ['deep: strokes variable, name', false]], '#7262 nesting/a variable set inside is named by its field, and not one the component itself has, two copies deep too');
+  is([await inside({ boundVariables: { width: varOf('v3') } }), await inside({ fills: [boundPaint('v3')] })], [['icon: width variable, name', false], ['icon: name', true]], '#7262 nesting/a width set inside is said where the color is the component’s own, and a color set there is listed as one');
 }
-ok(Object.keys(CANNOT_KNOW).length === 7 && NOT_READ.length === 10, 'the lists of what a read can\'t know and leaves out are stated');
+ok(Object.keys(CANNOT_KNOW).length === 7 && NOT_READ.length === 9, 'the lists of what a read can\'t know and leaves out are stated');
 
 // #6222's review: a component whose variants differ in ways a first reading missed. Each was a wrong value with nothing marked.
 console.log('\nvariants that differ in kind, and values a layer adds to\n');
