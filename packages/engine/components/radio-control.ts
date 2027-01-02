@@ -50,15 +50,15 @@
  *
  * THE DOT NOW SITS ON THE PAGE, WHICH IS THE ONE CONTRAST CONSEQUENCE. The pre-split dot sat on the
  * disc's fill, so its ink was `on-fill` (gated against the fill) and its disabled ink `disabled.indicator.on-fill`.
- * With no fill, the dot sits on the PAGE, so its ink is `interactive.primary.fill.selected` — the same
+ * With no fill (until disabled), the dot sits on the PAGE, so its ink is `interactive.primary.fill.selected` — the same
  * brand token the old filled disc used. Since #1626 `fill.selected` is the rest step, and since #1773 every
  * page rest fill also clears 3:1 against `background.tertiary` (owner, 2026-09-29). The dot measures
  * 3.91–10.03:1 on `background.primary`, 3.61–10.03:1 on `.secondary` and 3.22–10.03:1 on `.tertiary`
  * across the corpus and prism3, so it clears SC 1.4.11's 3:1 non-text floor on every page tier AS A DOT the
- * same way it did as a disc. Its disabled ink is
- * the page form `disabled.indicator` (`color.disabled.on-fill`, the disabled mark's ink, #5483), which the projector reaches on its own:
- * `paintOf`'s disabled branch asks for the `on-fill` form only when a fill is bound at rest (`restKey('fill')`),
- * and this atom binds no fill, so the plain `disabled.indicator` is what resolves.
+ * same way it did as a disc. DISABLED is the exception (#7199, owner pick A, 2027-01-01): the circle takes
+ * `color.disabled.fill` at both selections, as a disabled Text field does, so the dot sits on that fill and takes its
+ * ink, `disabled.indicator.on-fill` (`color.disabled.on-fill`, the same color it had on the page since #5483). The fill
+ * is named for the state (`<selection>.fill.disabled`), because the circle has none at rest for the projector to follow.
  *
  * The brand-ring recolor on select (the ring goes brand-colored when checked, keeping the dot) is now the
  * ADOPTED model (#1423), matching Prism 2 literally. It was originally the named ALTERNATIVE in
@@ -123,14 +123,14 @@ export const radioControl: ComponentDef = {
   tileGlyph: TILE_GLYPHS['radio-control'],
   summary: 'Outlined radio ring; dot and action color on select. Nested by a radio row; no label.',
   description:
-    'The atomic radio control — the painted circle with its inner selection dot and its focus ring, and nothing else. Nested by the labeled Radio.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. A constant-weight outlined ring (no fill) at both selections that recolors on select — a neutral edge when unchecked, the action color when checked — with an inner filled circle, half the ring\'s diameter unless the brand sets a larger radio dot, also appearing on select, never a filled disc. Carries the two-value selection axis (unchecked / checked) whose dot is a real part gated on the coordinate, and the 2px control border.',
+    'The atomic radio control — the painted circle with its inner selection dot and its focus ring, and nothing else. Nested by the labeled Radio.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. A constant-weight outlined ring (no fill, except the gray one it takes when disabled) at both selections that recolors on select — a neutral edge when unchecked, the action color when checked — with an inner filled circle, half the ring\'s diameter unless the brand sets a larger radio dot, also appearing on select, never a filled disc. Carries the two-value selection axis (unchecked / checked) whose dot is a real part gated on the coordinate, and the 2px control border.',
 
   // The atom's surface, not the field's. No `label`, no `helpText`, no form wiring — those are the
   // Row's and the Group's. What it exposes is the visual state a host drives through the nest.
   props: [
     { name: 'checked', type: 'boolean', required: false, description: 'The selected appearance — the inner dot present. Driven by the host row from the group\'s scalar value — a bare Radio.Control is styled by the coordinate, not wired to state here, and never holds a boolean of its own (selection is group.value === option.value).' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Scales the control circle (both axes from one key, round by construction) and the inner dot. Both read control.size.*, which moves a step with brand density; icon.size.* would resolve and measure the wrong thing (the icon sizes). The host row passes its own size through by follow, so the nested control tracks the row.' },
-    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'The disabled skin — a contrast-exempt border/dot treatment. Set on the host, followed here.' },
+    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'The disabled skin — a contrast-exempt fill/border/dot treatment. Set on the host, followed here.' },
     // THE FIELDS' VALIDATION API (owner Q354, #2751), projected as the `status` axis, its first two values only.
     { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'The validation status, set by the Radio group and never by one radio alone: the group passes it to every option, so error draws the danger ring on all of them at once. default is neutral.' },
     { name: 'aria-label', type: 'string', required: false, description: 'Required only for a genuinely standalone control with no host row to name it — the Row provides the accessible name, so a nested control must not double-label.' },
@@ -218,13 +218,14 @@ export const radioControl: ComponentDef = {
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 
-    // ── DISABLED SKIN (contrast-exempt). No `disabled.fill`: the ring has no fill to disable. The dot
-    // takes the PAGE form `disabled.indicator` (not `disabled.indicator.on-fill`), because with no fill
-    // bound the projector's disabled branch reaches the plain key — the dot sits on the page now. Its COLOR is
-    // `color.disabled.on-fill`, the ink a disabled mark takes in Checkbox, Switch and Slider (owner, #5564 D4).
-    // `color.disabled.fill`, a surface color, left the dot under 2:1 on the page in every brand and mode (#5483).
+    // ── DISABLED SKIN (contrast-exempt). The circle has no fill at rest, so its disabled fill is named for the state, at
+    // both selections (#7199, owner pick A, 2027-01-01): an unchecked radio's two borders are one color in Light and HC
+    // dark, so without the fill a radio nobody can use looked like one they can. The dot sits on that fill and takes its
+    // ink, as a disabled mark does in Checkbox, Switch and Slider (owner, #5564 D4).
+    'unchecked.fill.disabled': 'color.disabled.fill',
+    'checked.fill.disabled': 'color.disabled.fill',
     'disabled.border': 'color.disabled.border',
-    'disabled.indicator': 'color.disabled.on-fill',
+    'disabled.indicator.on-fill': 'color.disabled.on-fill',
 
     // ── GEOMETRY. `radius.round` gives the round disc (and the round dot). Resolving to `dimension.128`,
     // the token switch's pill and radio's circle share — a circle and a pill are both "round as the
@@ -267,11 +268,11 @@ export const radioControl: ComponentDef = {
       // THE PAINTED RING and the nominal target (see above). FIXED on both axes because `size` binds one
       // variable to width and height; a hugging box would collapse around the dot. `radius` resolves to
       // `radius.round`, the geometric difference from checkbox and the whole visual distinction between the
-      // two controls. `paintSlots: ['border']` only — the ring has no fill in the Prism 2 model (#1348).
+      // two controls. `fill` is in `paintSlots` for the disabled state alone (#7199): the ring has none otherwise (#1348).
       control: {
         kind: 'box', mirror: 'never',
         role: 'target',
-        paintSlots: ['border'],
+        paintSlots: ['fill', 'border'],
         size: 'size.{size}.control',
         radius: 'radius',
         // 2px, from the token — see `border-width` in `tokens`. Names the def's own key, not the token.
@@ -281,7 +282,7 @@ export const radioControl: ComponentDef = {
         // Maintainer detail, out of the reader caption (#3610): The outlined ring AND the nominal hit-target marker.
         // The real hit target is the whole labeled ROW, which lives on `radio-row`; this circle is not independently
         // clickable. `role: target` is here only because the schema requires exactly one per anatomy — the same
-        // nominal marker `checkbox-control`'s `control` carries. No fill: a constant-weight outlined ring at both
+        // nominal marker `checkbox-control`'s `control` carries. No fill unless disabled: a constant-weight outlined ring at both
         // selections that RECOLORS on select — neutral `field.border.*` when unchecked, the interactive selection
         // mark `interactive.primary.indicator.*` when checked — with the inner dot as an additional selection cue
         // (#1348, #1423).
@@ -305,8 +306,8 @@ export const radioControl: ComponentDef = {
         presentWhen: { selection: ['checked'] },
         // Maintainer detail, out of the reader caption (#3610): The inner circle, present only at `checked` — an
         // unchecked radio draws no mark, so this is a gated part rather than a recolored one. Its ink is
-        // `checked.indicator` (the brand fill, on the PAGE, since the ring is unfilled), and at `disabled` the page
-        // form `disabled.indicator`. Its select micro-motion — a scale-in, and a sibling's dot animating OUT — is
+        // `checked.indicator` (the brand fill, on the PAGE, since the ring is unfilled), and at `disabled` the
+        // ink for the disabled fill, `disabled.indicator.on-fill`. Its select micro-motion — a scale-in, and a sibling's dot animating OUT — is
         // stated in `motion`; the Figma members are static.
         note: 'The inner dot, shown only when the radio is selected.',
       },
@@ -398,6 +399,7 @@ export const radioControl: ComponentDef = {
       'Nest this from Radio.Row rather than redrawing the circle per host',
       'Let the host row expose selection and state and follow its size, so the nested control tracks the row',
       CHECKED_IN_CONTRAST_THEMES,
+      'Fill the circle when it is disabled, selected or not: the disabled border can match the one at rest, so a border alone does not show that the radio is out of use',
       'Let the inner circle and the ring recolor carry the selection; the ring border stays constant in weight across states, taking the action color (not a thicker stroke) on select',
     ],
     dont: [
