@@ -42,7 +42,7 @@
 import type { Catalog } from './component-catalog';
 import { endingOf } from './run-ending';
 import { displayNameOf, inListOrder, isPrivate, ltrIdOf, neededOf } from './component-groups';
-import type { ChangeKinds, CheckedSetView, FacetView, ListedEditView, MovedView, SetDueView } from '../write-adapter';
+import type { ChangeKinds, CheckedSetView, FacetView, ListedEditView, MovedView, SetDueView, ThemeEditChoice, ThemeEditsView } from '../write-adapter';
 import type { PruneGroups, PruneHold, PruneWhy, SetResult } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { keeps, type OutputChoice } from '../../../plugin/src/output-choice';
@@ -381,13 +381,15 @@ export type UpdateRun = {
   readonly holdCover?: true;
   /** #6801: Docs' own Update file: every part of it draws Docs, and no component changes. */
   readonly docs?: true;
+  /** #678: what the Theme step does with the variables somebody changed, and the list that was chosen over. */
+  readonly edits?: ThemeEditChoice;
   readonly results: readonly StepResult[];
   readonly stopping: boolean;
   readonly done: boolean;
 };
 
-export const startUpdate = (steps: readonly StepKey[], sets: readonly string[], update: UpdateRun['update'] = null, holdCover = false, docs = false): UpdateRun =>
-  ({ steps: [...steps], sets: [...sets], update, ...(holdCover ? { holdCover: true as const } : {}), ...(docs ? { docs: true as const } : {}), results: [], stopping: false, done: steps.length === 0 });
+export const startUpdate = (steps: readonly StepKey[], sets: readonly string[], update: UpdateRun['update'] = null, holdCover = false, docs = false, edits?: ThemeEditChoice): UpdateRun =>
+  ({ steps: [...steps], sets: [...sets], update, ...(holdCover ? { holdCover: true as const } : {}), ...(docs ? { docs: true as const } : {}), ...(edits ? { edits } : {}), results: [], stopping: false, done: steps.length === 0 });
 
 /** #4882 (Q-DX7 A), #6615: whether a step failed (`endingOf`, the one place that says). */
 export const stepFailed = (x: StepResult): boolean => endingOf(x) === 'failed';
@@ -430,6 +432,8 @@ export const choicesOf = (c: CheckedSetView | undefined): readonly Exclude<HandE
   (!c?.noBaseline || c.blocked ? ['keep', 'overwrite'] : c.handEdited > 0 ? ['accept', 'unrecorded', 'overwrite'] : ['accept', 'overwrite']);
 /** Which of them the control shows as chosen: Keep mine until somebody says otherwise, and none where the set waits. */
 export const chosenOf = (its: ReturnType<typeof choicesOf>, c: HandEditChoice | undefined): Exclude<HandEditChoice, object> | null => its.find((k) => k === c) ?? its.find((k) => k === 'keep') ?? null;
+/** #678: which choice the Theme row stands on: Keep mine until somebody says otherwise, and none where the file can't say whose the values are. One made over another list doesn't count for this one. */
+export const themeChoiceOf = (e: ThemeEditsView | null | undefined, held: ThemeEditChoice | null): 'keep' | 'overwrite' | null => (!e ? 'keep' : held?.print === e.print ? held.choice : e.unsure && e.list.length ? null : 'keep');
 /** #7098: what the one press for every set that waits chooses for one of them: never the edits Prism3 knows of. */
 export const replaceOnly = (c: CheckedSetView | undefined): HandEditChoice => (choicesOf(c).includes('unrecorded') ? 'unrecorded' : 'overwrite');
 /** #7098 (owner decision Q-HE5 A): a set with variants Prism3 has no record of waits, out of the run, until Overwrite or Accept as baseline is chosen for
@@ -475,13 +479,15 @@ export const engineWhy = (m: MovedView): string => {
  *  to run, because each set ticked is one the check blocks (`blocked`, by name), or nothing is ticked. It never names a
  *  write it does not make: the button stays disabled. */
 export const goWhyOf = (o: { readonly off: string | null; readonly waiting: boolean; readonly steps: number; readonly blocked: readonly string[];
+  /** #678: Theme is ticked, and waits for a choice. */
+  readonly themeWaits?: boolean;
   /** #4992 S5 (board B10): the agent's write out now, by its operation words, or null. The queue waits behind it. */
   readonly agent?: string | null;
   /** #7098: how many sets wait for a choice, where nothing else is in the run. */
   readonly toChoose?: number;
   /** #6065: a count of the last change is on its way, so whether there is anything to write is not known yet. */
   readonly counting?: boolean }): string | null =>
-  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits : o.waiting || o.steps > 0 ? null : o.counting ? UPDATE_COPY.counting : o.toChoose ? UPDATE_COPY.nothingChosen(o.toChoose) : UPDATE_COPY.nothing(o.blocked);
+  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits : o.themeWaits ? UPDATE_COPY.themeWaits : o.waiting || o.steps > 0 ? null : o.counting ? UPDATE_COPY.counting : o.toChoose ? UPDATE_COPY.nothingChosen(o.toChoose) : UPDATE_COPY.nothing(o.blocked);
 
 /** #5198 slice 1: the plain status word on a Queue row's right (owner, 2026-12-09): a setting it follows, a Prism3 update
  *  to how it is drawn, its description, hand edits on it, or a set the check blocks. */
@@ -565,6 +571,12 @@ export const UPDATE_COPY = {
    *  somebody changed, so the row says that, and, ticked, that the update writes every one. */
   themeUnsure: 'Prism3 can’t tell whether somebody changed a variable or a style here.',
   themeWritesAll: 'This update writes all of them, replacing any edit.',
+  /** #678, DRAFT: where nothing says whose the values are, each one this update would change waits for a choice; the foot's line while it does; Keep mine beside a style, which an update still writes over; and a
+   *  choice made over another list. */
+  themeChoose: (n: number): string => `Prism3 can’t tell whether somebody changed ${n === 1 ? 'the place' : `the ${n} places`} this update would write. Choose which to have.`,
+  themeWaits: 'Choose Keep mine or Use Prism3’s for Variables and styles first.',
+  themeStyles: (n: number): string => `Keep mine keeps variables. This update still writes over the ${n === 1 ? 'style' : `${n} styles`}.`,
+  themeDropped: (c: 'keep' | 'overwrite'): string => `${UPDATE_COPY.handChoice[c]} was dropped because the changes here are others now. Choose again.`,
   /** #678: the list's last press, where a component's says variants. */
   themeEditsAll: (n: number): string => `Show all ${n} edits`,
   /** #6017: the last Theme run left text styles out for a font it couldn't use (not installed, or no weight name Prism3 reads), and, once it is there, that they can be written. */

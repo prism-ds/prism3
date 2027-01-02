@@ -70,7 +70,7 @@ export type AgentActions = {
    *  argument, which the run guard reads). An agent's `apply-theme` passes its `collisions` (#4994 PR B), keyed by the
    *  refusal's `data.conflicts[].key`; without them, an apply that collides is refused. */
   /** `modesWere` (#5828): the panel's own, never an agent's. `replace` (#7097): an agent's alone; the panel's rides its message. */
-  applyTheme(input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown, replace?: boolean): Promise<void>;
+  applyTheme(input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown, replace?: boolean, edits?: { choice: 'keep' | 'overwrite'; print: string }): Promise<void>;
   buildComponents(def: string | undefined, sink: ActionSink): Promise<void>;
   fileSetup(sink: ActionSink): Promise<void>;
   styleGuide(options: StyleGuideOptions, sink: ActionSink): Promise<void>;

@@ -114,6 +114,8 @@ const oldPrism3 = (): BrandInput => {
   };
   return { ...p, customModes: [{ name: 'brand-b', base: 'light' }], modePalettes: rename(p.modePalettes), modeLevers: rename(p.modeLevers), overrides: rename(p.overrides), surfaces: rename(p.surfaces) } as BrandInput;
 };
+/** A file made over into an older version's holds none of what Theme leaves beside the brand since: with it, each value made over reads as one somebody changed, and is kept (#678). */
+const beforeRecords = (f: FileShim): void => { const d = (f as any).rootData as Map<string, string>; for (const k of [...d.keys()]) if (/^prism3\/theme(Held|Record|Details|Coming)/.test(k)) d.delete(k); };
 /** prism3 with Brand B taken out: one brand, the house brand alone. */
 const prism3Alone = (): BrandInput => {
   const { customModes: _c, modePalettes: _p, modeLevers: _l, ...rest } = structuredClone(prism3) as BrandInput & Record<string, any>;
@@ -558,6 +560,7 @@ const main = async () => {
       return out;
     };
     const moved = (a: Map<string, string>, b: Map<string, string>): string[] => [...a.keys()].filter((k) => a.get(k) !== b.get(k));
+    beforeRecords(f);
     const was = seen('prism3'), wasB = seen('brand-b'), ids = new Map(f.vars.map((x: any) => [x.name as string, x.id as string]));
     const oldHc = [...wasB].filter(([k, x]) => k.startsWith('hc-') && x !== was.get(k)).length;
     ok(roles > 400 && dropped === want && ids.size > 1000 && oldHc === 0, `L premise: the old file has no high contrast of Brand B’s own, and shows prism3's (${dropped} variables taken out, ${oldHc} colors differ)`);
@@ -838,6 +841,7 @@ const main = async () => {
       const f = fileFor([input]);
       await apply(input, f);
       const kept = asBefore(f);
+      beforeRecords(f);
       const premise = kept.size > 0 && !f.vars.some((x: any) => /\/font\/typeface\//.test(x.name)) && endsOn(f, family, brand).font === font;
       const err = await run(input, f);
       const moved = [...kept].filter(([n, id]) => v(f, n)?.id !== id).map(([n]) => n);

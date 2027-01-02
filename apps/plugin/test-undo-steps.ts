@@ -30,6 +30,9 @@
  *   · the step closed as `guarded` ends, with no wait (`CLOSE_MS` 0) → `history: the second takes back the whole run …`;
  *   · a run's start no longer canceling the wait → `back to back: … still one step`;
  *   · `undo.wrote()` dropped from a record's write → that record's arm;
+ *   · `moved` doing nothing (#7256) → `#7256 preview`;
+ *   · `row` writing a late row at once (#7256) → every `#7256 row …` arm; `drain` dropped from `start` → `#7256 next
+ *     write`, and from `flush` → `#7256 close`;
  *   · `undo.end()` dropped where a build lets go of the file → `build: … while Figma settles`;
  *   · the quiet re-record left after the settle probe → `build: … the re-record with it`.
  */
@@ -159,13 +162,46 @@ log('\nApply Theme');
   w.undo.undo();
   ok(w.values() === none && !history(), "#6717 history: the second takes back the whole run, its History row with it");
 
-  // One that comes late is its own.
+}
+
+{
+  // #7256: a write that has no row (or no panel to send it) doesn't hold a later one past the panel's next preview.
+  const w = await themeWorld();
   await w.theme(A); await wait(CLOSED);
-  const at = w.values();
-  w.send({ type: 'history-keep', run: RUN }); await wait(CLOSED);
-  w.alone('late history');
+  await w.answer({ type: 'prune', confirm: false }, 'prune-result'); await wait(CLOSED);
+  w.send({ type: 'history-keep', run: { op: 'prune', kind: 'ok', verdict: 'previewed', at: '2026-12-27T11:00:00.000Z', took: null, agent: false, summary: null, lines: [], causes: [], steps: [], publish: null, failed: 0 } });
+  await wait(CLOSED);
+  ok(w.data.has('prism3/run-history'), '#7256 preview: after a preview, a row is written as it comes');
+}
+
+/* #7256: A ROW THAT COMES AFTER ITS RUN'S STEP HAS CLOSED, and a person's edit made while it is on its way. */
+const ROW = { op: 'apply', kind: 'ok', verdict: 'applied', at: '2026-12-27T10:00:00.000Z', took: null, agent: false, summary: null, lines: [], causes: [], steps: [], publish: null, failed: 0 };
+/** [when the row arrives (null: never), when the person edits], in ms after the result. */
+for (const [rowAt, editAt] of [[800, 500], [2500, 500], [2500, 1500], [null, 4000]] as const) {
+  const w = await themeWorld(), arm = `#7256 row ${rowAt ?? 'never'}, edit ${editAt}`;
+  const none = w.values();
+  await w.theme(A); await wait(editAt);
+  w.drag();
+  if (rowAt !== null) await wait(rowAt - editAt);
+  if (rowAt !== null) w.send({ type: 'history-keep', run: ROW });
+  await wait(CLOSED);
+  const took = w.undo.undo();
+  ok(J(took) === '["drag"]', `${arm}: one undo takes back the person's edit alone (${took.length} changes: ${took.slice(0, 3).join(', ')})`);
+  ok(w.values() !== none, `${arm}: and the run stays`);
   w.undo.undo();
-  ok(w.values() === at && !history(), '#6717 late history: a row written after the step closed is a step of its own, never in a person\'s');
+  ok(w.values() === none && !w.data.has('prism3/run-history'), `${arm}: the second takes back the whole run, with no step for the row`);
+}
+for (const how of ['next write', 'close'] as const) {
+  const w = await themeWorld(), history = (): string => w.data.get('prism3/run-history') ?? '';
+  await w.theme(A); await wait(CLOSED);
+  w.send({ type: 'history-keep', run: ROW }); await wait(CLOSED);
+  ok(!history(), `#7256 ${how}: a late row is held, not written`);
+  if (how === 'close') { w.on.close(); ok(history().includes(ROW.at), '#7256 close: the plugin writes it as it closes'); continue; }
+  const withA = w.values();
+  await w.theme(B); await wait(CLOSED);
+  ok(history().includes(ROW.at), '#7256 next write: the next write puts it in the file');
+  w.undo.undo();
+  ok(w.values() === withA && !history(), '#7256 next write: inside that write\'s own step');
 }
 
 {

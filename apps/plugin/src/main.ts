@@ -114,8 +114,10 @@ import { pageOf, setNodeOf, showSetNode } from './show-set';
 import { beforeStamps, themeData } from './older-file';
 import { asWritten, lostModesNote, renamedModesNote } from './written-modes';
 import { detailLines, keptDetailsNote, unsureDetailsNote } from './variable-details';
-import { editsBeside, stylesBy, themeEditsHere, writtenBy, type EditedHere } from './theme-edits';
-import { heldAgrees, onItsWay, readValues, valuesMoved, wordFor, type FileValues, type WriteNotes } from './file-moved';
+import { editsBeside, editsIn, lookAtTheme, movedHere, stylesBy, unseenIn, writtenBy, type EditedHere, type Moved, type ThemeLook } from './theme-edits';
+import { handValues, keptValueLines, keptValuesNote, loopedNote, type HandValues } from './hand-values';
+import { brokenPairs, brokenPairsLine } from './kept-contrast';
+import { type Apart, heldAgrees, onItsWay, readValues, valuesMoved, wordFor, type FileValues, type WriteNotes } from './file-moved';
 import { facade } from './host-facade';
 import { fontLoader } from './host-lookups';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
@@ -248,10 +250,15 @@ const sendHistory = (): void => { postToUi({ type: 'history-kept', runs: keptHis
 /** #5176: keep `run` at the head of the file's History, the oldest past 20 dropped. A file this person cannot write
  *  (view only) keeps nothing, and the panel's History still shows the run for this session. */
 const keepHistory = (run: unknown): void => {
-  try {
-    const next = keepRun(readRecord(figma.root, HISTORY_KEY), run, runner(), ENGINE_VERSION);
-    if (next !== null) { writeRecord(figma.root, HISTORY_KEY, next); undo.wrote(); }
-  } catch { /* not written: History keeps it for this session only */ }
+  // #7256: written now, or held for the next write, as `undo-step.ts` says.
+  undo.row(() => {
+    try {
+      const next = keepRun(readRecord(figma.root, HISTORY_KEY), run, runner(), ENGINE_VERSION);
+      if (next === null) return false;
+      writeRecord(figma.root, HISTORY_KEY, next);
+      return true;
+    } catch { return false; /* not written: History keeps it for this session only */ }
+  });
 };
 const DEFAULT_SIZE = { width: 1280, height: 900 };
 // Floor only. The shared UI's narrow tier (#144) is designed down to 480, and below ~380 the chrome
@@ -605,7 +612,24 @@ const markAsRead = (mark: string): string => { try { const input = restoreInput(
 let overrideFrom = '';
 /** #6009: the file's values, if it still has that saved brand with the variables and styles it wrote, or none of either to put
  *  back; null if not. */
-const holdsBrand = async (mark: string): Promise<FileValues | null> => { const now = await readSeen(); return (now.sure || now.values?.bare) && now.mark === mark ? now.values : null; };
+const holdsBrand = async (mark: string): Promise<Passed | null> => {
+  const now = await readSeen();
+  if (now.mark !== mark) return null;
+  // #678: with values an update kept it is still that brand, and this write keeps them too. One changed since stops it, as another window's would: this tool answers for the colors it was sent, and has no list to show.
+  const look = now.values?.bare ? null : await lookAtTheme(figma, now.values, () => null, handBack());
+  const holds = now.sure || now.values?.bare || (look?.sure && look.moved.every((m) => m.kept) && await fileAgrees(figma, mark, now.values, handBack(), undefined, apartOf(look)));
+  if (!stillAt(now)) return holdsBrand(mark);   // a brand arrived during the look
+  return holds ? { values: now.values, hands: handValues(now.values, look?.sure ? look.moved : [], [...look?.moved ?? [], ...look?.doubt ?? []]) } : null;
+};
+/** #678: what this window's last Theme run left as a person's, for a file that can no longer say. */
+let handsLeft: Moved[] = [];
+const placesOf = (n: WriteNotes | null): Moved[] => [...n?.hands?.marks() ?? []].map(([id, modes]) => ({ id, modes: [...modes] }));
+/** #678: what a look found, for a comparison to pass over. */
+const apartOf = (look: ThemeLook): Apart => new Map(look.moved.map((m) => [m.id, new Set(m.modes)]));
+/** A write that may go on: the file as it was just read, and what it leaves as a person's (#678). */
+type Passed = { values: FileValues | null; hands: HandValues };
+/** #678: the panel's choice for the variables somebody changed, and the print of the list it was made over. */
+type EditChoice = { choice: 'keep' | 'overwrite'; print: string };
 /** #6009: the last brand sent to the panel after open, by number, which it answers (`brand-taken`) once it shows it. */
 let brandSent: { n: number; seen: FileSeen | null } = { n: 0, seen: null };
 const sendBrand = (seen: FileSeen | null): { sent: number } => { brandSent = { n: brandSent.n + 1, seen }; return { sent: brandSent.n }; };
@@ -625,15 +649,17 @@ const writesKnown = async (next: ThemeWrite, was: FileSeen, { mark, values }: Pi
  *  since the panel may not have taken that brand. `replace`: the agent says to write over what it was last refused over.
  *  `set-override` asks that itself, and sends the panel its own brand. It starts from the saved brand, so it stops unless the
  *  file still holds that brand with the values it wrote. Answers the file as it was just read, which the window knows. */
-class ThemeStop extends Error { constructor(readonly verdict: { loadable: boolean; variables?: true } | null, readonly line: string, readonly refusal?: OverrideRefusal) { super(line); } }
-const stopTheme = async (next: ThemeWrite, sink: ActionSink, replace = false): Promise<FileValues | null | undefined> => {
+class ThemeStop extends Error { constructor(readonly verdict: { loadable: boolean; variables?: true; edits?: true } | null, readonly line: string, readonly refusal?: OverrideRefusal, /** #678 */ readonly changed: readonly string[] = []) { super(line); } }
+/** #678: WHAT SOMEBODY CHANGED IS NO REASON TO STOP once it has been named. The panel's write goes on where the file still holds exactly the list the choice was made over, and nothing else moved;
+ *  over any other list it stops, and the list is read again. An agent's goes on with each variable kept, and its result names them: only a style, which Theme still writes over, stops it. */
+const stopTheme = async (next: ThemeWrite, sink: ActionSink, replace = false, edits?: EditChoice): Promise<Passed> => {
   const { input } = next;
   if (sink !== uiSink) {
     const held = agentCmd === 'set-override' ? await holdsBrand(overrideFrom) : undefined;
     const reason = held !== undefined ? (held ? null : 'file-moved')
       : panelInput && panelUnsaved && !holdsInput(figma.root, panelInput) && markOf(panelInput) !== markOf(input) ? 'theme-unsaved' : null;
     if (reason) { const r = wholeRunRefusal(reason); throw new ThemeStop(null, r.line, r); }
-    if (held !== undefined) return held;
+    if (held) return held;
   }
   await openRead;
   const now = await readNow();
@@ -642,14 +668,34 @@ const stopTheme = async (next: ThemeWrite, sink: ActionSink, replace = false): P
   const knows = agent ? [...new Set([fileSeen, fileWritten, ...(replace ? [agentTold] : [])])] : [fileSeen];
   const { mark, values } = now;
   // The reads take turns, so a saved brand can arrive during them: then the check starts again.
-  const go = () => (stillAt(now) ? values : stopTheme(next, sink, replace));
+  // Read with the values, before the file is asked whether it stood still, so nothing comes between that and the first write.
+  // A file from before the stamps is dry-run for it, so there only where it's asked for or the checks below don't pass: where they do, every place is vouched for.
+  const lookNow = async (): Promise<ThemeLook | null> => (!values?.bare ? await lookAtTheme(figma, values, () => next, handBack()).catch(() => null) : null);
+  let look = edits || replace || knows.some((w) => w?.replace) || !beforeStamps(figma.root) ? await lookNow() : null;
+  const shown = !!edits && !!look?.print && edits.print === look.print;
+  /** The choice was made over another list than the file's now. */
+  const stale = !!edits && !!look?.print && !shown;
+  // Where nobody chose, each is kept, but for an agent's `replace` over what it was just told. Prism3's goes only where the list named the place: a variable Theme would take out has no line there, so it stays.
+  const go = async (was: FileSeen | null = null, quiet = false): Promise<Passed> => {
+    const over = shown ? edits!.choice === 'overwrite' : agent && replace && was === agentTold;
+    // A record that vouches for every place this write reaches says so of no other.
+    const seen = look ?? (values && !values.bare ? await movedHere(figma, values, handBack()).catch(() => null) : null);
+    const moved = !look || (!look.sure && !shown && !over && !quiet) ? handsLeft : over ? await unseenIn(figma, look, themePlans(next.input)) : look.moved;
+    return stillAt(now) ? { values, hands: handValues(values, moved, [...seen?.moved ?? handsLeft, ...seen?.doubt ?? []]) } : stopTheme(next, sink, replace, edits);
+  };
   if (!mark && values?.bare) return go();   // no theme in the file, so none to lose
+  /** Whether the list has no line for any of them, so nobody is sent to an empty one. */
+  const noLine = async (): Promise<boolean> => !!look && (await unseenIn(figma, look, themePlans(input))).length === look.moved.length;
   const isOurs = (was: FileSeen | null): boolean => !!was && [mark, markAsRead(mark)].some((m) => m === was.mark || m === markOf(input));
-  for (const was of knows) {
+  // An agent's `replace` is for what it was told, so over edits it wasn't told of it is told first.
+  const untold = agent && replace && !!look?.moved.length && !(await noLine());
+  if (!stale) for (const was of knows) {
+    if (untold && was !== agentTold) continue;
     // What this panel knows, unmoved: under the saved brand it knows, or under none.
     if (was?.sure && (!mark || mark === was.mark) && (!now.coming || now.coming === was.coming || now.coming === wordFor(was.mark))
       && (was.values && values ? !(await valuesMoved(was.values, values, handBack())) : !!was.replace && !was.values && !values)
-      && await writesKnown(next, was, now)) return go();
+      // "Replace it" was said of a brand: what it would replace in a file that can't say whose it is has a list too, seen first (#678).
+      && (agent || !was.replace || !look || look.sure || !look.moved.length || shown || await noLine()) && await writesKnown(next, was, now)) return go(was, !!was.replace && !!look && !look.sure && !shown);
     // Or the file shows the values go with its saved brand, and that is the one this panel knows or the one being written.
     const ours = isOurs(was);
     if (was && ours && await heldAgrees(figma.root, mark, values, handBack())) return go();
@@ -661,20 +707,38 @@ const stopTheme = async (next: ThemeWrite, sink: ActionSink, replace = false): P
       return go();
     }
   }
+  look ??= await lookNow();
   const told: FileSeen = { ...now, sure: true, replace: true };
   const brandIsNew = !!mark && knows.some((w) => w !== null) && !knows.some(isOurs);
-  if (agent) { agentTold = told; const r = wholeRunRefusal(brandIsNew ? 'theme-brand-moved' : 'theme-values-moved'); throw new ThemeStop(null, r.line, r); }
+  // #678: all that moved is what somebody changed by hand, with no other brand on its way.
+  const comingKnown = !now.coming || knows.some((w) => !!w && (now.coming === w.coming || now.coming === wordFor(w.mark)));
+  // Where the file can't say and the list has no line, there is nothing to choose over: that is the dialog's question, whose Replace goes on.
+  const hand = !brandIsNew && comingKnown && look?.moved.length && (!look.sure ? !(await noLine()) : await fileAgrees(figma, mark, values, handBack(), next, apartOf(look))) ? look : null;
+  // What this update doesn't reach is at no risk, and stays marked.
+  const quiet = !!hand && await noLine();
+  if (hand && (shown || quiet || (agent && !replace && hand.sure && !hand.moved.some((m) => m.modes.includes(''))))) return go(null, quiet);
+  if (agent) { agentTold = told; const r = wholeRunRefusal(brandIsNew ? 'theme-brand-moved' : 'theme-values-moved'); const names = await namesIn(next, look); throw new ThemeStop(null, `${r.line}${changedLine(names, !!look?.sure)}`, r, names); }
   fileTold = told;
   if (brandIsNew) {
     const { loadable } = brandMark(figma.root);
     throw new ThemeStop({ loadable }, loadable ? BRAND_MOVED_LINE : BRAND_MOVED_UNREAD);
   }
   // The values moved, or the plugin can't tell: whose they are, the saved brand here doesn't say.
-  throw new ThemeStop({ loadable: false, variables: true }, VALUES_MOVED_LINE);
+  throw new ThemeStop({ loadable: false, variables: true, ...(hand ? { edits: true as const } : {}) }, hand ? EDITS_MOVED_LINE : VALUES_MOVED_LINE);
 };
+/** #678: what an agent's refusal is about, by name, so nobody is asked to let something go that they weren't told of. */
+const namesIn = async (next: ThemeWrite, look: ThemeLook | null): Promise<string[]> => {
+  if (!look?.moved.length) return [];
+  const plans = themePlans(next.input);
+  return editsBeside(await editsIn(figma, look), writtenBy(plans), stylesBy(plans)).map((e) => e.variant);
+};
+/** DRAFT: five in the sentence, and every one in the answer's data (`changed`), so the person can be asked about each. */
+const changedLine = (l: readonly string[], sure: boolean): string => (l.length ? ` ${sure ? 'Changed by hand' : 'It would change'}: ${l.slice(0, 5).join(', ')}${l.length > 5 ? ` and ${l.length - 5} more, all in data.changed` : ''}.` : '');
 /** #6009: the refusal's words; the panel's dialog says what each choice does. */
 const BRAND_MOVED_LINE = "This file’s brand changed since Prism3 last read it. Nothing was written. Load the file’s brand, or replace it with the one on screen.";
 const BRAND_MOVED_UNREAD = "This file’s brand changed since Prism3 last read it, and this version of Prism3 can’t read it. Nothing was written. You can replace it with the one on screen.";
+/** DRAFT (#678). */
+const EDITS_MOVED_LINE = 'Somebody changed variables or styles by hand, and the list in Updates is new since you last saw it. Nothing was written. Look at the list, then update again.';
 const VALUES_MOVED_LINE = "Prism3 can’t tell whether this file’s variables and styles are still its saved brand’s. Nothing was written. You can replace them with the brand on screen.";
 
 /**
@@ -697,18 +761,18 @@ const noteEdits = async (): Promise<void> => {
   } catch (e) { failed('the file', e); }
 };
 
-const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown, replace = false): Promise<void> => {
+const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown, replace = false, edits?: EditChoice): Promise<void> => {
   let began: WriteNotes | null = null as WriteNotes | null;   // #5828: set once the write starts, so if it threw a mode may have its new name; #6009
   let from = '';   // #7097: the saved brand as the last check passed
   undone = false;
   const next: ThemeWrite = { input, choices, modesWere };
   try {
-    await stopTheme(next, sink, replace);
+    await stopTheme(next, sink, replace, edits);
     const asked = panelInput ? canon(panelInput) : null;
     // The write sequence — fonts first, pre-flight, then the guarded executor calls — lives in
     // `apply-theme.ts` since #111, so the MCP paste harness can prove parity against this exact path. The
     // global `figma` is the host; everything below this line (the report) is unchanged.
-    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, (notes) => saveVersion(figma, { run: 'apply-theme' }).then(async () => { await noteEdits(); const known = await stopTheme(next, sink, replace); if (known !== undefined) notes.start(known, true); from = brandMark(figma.root).mark; began = notes; }), themePace(sink), choices, modesWere);
+    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, (notes) => saveVersion(figma, { run: 'apply-theme' }).then(async () => { await noteEdits(); const passed = await stopTheme(next, sink, replace, edits); notes.start(passed.values, true); notes.hands = passed.hands; from = brandMark(figma.root).mark; began = notes; }), themePace(sink), choices, modesWere);
     const { colorFiles, floatPlan, fontPlan, motionPlan } = plans;
     // #6020: the brand is too large for the file to store, refused before the first write, as the two caps below are.
     if (!guarded.ok && guarded.brandSize) { sink.data({ brandSize: guarded.brandSize }); const line = brandSizeLine(guarded.brandSize); postVerdict({ type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
@@ -736,14 +800,15 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // the panel keeps that, and its next Update file asks, since the brand it knows is still the one before.
     markFileSeen();   // #5484: a brand this person wrote here is no news to them
     const seen = fileWritten = { mark: markOf(input), values: guarded.result.held, coming: '', data: themeData(figma.root), sure: !!guarded.result.held };
+    handsLeft = placesOf(began);
     brandWatch.knows(seen.mark);   // #6739: this window's write, its panel's or an agent's
     if (sink === uiSink) { if (!undone) fileSeen = seen; }
     else {
       agentTold = null;   // #7097: `replace` covers one write
       if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
     }
-    for (const line of detailLines(guarded.result.details.kept, guarded.result.details.unsure)) console.log(line);   // #7102
-    const { details, lostModes, renamedModes, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames, modeMoves } = guarded.result;
+    for (const line of [...detailLines(guarded.result.details.kept, guarded.result.details.unsure), ...keptValueLines(guarded.result.handsKept)]) console.log(line);   // #7102, #678
+    const { details, handsKept, looped, lostModes, renamedModes, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames, modeMoves } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
@@ -845,6 +910,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // for each refusal because that pair is also what makes an applied migration reversible by hand.
     const migrated = mig.outcomes.filter((o) => o.status === 'migrated');
     const migRefused = mig.outcomes.filter((o) => isRefusal(o.status));
+    const lowNote = handsKept.length ? brokenPairsLine(brokenPairs(themePlans(input), await editsIn(figma, { moved: handsLeft }))).replace(/\.$/, '') : '';   // #678
     const renameNotes = [
       migrated.length ? `${migrated.length} renamed ${migrated.length === 1 ? 'token' : 'tokens'} migrated in place (bindings kept: ${migrated.slice(0, 3).map((o) => `${o.from}→${o.to}`).join(', ')}${migrated.length > 3 ? '…' : ''})` : '',
       migRefused.length ? `⚠ ${migRefused.length} ${migRefused.length === 1 ? 'rename' : 'renames'} refused (${migRefused.slice(0, 2).map((o) => `${o.from}→${o.to}: ${o.status}`).join(', ')}) — nothing moved for those` : '',
@@ -855,6 +921,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       handModesNote(handModes.filter((m) => !m.presumed)),   // #5279
       presumedModesNote(handModes),   // #6782
       renamedModesNote(renamedModes), lostModesNote(lostModes),   // #7104
+      keptValuesNote(handsKept), lowNote, loopedNote(looped),   // #678
       keptDetailsNote(details.kept), unsureDetailsNote(details.unsure),   // #7102
     ];
     // #499: styles whose emitted name was corrected (e.g. `Semi Bold` → `SemiBold`). Worth surfacing
@@ -927,6 +994,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // The facts behind `summary`, as objects (the agent link; `uiSink` drops them). Every list the prose
     // above caps at three is here whole, keyed by the axis that produced it.
     sink.data({
+      ...(handsKept.length ? { kept: handsKept } : {}),   // #678: the sentence names three
       apply: {
         misses: { color: r.misses, float: f.misses, fontVars: tv.misses, motion: mv.misses, textStyles: ts.misses, styles: s.misses, animationStyles: as.misses, ...(bl ? { brand: bl.misses } : {}), refused },
         counts: {
@@ -951,16 +1019,17 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       variables: r.paletteCreated + r.colorCreated + floatCreated + fontVarCreated + motionCreated + (bl?.created ?? 0),
       styles: ts.created + s.effects.created + s.paints.created + gs.created + as.created,
     };
-    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines, added, ...(sink === uiSink ? { modes: 'written' as const } : {}), ...(details.kept.length ? { kept: keptDetailsNote(details.kept) } : {}) }, sink);
+    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines, added, ...(sink === uiSink ? { modes: 'written' as const } : {}), ...(details.kept.length || handsKept.length ? { kept: [keptValuesNote(handsKept), lowNote, keptDetailsNote(details.kept)].filter(Boolean).join('. ') } : {}) }, sink);
   } catch (e) {
     if (e instanceof ThemeStop) {
-      if (e.refusal) sink.data({ refusals: [e.refusal] });
+      if (e.refusal) sink.data({ refusals: [e.refusal], ...(e.changed.length ? { changed: e.changed } : {}) });
       postVerdict({ type: 'apply-result', ok: false, declined: true, headline: '✗ not applied', summary: e.line, lines: [e.line], ...(e.verdict ? { brandMoved: e.verdict } : {}) }, sink);
       return;
     }
     if (began && holdsInput(figma.root, input)) brandWatch.knows(markOf(input));   // #6739: saved before it threw
     // #6009: a write that got part-way knows what it set so far. The saved brand may be either one by now.
     // #7097: an agent's too, so its next try isn't refused over its own. The panel isn't told of that, so its next write asks.
+    if (began?.hands) handsLeft = [...handsLeft, ...placesOf(began)];
     if (began && (sink !== uiSink || fileSeen)) { const mark = brandMark(figma.root).mark === markOf(input) ? markOf(input) : sink === uiSink ? fileSeen!.mark : from; fileWritten = { mark, values: began.values(), coming: mark === markOf(input) ? '' : wordFor(markOf(input)), data: themeData(figma.root), sure: true }; if (sink === uiSink && !undone) fileSeen = fileWritten; }
     // #3697 H4 (D3703.1 B): the class, then the host's message; Report a problem keeps only the class.
     const failure = `write failed: ${failureDetail(e)}`;
@@ -2675,19 +2744,22 @@ const themeRow = async (setUp: boolean): Promise<'brand' | 'engine' | 'fonts' | 
 };
 /** #678 (owner decision Q-HE4 A): WHAT SOMEBODY CHANGED IN THE THEME, for the Theme row's list. The file is read once after each check of it the panel asks for and after each write, never for a change of
  *  setting: the same edits are then set beside the new brand. `null` in `here`: nothing in the file says what Prism3 left there. */
-let themeLook: { here: EditedHere[] | null; runs: number } | 'due' | null = null;
+let themeLook: { here: EditedHere[]; look: ThemeLook | null; runs: number; /** The brand a look that can't say was taken for. */ brand: string } | 'due' | null = null;
 let themeLooks = 0;
-const sendThemeEdits = async (input: BrandInput | undefined): Promise<void> => {
+const sendThemeEdits = async (input: BrandInput | undefined, modesWere?: unknown): Promise<void> => {
   if (!input || !themeLook || guard.held()) return;   // a write holds the file: the recount after it asks again
-  const look = ++themeLooks, runs = guard.runs();
-  if (themeLook === 'due' || themeLook.runs !== runs) {
-    const here = await themeEditsHere(figma, handBack()).catch(() => null);
-    if (look !== themeLooks) return;   // asked again since: the newer one answers
+  const mine = ++themeLooks, runs = guard.runs(), brand = markOf(input);
+  // Where nothing says whose the values are, the list is what this brand would change, so it is read again for another.
+  if (themeLook === 'due' || themeLook.runs !== runs || (!themeLook.look?.sure && themeLook.brand !== brand)) {
+    const look = await lookAtTheme(figma, await readValues(figma, handBack()), () => ({ input, modesWere }), handBack()).catch(() => null);
+    const here = look ? await editsIn(figma, look) : [];
+    if (mine !== themeLooks) return;   // asked again since: the newer one answers
     if (guard.held() || guard.runs() !== runs) { themeLook = 'due'; return; }   // a write began during the read
-    themeLook = { here, runs };
+    themeLook = { here, look, runs, brand };
   }
-  const { here } = themeLook, { plans } = emissionMemoOf(input);
-  postToUi({ type: 'theme-edits', list: here && editsBeside(here, writtenBy(plans), stylesBy(plans)) });
+  const { here, look } = themeLook, { plans } = emissionMemoOf(input);
+  const contrast = look ? brokenPairsLine(brokenPairs(plans, here)) : '', written = writtenBy(plans), named = stylesBy(plans), styles = editsBeside(here.filter((e) => 'style' in e), written, named).length;
+  postToUi({ type: 'theme-edits', list: look && editsBeside(here, written, named), ...(styles ? { styles } : {}), ...(look?.print ? { print: look.print } : {}), ...(look && !look.sure && look.moved.length ? { unsure: true as const } : {}), ...(contrast ? { contrast } : {}) });
 };
 const fileDue = async (input: BrandInput | undefined, seq: number, modesWere?: unknown): Promise<void> => {
   try {
@@ -2712,7 +2784,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number, modesWere?: u
     const differs = themeDiffers(input), waiting = differs ? null : await themeFontsNow(input);
     const theme = differs || !!waiting?.due;
     postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme, modesWere), brands: heldBrands(), ...(waiting?.fonts.length ? { themeFonts: waiting.fonts } : {}), due: dueOf(ledger, present, now, print, { ...off, ...unlistedIn(present, setsOf(brandOf(input))) }, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved, freed), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
-    await sendThemeEdits(input).catch(() => undefined);   // its own answer, so the count never waits for it
+    await sendThemeEdits(input, modesWere).catch(() => undefined);   // its own answer, so the count never waits for it
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }
@@ -4086,7 +4158,7 @@ const undo = createUndoStep<RunPress>(commitUndo, () => guard.busy());
 onVersion.press = () => undo.kept(); // #6801: one press, one version
 const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<void>, confirm?: (...a: A) => boolean) =>
   (...a: A): Promise<void> => {
-    if (!writes(cmd, confirm ? confirm(...a) : undefined)) return fn(...a);
+    if (!writes(cmd, confirm ? confirm(...a) : undefined)) { undo.moved(); return fn(...a); }
     // The sink by its shape: a build's options and a renamed mode's earlier names (#5828) come after it.
     const to = a.find((x) => typeof (x as ActionSink | undefined)?.post === 'function') as ActionSink;
     const holder = guard.held();
@@ -4846,7 +4918,8 @@ onUiMessage((msg: UiToMain) => {
     case 'apply-theme':
       // #1909: the panel's Skip or Rename for each collision, when it posts them; none is the refusal as before.
       if (msg.replace === true && fileTold !== null) fileSeen = fileTold;   // #6009: "Replace it", for the brand it was told about
-      void ACTIONS.applyTheme(msg.input, isChoices(msg.collisions) ? msg.collisions : undefined, uiSink, ...(msg.modesWere ? [msg.modesWere] : []));
+      const e = msg.edits, edits = e && (e.choice === 'keep' || e.choice === 'overwrite') && typeof e.print === 'string' ? e : undefined;
+      void ACTIONS.applyTheme(msg.input, isChoices(msg.collisions) ? msg.collisions : undefined, uiSink, ...(edits ? [msg.modesWere, undefined, edits] as const : msg.modesWere ? [msg.modesWere] as const : []));
       return;
     case 'build-components':
       // `msg.def` straight through, `undefined` included — the resolution lives in `buildComponents`
@@ -4950,6 +5023,7 @@ onUiMessage((msg: UiToMain) => {
     case 'agent-command':
       // Transport B: a command the desktop bridge delivered through the panel's socket. The same
       // dispatcher as the mailbox — and the same refusal when the owner has not switched the link on.
+      undo.moved();   // #7256: posted by the panel, so after any row it had to send
       if (!agentLink.state().on) {
         const id = typeof (msg.command as { id?: unknown })?.id === 'string' ? (msg.command as { id: string }).id : '';
         const cmd = typeof (msg.command as { cmd?: unknown })?.cmd === 'string' ? (msg.command as { cmd: string }).cmd : '';

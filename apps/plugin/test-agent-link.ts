@@ -2639,6 +2639,9 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     // when a run ends), and the next `activity` lists it at the head, stamped with who ran it (no Figma user here, so
     // `Someone`) and this engine, the two earlier runs after it. A `kept` read once and reused would still answer the
     // earlier list. Literal. (mutation: `kept` cached after the first read → `activity/kept-after-keep`)
+    // #7256: no panel ran beside the writes above, so none of their rows was ever sent, and the plugin would hold this one
+    // as a late one of theirs. A preview from the panel says none is still coming (`undo-step.ts` `moved`).
+    await toUi({ type: 'prune', confirm: false });
     await toUi({ type: 'history-keep', run: { op: 'components', kind: 'ok', verdict: 'Built Tag', at: '2026-12-15T08:00:00.000Z', agent: false, lines: ['Built Tag.'] } });
     const after = (await run('activity', {})).r.result?.data as { kept?: unknown };
     const wantAfter = [
