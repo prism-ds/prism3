@@ -2417,7 +2417,8 @@ const typesIn = (n: Element | null): n is HTMLElement => !!n && n.matches('texta
 /** A press is on its way: the mouse is down, or a tap is being turned into one. A field loses the keyboard here, before the
  *  press has reached its button. */
 let pressing = false;
-if (PRISM3_HOST === 'figma') {
+// `main.ts` is imported with no window too (#5013).
+if (PRISM3_HOST === 'figma' && typeof window !== 'undefined') {
   window.addEventListener('mousedown', () => { pressing = true; }, true);
   for (const t of ['mouseup', 'dragend'] as const) window.addEventListener(t, () => { pressing = false; }, true);
 }
