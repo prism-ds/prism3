@@ -28,7 +28,7 @@ export const setButtonIcons = (v: ButtonIcons): void => { setPath(brandState, 'b
 export const setButtonContentSize = (v: ButtonContentSize): void => { setPath(brandState, 'buttonContentSize', v); };
 /** Control label weight (`buttonLabelWeight`; buttons and, since #2945, tags): `emphasis` (the default, written when chosen) or `default`. */
 export const setButtonLabelWeight = (v: ButtonLabelWeight): void => { setPath(brandState, 'buttonLabelWeight', v); };
-/** Outline button border (#576; name DRAFT): `hairline` (the default, written when chosen) or `thick`, every button set at once. */
+/** Outline button border (#576): `hairline` (the default, written when chosen) or `thick`, every button set at once. */
 export const setButtonBorderWeight = (v: ButtonBorderWeight): void => { setPath(brandState, 'buttonBorderWeight', v); };
 /** Button minimum width, as a multiple of the button's height. One call per slider step (see the header). */
 export const setButtonMinWidth = (v: number): void => { setPath(brandState, 'buttonMinWidthMultiplier', v); };

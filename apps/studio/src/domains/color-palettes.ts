@@ -60,7 +60,7 @@ const warnLines = (texts: readonly (string | null)[]): HTMLElement | null => lin
 /** The open status color's choices, under the tiles. */
 const STATUS_BODY = 'p3-status-choices';
 
-/** The Grays choices' lines and the ramp's words (#5484, DRAFT: the drawing's words). */
+/** The Grays choices' lines and the ramp's words (#5484: the drawing's words). */
 const GRAYS_LINES = {
   follow: 'Grays lean slightly toward your brand color.',
   custom: 'You choose the color grays lean toward, and how strongly.',
@@ -138,14 +138,14 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
   // ── "Add a color" (#5534) ─────────────────────────────────────────────────────────────────────
   /** A palette's extra pins: a row per pin (its color, the step it landed on, a remove button), the Add a color button
    *  below, and the engine's refusal in its own words when it refuses the list. `key` is the lever the edit marks.
-   *  Every user-facing string here is DRAFT (#5534) until the owner sees it on screen: "Add a color" (the manifest's
+   *   "Add a color" (the manifest's
    *  label) and "Step <n>". A row's "Added color <n>" and "Remove added color <n>" are approved by the owner, 2027-01-01. The refusal is the
    *  engine's text, unchanged. */
   const pinList = (palette: string, key: string, block?: LeverBlock): { el: HTMLElement; sync: () => void } => {
     const el = hook(h('div', 'p3-list'), 'pin-list');
     const refusal = hook(h('div'), 'pin-refusal');
     const rowsEl = h('div', 'p3-list');
-    const label = leverOf('primaryPins')!.label;   // DRAFT (#5534): "Add a color"
+    const label = leverOf('primaryPins')!.label;   // #5534: "Add a color"
     const add = hook(h('button', 'p3-btn p3-btn-ghost p3-addquiet'), 'pin-add');
     add.type = 'button';
     add.append(glyph('plus'), h('span', 'p3-btn-label', label));
@@ -172,7 +172,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
         if (!cur) return;
         const at = pinStepFor(palette, i);
         // Placed: the step it landed on. Refused: no step, and the refusal below says why.
-        cf.set(hexOf(cur), at === null ? '' : `Step ${pad(at)}`);   // DRAFT (#5534)
+        cf.set(hexOf(cur), at === null ? '' : `Step ${pad(at)}`);   // (#5534)
       });
     });
     return { el, sync: () => {
@@ -298,7 +298,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
           edit('neutral.hue', () => { if (brandState.neutral.anchor) setNeutralPinned(false); setNeutralFollow(v === 'follow'); });
         });
       // #5484 (the owner's Grays A, 2026-12-24): three plain choices, each with one line saying what it does, and one full
-      // ramp under them that changes with the pick and the sliders. Every word is DRAFT.
+      // ramp under them that changes with the pick and the sliders. 
       src.el.classList.add('p3-choice-lines');
       for (const b of [...src.el.querySelectorAll<HTMLElement>('[role="radio"]')]) {
         const line = h('span', 'p3-choice-line', GRAYS_LINES[b.dataset.value as keyof typeof GRAYS_LINES]);
@@ -426,7 +426,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
 
   // ── Status colors as tiles (#5484) ────────────────────────────────────────────────────────────
   /** One status color: its color now, its name, and where it comes from. A press opens its choices under the four, and
-   *  a press on the open one closes them. Every word but the choices' own is DRAFT. */
+   *  a press on the open one closes them. */
   const statusTile = (d: Drawn): HTMLElement => {
     const role = d.keys[0]!.split('.')[1] as StatusRole;
     const b = hook(h('button', 'p3-stile'), `status-tile-${role}`);

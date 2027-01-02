@@ -24,7 +24,7 @@ const CALLED: Readonly<Record<string, string>> = { primary: 'the primary color',
  *  it comes out as. */
 export const gamutWarning = (notes: readonly string[], name: string, shows: string): string | null =>
   notes.some((x) => GAMUT.exec(x)?.[1] === name)
-    ? `Many screens can’t show ${CALLED[name] ?? name} at full strength, so Prism3 uses ${shows.toUpperCase()}.` : null;   // DRAFT (#6408)
+    ? `Many screens can’t show ${CALLED[name] ?? name} at full strength, so Prism3 uses ${shows.toUpperCase()}.` : null;   // (#6408)
 
 /** The danger hue the engine substituted, as its notes say it: every `danger:` note but the one that names the brand's
  *  own hue, which says what the brand set. Empty when the brand set danger itself. */
@@ -35,5 +35,5 @@ export const dangerSubstitution = (notes: readonly string[]): string[] =>
 const ARABIC_LABEL = /^typography: Arabic label\.md is (\d+)px, not the (\d+)px the brand sets/;
 export const arabicLabelWarning = (notes: readonly string[]): string | null => {
   const m = notes.map((n) => ARABIC_LABEL.exec(n)).find(Boolean);
-  return m ? `Medium Arabic labels are ${m[1]}px, not ${m[2]}px. Medium buttons, tabs and sign-in buttons use this size, and ${m[1]}px is the smallest it can be.` : null;   // DRAFT (#5730)
+  return m ? `Medium Arabic labels are ${m[1]}px, not ${m[2]}px. Medium buttons, tabs and sign-in buttons use this size, and ${m[1]}px is the smallest it can be.` : null;   // (#5730)
 };

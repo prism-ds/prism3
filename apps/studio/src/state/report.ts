@@ -14,7 +14,6 @@
  * only the error's class, not the host's message the drawer shows (`reduceFailure`, #3697 H4). Built from these fields
  * alone, never from a dump of the session.
  *
- * Every string is a DRAFT placeholder (#2069: the placement and copy are the owner's call), in `REPORT_COPY`.
  */
 import { isReservedPalette } from '@prism3/engine';
 
@@ -240,7 +239,7 @@ const reduceLine = (l: string): string => reduceRefused(reduceStopped(l))
 /** Update file's slot migrations name each placed instance by the client's own layer and page names (`<set> instance
  *  "<name>" on <page>: …`, `slot-migration.ts`, `slot-text-migration.ts`), and what follows carries the client's own
  *  text too: the rows' labels, the body that moves, the values read back (#4351). The drawer keeps all of it. The
- *  report keeps the set and says an instance was named, and cuts the rest of the entry from the name on (DRAFT, an
+ *  report keeps the set and says an instance was named, and cuts the rest of the entry from the name on (an
  *  owner decision on #4351): a name can hold anything, a quote or a line break included, so no end inside it is
  *  trusted, and the cut runs to the end of the entry, never to a line's end only. */
 const INSTANCE = / instance "[\s\S]*$/;
@@ -289,7 +288,7 @@ export const issueUrl = (): string =>
 /** The one kind of URL the plugin opens for a report: the issue form on this repo, nothing else. */
 export const isIssueUrl = (u: unknown): u is string => typeof u === 'string' && u.length <= URL_LIMIT && u.startsWith(`${ISSUE_BASE}?`);
 
-/** DRAFT copy (#2069), the owner's call, listed in the PR body. */
+/** (#2069), the owner's call, listed in the PR body. */
 export const REPORT_COPY = {
   open: 'Report a problem',
   title: 'Report a problem',

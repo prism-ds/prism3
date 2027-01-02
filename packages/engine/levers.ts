@@ -87,7 +87,7 @@ export const leverManifest: Lever[] = [
   { key: 'primary', group: 'color', kind: 'value', label: 'Primary brand color', control: 'color', required: true,
     tip: 'The brand’s exact color, never shifted. Its shades are built around it.',
     description: 'The brand anchor, pinned. Its lightness and hue never shift; a color too strong for sRGB is toned down. The engine places it on the ramp by its lightness.' },
-  // #5534: DRAFT wording (labels, tips, descriptions) until the owner sees it on screen. The decided name is `pins`.
+  // #5534: Labels, tips, descriptions. The decided name is `pins`.
   { key: 'primaryPins', group: 'color', kind: 'value', label: 'Add a color', control: 'list', itemLabel: 'color (OKLCH or hex)',
     tip: 'Up to 3 more colors kept exactly in the primary palette, each at its nearest step.',
     description: 'Optional. Up to 3 more exact colors in the primary palette, beside `primary`. Each takes the step nearest its CIE L*. One the palette cannot place is refused with the reason, never moved.' },
@@ -106,7 +106,7 @@ export const leverManifest: Lever[] = [
   { key: 'brandColors', group: 'color', kind: 'value', label: 'Additional brand colors', control: 'list', itemLabel: 'brand color (a name and an OKLCH color)',
     tip: 'Secondary and accent colors. Each gets its own shades and can make a button set.',
     description: 'Secondary / tertiary / accents — any number; each becomes its own ramp and can drive actions. An entry takes `pins`, as `primaryPins` does.' },
-  // #3365 — the description is a DRAFT for the owner (Q3365.1 on the build PR): it names neutral, which the Studio and
+  // #3365 — the description (Q3365.1 on the build PR):: it names neutral, which the Studio and
   // the plugin now offer, and says what choosing it leaves alone (held by test.ts's #3365 block).
   { key: 'actionPalette', group: 'color', kind: 'value', label: 'Action palette', control: 'palette-ref', default: 'primary',
     tip: 'The palette buttons and other actions use. Defaults to the primary color.',
@@ -129,22 +129,20 @@ export const leverManifest: Lever[] = [
   { key: 'surfaces', group: 'color', kind: 'value', label: 'Page surfaces', control: 'object', advanced: true,
     tip: 'Page and inverse backgrounds per mode. Contrast is checked on the second one.',
     description: 'Non-default page and inverse surfaces per mode. A light page and the inverse section can use any palette the brand has but a status one. The contrast floor follows the second tier.' },
-  // #3049 (owner Q721 A; Q3049.1 C, Q3049.2 A, Q3049.4) — label, option labels and description are a DRAFT for the owner
-  // (Q3049.6 on the build PR). It moves a token value, not a binding: Dialog binds `color.foreground.raised` once, and
+  // #3049 (owner Q721 A; Q3049.1 C, Q3049.2 A, Q3049.4) — label, option labels and description: Q3049.6 on the build PR. It moves a token value, not a binding: Dialog binds `color.foreground.raised` once, and
   // this sets what that token holds in light and hc-light. Its home in the Studio is Components › Dialog (Q578).
   { key: 'raisedSurface', group: 'color', kind: 'value', label: 'Dialog surface', control: 'enum', default: 'white',
     options: enumOpts(['card', 'Card'], ['page', 'Page'], ['white', 'White']),
     tip: 'Background of dialogs, popovers and menus in light mode. Dark mode uses the card color.',
     description: 'The surface of every dialog, sheet, popover and menu in light mode: white (the default), the card color or the page color. Dark mode always uses the card color, so the panel stays lifted.' },
-  // #3050 (owner Q825 B) — label, option labels and description are a DRAFT for the owner (on the build PR). It moves
+  // #3050 (owner Q825 B) — It moves
   // a token value, not a binding: the dialog's backdrop binds `color.scrim.default` once, and this picks which existing
   // `black-alpha` step that token aliases in each mode. Its home in the Studio is Surfaces & fills › Scrim.
   { key: 'scrimStrength', group: 'color', kind: 'value', label: 'Scrim strength', control: 'enum', default: 'standard',
     options: enumOpts(['standard', 'Standard'], ['strong', 'Strong']),
     tip: 'How much the page dims behind a dialog. Strong keeps it from competing with the dialog.',
     description: 'How much the backdrop behind a dialog dims the page. Standard keeps the page readable behind it. Strong dims it further, so the page stops competing with the dialog.' },
-  // #3339 (owner C, 2026-11-18) — the key, the option values, the label, the option labels and the description are a
-  // DRAFT for the owner (on the build PR). It moves values, never a token name: each interactive role names the ground
+  // #3339 (owner C, 2026-11-18) — the key, the option values, the label, the option labels and the description. It moves values, never a token name: each interactive role names the ground
   // it was measured on. Its home in the Studio is Surfaces & fills, under the contrast floor, marked advanced.
   { key: 'interactiveGround', group: 'color', kind: 'value', label: 'Controls sit on', control: 'enum', default: 'floor', advanced: true,
     options: enumOpts(['floor', 'Every surface'], ['page', 'The page only']),
@@ -152,7 +150,7 @@ export const leverManifest: Lever[] = [
     description: 'Which surfaces buttons, fields and other controls may sit on. Every surface keeps their colors at 3:1 on cards and on the second and third backgrounds. The page only measures them on the page background, so field borders, disabled text and the destructive outline can run a step lighter, and cards on another step carry no contrast promise for controls. High-contrast modes keep every surface.' },
   // `rampStrength` (#5976, owner Q-BL3 B) is not a lever either: a brand keeps the classic ramp to protect values it has signed off, a choice made once in the brand input.
   // `secondaryTextGround` (owner Q-TXT1 A) is deliberately not a lever (owner Q3212.7 A): a brand-fit setting with an accessibility cost, authored in the brand input, not flipped on a slider.
-  // #3073 (owner Q806, Q807 A) — label and description are a DRAFT for the owner (on the build PR). It adds roles, it
+  // #3073 (owner Q806, Q807 A) — It adds roles, it
   // never moves `color.glass.surface`. Its home in the Studio is Surfaces & fills › Glass.
   { key: 'glassRoles', group: 'color', kind: 'value', label: 'Glass fills', control: 'object', advanced: true, itemLabel: 'glass fill',
     tip: 'Translucent fills the brand adds beside white glass, each a color at an opacity.',
@@ -181,7 +179,7 @@ export const leverManifest: Lever[] = [
     description: 'Sets control heights, and moves each component’s padding and gaps one step on the spacing scale. Token names stay the same; their values change. Spacing follows the brand’s density, not the mode’s: a mode’s density changes control heights only.' },
   { key: 'controlShape', group: 'form', kind: 'value', label: 'Control shape', control: 'enum', default: 'rounded',
     options: enumOpts(['boxed', 'Boxed'], ['hairline', 'Hairline'], ['rounded', 'Rounded'], ['pill', 'Pill']),
-    // #2361 — Hairline's sentence is the owner's (Q139); Boxed's reach (Q139 item 3) is a DRAFT for the owner.
+    // #2361 — Hairline's sentence is the owner's (Q139); Boxed's reach is Q139 item 3.
     // #2695 (owner Q333, taking Q6 A) — the last sentence is the proposal's, approved with option A.
     tip: 'The corners of buttons, fields and checkboxes: hairline, boxed, rounded or pill.',
     description: 'The corner shape of buttons, fields and checkboxes. Hairline gives buttons, fields and checkboxes a 1px corner, and Boxed gives them a sharp 0px corner. Rounded follows radius softness. Pill rounds the ends of buttons fully, whatever the softness; fields and checkboxes keep their own corner. An underline field has no corners.' },
@@ -200,14 +198,13 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['pill', 'Pill'], ['underline', 'Underline']),
     tip: 'The shape of every tag: a rounded outline, or one line under it. Both clear 3:1.',
     description: 'The shape of every tag. Pill draws a rounded outline; Underline draws one line under the tag, 2px when selected or under the pointer. Either way the line clears 3:1.' },
-  // #2958 (owner Q588, Q588b A) — label, option labels and description are a DRAFT for the owner (Q1 on #2958). Its home in
+  // #2958 (owner Q588, Q588b A) — label, option labels and description: Q1 on #2958. Its home in
   // the Studio is Components › Dialog (Q578: component settings live with their components).
   { key: 'dialogTitleSize', group: 'form', kind: 'value', label: 'Dialog title size', control: 'enum', default: 'large',
     options: enumOpts(['large', 'Large'], ['medium', 'Medium'], ['small', 'Small']),
     tip: 'The title size of every dialog and sheet: the large, medium or small label style.',
     description: 'The title of every dialog and sheet: the large, medium or small label style, at Emphasis weight. One dialog can still be changed by hand in Figma.' },
-  // #2924 (owner Q693 A, Q707 A: Tinted and Outlined; Bold since #3038, its words DRAFT) — label and option labels are the owner's DRAFT
-  // (Q2 on #2924, joins the wording pass); the description is the wireframe's Q2 A draft. Its home in the Studio is
+  // #2924 (owner Q693 A, Q707 A: Tinted and Outlined; Bold since #3038; label and option labels are the owner's (Q2 on #2924, joins the wording pass); the description is the wireframe's Q2 A draft. Its home in the Studio is
   // Components › Banner (Q578: component settings live with their components).
   { key: 'bannerStyle', group: 'form', kind: 'value', label: 'Banner style', control: 'enum', default: 'tinted',
     options: enumOpts(['tinted', 'Tinted'], ['outlined', 'Outlined'], ['bold', 'Bold']),
@@ -222,9 +219,9 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['full', 'Full width'], ['partial', 'Partial']),
     tip: 'The bar under the current item in a horizontal navigation: full width or half width.',
     description: 'The 2px bar along the bottom of the current item in a header or page navigation. Full width spans the whole item; Partial is half the item’s width, centered.' },
-  // #5556 (owner decisions 2026-12-21, Q1 B, Q6 A: `componentSizes` and the label "Sizes", all DRAFT, owner-approved): the sizes
+  // #5556 (owner decisions 2026-12-21, Q1 B, Q6 A: `componentSizes` and the label "Sizes", owner-approved): the sizes
   // each component keeps. Structural: a coded component offers fewer size values. Its home in the Studio is a family row per
-  // component group (PR 3, parked). The tip is DRAFT for the owner's voice pass; the description is approved by the owner, 2027-01-01.
+  // component group (PR 3, parked). The tip is; the description is approved by the owner, 2027-01-01.
   { key: 'componentSizes', group: 'form', kind: 'structural', label: 'Sizes', control: 'object', itemLabel: 'component id: sizes kept',
     tip: 'The sizes each component keeps. Medium is always kept; every size token stays.',
     description: 'The sizes each component keeps, as a list per component. A component not listed keeps every size, and medium is always kept. The other sizes are not built in Figma and are left out of the brand\u2019s component docs; every size token stays. A size another component uses inside it is kept for it.' },
@@ -233,7 +230,7 @@ export const leverManifest: Lever[] = [
   { key: 'rtlComponents', group: 'form', kind: 'value', label: 'Right-to-left components', control: 'list', itemLabel: 'component id',
     tip: 'Mirrored form components for Figma. In code, one component does both.',
     description: 'The components that also get a right-to-left version in Figma, for Arabic: Text field, Select, Textarea, Password field, Card number field, Number input, Switch row, Choice tile and its group, and the Checkbox and Radio rows and groups. The parts each needs come with it. Set up Arabic type first. Code uses the same component for both directions.' },
-  // #3086 (owner Q816 A, no new token) — label, option labels and description are a DRAFT for the owner. It moves token
+  // #3086 (owner Q816 A, no new token) — label, option labels and description. It moves token
   // values, not a binding: Radio binds `control.size.{sm,md,lg}.dot`, and this sets what those hold. Nothing else follows
   // it: List bullets were sized to the text (#3155, Q3155.1 A) and Badge's presence dot to `space.100` (#3226, Q3226.1 A).
   // Its home in the Studio is Components › Radio (Q578).
@@ -242,12 +239,12 @@ export const leverManifest: Lever[] = [
     tip: 'How big the dot in a selected radio is, as a share of the radio. Default is half.',
     description: 'How big the dot in a selected radio is, as a share of the radio, at every size. Default is half. The dot rounds to a 2px step and never covers the ring.' },
   // The button levers (#1667). Labels and option labels are the owner's exact words.
-  // #5388 (owner decision A, 2026-12-14): the description's last sentence is a DRAFT for the owner (#5388).
+  // #5388 (owner decision A, 2026-12-14): the description's last sentence is #5388's.
   { key: 'buttonIcons', group: 'form', kind: 'structural', label: 'Button icons', control: 'enum', default: 'attached',
     options: enumOpts(['attached', 'Attached to label'], ['edges', 'Locked to edges']),
     tip: 'Where button icons sit: beside the label, or pinned to the button\'s edges.',
     description: 'Where button icons sit. Attached to label keeps them beside the label. Locked to edges pins them to the button edges and centers the label in the space between. It applies only to buttons with a fill or a border: text buttons keep their icons beside the label.' },
-  // #2918 (owner Q527) — label, option labels and description are a DRAFT for the owner (option A); the keys stay.
+  // #2918 (owner Q527) — option A; the keys stay.
   { key: 'buttonContentSize', group: 'form', kind: 'value', label: 'Medium button label & icon', control: 'enum', default: 'match',
     options: enumOpts(['match', 'Medium'], ['smaller', 'Small']),
     tip: 'The label and icon size of a medium button: its own, or the small button\'s.',
@@ -260,13 +257,13 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['default', 'Default'], ['emphasis', 'Emphasis']),
     tip: 'The weight of button and tag labels: Emphasis or Default.',
     description: 'The weight of button and tag labels: Emphasis (600 by default) or Default (400). Default adds that weight to the label styles. Badges keep Emphasis.' },
-  // #2324 — label and option labels are the owner's words (2026-10-08); the description is a DRAFT for the owner.
+  // #2324 — label and option labels are the owner's words (2026-10-08); the description follows. 
   { key: 'buttonTextHover', group: 'form', kind: 'value', label: 'Text button hover', control: 'enum', default: 'text',
     options: enumOpts(['text', 'Text & icon only'], ['fill', 'Fill']),
     tip: 'What a text button does on hover and press: change its colors, or also fill.',
     description: 'What a text button does on hover and when pressed. Text & icon only changes the label and icon colors. Fill also fills the button. A text button is never filled at rest.' },
   // #576 (owner decision 2026-11-18, A): ONE weight for every outline button set; the border's color stays per set. The
-  // key, values, label, option labels and description are a DRAFT for the owner (on the build PR).
+  // key, values, label, option labels and description (the build PR).
   { key: 'buttonBorderWeight', group: 'form', kind: 'value', label: 'Outline button border', control: 'enum', default: 'hairline',
     options: enumOpts(['hairline', 'Thin (1px)'], ['thick', 'Thick (2px)']),
     tip: 'How thick the border of an outline button is, in every button set.',
@@ -319,7 +316,7 @@ export const leverManifest: Lever[] = [
     // #112 (owner decisions 2026-12-06): the tip is the owner's words, option A on #5069, inside #4193's 90 characters.
     tip: 'Which text types and sizes get an underlined link style. Labels are always included.',
     description: 'Which text types get an underlined link style, at every size or at the sizes you pick: `title` covers every title size, and `title.xs` covers that one size. Body and caption are always listed at every size, because inline links use them. Labels are always included at every size: a text button’s label is underlined.' },
-  // #2942 (owner Q1–Q6 A, Q800 A, Q801 A) — label and description are DRAFT placeholders (Q2 A: the owner replaces the
+  // #2942 (owner Q1–Q6 A, Q800 A, Q801 A) — label and description are Q2 A's (the owner replaces the
   // wording before merge). One object lever (Q4 A), drawn as a "Custom underline" switch and two whole-percent fields
   // (Q800 A); the bounds are `UNDERLINE_BOUNDS` (theme.ts), which the clamp and the fields both read. Its home in
   // the Studio is Theme › Type › Weights and styles, beside Underlined link styles (Q3 A).
@@ -338,7 +335,7 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['snappy', 'Snappy'], ['standard', 'Standard'], ['relaxed', 'Relaxed']),
     tip: 'How fast every duration runs: Snappy 0.8×, Standard 1×, Relaxed 1.3×.',
     description: 'How fast every duration runs: Snappy is 0.8×, Standard 1×, Relaxed 1.3×. Reduced motion is set for you.' },
-  // #4571 (the motion editor's PR 2) — label, tip and description are DRAFT for the owner. Its home in the Studio is
+  // #4571 (the motion editor's PR 2) — label, tip and description. Its home in the Studio is
   // Theme › Motion › Presets (Q-ME3 A). An object lever: one row per preset, three slots each, and an exit half under
   // the arriving presets. Brand-wide only (no per-mode form, the proposal's §4.1).
   { key: 'motionPersonality.presets', group: 'motion', kind: 'value', label: 'Motion presets', control: 'object',
@@ -368,7 +365,7 @@ export const leverManifest: Lever[] = [
   { key: 'layout.containerNarrow', group: 'layout', kind: 'value', label: 'Content container', control: 'slider', advanced: true, default: 720, min: 480, max: 960, step: 20, unit: 'px',
     description: 'A narrower width for long text, so lines stay a readable length.' },
   // #2934 (owner decision Q571 A, 2026-10-22): a brand setting, starting at the page's gutter. The label is the owner's; the
-  // options and the words are DRAFT. Its home in the Studio is Components › Card row (Q578).
+  // options and the words. Its home in the Studio is Components › Card row (Q578).
   { key: 'layout.cardGap', group: 'form', kind: 'value', label: 'Space between cards', control: 'enum', default: 'gutter',
     options: enumOpts(['gutter', 'Page gutter'], ['0', 'None'], ['050', '4px'], ['100', '8px'], ['150', '12px'], ['200', '16px'], ['300', '24px'], ['400', '32px']),
     tip: 'The space between the cards of a row, across and down. It starts at the page gutter.',
@@ -387,12 +384,12 @@ export const leverManifest: Lever[] = [
     tip: 'How dim Reduced disabled text goes, at least 3:1. High-contrast modes use 4.5:1.',
     description: 'How dim Reduced goes. 3:1 is the WCAG non-text / large-text threshold, the lowest ratio still legible. Escalates to 4.5:1 in high-contrast modes. Ignored on Full.' },
   { key: 'outlineInteraction', group: 'advanced', kind: 'value', label: 'Outline hover', control: 'enum', default: 'overlay-neutral',
-    // #3071: 'opaque-fill' and its chip label are a DRAFT for the owner (on the build PR).
+    // #3071: 'opaque-fill' and its chip label (on the build PR).
     options: enumOpts(['overlay-neutral', 'Neutral overlay wash'], ['solid-tint', 'Tinted wash'], ['opaque-fill', 'Solid fill'], ['none', 'No hover fill']),
     tip: 'How outline and text controls show hover: a neutral wash, a tinted wash, a fill, or none.',
     description: 'How outline/text controls express hover/pressed/selected. Overlay = translucent neutral wash (composites over any surface); solid-tint = the control\'s own fill at 20% opacity (30% pressed), stepped down the opacity scale where the label needs more contrast and up where the hover would not show, so a destructive outline hovers red-tinted rather than gray, while neutral controls keep the neutral wash at 10% (20% pressed), so their hover shows on every surface; opaque-fill = a solid palette step you pick (Outline hover fill), with the label and icon kept legible on it, on buttons and icon buttons only, while tags, segmented controls and pagination keep the wash; none = omit.' },
   // #3346 PR 2b (owner E7 A, 2026-11-03; key P1 A, 2026-12-18): the label, the options and the default are decided;
-  // the description is E7 A's text. The tip is a DRAFT for the owner (on the build PR). Its home is Interactive settings (#3335).
+  // the description is E7 A's text. Its home is Interactive settings (#3335).
   { key: 'interactiveBorder', group: 'advanced', kind: 'value', label: 'Outline edge', control: 'enum', default: 'bold',
     options: enumOpts(['bold', 'Bold'], ['subtle', 'Subtle']),
     tip: 'How strong an outline edge looks at rest: matching its label, or lighter but still 3:1.',
@@ -401,13 +398,13 @@ export const leverManifest: Lever[] = [
   { key: 'exactBrandColor', group: 'advanced', kind: 'value', label: 'Exact brand color', control: 'toggle', default: false,
     tip: 'Light buttons use the brand color as entered, with a dark label and a 1px edge at 3:1.',
     description: 'Light buttons use the brand color as entered, with a dark label and a 1px edge at 3:1. It acts only on a color too bright to reach 3:1 as entered; without it such a color darkens until it does. Selected checkboxes, radios and switches, outline and text buttons, links and dark mode do not change.' },
-  // #3071 (owner Q824 A): label and description are a DRAFT for the owner (on the build PR). Read only under 'opaque-fill'.
+  // #3071 (owner Q824 A): Read only under 'opaque-fill'.
   { key: 'outlineHoverFill', group: 'advanced', kind: 'value', label: 'Outline hover fill', control: 'object', advanced: true,
     tip: 'The solid hover fill of outline and text buttons, per mode, as a palette step.',
     description: 'The solid hover fill of outline and text buttons, per mode: a palette step, such as neutral 050, for every button set, or for one set alone. Pressed takes the next step unless you pick one. The label and icon move along their own color where they need to, to stay legible on it. Modes you leave on Auto, and inverse surfaces, take the gray step closest to their ground.' },
   // #3335 (the owner's Q3335.3 A): the wash's opacity, brand-wide, hover and pressed apart. Two enums rather than one object
   // so the lever sweep reaches every step. No `default`: it is the method's own (10/20 neutral, 20/30 tinted).
-  // Labels and descriptions are a DRAFT for the owner (on the build PR).
+  
   { key: 'outlineWash.hover', group: 'advanced', kind: 'value', label: 'Wash opacity: hover', control: 'enum', advanced: true,
     options: enumOpts([5, '5%'], [10, '10%'], [20, '20%'], [30, '30%'], [40, '40%']),
     tip: 'How strong the hover wash is on outline and text controls, as an opacity step.',

@@ -524,7 +524,7 @@ export const builtDocBlockItem = (r: DocBlockResult | null): string =>
 
 /** Set up file's clause for the template: what it built, what it needs first, or, on a template already there, what its
  *  repair could not line up (#5270). Empty when it was already there and nothing was missed. The built and needs-first
- *  wordings are DRAFT; the kept wording is the owner's (2026-12-11 on #5273), one word order with the run's clause. */
+ *  wordings are approved; the kept wording is the owner's (2026-12-11 on #5273), one word order with the run's clause. */
 export const docBlockNote = (r: DocBlockResult): string => {
   if (r.status === 'present') return r.misses.length ? `, ${DOC_BLOCK_SET} kept (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : '';
   if (r.status === 'built') return `, built ${DOC_BLOCK_SET}${r.misses.length ? ` (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : ''}`;

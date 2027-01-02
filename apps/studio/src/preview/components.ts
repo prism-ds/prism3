@@ -39,13 +39,13 @@ import { setsView, SETS_COPY } from './sections/component-sets';
 import { mountPictureValues } from './picture';
 import { componentPreview } from './component-preview';
 
-/** The button specimen's row label (DRAFT, S8.2). */
+/** The button specimen's row label (S8.2). */
 export const BUTTON_PREVIEW_COPY: ButtonLayoutCopy = {
   row: (size, height, minWidth) => `${size} · ${height}px high · at least ${minWidth}px wide`,
   smaller: ' · small label and icon',
 };
 
-/** The block's copy. DRAFT, the approved wireframe's words (#2700). */
+/** The block's copy. The approved wireframe's words (#2700). */
 export const DETAIL_COPY = {
   preview: 'Preview',
   setsInFamily: 'Sets in this family',

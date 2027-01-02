@@ -173,7 +173,7 @@ export const interactiveSection = (ctx: SgCtx, o: InteractiveSectionOptions): HT
     // dark rectangle on an identical dark rectangle: the row loses its edges and reads as "still
     // dark" rather than as a distinct treatment. On that ground the row simply uses the page's.
     block.append(trow('Inverse', [footLine('text', ...tag(`inverse.interactive.${c}.on-fill`, 'on-fill'))], inv, !onInverseGround));
-    // Row labels are the owner's (Q2907.1 A, Q2907.2 A, DRAFT as approved). On an inverse preview ground they take the page's
+    // Row labels are the owner's (Q2907.1 A, Q2907.2 A, as approved). On an inverse preview ground they take the page's
     // ground, as the Inverse row does.
     block.append(hook(trow('Inverse outline', [footLine('border', ...tag(onBand('rest').border, 'border'))], invOutline, !onInverseGround), 'style-guide-inverse-outline'));
     block.append(hook(trow('Inverse text', [footLine('text', ...tag(onBand('rest').text, 'text'))], invText, !onInverseGround), 'style-guide-inverse-text'));

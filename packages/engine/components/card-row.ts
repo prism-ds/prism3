@@ -6,7 +6,7 @@
  *
  * Owner decisions, all on #2934: Q571 A (2026-10-22), the space between cards is a brand setting that starts at the layout
  * gutter; Q-CR2 A and Q-CR3 A, 2, 3 or 4 across from 1024 and 2 from 768, with a title and "View all", both optional; Q-CA1
- * to Q-CA8 A and Q-CR5 and Q-CR6 A (2026-12-27), below. Every name and word here is DRAFT until the owner has seen it.
+ * to Q-CA8 A and Q-CR5 and Q-CR6 A (2026-12-27), below. Every name here is DRAFT until the owner has seen it.
  *
  * TWO COMPONENTS (Q-CA1 A). This one is a grid and a stack. It has no scroll, paging or carousel setting, draws no
  * previous, next, dots or count, clips nothing and sets no most cards. The end of the title line is a box of its own
@@ -31,7 +31,7 @@ const placeholder = (note: string): PartDef => ({
   note,
 });
 
-/** The grid's layer name, which is where a designer finds Columns. DRAFT, from the Figma check on #2934. */
+/** The grid's layer name, which is where a designer finds Columns. */
 const GRID = 'Card grid: set Columns here';
 
 export const cardRow: ComponentDef = {

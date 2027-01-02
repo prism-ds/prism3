@@ -47,7 +47,7 @@ const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly Page
 /** The page the Continue button opens: the next tab, Type, by the store's page key. */
 const NEXT = { label: 'Type', page: 'type' } as const;
 
-/** The contrast floor's copy (#3366, owner decisions Q3366.1 A and Q3366.6 A: the DRAFT copy as rendered), moved
+/** The contrast floor's copy (#3366, owner decisions Q3366.1 A and Q3366.6 A: the copy as rendered), moved
  *  unchanged from Surfaces & fills (#4804). The heading is the section's title now. */
 export const FLOOR_COPY = {
   heading: FLOOR_HEADING,

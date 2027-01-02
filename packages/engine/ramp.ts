@@ -278,7 +278,7 @@ const yOfLstar = (L: number) => ((L + 16) / 116) ** 3;
 
 /**
  * Snap each extra pin to its step and check it can be placed (#5534). Refuses rather than nudges.
- * The messages are approved by the owner, 2027-01-01, except the two `order` ones: DRAFT (#5534) until the owner has seen them on screen.
+ * The messages are approved by the owner, 2027-01-01, except the two `order` ones: (#5534) until the owner has seen them on screen.
  *   cap       more than PIN_CAP extras
  *   no-step   the pin snaps to white (000) or black (999)
  *   hue       off-family ΔE00 above PIN_HUE_LIMIT

@@ -20,7 +20,8 @@
  * WORDS PRISM3 WROTE, AND ONLY THOSE, ARE REFRESHED (`write`): each instance keeps what was last written into it, and a
  * word that no longer reads so is a designer's and stays.
  *
- * The words here are DRAFT.
+ * DRAFT: the "About" note and the scrim note (an executor-revision follow-up rewords them), and the lines for a note or link
+ * that couldn't be drawn.
  */
 import { formatRatio } from '@prism3/engine';
 import { MODE_SLOTS, SECTION_W, SHEET_PAD, SHEET_W, TAB_SLOTS, STRIP_SLOTS, followWidth, type DocsPart, type DocsPartsResult, type ModeColumn, type ModesType, type PartNode, type RowType, type SpecimenType } from './docs-parts';

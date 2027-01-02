@@ -67,7 +67,7 @@ export const brandFault = (input: BrandInput | null): string | null => {
   if (!input) return null;
   try { brandTheme(input); return null; } catch (e) { return (e as Error)?.message || String(e); }
 };
-/** DRAFT, for the owner (#6076), except `fault` (approved by the owner, 2027-01-01). `unread`: a brand saved in a form this plugin doesn't know, in the words Clean up uses. */
+/** #6076. `unread`: a brand saved in a form this plugin doesn't know, in the words Clean up uses. */
 export const BRAND_COPY = {
   unread: "Nothing was changed, because this file’s brand was saved by a Prism3 build this plugin can’t read. Update the plugin, then try again.",
 fault: "Nothing was changed, because Prism3 can’t use the brand saved in this file. Open Start, choose a brand and run Update file with Theme ticked, then try again.",

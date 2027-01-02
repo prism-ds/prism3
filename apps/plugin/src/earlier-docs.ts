@@ -9,7 +9,7 @@ import type { PNode, PanelApi } from './doc-panel';
 import { EARLIER_KEY, SHEET_BELOW, isEarlierDocs } from './sheet-place';
 import { BOLD, solid } from './file-components';
 
-/** DRAFT wording, the style guides' own title. */
+/** The style guides' own title. */
 export const EARLIER_NAME = 'Earlier docs';
 const TITLE = 'Earlier docs title';
 const num = (v: unknown): number => Number(v ?? 0);

@@ -87,7 +87,7 @@
  * the Queue instead (`reading`; History too until #5824), and the strip's polite line stays beside the top bar (`status`).
  *
  * It names no legacy repaint tier (`test-shell-imports.ts`): it reads through `lend.read` and repaints on the host topics.
- * Every string is a DRAFT placeholder (Q2909.10 A), in `UPDATE_COPY`.
+ * The words are in `UPDATE_COPY`.
  */
 import { runStoppedClean } from '../state/run-ending';
 import { subscribe } from '../state/store';
@@ -1814,7 +1814,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         }));
       comps.grp.append(row);
     }
-    // #2956: a turn off or back on the host could not write says so, in the check's own error ink. DRAFT.
+    // #2956: a turn off or back on the host could not write says so, in the check's own error ink. 
     let offErr: HTMLElement | null = null;
     if (r.updatesOffError) {
       const e = r.updatesOffError;

@@ -40,7 +40,7 @@ export const scriptWeightIn = (theme: Pick<Theme, 'typography'>, set: ScriptInpu
 };
 
 /** The settings the schema already holds to a list or a range, refused here too for a brand built without that check.
- *  DRAFT wording, listed in the PR. */
+ * */
 const checkValues = (scripts: NonNullable<Theme['typography']['scripts']>): void => {
   const known = (at: string, v: unknown, all: readonly unknown[]): void => {
     if (!all.includes(v)) throw new Error(`typography.scripts${at}: '${v}' is not one of ${all.join(', ')}.`);

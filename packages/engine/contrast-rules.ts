@@ -4,7 +4,7 @@
  * here, and every def whose page needs it uses the constant, so the page, `components.ai.json` and the MCP show the same
  * words. `test.ts` holds which pages show each one.
  *
- * Tried in Chromium's emulation of a light and a dark contrast theme, not on Windows. The wording is DRAFT.
+ * Tried in Chromium's emulation of a light and a dark contrast theme, not on Windows.
  */
 
 /** Forced colors repaint every background with the page's, so a state shown by a fill alone is lost. */

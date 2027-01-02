@@ -30,7 +30,7 @@ export const FIELD_OPTIONS_COPY = {
   title: 'Field options',
   desc: FIELD_DESC,
   shapeLabel: 'Control shape',
-  // #2909 Q2909.4 A: Control shape's home moved to this page's shared block. DRAFT placeholder (Q2909.10 A).
+  // #2909 Q2909.4 A: Control shape's home moved to this page's shared block. Q2909.10 A.
   shapeLink: 'Set it in Shared by every component',
   noCorners: 'No corners on an underline field.',
 } as const;

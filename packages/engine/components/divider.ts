@@ -407,7 +407,7 @@ export const divider: ComponentDef = {
     wcag: [
       '1.3.1 Info and Relationships — a rule that marks a real break in content is a separator, so assistive technology hears the break a sighted reader sees',
       // A separator binds `border.tertiary` (#2569, Q259 3A), contracted at 3:1 in every mode on the surfaces a form
-      // field's border clears (#6691, Q-BT1 A). DRAFT copy, owner item.
+      // field's border clears (#6691, Q-BT1 A).
       '1.4.11 Non-text Contrast — a decorative divider carries no information and needs no contrast minimum. A divider that marks a real boundary (decorative=false) uses border.tertiary, which reaches 3:1 on the page and on the surfaces its color\'s metadata lists.',
       '1.4.3 Contrast (Minimum) — a labeled divider\'s label is text.secondary, which clears 4.5:1 on the page backgrounds its color\'s metadata lists. Its two lines are decorative and need no minimum.',
     ],

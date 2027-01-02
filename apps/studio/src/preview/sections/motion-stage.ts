@@ -110,7 +110,7 @@ const OVERLAYS: readonly string[] = ['dialog', 'toast', 'tooltip', 'popover', 'f
  *  ms. View behavior, not a timing. */
 const EXIT_HOLD_MS = 600;
 
-/** A specimen pattern for a preset no pattern names (§3.1 item 2). DRAFT, the owner's: each is the proposal's words. */
+/** A specimen pattern for a preset no pattern names (§3.1 item 2). Each is the proposal's words. */
 const SPECIMENS: Record<string, (preset: string) => MotionPattern> = {
   reveal: (p) => ({ name: `specimen:${p}`, half: 'enter', tracks: [
     { element: 'square', property: 'opacity', preset: p }, { element: 'square', property: 'transform', transform: 'slide', from: 'below', distance: { token: 'distance.nudge' }, preset: p }] }),

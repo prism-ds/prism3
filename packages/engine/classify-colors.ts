@@ -104,7 +104,7 @@ const roleOf = (token: string): ColorRole => {
 const ANCHOR_NAMES = new Set(['primary', 'secondary', 'tertiary', 'success', 'warning', 'error']);
 
 /** #6109: one line for each color the engine didn't use, in the file's order, so a name it doesn't read (`danger`, where
- *  this format says `error`) doesn't pass for one it does. DRAFT wording. */
+ *  this format says `error`) doesn't pass for one it does. */
 export const unusedColorWarnings = ({ provided }: ColorClassification): string[] => {
   const hasError = provided.some((p) => p.role === 'error');
   return provided.filter((p) => !p.usedAsAnchor).map((p) => {
@@ -135,7 +135,7 @@ export const classifyColors = (colors: Record<string, string>): ColorClassificat
   // otherwise `{ Primary: … }` / `{ Error: … }` classify correctly but their `colors[role]`
   // lookup misses, dropping the anchor silently (M-12). Map each canonical role → its hex and
   // ORIGINAL token (for mark/log). Two spellings of a name read here are refused (#6109): the later one used to win, so
-  // a stray `Primary` replaced the brand's color with nothing said. DRAFT wording.
+  // a stray `Primary` replaced the brand's color with nothing said. 
   const lc: Record<string, string> = {};       // lowercase role → hex
   const origKey: Record<string, string> = {};  // lowercase role → original token
   for (const [token, hex] of Object.entries(colors)) {

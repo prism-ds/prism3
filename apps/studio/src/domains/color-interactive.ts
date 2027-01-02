@@ -62,12 +62,12 @@ import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged,
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
 import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, unpickedHover, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
 
-/** #3335 (the proposal's §4, DRAFT for the owner's final read): the per-set card's title, the Primary card's first lever,
+/** #3335 (the proposal's §4): the per-set card's title, the Primary card's first lever,
  *  the Solid fill group's title, and the Wash opacity lever. */
 export const SET_CARD_TITLE = (name: string): string => `${name} interactive colors`;   // #4190 V1 A: sentence case
 export const PRIMARY_ACTION_PALETTE = 'Primary action palette';
 /** Q5976.4.6 A (owner, 2026-12-23): the palette is one value for the whole file, so with more than one brand its line says
- *  so, whichever brand is picked. The words are the owner's; the period is DRAFT. */
+ *  so, whichever brand is picked. The words are the owner's. */
 export const EVERY_BRAND = 'Every brand in this file.';
 /** The hover group's key (`data-group`), stable whatever its title says. */
 export const HOVER_FILL_GROUP = 'Outline & text hover';
@@ -87,7 +87,7 @@ export const WASH_COPY = {
     'opaque-fill': 'Buttons use the hover fills below. Tags, segmented controls and pagination keep the wash.',
   },
 } as const;
-/** #3116 (the owner's Q3116.2 A, 2026-11-19; labels DRAFT): the outline hover method as two short choices. "Hover fill"
+/** #3116 (the owner's Q3116.2 A, 2026-11-19): the outline hover method as two short choices. "Hover fill"
  *  picks whether there is a fill and which kind; "Wash color", drawn only under Wash, picks the wash. Together they write
  *  the same four `outlineInteraction` values as the four chips they replace. */
 export const METHOD_COPY = {
@@ -105,7 +105,7 @@ export const choicesOf = (method: string): { fill: HoverFillChoice; wash: WashCo
 });
 export const methodOf = (fill: HoverFillChoice, wash: WashColorChoice): string =>
   fill === 'solid' ? 'opaque-fill' : fill === 'none' ? 'none' : wash === 'tinted' ? 'solid-tint' : 'overlay-neutral';
-/** #3116 (the owner's Q3116.3 A and Q3116.1 A; DRAFT copy): the "Outline & text hover" group, under Fill in every set's
+/** #3116 (the owner's Q3116.3 A and Q3116.1 A; DRAFT: the "Neutral wash, at 10% and 20%" and "Outline buttons keep the same fill" lines): the "Outline & text hover" group, under Fill in every set's
  *  card, under every method. Its Rest row (outline and text buttons have no fill at rest), the line under a wash that
  *  says where the wash changes, the one line under No hover fill, and why Pressed waits for Hover under Solid. */
 export const HOVER_COPY = {
@@ -209,7 +209,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     return { el: b.el, said: b.said, key, block: b, changed: leverChanged(key), reset: resetting(key) };
   };
 
-  // ── The outline hover method, as two short choices (#3116, the owner's Q3116.2 A; labels DRAFT) ─────────────
+  // ── The outline hover method, as two short choices (#3116, the owner's Q3116.2 A) ─────────────
   /** The wash color last shown, so Solid or None and back to Wash returns to it within the session. */
   let lastWash: WashColorChoice = 'neutral';
   const methodLever = (): Item => {
@@ -235,7 +235,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     return { el: b.el, said: b.said, key: 'outlineInteraction', block: b, changed: leverChanged('outlineInteraction'), reset: resetting('outlineInteraction') };
   };
 
-  // ── Wash opacity (#3335, the owner's Q3335.3 A and Q3335.4 A; every string a DRAFT for the owner) ─────────
+  // ── Wash opacity (#3335, the owner's Q3335.3 A and Q3335.4 A) ─────────
   /** The wash's Hover and Pressed steps, brand-wide, under every method that draws a wash (the tinted wash, the neutral
    *  wash, and Solid fill, whose tags, segmented controls and pagination keep the neutral wash). Each method's hint says
    *  what the wash reaches. Pressed offers only the steps above hover (the engine refuses one on or under it). */
@@ -326,7 +326,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
   // ── Actions ────────────────────────────────────────────────────────────────────────────────────
   const actionPalette = (): Item => {
     const L = leverOf('actionPalette')!;
-    // #3335 (§4, DRAFT): the Studio's label only; the manifest's "Action palette" stays for MCP and the emission.
+    // #3335 (§4): the Studio's label only; the manifest's "Action palette" stays for MCP and the emission.
     const b = leverBlock('actionPalette', { group: true, label: PRIMARY_ACTION_PALETTE });
     // #5484 (Q-CT1 A): a tile per palette, each drawing the button it would give.
     const s = choice(L.label, 'action-palette-choice', paletteRefOptions('actionPalette', (brandState.brandColors ?? []).map((x) => x.name)).map((p) => ({ v: p, l: capWord(p), pic: actionPic(p) })),

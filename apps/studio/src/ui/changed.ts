@@ -1,7 +1,7 @@
 /**
  * What a person changed on Surfaces & fills and Interactive (#5484, Q-CT4 A): a dot and the shade's name on a row set by
  * hand, where the others read "Automatic"; a count on its section; and the two filters, "Changed by you" and "Below
- * contrast". Every string here is DRAFT for the owner.
+ * contrast".
  *
  * A LEAF is anything a filter can keep or hide: a row, or a lever with no rows of its own. It says whether it is changed
  * and whether it is below its contrast floor. Read in the previewed mode, as the rows are.
@@ -16,7 +16,7 @@ import { chipChoice, subLine } from './lever-kit';
 const capWord = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const AUTOMATIC = 'Automatic';
-/** DRAFT (#5484), was "Return to Auto": the picker's button, and Italic styles' under its choices. */
+/** (#5484), was "Return to Auto": the picker's button, and Italic styles' under its choices. */
 export const RESET_AUTOMATIC = 'Reset to automatic';
 export const changedCount = (n: number): string => `${n} changed`;
 export type Leaf = { readonly el: HTMLElement; readonly changed?: boolean; readonly below?: boolean;

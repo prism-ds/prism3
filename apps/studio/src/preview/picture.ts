@@ -27,7 +27,7 @@ const TALLEST = 320;
 /** How long the queue draws in one frame, in ms. */
 const FRAME_BUDGET = 6;
 
-/** DRAFT words (#5484): the picture's name for a screen reader, and the line in its place when it can't be drawn. */
+/** #5484: the picture's name for a screen reader, and the line in its place when it can't be drawn. */
 export const PICTURE_COPY = {
   name: (set: string): string => `Picture of ${set}`,
   none: (set: string): string => `${set} has no picture here.`,

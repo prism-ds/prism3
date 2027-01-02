@@ -69,7 +69,7 @@ const previewOrWrite = async (host: WriteHost, cmd: string, args: WriteArgs, ids
   const planned = edits.flatMap((e) => e.steps.flatMap((s) => s.changes));
   const previewHash = fnv(canon([cmd, planned, refused, already, edits.map((e) => e.seen)]));
   if (args.confirm !== true) return { preview: true, previewHash, version: null, versionId: null, planned, changed: [] as Change[], refused, already, partial: false, notRun: [] as string[] };
-  // DRAFT (#5317): this refusal, and every `detail` below, are agent-facing.
+  // #5317: this refusal, and every `detail` below, are agent-facing.
   if (args.previewHash !== previewHash) throw new ReadRefusal(`${cmd}: nothing was written, because these edits are not the ones previewed or a listed layer has changed since. Send it again without confirm to preview it`);
   const changed: Change[] = [];
   const notRun: string[] = [];
@@ -149,7 +149,7 @@ export const setLayout = async (host: WriteHost, args: SetLayoutArgs, opts: Opts
       const want = edit.sizing?.[axis];
       if (!want) continue;
       const field = SIZING[axis];
-      // DRAFT (#5317): the absolute child's detail. The host takes FILL only from a layer its parent's layout places.
+      // #5317: the absolute child's detail. The host takes FILL only from a layer its parent's layout places.
     const why = want === 'FILL' ? (!isAuto(n.parent) ? 'FILL needs a parent with auto layout' : (n as { layoutPositioning?: unknown }).layoutPositioning === 'ABSOLUTE' ? "FILL needs a layer the parent's auto layout places, not an absolute one" : null)
         : isAuto(n) || n.type === 'TEXT' || (want === 'FIXED' && isAuto(n.parent)) ? null
           : want === 'HUG' ? 'HUG needs a layer with auto layout, or a text layer' : 'FIXED needs a layer with auto layout or in one, or a text layer';

@@ -12,7 +12,7 @@
  * A version with no release yet (a build of `main` between folds runs under the previous number, whose notes
  * do exist; a version with none at all predates #2650) shows nothing, never an empty heading.
  *
- * DRAFT wording, an owner item (#2650).
+ * Wording: #2650.
  */
 import index from '../../../docs/public/releases/index.json';
 import { ENGINE_VERSION } from '@prism3/engine';

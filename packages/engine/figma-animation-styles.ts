@@ -58,7 +58,7 @@ export const ANIMATION_STYLE_SWITCHES: {
   drawEntries: boolean;
 } = { colorEntries: false, grain: 'element', travelEntries: false, drawEntries: false };
 
-/** Why a draw has no style. DRAFT copy, the owner's. */
+/** Why a draw has no style. */
 export const DRAW_GUIDE_ONLY_WHY = 'How a Figma animation style draws a line is not settled.';
 
 /** The patterns under "State/" in the picker (Q-PT19 A): changes of a control's state, not a component arriving. Typed:
@@ -131,7 +131,7 @@ export type AnimationStylesPlan = {
  *  A `change` half's opacity track is a cross-fade (the Tabs panel, the only one today). */
 export type CrossFadeSide = 'outgoing' | 'incoming';
 export const CROSS_FADE_SIDES: readonly CrossFadeSide[] = ['outgoing', 'incoming'];
-/** Each side's plain words, as a style's description (DRAFT copy for the owner, #4761). */
+/** Each side's plain words, as a style's description (, #4761). */
 const crossFadeWords = (element: string, side: CrossFadeSide, reduced: boolean): string =>
   `The ${side} ${element} fades ${side === 'outgoing' ? 'out' : 'in'}${reduced ? ' quickly' : ''}.`;
 

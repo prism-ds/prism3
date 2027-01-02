@@ -170,7 +170,7 @@ const components = () => ({
     rule: 'A def id that starts with "_" is a building block: it is only ever nested inside another component, and Figma leaves it out of a published library because of the prefix.',
     source: src(SCHEMA_SRC, "optionally led by '_' for a building block"),
   },
-  // #6741: DRAFT wording.
+  // #6741: 
   rightToLeft: {
     prefix: RTL_SET_PREFIX,
     partPrefix: RTL_PART_PREFIX,

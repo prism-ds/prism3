@@ -14,7 +14,7 @@
  *
  *  THE FULLER SAMPLE (#5484, owner decision Q-CT10 B), `more`, on the Type preview only: an eyebrow and a code line, the
  *  five weights, an italic and an underlined link where the brand ships them, the sizes on a phone, and Arabic when it is
- *  on. Its words are DRAFT for the owner.
+ *  on.
  *
  *  A FACE IT CAN'T SHOW, SAID (#3138, owner decisions Q1, Q3 A). A line whose face can't load here is drawn in a
  *  fallback and says so; a line whose family has no cut at its weight is drawn at the nearest real cut with
@@ -39,10 +39,10 @@ export const TYPE_SAMPLE_TEXT = 'The quick brown fox jumps over the lazy dog';
 /** The line under a sample line drawn smaller than its style, so every word fits the pane (#4186, owner decision
  *  4186.1 A, 2026-11-20). Approved by the owner (2026-12-11). */
 export const TYPE_SAMPLE_SHOWN = (shown: number, own: number): string => `Shown at ${shown}px to fit. Its size is ${own}px.`;
-/** The section's heading and description. DRAFT: pending the owner's approval. */
+/** The section's heading and description. */
 export const TYPE_SAMPLE_TITLE = 'Type sample';
 export const TYPE_SAMPLE_DESC = 'A sample of the brand’s text styles, each labeled with its token name.';
-/** The Type preview's, whose last lines name what they show rather than one token (#5484). DRAFT. */
+/** The Type preview's, whose last lines name what they show rather than one token (#5484). */
 export const TYPE_SAMPLE_DESC_MORE = `Your brand’s text styles in use. ${PRESS_SAYS}`;
 
 type Typography = Theme['typography'];

@@ -381,7 +381,7 @@ export const radioGroup: ComponentDef = {
   // `swaps`; the label text is the nested FieldLabel's. Identical projection shape to `checkbox-group`.
   figmaProperties: {
     // THE HELPER TEXT (#5843, owner decision A): off by default, its switch on this group. The switch hides the box, so
-    // the space goes with the text. DRAFT copy, pre-approved: the rows' placeholder.
+    // the space goes with the text. Copy: the rows' placeholder.
     booleans: {
       helpText: { part: 'descriptionCell', default: false, figmaName: 'help' },
     },

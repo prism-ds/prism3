@@ -1,6 +1,6 @@
 /**
  * What is below contrast in one mode, and what fixes each (#5484, Q-CT5 A). DOM-free, so `test-fills-input.ts` runs it
- * in Node. Every string here is DRAFT for the owner.
+ * in Node.
  *
  * ONE FIX FOR EACH CAUSE. The engine lists every check below its floor (`contrastChecks`, the list the verdict counts). A
  * failure's cause is the color a person set: the role itself, the text its icon matches, or the ground it is measured on.

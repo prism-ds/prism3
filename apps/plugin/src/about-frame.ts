@@ -256,13 +256,13 @@ export const aboutDue = async (root: AboutRoot, engine: string = ENGINE_VERSION,
 export const aboutIsWork = (d: AboutDue | undefined): boolean => d?.state === 'missing' || d?.state === 'stale';
 
 /** WHEN THE FRAME IS THE ONLY WORK (owner decision Q498 B): the run saves no named version, since no set changes and Q7's
- *  version is the way back for a set. The dry run's line and the run log's, each said plainly. DRAFT wording. */
+ *  version is the way back for a set. The dry run's line and the run log's, each said plainly. */
 export const ABOUT_ONLY_CHECK = `No version is saved first — only ${ABOUT_NAME} changes, no set.`;
 export const ABOUT_ONLY_DONE = `No version saved first — only ${ABOUT_NAME} changed, no set.`;
 
 /** Approved by the owner, 2027-01-01. */
 const UNSURE_LINE = 'an earlier version drew it, so Prism3 can’t tell whether anybody changed it.';
-/** The dry run's line for the frame, or ''. DRAFT wording, except the two lines of a `current` frame (edited, unsure),
+/** The dry run's line for the frame, or ''. The two lines of a `current` frame (edited, unsure),
  *  approved by the owner, 2027-01-01. */
 export const aboutDueLine = (d: AboutDue | undefined): string =>
   d?.state === 'missing' ? `${ABOUT_NAME}: to draw on the Cover page.`
@@ -287,7 +287,7 @@ export type AboutOutcome = {
   fontMisses: string[];
 };
 
-/** The result's line for the frame. DRAFT wording. */
+/** The result's line for the frame. */
 export const aboutLine = (o: AboutOutcome | undefined): string => {
   if (!o) return '';
   if (!o.drawn) return `${ABOUT_NAME}: not drawn, ${o.skipped}.`;

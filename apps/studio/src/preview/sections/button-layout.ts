@@ -42,7 +42,7 @@ export const buttonCornerPx = (dims: Theme['dims'], modes: readonly string[], mo
   return Math.min(px, heightPx / 2);
 };
 
-/** The row label under each size (DRAFT copy, S8.2). */
+/** The row label under each size (S8.2). */
 export type ButtonLayoutCopy = { row: (size: string, height: number, minWidth: number) => string; smaller: string };
 
 /** The three sizes the specimen draws: the size step, the icon size and the label variant each binds. */

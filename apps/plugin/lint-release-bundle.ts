@@ -173,7 +173,7 @@ const DEV_ONLY: readonly Marker[] = [
   {
     // #4994 (owner decision C, 2026-12-06): the notice a dev build shows when it switches the link on by itself at launch
     // (`agent-run-notice.ts` `AGENT_KEPT_ON_LINE`). Only the dev-only restore uses it, so a release carries none of it.
-    // Authored from the DRAFT wording: when the owner rewords it, this marker moves with it (the dist/ check says so).
+    // Authored from the wording: when the owner rewords it, this marker moves with it (the dist/ check says so).
     name: 'dev-agent-link-kept-notice',
     re: /left on last time/,
     in: ['main.js'],

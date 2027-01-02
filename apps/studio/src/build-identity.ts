@@ -147,7 +147,7 @@ export const buildChip = (raw: string): string => {
   return `${treeName(id.tree)}${commit} ${id.builtAt.slice(5, 16).replace('T', ' ')}Z`;
 };
 
-/** The commit, as a clause (#3239; DRAFT wording for the owner). Empty for an older stamp with no commit field. */
+/** The commit, as a clause (#3239). Empty for an older stamp with no commit field. */
 const commitClause = (commit: string | null): string => {
   if (commit === null) return '';
   if (commit === 'git-unavailable') return ' (commit unknown: git could not run)';

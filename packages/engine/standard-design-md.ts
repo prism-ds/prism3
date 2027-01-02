@@ -211,12 +211,12 @@ export const applyXPrism3 = (input: BrandInput, x: Record<string, unknown>): str
 export const X_PRISM3_KEYS = ['radiusScale', 'personality', 'root', 'typeScale', 'density', 'motionTempo', 'actionPalette', 'iconContrast', 'surfaces', 'gradients'] as const;
 
 /** One warning per `x-prism3:` key the block carries and `applyXPrism3` does not read, in the file's order.
- *  Wording is DRAFT, held for the owner's voice pass (#2678). */
+ * */
 export const xPrism3Warnings = (x: Record<string, unknown>): string[] =>
   Object.keys(x).filter((k) => !(X_PRISM3_KEYS as readonly string[]).includes(k)).map((k) => `x-prism3: ignored unknown setting '${k}'`);
 
 /** #6109: one warning per top-level key nothing reads. An engine setting at the top level, and a block named nearly
- *  `x-prism3`, changed nothing and said nothing. DRAFT wording. */
+ *  `x-prism3`, changed nothing and said nothing. */
 export const topLevelWarnings = (keys: readonly string[]): string[] => keys.map((k) =>
   /^x?prism\d*$/.test(k.toLowerCase().replace(/[^a-z0-9]/g, '')) ? `ignored '${k}'; did you mean x-prism3?`
     : (X_PRISM3_KEYS as readonly string[]).includes(k) ? `ignored '${k}' at the top level; put it inside x-prism3, as x-prism3: { ${k}: … }`
@@ -239,7 +239,7 @@ export type StandardConversion = { input: BrandInput; classification: ColorClass
  *  and applied levers, for reporting). `id` overrides the name-derived slug. */
 export const standardToBrandInput = (std: StandardDesignMd, id?: string): StandardConversion => {
   const classification = classifyColors(std.colors);
-  // #4032: a type style with nothing under it parses to null, and reading its face threw a raw TypeError. DRAFT wording,
+  // #4032: a type style with nothing under it parses to null, and reading its face threw a raw TypeError. wording
   // for the owner. Refused here, not in the parser, which also runs on engine-native files to tell the dialects apart.
   // #5822: a style that names no font takes the default; one whose name is blank is refused, in the words the brand's own
   // `typography.families` uses (#4543).

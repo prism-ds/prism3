@@ -1,6 +1,6 @@
 # Start here
 
-<!-- DRAFT for owner review (#5982): the wording, and where the plugin comes from, are the owner's. `apps/plugin/test-start-here.ts` follows steps 1 to 5 in the built plugin on every change, so a renamed control fails there. -->
+<!-- History: (#5982). `apps/plugin/test-start-here.ts` follows steps 1 to 5 in the built plugin on every change, so a renamed control fails there. -->
 
 Follow this once, from top to bottom. You start with an empty Figma file and end with a Button in your brand's color, in light and dark.
 

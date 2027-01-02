@@ -32,7 +32,7 @@ import { copyButton, liveRegion } from './sections/copy';
 import { revealGroupAfterRepaint, takeEdit } from './follow-edit';
 import { mountColorSample } from './sample';
 
-/** Why the mode control is held on Palettes (PM1 B, #2321). DRAFT copy, for the owner. */
+/** Why the mode control is held on Palettes (PM1 B, #2321). */
 export const PALETTES_LIGHT_NOTE = 'Shown in Light. The shades are the same in every mode.';
 /** The note's id: the held mode control names it as its description. */
 export const PALETTES_LIGHT_NOTE_ID = 'p3-palettes-light-note';
@@ -62,7 +62,7 @@ const pinMark = (): HTMLElement => { const m = h('span', 'p3-pinmark'); m.setAtt
 /** The steps a palette's added colors landed on. A refused one has no step. */
 const pinSteps = (palette: string): number[] => pinsOf(palette).map((_, i) => pinStepFor(palette, i)).filter((n): n is number => n !== null);
 
-/** #5484: what a marked step is, in words. DRAFT copy, for the owner. */
+/** #5484: what a marked step is, in words. */
 const ownWords = (palette: string): string =>
   palette === 'neutral' ? 'The gray you entered' : (STATUS_ROLES as readonly string[]).includes(palette) ? 'Your color' : 'Your brand color';
 const PIN_WORDS = 'A color you added';

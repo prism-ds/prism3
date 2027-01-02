@@ -74,7 +74,6 @@ export type SetUsage = {
 export const PLACES_NAMED = 5;
 const BATCH = 24;
 export const OTHER_FILES = 'Files that use this library are not counted: Prism3 can only see the open file.';
-/** DRAFT wording. */
 export const INCOMPLETE = {
   noSize: (names: readonly string[]): string => `Prism3 can’t read a size from ${names.length === 1 ? 'the name of 1 variant' : `the names of ${names.length} variants`}, so each may be any size.`,
   page: (name: string): string => `The page ${name} couldn’t be read, so instances on it may be missing.`,

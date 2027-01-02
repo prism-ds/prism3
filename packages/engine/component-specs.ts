@@ -520,7 +520,7 @@ const LABEL: Record<SpecProperty, string> = {
  *  `hidden` is `partsBuiltHidden` for the same def. */
 /** #6003: the page is drawn once, at the default settings, and a brand's settings change which tokens a component binds, so
  *  a name on it can be one a brand doesn't emit. So can a px value worked out from them (#6301: an agent built one brand's
- *  Button at the default 104px, not its own 80). `#6003` in test.ts holds the sentence to the committed pages. DRAFT wording. */
+ *  Button at the default 104px, not its own 80). `#6003` in test.ts holds the sentence to the committed pages. */
 export const DEFAULT_SETTINGS_NOTE = 'The token names and px values here are the ones the default brand settings give. A brand\'s own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand\'s names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand\'s input.';
 
 export const renderSpecsMarkdown = (spec: ComponentSpec | undefined, hidden: ReturnType<typeof partsBuiltHidden> = new Map()): string[] => {

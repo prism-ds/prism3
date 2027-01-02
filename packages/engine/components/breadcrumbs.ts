@@ -17,7 +17,7 @@
  *   - Calls 12 A, 13 A — the root crumb is the word "Home"; the default surface only.
  *   - Call 15 A — `Breadcrumbs` / `breadcrumbs`, category navigation, aliases `breadcrumb`, `breadcrumb-trail`,
  *     `breadcrumb-list`; its own page under Components, the item on its own page under Subcomponents.
- *   - Call 16 A — the wording, all DRAFT: "Breadcrumb", "Show full path", "Parent page", "Current page".
+ *   - Call 16 A — the wording: "Breadcrumb", "Show full path", "Parent page", "Current page".
  *
  * THE ITEMS SLOT (owner decision Q307 A, the pattern of #2649 / PR #2660, not yet merged when this was built): a native
  * Figma slot holding Breadcrumb.Item instances, three by default (two ancestors and the current page), at least two,

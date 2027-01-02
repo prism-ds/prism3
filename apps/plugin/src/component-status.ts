@@ -15,7 +15,7 @@
  * reads differently now is out of date, for any component, with no definition. Ids and where the component was read from
  * are left out, so a sheet in another file agrees with the library's own reading.
  *
- * THE WORDS are only here: `STATUS_WORDS`. The five statuses are the owner's (Q4365.6 A); the reasons are DRAFT.
+ * THE WORDS are only here: `STATUS_WORDS`. The five statuses are the owner's (Q4365.6 A); DRAFT: the reasons `library`, `unnamed`, `nameOnly` and `unrecorded`.
  */
 import { figmaTextStyleName, figmaVarName, type ComponentSpec } from '@prism3/engine/components';
 import { coordinate } from './component-facts-model';
@@ -39,7 +39,7 @@ export const STATUS_WORDS = {
   older: 'Older than the definition',
   none: 'No definition',
   unknown: "Can’t tell from this file",
-  /** DRAFT, except `damaged` (approved by the owner, 2027-01-01). */
+  /** DRAFT: `library`, `unnamed`, `nameOnly` and `unrecorded`. */
   why: {
     library: 'The brand settings it was built with are in the library file.',
     unnamed: 'It comes from a library and carries no record of its build here.',
@@ -52,7 +52,7 @@ export const STATUS_WORDS = {
     differs: "Values differ, and no record says why.",
     notCompared: "This file’s brand settings can’t be read.",
   } satisfies Record<UnknownReason, string>,
-  /** DRAFT, except `matches` (approved by the owner, 2027-01-01). The line under a status. A component built with another brand's settings reads as older too, and nothing in it tells
+  /** The line under a status. A component built with another brand's settings reads as older too, and nothing in it tells
    *  the two apart (asked of the owner on #4365). */
   under: {
     matches: "Some things aren’t checked, such as a layer’s rotation or blend mode.",

@@ -61,7 +61,7 @@ export const pictureModes = (
 };
 
 /** The states a component's details draw side by side (Q-CP10 A), in this order, each where the set has it. The keys are
- *  the definitions' state names; the words are DRAFT. Pending, filled and read-only are a set's own and stay in the file. */
+ *  the definitions' state names; the words are approved. Pending, filled and read-only are a set's own and stay in the file. */
 export const PICTURE_STATES = [
   ['rest', 'Rest'], ['hover', 'Hover'], ['pressed', 'Pressed'], ['focus-visible', 'Focus'], ['disabled', 'Disabled'],
 ] as const;

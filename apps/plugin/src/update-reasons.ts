@@ -14,13 +14,13 @@ export type Reason = string & { readonly [listed]: true };
 const s = (k: number): string => (k === 1 ? '' : 's');
 const are = (k: number): string => (k === 1 ? 'is' : 'are');
 const all = {
-  // What somebody did to the set. #5928, DRAFT: a variant property Prism3 didn't make, and one of its own that somebody renamed.
+  // What somebody did to the set. #5928: a variant property Prism3 didn't make, and one of its own that somebody renamed.
   ownAxis: (name: string) => `the set has a variant property named "${name}" that Prism3 didn't make, and an update would remove it. Remove it yourself to update this set, or turn the set's updates off`,
   renamedAxis: (name: string, was: string) => `the set has a variant property named "${name}", and Prism3's own "${was}" is missing. If it was renamed, rename it back to update this set, or turn the set's updates off`,
-  // #5895, DRAFT: a second property under one of Prism3's names, and one of another type under a name the plan needs.
+  // #5895: a second property under one of Prism3's names, and one of another type under a name the plan needs.
   twin: (name: string) => `the set has a property named "${name}" that Prism3 didn't make, and Prism3 uses that name here. Rename yours, then check again`,
   ownProperty: (name: string) => `Prism3 needs a property named "${name}", and the set has one of another type that Prism3 can't tell it made. Rename or delete that one, then check again`,
-  // #6417, DRAFT: words typed over a text whose property the update takes away. `was`: Prism3's own, where known.
+  // #6417: words typed over a text whose property the update takes away. `was`: Prism3's own, where known.
   losesWords: (name: string, was?: string) => `It waits, because the update removes the property "${name}", and would lose the words typed there. Copy the words you need, then ${was === undefined ? 'delete that property' : `set it back to "${was}"`} and run Update file again`,
   sameCoordinate: (k: number, coord: string, ids: string) => `${k} variants share the coordinate ${coord} (${ids}) — the set is refused rather than one picked`,
   unlikeAxes: (lists: string) => `the variants disagree on the axis list (${lists}), so Figma cannot read the set's properties (#1780)`,
@@ -29,7 +29,7 @@ const all = {
   unstamped: (k: number, some: string) => `the axes change, and ${k} variant${s(k)} not built by Prism3 would be left on the old ones (${some})`,
   renameClash: (from: string, to: string) => `renaming ${from} would give it the name of another variant (${to})`,
   sameName: (k: number, name: string) => `${k} sets are named ${name}`,
-  // #6521, DRAFT: Prism3 built no variant of it, so it is somebody's own.
+  // #6521: Prism3 built no variant of it, so it is somebody's own.
   notPrism3s: (name: string) => `The set named ${name} isn't one Prism3 built, so it was left as it is. Rename it to have Prism3 build its own`,
   // #6824, DRAFT: the check a person saw no longer describes this set.
   // #7203, DRAFT: the variants edited since, where the check's own edits tell them apart.
@@ -46,7 +46,7 @@ const all = {
   swaps: (k: number, some: string) => `component${s(k)} Prism3 swaps to ${are(k)} not in this file: ${some}`,
   fonts: (some: string) => `fonts: ${some} will not load, so text could not be written`,
   partOff: (name: string) => `${name} is part of this component now, and its updates are off. Turn them on first`,
-  // #2456, #6758: what it waits for, and what couldn't be read. DRAFT.
+  // #2456, #6758: what it waits for, and what couldn't be read. 
   unread: (e: unknown) => `It waits, because Prism3 couldn't read it (${failureDetail(e)})`,
   unreadIn: (name: string, e: unknown) => `It waits for ${name}, because Prism3 couldn't read it (${failureDetail(e)})`,
   losesBanners: (some: string) => `It waits, because it would lose text edited by hand on the banners in ${some}. Reset that text, then run Update file again`,

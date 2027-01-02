@@ -18,7 +18,7 @@ import { glyph, h, hook } from '../shell/dom';
 import { choice } from '../ui/lever-kit';
 import { pictureStage, showIn, shownModes } from './picture';
 
-/** DRAFT (#5484): the block's words. */
+/** #5484: the block's words. */
 export const PREVIEW_COPY = {
   sets: 'Component',
   modes: 'Mode',

@@ -109,18 +109,18 @@ export const DOCS_COPY = {
   stateError: 'Couldn’t read what is drawn in this file.',
   /** A catalog the host could not read (owner decision SG4). */
   readError: "Couldn’t read this file’s variables. Close the page and open it again.",
-  /** #4882 (Q-DX3 A): the offer in a file with no docs, in the words the design drew. DRAFT for the owner. */
+  /** #4882 (Q-DX3 A): the offer in a file with no docs, in the words the design drew. */
   offerTitle: 'No docs in this file yet',
   offerDesc: 'Style guides and usage for every component, and a cover. Specs stay off until you choose components.',
   offer: 'Add recommended docs',
   /** #4762 (owner decision, 2026-12-02: line B, approved as written). */
   notSetUp: 'This file isn’t set up yet. The first Update file sets it up.',
-  /** #4882 (Q-DX9 A), DRAFT for the owner: the Cover row's two choices, and what it says on None. About this library is
+  /** #4882 (Q-DX9 A): the Cover row's two choices, and what it says on None. About this library is
    *  drawn on that page whatever the choice (#5414, 2026-12-22), so the line says so. */
   coverChoice: { none: 'None', all: 'Cover' },
   coverNone: 'Update file draws no cover, and leaves the file thumbnail alone. It still draws “About this library” on the Cover page.',
   saveError: 'Couldn’t save the setting in this file. Check you can edit this file, then try again.',
-  /** #4469 (owner decision A). DRAFT, for owner approval, except `manifestDesc` (approved by the owner, 2027-01-01). */
+  /** #4469 (owner decision A)., except `manifestDesc` (approved by the owner, 2027-01-01). */
   manifest: 'Component manifest',
   manifestDesc: 'This file’s component sets and their properties, for agents to read. Update file keeps it current. The export fits this file only.',
   manifestExport: 'Export manifest',

@@ -943,7 +943,7 @@ const drawFurnitureOnce = async (
   if (!members.length) { out.skipped.push(`No labels for ${defId}: the set has no variant Prism3 lays out`); return out; }
   // ONLY OVER ONE INVERSE BLOCK (#2188 Q173): a set still laid out the earlier way has a band of inverse rows per
   // appearance, and would get a backdrop and an "Inverse" bracket on each. Its old furniture is cleared above; none
-  // is drawn until the set is regrouped. DRAFT wording for the owner.
+  // is drawn until the set is regrouped.
   // A def whose `surface` is the GRID axis (Focus ring) has its inverse members in a column, beside the default ones,
   // never in rows of their own; there is no row block to wait for, and no backdrop is planned (#2502).
   if (layout.rowKeys.includes('surface') && !inverseContiguous(members)) { out.skipped.push(`No labels for ${defId}: its inverse rows aren't together yet. Run Update file to move them, then the labels are drawn`); return out; }
@@ -1233,13 +1233,13 @@ export const templatesLine = (outcomes: readonly FurnitureOutcome[], action: 'bu
   const missing = WARN_TEMPLATES.filter((t) => t !== SCRIM_DEF && lacks(t));
   const what = missing.map((t) => (t === LABEL_SET ? 'canvas labels' : 'inverse backdrops')).join(' or ');
   const setUp = missing.length ? `No ${what} drawn: this file has no ${missing.join(' or ')} component. Run Set up file, then ${again}` : '';
-  // THE SCRIM IS A COMPONENT, NOT A SET-UP TEMPLATE (#5436): the fix is to build it. DRAFT (#5436), held for the owner.
+  // THE SCRIM IS A COMPONENT, NOT A SET-UP TEMPLATE (#5436): the fix is to build it. (#5436), held for the owner.
   const scrim = lacks(SCRIM_DEF) ? `No scrims drawn: this file has no Scrim component. Build Scrim, then ${again}` : '';
   return [setUp, scrim].filter(Boolean).join('. ');
 };
 
 /** THE USAGE-SHEETS LINE (#3467, #4488), once per run when a set's sheets found no File Components page to keep their shared
- *  parts on: what is missing and the fix. DRAFT wording. */
+ *  parts on: what is missing and the fix. */
 export const docBlockParts = (outcomes: readonly FurnitureOutcome[], action: 'build' | 'update'): [string, string] | null =>
   outcomes.some((o) => o.panel?.missing?.length) ? ['No usage sheets drawn: this file has no File Components page', `Run Set up file, then ${action === 'build' ? 'build again' : 'run Update file again'}`] : null;
 /** The usage-panel line as one sentence for a verdict's summary and lines. */
@@ -1261,7 +1261,7 @@ export const furnitureItems = (outcomes: readonly FurnitureOutcome[], action: 'b
   const parts: string[] = line ? [line] : [];
   for (const o of outcomes) {
     parts.push(...o.skipped);
-    // DRAFT wording for the owner (#7009).
+    // (#7009).
     if (o.kept) parts.push(`Kept ${o.kept} ${o.kept === 1 ? 'canvas label or backdrop' : 'canvas labels or backdrops'} for ${o.def} that may have been copied, moved or changed`);
     if (o.fontMisses.length) parts.push(`Some canvas labels for ${o.def} kept their placeholder text (${[...new Set(o.fontMisses)].join('; ')})`);
     if (o.backdropBinding === 'no-variable') parts.push(`The inverse backdrop for ${o.def} is not bound yet: run Update file with Theme ticked, then build again`);

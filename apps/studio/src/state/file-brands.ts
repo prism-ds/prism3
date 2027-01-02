@@ -18,7 +18,7 @@ import { brandState, earlierModeNames, modeAdded, modeForgotten, modeRenamed, ke
 import { brandLabel, customModeLabel, inSentence, modeLabel, sameName } from './mode-label';
 import { commitAtomic, copyMode, MODE_REFS, modeRemovalEffects, PALETTE_REFS, paletteRemovalEffects, removeMode, removePalette, renameMode, renamePalette } from './name-refs';
 
-/** Every line here is DRAFT for the owner (Q-AM1: the wording is a draft). "Main brand" is the brand menu's own term. */
+/** "Main brand" is the brand menu's own term. */
 export const BRANDS_COPY = {
   label: 'Brands in this file',
   main: 'Main brand',
@@ -41,7 +41,7 @@ export const BRANDS_COPY = {
   undo: 'Undo remove',
   undoHint: (name: string): string => `Bring ${name} back`,
 } as const;
-/** The lines that name the Figma file, apart so the web page doesn't carry them. DRAFT, as above. */
+/** The lines that name the Figma file, apart so the web page doesn't carry them. */
 export const BRANDS_IN_FIGMA = {
   inFile: (name: string): string => `Nothing changes in the Figma file until Update file, which says what happens to frames set to ${name}.`,
   /** The Theme row in Update file. `rest`: whether another added brand stays, so the file keeps its `brand` modes. */

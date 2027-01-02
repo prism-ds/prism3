@@ -24,7 +24,7 @@
  * EXAMPLES ARE NAMED BY WHAT THEY ARE, never by a layer: `where` says which axis values one has, and the drawing finds the
  * set's variant. So a set with fewer sizes than its definition draws the ones it has.
  *
- * DRAFT, FOR THE OWNER: every word in `USAGE_WORDS`.
+ * DRAFT, FOR THE OWNER: in `USAGE_WORDS`, "Used in", the three "A name links to its set" lines and every word added since 2026-12-31 (the Variants sheet's).
  */
 import { RTL_STATES, docSections, type ComponentDef, type DocSection, componentDefs } from '@prism3/engine/components';
 import { PANEL_DO_ITEMS, PANEL_FULL_ROWS, anatomyEntry, anatomyMarks, familyRef, firstSentences, lastChangedFor, nameInFamily, panelFamily, plain, type HasRtl, type LinkItem, type PanelReleases } from './doc-panel';
@@ -37,7 +37,7 @@ const listed = (xs: readonly string[]): string => (xs.length < 2 ? xs.join('') :
 export const words = (s: string): string => (s === 'true' ? 'on' : s === 'false' ? 'off' : s).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/-/g, ' ').toLowerCase();
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** DRAFT wording. */
+/** DRAFT: "Used in", the three "A name links to its set" lines and the words added since 2026-12-31. */
 export const USAGE_WORDS = {
   sheets: { overview: 'Overview', variants: 'Variants', guidance: 'Guidance' },
   about: 'About', use: 'When to use', avoid: 'When not to use', changed: 'Last changed',

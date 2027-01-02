@@ -40,7 +40,7 @@ export type UndoLoad = { readonly input: BrandInput; readonly provenance: Proven
 export const stashBefore = (current: BrandInput, prov: Provenance, name: string, lastGood: BrandInput, asked = needsOverwriteConfirm(current, prov)): UndoLoad | null =>
   asked ? { input: structuredClone(current), provenance: prov, lastGood: structuredClone(lastGood), name } : null;
 
-/** The offer's hint: "Back to ‹brand›, with your edits" (APPROVED, Q-BK2 A), or DRAFT "Back to ‹brand›" with none. */
+/** The offer's hint: "Back to ‹brand›, with your edits" (APPROVED, Q-BK2 A), or "Back to ‹brand›" with none. */
 export const undoHint = (u: UndoLoad): string => `Back to ${u.name}${isDirty(u.input, u.provenance) ? ', with your edits' : ''}`;
 
 /** What to keep before an edit that has its own Undo: a copy, always. The caller adds `after` once the edit is in. */

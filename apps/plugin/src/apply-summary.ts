@@ -119,7 +119,7 @@ export const componentHeadline = (added: number, skipped: number, misses: number
 export const staleNote = (stale: number, engineVersion: string): string | null => {
   if (stale === 0) return null;
   const one = stale === 1;
-  // #4185 C (DRAFT): the fix the old line offered, deleting the members, is what it warned breaks placed instances.
+  // #4185 C: the fix the old line offered, deleting the members, is what it warned breaks placed instances.
   // Update file updates a stale variant in place (its stamp's earlier engine half re-applies, `update-plan.ts`).
   return (
     `${stale} variant${one ? ' was' : 's were'} built by an earlier version of Prism3 (this build is engine ${engineVersion}) and kept, ` +
@@ -258,7 +258,7 @@ export const motionReplacedItem = (n: number): string =>
 /**
  * #4474 (owner decision A, 2026-11-24): each face the brand asks for that this Figma lacks, and the nearest weight
  * written in its place, said FIRST in the report because it was found before the first write. Points at the weight
- * setting. Wording DRAFT, for the owner. Empty when nothing fell back, so the clause drops out.
+ * setting. DRAFT: the closing "Theme › Type › Weights and styles" pointer, which an executor-revision follow-up rewords. Empty when nothing fell back, so the clause drops out.
  */
 export const weightFallbackNote = (fallbacks: readonly { family: string; asked: string; used: string; styles: number }[]): string => {
   if (!fallbacks.length) return '';
@@ -267,19 +267,19 @@ export const weightFallbackNote = (fallbacks: readonly { family: string; asked: 
 };
 /**
  * #4474 (owner decision A): a re-apply removes the font weight variables the brand no longer uses, and like the motion
- * retype it is a deletion Apply makes, so it is always said. Wording DRAFT, for the owner.
+ * retype it is a deletion Apply makes, so it is always said.
  */
 export const retiredWeightsItem = (removed: readonly string[]): string =>
   removed.length ? `Removed ${removed.length} font weight variable${removed.length === 1 ? '' : 's'} the brand no longer uses (${removed.map((n) => n.split('/').pop()).join(', ')}).` : '';
 /**
  * #5642 (owner decision Q3 A): Figma uses Light's type in Dark, so a brand whose Dark has its own type is told. Wording
- * DRAFT, for the owner. Empty when Dark's type is Light's, so the clause drops out.
+ *  Empty when Dark's type is Light's, so the clause drops out.
  */
 export const darkTypeNote = (ownType: boolean): string =>
   ownType ? "Dark uses Light's type in Figma. Code keeps Dark's own type." : '';
 /**
  * #5279 (owner decision A): a mode's or brand's own heading sizes and text spacing stay out of Figma, so each one that sets
- * them is told, on a line of its own. Wording DRAFT, for the owner. Empty when none does.
+ * them is told, on a line of its own.  Empty when none does.
  */
 export const typeLeftBehindNotes = (left: readonly { name: string; shows: string; sizes: boolean; spacing: boolean }[]): string[] =>
   left.map((x) => `${x.name} uses ${x.shows}'s ${[x.sizes ? 'heading sizes' : '', x.spacing ? 'text spacing' : ''].filter(Boolean).join(' and ')} in Figma. Code keeps ${x.name}'s own.`);
@@ -289,7 +289,7 @@ export const partialWriteNote = (f: PartialWriteFacts): string => {
   return item ? ` — ${item}` : '';
 };
 
-/** #6139, DRAFT: what somebody changed on a set while it was being built, by name. `due`: only what is left to do. */
+/** #6139 (DRAFT only: the "deleted or renamed while the build was running" clause): what somebody changed on a set while it was being built, by name. `due`: only what is left to do. */
 export const buildMeanwhileLines = (set: string, m: { left: readonly string[]; kept: readonly string[] } | undefined, due = false): string[] => {
   const say = (l: readonly string[], then: (one: boolean) => string): string[] => (l.length
     ? [`${set}: ${l.length} variant${l.length === 1 ? '' : 's'} ${then(l.length === 1)}: ${l.slice(0, 8).join('; ')}${l.length > 8 ? ` and ${l.length - 8} more` : ''}.`] : []);

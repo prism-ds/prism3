@@ -77,7 +77,7 @@ export type StepView = {
 const n = (x: number, one: string, many: string): string => `${x.toLocaleString('en-US')} ${x === 1 ? one : many}`;
 const and = (xs: readonly string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
-/** Every string is DRAFT for the owner: the approved drawings' words, less how long a step will take, which waits for a
+/** the approved drawings' words, less how long a step will take, which waits for a
  *  measured rate. */
 export const STEPS_COPY = {
   list: 'Three steps to set up this file',

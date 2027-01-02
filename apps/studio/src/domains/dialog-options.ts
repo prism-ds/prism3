@@ -22,7 +22,7 @@ import { DIALOG_DESC } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
 import { choice, leverBlock, leverOf, keepFocus } from '../ui/lever-kit';
 
-/** The block's copy. DRAFT for the owner (Q1 on #2958), in Tag options' pattern. */
+/** The block's copy. (Q1 on #2958), in Tag options' pattern. */
 export const DIALOG_OPTIONS_COPY = {
   title: 'Dialog options',
   desc: DIALOG_DESC,

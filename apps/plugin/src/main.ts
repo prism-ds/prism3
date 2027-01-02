@@ -672,7 +672,7 @@ const stopTheme = async (next: ThemeWrite, sink: ActionSink, replace = false): P
   // The values moved, or the plugin can't tell: whose they are, the saved brand here doesn't say.
   throw new ThemeStop({ loadable: false, variables: true }, VALUES_MOVED_LINE);
 };
-/** DRAFT (#6009): the refusal's words; the panel's dialog says what each choice does. */
+/** #6009: the refusal's words; the panel's dialog says what each choice does. */
 const BRAND_MOVED_LINE = "This file’s brand changed since Prism3 last read it. Nothing was written. Load the file’s brand, or replace it with the one on screen.";
 const BRAND_MOVED_UNREAD = "This file’s brand changed since Prism3 last read it, and this version of Prism3 can’t read it. Nothing was written. You can replace it with the one on screen.";
 const VALUES_MOVED_LINE = "Prism3 can’t tell whether this file’s variables and styles are still its saved brand’s. Nothing was written. You can replace them with the brand on screen.";
@@ -849,7 +849,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       migrated.length ? `${migrated.length} renamed ${migrated.length === 1 ? 'token' : 'tokens'} migrated in place (bindings kept: ${migrated.slice(0, 3).map((o) => `${o.from}→${o.to}`).join(', ')}${migrated.length > 3 ? '…' : ''})` : '',
       migRefused.length ? `⚠ ${migRefused.length} ${migRefused.length === 1 ? 'rename' : 'renames'} refused (${migRefused.slice(0, 2).map((o) => `${o.from}→${o.to}: ${o.status}`).join(', ')}) — nothing moved for those` : '',
       mig.refusals.length ? `⚠ rename map invalid, no migrations attempted (${mig.refusals[0]})` : '',
-      // #1040 (owner decision A): a style the engine renamed, moved in place by `rename-styles.ts`. Copy DRAFT.
+      // #1040 (owner decision A): a style the engine renamed, moved in place by `rename-styles.ts`. 
       styleRenamedNote(styleRenames),
       modesAsideNote(modeMoves),   // #5828
       handModesNote(handModes.filter((m) => !m.presumed)),   // #5279
@@ -860,7 +860,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // #499: styles whose emitted name was corrected (e.g. `Semi Bold` → `SemiBold`). Worth surfacing
     // rather than silently succeeding — it is the difference between "the guess was right" and "the
     // guess was wrong and would have cost these styles before".
-    const resolvedNote = ts.resolvedStyles ? `${ts.resolvedStyles} font style names matched to the installed font` : '';   // #4185 B (DRAFT)
+    const resolvedNote = ts.resolvedStyles ? `${ts.resolvedStyles} font style names matched to the installed font` : '';   // #4185 B
     const skippedNote = ts.skipped.length
       ? `⚠ ${ts.skipped.length} text styles skipped (font unavailable: ${ts.skipped.slice(0, 3).map((x) => x.name).join(', ')}${ts.skipped.length > 3 ? '…' : ''})`
       : '';
@@ -885,20 +885,20 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       // #5279 (owner decision A): a mode's or brand's own heading sizes and text spacing stay out of Figma.
       ...typeLeftBehindNotes(typeLeftBehind(plans.theme)),
       `Palette: ${r.paletteTotal} (+${r.paletteCreated})`, `Color: ${r.colorTotal} (+${r.colorCreated})`,   // #4185 B row 3: labels (owner, 2026-11-20)
-      `Layout: ${f.collections.length} collections (+${floatCreated})`,   // #4185 B row 3 (DRAFT): words, not abbreviations
+      `Layout: ${f.collections.length} collections (+${floatCreated})`,   // #4185 B row 3: words, not abbreviations
       `Styles: ${s.effects.total} effects (+${s.effects.created}, ${s.effects.bound} bound) / ${s.paints.total} gradients (+${s.paints.created}, ${s.paints.bound} stops bound) / ${gs.total} grid styles (+${gs.created})`,
       `Type: ${pf.brandLoaded} fonts, ${fontVarTotal} font variables (+${fontVarCreated}), ${ts.total} text styles (+${ts.created})`,
       `Motion: ${motionTotal} variables (+${motionCreated})`,
-      // #4472: the brand layer, and the twins it removed or kept (DRAFT copy, `write-brand.ts`). '' for one brand.
+      // #4472: the brand layer, and the twins it removed or kept (`write-brand.ts`). '' for one brand.
       brandLayerItem(bl), ...brandLayerChangeNotes(bl),
       // #5356 (owner decision A): the old per-collection brand modes, kept and offered to Clean up.
       supersededBrandModesItem(ob),
-      // #5642 (owner decision Q4 A): and every other leftover `core` mode, kept and named. Copy DRAFT.
+      // #5642 (owner decision Q4 A): and every other leftover `core` mode, kept and named. 
       leftoverCoreModesItem(names.core ?? 'core', lm),
       leftoverCoreModesItem(exec.brand[0]?.name ?? 'brand', lb),
       // #5279: one line where `size` and `control` hold the same ones, as they do unless a person removed one.
       ...(ld.length === 2 && ld[0]!.modes.join() === ld[1]!.modes.join() ? [leftoverCoreModesItem('size and control', ld[0]!.modes)] : ld.map((x) => leftoverCoreModesItem(x.collection, x.modes))),
-      // #2857 phase 3: the animation styles, and what they don't carry yet (#4608 review, finding 3). DRAFT copy.
+      // #2857 phase 3: the animation styles, and what they don't carry yet (#4608 review, finding 3). 
       animationStylesNote(as),
       // Q-MF4 A (#2857): the styles it left alone, a designer's edit kept or a stranger's same-named style. Copy
       // owner-approved 2026-12-07 (#5102). Q-MF3 A: Prism3's styles the brand no longer writes (the travels), left in
@@ -909,13 +909,13 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       retiredWeightsItem(rw.removed),   // #4474: the other deletion Apply makes, so it is always said
       `${r.bound + f.bound + tv.bound + mv.bound + ts.bound + (bl?.bound ?? 0)} bindings`, misses ? `${misses} misses` : '',
       ...renameNotes, orphanNote, orphanStylesNote, strandedNote, resolvedNote, skippedNote, gridSkippedNote(gs.skipped), fontNote, refusedNote,
-      // #1909: what the person chose for the collisions this apply met, when it met any (copy DRAFT, `choiceNote`).
+      // #1909: what the person chose for the collisions this apply met, when it met any (`choiceNote`).
       chose ? choiceNote(chose) ?? '' : '',
       // #2888: the search field's own edge, the same way. Before the field style line, which ends the list.
       searchFieldStyleNote(before, input),
       // #2695 (Q16 A): a field style switch reaches the field sets through Update, so Apply says so.
       fieldStyleNote(before, input),
-      // #2887: the tag style reaches the Tag set the same way (copy DRAFT for the owner, tag-style-note.ts).
+      // #2887: the tag style reaches the Tag set the same way (copy, tag-style-note.ts).
       tagStyleNote(before, input),
     ].map((x) => [', ', x] as const));
     // Skipped fonts aren't a "failure" (variables still wrote); only true misses flip ok=false. The
@@ -2979,7 +2979,7 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     if (previewHash === null) {
       issued.file.add(check.previewHash);
       const theme = await themeRow(f.setUp);
-      // DRAFT (#5402): the Queue's rows this command doesn't run, on the check's last line, so "No sets to check" never
+      // #5402: the Queue's rows this command doesn't run, on the check's last line, so "No sets to check" never
       // reads as nothing to do.
       const also = [...(listed.setup ? ['Set up file (file-setup)'] : []), ...(theme ? ['Theme (apply-theme)'] : []), ...(listed.cover && !coverOwed ? ['Cover (file-setup)'] : [])];
       const told: ActionSink = also.length ? { ...noted, post: (m) => noted.post(m.type === 'component-update-result' ? withNoteAhead(m, `Also in the Queue, and not run by this command: ${also.join(', ')}.`) : m) } : noted;
@@ -3287,11 +3287,11 @@ const adoptMembers = async (defId: string | undefined, sink: ActionSink): Promis
  * or of every family the file keeps. A sheet's failure is CAUGHT and reported: the others still draw.
  */
 /** #5416 (owner decision 2026-12-22, A): why the file's choice keeps `lead` (or any component) out of a draw, and how to add
- *  it; null when it does not. The panel holds its own button off for the same reason, so only an agent hears it. DRAFT. */
+ *  it; null when it does not. The panel holds its own button off for the same reason, so only an agent hears it. */
 const specsRefusal = (kept: OutputChoice, lead: string | undefined): string | null =>
   lead !== undefined && !keeps(kept, lead) ? `This file doesn’t keep specs for ${lead}. Add it with docs-select {"output":"specs","add":["${lead}"]}, or in Docs › Specs, then draw specs again.`
     : kept.choice === 'none' ? 'This file keeps no specs: Docs › Specs is set to None. Choose components with docs-select {"output":"specs","add":[…]}, or in Docs › Specs, then draw specs again.' : null;
-/** The run's clauses for one drawn sheet. DRAFT wording. */
+/** The run's clauses for one drawn sheet. */
 const specItems = (def: string, o: SheetResult, kept: readonly KeptSpec[], back: readonly SheetBack[]): string[] => [
   ...back.map((b) => backLine(def, b)),   // #7106
   ...kept.map((k) => `The specs sheet for ${def} ${whyAside(k.name)}, so it is kept as "${k.name}"${k.moved ? ', where somebody moved it' : ' in Earlier docs'}`),
@@ -3336,7 +3336,7 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'due', outer
       await breathe();
     }
     sink.data({ specs: { drawn, items } });
-    // DRAFT wording (Q2830.7), except "no sets with specs" (approved by the owner, 2027-01-01).
+    // (Q2830.7), except "no sets with specs" (approved by the owner, 2027-01-01).
     const ok = drawn.length > 0 && drawn.length === targets.length && !skipped.length;
     const headline = !targets.length ? '✗ no sets with specs' : ok ? `${items.length ? '⚠' : '✓'} drew ${drawn.length} specs sheet${drawn.length === 1 ? '' : 's'}` : `⚠ drew ${drawn.length} of ${targets.length} specs sheets`;
     const summary = !targets.length ? `No component set with specs is in this file${defId ? ` for ${defId}` : ''}.` : [`Drew ${drawn.length} of ${targets.length}.`, ...items].join(' ');
@@ -3383,7 +3383,7 @@ const specRun = (brand: BrandInput | null | undefined): SpecRun => {
  * ONE COMPONENT'S SPECS SHEET, READ, PLANNED AND DRAWN (#4365 PR 3, #4488 PR 7), for the selection, Update file and an agent alike. This
  * reads (`component-facts.ts`, `component-records.ts`), the panel plans, and `drawSheet` draws. A set of this file that has a
  * definition gets it in its place under the set (`homeOf`), whichever page is open. Any other component's is drawn on the open page,
- * clear of what is there. Answers with why there is none, or with what was drawn. DRAFT wording.
+ * clear of what is there. Answers with why there is none, or with what was drawn.
  */
 const specSheet = async (target: { target: unknown; from?: 'instance' | 'variant' | 'layer' }, run: SpecRun, opts: { version?: boolean; left?: () => void; /** For one Prism3 built here: before the version, and after it. */ read?: () => Promise<void>; settle?: () => void } = {}): Promise<string | { drew: SheetResult; parts: ReturnType<typeof fileComponentsPageFor>; both: boolean; home: PNode | null; /** The component Docs lists it under. */ lead: string | null; kept: readonly KeptSpec[]; late: boolean; back: readonly SheetBack[] }> => {
   const { pause, brand } = run;
@@ -3453,7 +3453,7 @@ const settleChoice = (): void => { if (!readDocSettings(figma.root).specs && leg
 /**
  * DRAW ONE SHEET FOR ONE COMPONENT (#4365 PR 3, Q4365.3 A; #7131), whoever made it, in the file that is open: the one Docs' dialog
  * names. It was the selection when the dialog opened, as the component, a layer in it, or a copy of it from a library (`specSheet`), and
- * what is selected now doesn't matter. The view and the selection stay where they are: the dialog has Show on canvas. DRAFT wording. No
+ * what is selected now doesn't matter. The view and the selection stay where they are: the dialog has Show on canvas.  No
  * line names the component or its layers: someone else's names are private, and a run's result can be copied into a report.
  */
 const askedFor = async (of: SheetAsk): Promise<{ target: unknown; from?: 'instance' | 'variant' | 'layer' } | null> => {
@@ -3467,7 +3467,7 @@ const askedFor = async (of: SheetAsk): Promise<{ target: unknown; from?: 'instan
 const drawOneSheet = async (of: SheetAsk, outer: ActionSink): Promise<void> => {
   const sink: ActionSink = { post: (m) => activityLog.asSpecs(() => outer.post(m)), data: (d) => outer.data(d) };
   const no = (why: string): void => postVerdict({ type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: why, lines: [why], causes: [{ ...runCause('✗ no sheet drawn', ''), reasons: [why] }] }, sink);
-  // DRAFT. The new sheet was deleted, or part of it taken out, while it was drawn: said plainly, and never as a sheet drawn.
+  //  The new sheet was deleted, or part of it taken out, while it was drawn: said plainly, and never as a sheet drawn.
   const gone = 'The new sheet was deleted while it was being drawn, so no sheet was drawn. An earlier sheet, and anything taken out of the new one, stay as they are.';
   const notWhole = (): void => {
     const headline = '✗ sheet not finished', lines = ['Part of the new sheet was deleted or taken out while it was being drawn, so it isn’t finished.', 'It stays on the page, marked “(unfinished)”. An earlier sheet stays too.'];
@@ -3549,7 +3549,7 @@ const exportManifest = (): void => {
   } catch { postToUi({ type: 'component-manifest', text: null, error: 'the file’s plugin data could not be read' }); }
 };
 
-/** DRAFT wording for the owner (#6686): Figma's own "Page 1" went, in Set up file's summary and a first build's. */
+/** #6686: Figma's own "Page 1" went, in Set up file's summary and a first build's. */
 const FIRST_PAGE_GONE = 'removed the empty Page 1';
 
 const fileSetup = async (sink: ActionSink): Promise<void> => {
@@ -3616,7 +3616,7 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     await noteManifest(() => []);
     const summary = `pages: ${scaffold.created.length} created${scaffold.created.length ? ` (${scaffold.created.slice(0, 4).join(', ')}${scaffold.created.length > 4 ? '…' : ''})` : ' (all present)'}${scaffold.removedFirstPage ? `, ${FIRST_PAGE_GONE}` : ''}${assetNote}${movesNote}${coverNote ? `\n${coverNote}` : ''}`;
     sink.data({ fileSetup: { pagesCreated: scaffold.created, ...(scaffold.removedFirstPage ? { firstPageRemoved: true } : {}), fileComponentsPage: page ? true : false, assets, cover, ...(relocated ? { relocated } : {}) } });
-    // #6016: a part Figma refused is a warning, and the setup is still complete, so Update file's run goes on. DRAFT headline.
+    // #6016: a part Figma refused is a warning, and the setup is still complete, so Update file's run goes on.
     const partly = movesRefused || !!cover.refused;
     sink.post({ type: 'file-setup-result', ok: !partly, ...(partly ? { completed: true } : {}), headline: partly ? '⚠ file partly set up' : '✓ file set up', summary: appendBuildNote(summary, BUILD_LABEL), pages: scaffold.created.length });
   } catch (e) {
@@ -4126,7 +4126,7 @@ const linkOwed = guarded('build-components', (end: boolean, _sink: ActionSink) =
  *  by id, so the same list there gives the same hash. The panel sends none (`undefined`), since a person reads its rows. */
 const docsHash = (of: string | undefined, sets: readonly { readonly set: string; readonly n: number }[]): string => fnvOf(JSON.stringify([of ?? 'usage-panels', sets.map((s) => [s.set, s.n])]));
 const staleDocs = (sent: string | null, now: string): void => {
-  // DRAFT (#4994).
+  // (#4994).
   if (sent === null || !issued.docs.has(sent)) throw new Error("nothing was removed: that previewHash isn’t one a count in this window has given. Count again, then confirm with the previewHash it gives");
   if (sent !== now) throw new Error('nothing was removed: what can go has changed since the count. Count again, then confirm the new one');
 };
@@ -4485,7 +4485,7 @@ const addNoticeOf = (kind: AddKind): void => { try { addNotice?.cancel(); } catc
 const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS, 'scan-facts']);
 /** #4992 S5 (B9), #4994: a Stop on the agent's run out now, by its id, from a person in the drawer or an agent's `stop-run`.
  *  Null when the run was told; else why not. A style guide reads its own flag after each table; an applied update reads
- *  `agentStop` at each set boundary. DRAFT (#4994): the words. */
+ *  `agentStop` at each set boundary. (#4994): the words. */
 const askAgentStop = (id: string, by: 'person' | 'agent'): string | null => {
   if (agentCmd !== null && !STOPPABLE.has(agentCmd) && agentStop.running() === id) return `${agentCmd} has no safe place to stop, so it runs to its end`;
   if (agentCheck && agentStop.running() === id) return `this ${agentCmd} is a check. It writes nothing, so it runs to its end`;

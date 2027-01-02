@@ -16,7 +16,7 @@
  * controls and says why, in the frame's own words (N-3 A).
  * Since #3129 Q3129.14 B Components always previews Light (the frame's pin, as on Palettes), so a person never reaches a
  * derived mode there and the line does not show; the hold and the write's refusal stay as the guard for a mode written
- * while the pin is up (a brand loaded starts at its first mode). The line's words stay DRAFT.
+ * while the pin is up (a brand loaded starts at its first mode).
  *
  * BEHAVIOR-NEUTRAL (the S2 rule). Every write goes through `state/button-input.ts`, which writes what the legacy Size &
  * radius page wrote, byte for byte, its traps included.
@@ -36,19 +36,19 @@ import { choice, leverBlock, leverOf, slider, sliderReadout, stateLine, keepFocu
 import { homeLine } from '../ui/home-line';
 import { must } from '../must';
 
-/** The options' copy (S8.2). DRAFT, pending the owner (the S8.2 PR's "Copy for owner approval" block). */
+/** The options' copy (S8.2). The S8.2 PR's "Copy for owner approval" block. DRAFT: "Outline and text hover" and "Set it in Theme › Color › Interactive". */
 export const BUTTON_OPTIONS_COPY = {
   title: 'Button options',
   densityLabel: 'Density',
   density: 'Density sets component heights and spacing.',
   densityLink: 'Set it in Theme › Shape & depth › Density',   // #4812: the tab's name, approved on #4829 (2026-12-03)
-  /** #2909 Q2909.4 A: the two other lines' names and links. DRAFT placeholders (Q2909.10 A). */
+  /** #2909 Q2909.4 A: the two other lines' names and links. Q2909.10 A. */
   weightsLabel: 'Weights',
   weightsLink: 'Set it in Theme › Type › Weights',
   /** #5480 (owner, option 1): Text button hover moved to Theme › Color › Interactive, so the line names both. Approved by the owner (Q5480.5 A, 2026-12-17). */
   outlineLabel: 'Outline and text hover',
   outlineLink: 'Set it in Theme › Color › Interactive',
-  /** What the chosen Button label & icon gives a medium button, in the brand's sizes (#2918). DRAFT, option A. */
+  /** What the chosen Button label & icon gives a medium button, in the brand's sizes (#2918). Option A. */
   contentSize: (c: ContentSizeView): string => c.rung === 'sm'
     ? `Medium button label: ${c.labelPx}px, the small button’s (label/sm). Icon: ${c.iconPx}px.`
     : `Medium button label: ${c.labelPx}px (label/md). Icon: ${c.iconPx}px.`,

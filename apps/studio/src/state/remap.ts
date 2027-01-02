@@ -10,7 +10,6 @@
  * WHAT IS LEFT OUT, and always said: layers in instances, in an "Original ·" copy and on a FINAL page; hidden and locked
  * ones too, unless somebody ticks them in.
  *
- * Every word is a DRAFT for the owner (#5563), but what is marked approved.
  */
 import { MATCH_SETTINGS, matchValue, roleGives, type Candidate, type FoundValue, type MatchTargets, type Modes } from '@prism3/engine';
 import type { LayerRef, LayerScan, Mark, RemapEdit, RemapSaved, RemapShown, SavedMatch, TextValue, ValueCategory, ValueRow } from '../../../plugin/src/layer-scan-types';
@@ -153,7 +152,7 @@ export const keepOf = (rows: readonly MatchRow[], picks: Picks, auto: boolean, h
   });
 };
 /** What sets a row's layers apart from the other rows of its value: what they are, else the mode they are in, else the variable
- *  they were on. DRAFT words. */
+ *  they were on. */
 const USE_NAME: Partial<Record<ValueRow['use'], string>> = { frame: 'frames', button: 'buttons', shape: 'shapes', gap: 'gaps', 'wrap-gap': 'gaps between rows', padding: 'padding', shadow: 'shadows', blur: 'blurs' };
 const noteOf = (mine: readonly Part[], others: readonly Part[], targets: MatchTargets | null): string | null => {
   const said = (of: (p: Part) => string | undefined): string | null => {
@@ -268,7 +267,7 @@ const layers = (x: number): string => plural(x, 'layer', 'layers');
 const SHUT = { instance: 'inside an instance', hidden: 'hidden', locked: 'locked', original: 'in an Original copy', final: 'on a FINAL page' } satisfies Record<Mark, string>;
 const orList = (xs: readonly string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`);
 
-/** DRAFT (#5563): every word the page shows. */
+/** #5563: every word the page shows. */
 export const REMAP_COPY = {
   title: 'Remap',
   // Approved (S4 C, 2026-12-23): what Remap does.

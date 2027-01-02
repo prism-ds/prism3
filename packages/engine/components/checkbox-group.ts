@@ -365,7 +365,7 @@ export const checkboxGroup: ComponentDef = {
   // `swaps`; the label text is the nested FieldLabel's.
   figmaProperties: {
     // THE HELPER TEXT (#5843, owner decision A): off by default, its switch on this group. The switch hides the box, so
-    // the space goes with the text. DRAFT copy, pre-approved: the rows' placeholder.
+    // the space goes with the text. Copy: the rows' placeholder.
     booleans: {
       helpText: { part: 'descriptionCell', default: false, figmaName: 'help' },
     },
@@ -415,7 +415,7 @@ export const checkboxGroup: ComponentDef = {
       'Let the group own the value array, required and validation — a row inside a group never manages its own',
       'Derive each row\'s checked state from the group\'s value array; never wire checked on a row in a group',
       'Keep required and error at the group level, announced once: "required" in the group\'s accessible name, and the error message in its aria-describedby',
-      // From #6344's review: the group takes its name from the label, whose marker is hidden from assistive technology. DRAFT.
+      // From #6344's review: the group takes its name from the label, whose marker is hidden from assistive technology. 
       'For a required group, put ", required" in the label as visually hidden text, so the name the group takes from its label includes it. The marker stays hidden from assistive technology',
       'Prefer role="group" + aria-labelledby over fieldset/legend for the layout freedom',
     ],

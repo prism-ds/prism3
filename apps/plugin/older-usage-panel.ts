@@ -664,7 +664,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
       into.appendChild?.(i);
       fill(i);
       const now = variantValues(best.name);
-      // DRAFT wording (Q10): the axes on which this member differs from the default.
+      // (Q10): the axes on which this member differs from the default.
       await showSpecimen(i, best, undefined, `${SHOWN_ON}${Object.keys(now).filter((k) => now[k] !== was[k]).map((k) => `${k} ${now[k]}`).join(', ') || best.name}`);
       // A member that held the parts but could not show them (a boolean the host refused): no specimen, and no more.
       if (!take(i)) { i.remove?.(); break; }
@@ -772,7 +772,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
   };
 
   // THE FAMILY (#2927, #2970 Q4 A): every set the panel covers, as a bulleted list under the lede, each name linked to its
-  // set and followed by its own summary. DRAFT label (Q10).
+  // set and followed by its own summary. Label: Q10.
   if (plan.family) await draw(header, { type: 'Links', label: 'In this family', items: plan.family });
 
   // LAST CHANGED IN (#2889, #2858 piece 2, Q479.3 A): under the header, above Overview, as the approved wireframe places

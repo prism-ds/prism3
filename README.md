@@ -28,8 +28,6 @@ re-resolve.
 
 ## Install the skills
 
-<!-- DRAFT (#5168): wording for the owner. -->
-
 The site serves every skill in [`skills/`](skills/). Install them into a project with the open `skills`
 installer. Run in a terminal, it asks which skills to install and which agent to install them for. When an
 agent runs it, it asks nothing and installs every skill, unless `--skill` names one:
@@ -103,8 +101,6 @@ checklist lives in [`CONTRIBUTING.md`](CONTRIBUTING.md) §3.
 - [`docs/01-token-architecture.md`](docs/01-token-architecture.md) — the architecture spec + Theme Schema contract.
 
 ## License
-
-<!-- DRAFT (#6048): wording for the owner. -->
 
 All rights reserved: see [`LICENSE`](LICENSE). Fonts, icons, provider marks and code from others keep their own
 licenses, which [`NOTICE.md`](NOTICE.md) lists.

@@ -7,7 +7,6 @@
  *     Selection row gives the reason it is off, and the button names what it reads.
  *   · This page and Whole file stand once somebody picks them, until they pick again. Whole file never stands by itself.
  *
- * Every word is a DRAFT for the owner (#5563).
  */
 import type { ScanScope } from '../../../plugin/src/scan-scope';
 export type { ScanScope };
@@ -28,7 +27,7 @@ export const canScan = (now: ScanScope | null): boolean | null => now && (now.fr
 
 const plural = (n: number, one: string, many: string): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
-/** DRAFT (#5563): every word the control shows. */
+/** #5563: every word the control shows. */
 export const SCOPE_COPY = {
   legend: 'What to read',
   name: { selection: 'Selection', page: 'This page', file: 'Whole file' },
@@ -38,14 +37,14 @@ export const SCOPE_COPY = {
   unchanged: 'Nothing in the file changes during a scan.',
   frames: 'Frames on this page',
   framesHint: 'Picking one selects it on the canvas',
-  /** #6212, DRAFT: over the frames while Prism3 writes to the file, when the host refuses a pick (`selectFrame`). */
+  /** #6212: over the frames while Prism3 writes to the file, when the host refuses a pick (`selectFrame`). */
   framesHeld: 'Prism3 is writing to this file. Pick a frame once it’s done.',
   framesMore: (n: number): string => `${n.toLocaleString('en-US')} more on this page. Select one on the canvas.`,
   stop: 'Stop',
   stopping: 'Stopping',
 } as const;
 
-/** What a choice is called once it is being read: the frame or page's own name, or the choice's. DRAFT. */
+/** What a choice is called once it is being read: the frame or page's own name, or the choice's. */
 export const scopeName = (s: Scope, now: ScanScope | null): string => {
   if (!now || s === 'file') return SCOPE_COPY.name[s];
   if (s === 'page') return now.page;
@@ -53,7 +52,7 @@ export const scopeName = (s: Scope, now: ScanScope | null): string => {
   return !count || first === null ? SCOPE_COPY.name[s] : count === 1 ? first : `${first} and ${(count - 1).toLocaleString('en-US')} more`;
 };
 
-/** The line under a choice's name: what it would read now. DRAFT. */
+/** The line under a choice's name: what it would read now. */
 export const scopeDetail = (s: Scope, now: ScanScope): string => {
   if (s === 'file') return `${plural(now.pages, 'page', 'pages')}, read one at a time. It can be stopped.`;
   if (s === 'page') return `${now.page} · ${plural(now.frameCount, 'top-level frame', 'top-level frames')}`;

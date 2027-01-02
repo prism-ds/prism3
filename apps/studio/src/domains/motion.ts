@@ -59,7 +59,7 @@ export const MOTION_COPY = {
   easingRow: (role: string): string => `Easing for ${role}`,
   easingHint: 'The six curves are fixed. Each role picks one.',
   next: 'Continue to Layout',
-  /** DRAFT: the easing rows' group label (concept v6's), and the tempo info text, in D16's plain words. */
+  /** the easing rows' group label (concept v6's), and the tempo info text, in D16's plain words. */
   easingLabel: 'Easing per motion role',
   easingTip: 'Which of the six curves each kind of motion follows, by its role.',
   tempoTip: 'How fast every duration runs: Snappy 0.8×, Standard 1×, Relaxed 1.3×.',
@@ -90,7 +90,7 @@ export const MOTION_COPY = {
       delay: 'Every motion on this preset waits before it starts, except a track with its own start.', // DRAFT (#1756)
     } as Record<string, string>,
   },
-  /** #4571 PR 6 (Q-ME6 A): the brand curves block. All DRAFT. A refusal is never worded here: it is the engine's. */
+  /** #4571 PR 6 (Q-ME6 A): the brand curves block. DRAFT: only the "Brand curves" heading on its own. A refusal is never worded here: it is the engine's. */
   curves: {
     label: 'Brand curves',
     tip: 'The brand’s own curves. Roles and presets use them like the six fixed curves.',

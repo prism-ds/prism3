@@ -6,7 +6,6 @@
  * ONE PLACED COPY IS ENOUGH: the sheet reads the whole published set through it, and imports nothing. So there is no list to choose
  * from here, and no Update file: a sheet is drawn, and drawn again, from the selection.
  *
- * New strings are DRAFT until the owner has read them on the built page.
  */
 import { subscribe } from '../state/store';
 import { DOCS_ROW_COPY } from '../state/docs-page';

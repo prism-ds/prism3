@@ -24,7 +24,6 @@
  * Pure: `main.ts` holds the run and the readings and calls `stripView` with the clock. #4992 S4: the strip at the panel's
  * foot is gone with the bar it sat under; the Updates drawer draws a run (`shell/update-file.ts`), and the read after open
  * and an agent's Capture baseline or Adopt (`reading`) head its Queue and History tabs.
- * Every string is a DRAFT under the voice standard (`docs/voice-standard.md`), in `STRIP_COPY`.
  */
 import { toastLine } from './messages';
 import { endingOf } from './run-ending';
@@ -35,7 +34,7 @@ export const SILENCE_MS = 3000;
 /** #5621 (owner decision A, 2026-12-23): how long a run says nothing before it says how long ago it last moved. A run pauses
  *  while the screen is locked, and nothing else on screen tells that from one still working. */
 export const STALL_MS = 60_000;
-/** #5621: a run's own words for that, whole minutes, then hours; null under `STALL_MS`. DRAFT for the owner. */
+/** #5621: a run's own words for that, whole minutes, then hours; null under `STALL_MS`. */
 export const lastMoved = (ms: number): string | null => {
   if (ms < STALL_MS) return null;
   const m = Math.floor(ms / 60_000), h = Math.floor(m / 60);
@@ -156,7 +155,7 @@ export type ApplyStageKey = 'float' | 'color' | 'styles' | 'grid' | 'type-vars' 
 
 const sets = (n: number): string => `${n} set${n === 1 ? '' : 's'}`;
 
-/** The strip's words, DRAFT placeholders until the owner words them (the voice standard: the system as subject, numbers
+/** The strip's words (the voice standard: the system as subject, numbers
  *  inline, no figure of speech). */
 export const STRIP_COPY = {
   reading: 'Reading this file…',
@@ -176,18 +175,18 @@ export const STRIP_COPY = {
     float: 'size and layout variables', color: 'color variables', styles: 'effect and gradient styles', grid: 'grid styles',
     'type-vars': 'type variables', 'text-styles': 'text styles', motion: 'motion variables',
   } as Record<ApplyStageKey, string>,
-  /** #6801, DRAFT: Docs' own run, which changes no component, and what it is drawing. */
+  /** #6801: Docs' own run, which changes no component, and what it is drawing. */
   usage: 'Usage',
   drawingUsage: (name: string): string => `Drawing usage for ${name}`,
   drawingSpecs: (name: string): string => `Drawing specs for ${name}`,
   usageDrawn: (n: number): string => `Usage drawn for ${n} component${n === 1 ? '' : 's'}`,
   docsDrawn: 'Docs drawn',
-  /** #6801, DRAFT: a Docs run that went through every row and left something undrawn. */
+  /** #6801: a Docs run that went through every row and left something undrawn. */
   docsShort: 'Some docs weren’t drawn',
-  /** #4882 (Q-DX7 A), DRAFT: how a Docs run that ended short went, row by row. */
+  /** #4882 (Q-DX7 A): how a Docs run that ended short went, row by row. */
   docsCounts: (drawn: number, failed: number, notRun: number): string => `${drawn} drawn, ${failed} failed, ${notRun} not run`,
   step: { setup: 'Setting up the file', theme: 'Applying the theme', update: 'Updating components', sets: 'Adding components', guides: 'Style guides', specs: 'Specs',
-    // #3308 (Q3308.4 A), DRAFT.
+    // #3308 (Q3308.4 A). 
     cover: 'Cover' } as Record<StepKey, string>,
   adding: (name: string): string => `Adding ${name}`,
   /** Each step's name after "Stop after", "Stopped after" and "Stopped at". */
@@ -195,14 +194,14 @@ export const STRIP_COPY = {
   theCheck: 'the check',
   of: (n: number, of: number): string => `${n} of ${of}`,
   still: (what: string): string => `Still working on ${what}`,
-  /** #5621, DRAFT: after either line above or below it. */
+  /** #5621: after either line above or below it. */
   lastMoved: (ago: string): string => `Last moved ${ago} ago`,
-  /** #4476 DRAFT (OWNER DECISION pending): a run's progress line once the host throttles its hand-backs, because Figma's
+  /** #4476: a run's progress line once the host throttles its hand-backs, because Figma's
    *  window is hidden. The Build set and Style guides lines carry it too (`withThrottleNote`). */
   throttled: 'Figma slows plugins while its window is hidden — keep it visible to finish sooner.',
   stopAfter: (what: string): string => `Stop after ${what}`,
   stopping: (what: string): string => `Stopping after ${what}…`,
-  /** #6714 (owner decision B, 2026-12-27), DRAFT: why Stop is unavailable on a run's last item. Then the same once the
+  /** #6714 (owner decision B, 2026-12-27): why Stop is unavailable on a run's last item. Then the same once the
    *  last set is written and the update is finishing, and, for a style guide that names no table, its last one. */
   lastItem: (what: string): string => `${what} is the last item`,
   lastFinishing: 'The last item is finishing',
@@ -217,7 +216,7 @@ export const STRIP_COPY = {
   waiting: 'Waiting for your answer',
   stoppedAfter: (what: string): string => `Stopped after ${what}`,
   stoppedAt: (what: string): string => `Stopped at ${what}`,
-  /** #6873, DRAFT: To add tried every set and some failed, so it stopped at none of them; then the steps that didn't run after it. */
+  /** #6873: To add tried every set and some failed, so it stopped at none of them; then the steps that didn't run after it. */
   setsFailed: (n: number): string => `${sets(n)} ${n === 1 ? 'wasn’t' : 'weren’t'} added`,
   notRun: (steps: readonly string[]): string => `Not run: ${steps.join(', ')}. `,
   updatedOf: (n: number, of: number): string => `${n} of ${of} updated`,
@@ -225,7 +224,7 @@ export const STRIP_COPY = {
   /** #4992 S4: Activity is the Updates drawer's History tab, so the line names it (approved by the owner, 2026-12-07). */
   details: 'Details in History.',
   /** #3189: an agent's Capture baseline and Adopt, in the words Activity already gives them (Q114 A). These two and
-   *  `agentSub` are the owner's, approved as worded (Q3210.2 A), not DRAFT, except `agentSub`'s "History" (was
+   *  `agentSub` are the owner's, approved as worded (Q3210.2 A), except `agentSub`'s "History" (was
    *  "Activity"), which #4992 S4 changed, approved by the owner, 2026-12-07. */
   agentRun: { capture: 'Saving what was built…', adopt: 'Updating variants…' } as Record<'capture' | 'adopt', string>,
   /** #3189: the line under an agent's run. */

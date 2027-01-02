@@ -873,7 +873,7 @@ const buildComposites = (ladder: number[], t: TypographyInput, fluid: boolean, f
       throw new Error(`typography.weights.${g}: the '${g}' category must include '${req.role}', because ${req.why}. Add '${req.role}' back (the set given is ${roles.join('/')}).`);
   }
   // #3707 (owner decision A, 2026-11-18): an empty `links` is refused, as the schema's `minItems: 1` refuses it, so an
-  // in-memory brief cannot ship with no link style at all. Wording follows Q-RF1 A's pattern; DRAFT for the owner.
+  // in-memory brief cannot ship with no link style at all. Wording follows Q-RF1 A's pattern; 
   if (Array.isArray(t.links) && t.links.length === 0)
     throw new Error('Link styles must name at least one text type: typography.links is empty.');
   // #112 (owner decision 2026-12-06, option A): an item is a type name (every size) or `<type>.<size>` (that size only).
@@ -1127,7 +1127,7 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}, field = 't
     if (group === 'code' && chosen === undefined) continue;
     // #4543: a blank name was read as the default face, an empty list put `system-ui` first, and a blank in a list
     // shipped in the stack, all with nothing said. `field` names the mode's own lever for a per-mode face. The message opens
-    // with the path and a colon and quotes nothing, which is how Studio's import finds the line. DRAFT wording.
+    // with the path and a colon and quotes nothing, which is how Studio's import finds the line. 
     if (chosen !== undefined) {
       const names = Array.isArray(chosen) ? chosen : [chosen];
       if (!names.length || names.some((n) => typeof n !== 'string' || !n.trim()))
@@ -1172,7 +1172,7 @@ export const arabicLabelUnder = (t: TypographyInput | undefined): number | null 
 
 /** The brand's `scripts`, checked by name where only the resolved brand can tell: a size it ships, on its own ladder. The
  *  schema holds the rest (`theme-schema.json`), and the emitter refuses it again (`emit-figma-script.ts`), so the panel,
- *  which carries this, stays small. DRAFT wording, listed in the PR. */
+ *  which carries this, stays small. */
 const checkScripts = (t: TypographyInput, ladder: number[], composites: readonly TypeComposite[]): [ScriptName, ScriptInput][] =>
   (Object.entries(t.scripts ?? {}) as [ScriptName, ScriptInput][]).map(([name, s]) => {
     if (!s?.font?.trim()) throw new Error(`typography.scripts.${name}.font: name a font, such as 'Noto Sans Arabic'.`);
@@ -1370,7 +1370,7 @@ export const buildTypography = (t: TypographyInput = {}): Typography => {
   // inverted pair, with the two values as entered.
   // #4538: no screen is 0px wide or less, so a minimum there is a typing mistake, and nothing said so. With a maximum of 0
   // as well it pinned every clamp() at its largest size. A saved brand with one is raised when it opens (`min-viewport.ts`)
-  // by Studio and the plugin. DRAFT wording, in the approved sentence's shape. A maximum of 0 or below fails here or below, since the
+  // by Studio and the plugin. In the approved sentence's shape. A maximum of 0 or below fails here or below, since the
   // minimum is under it.
   if (!(vpMin > 0)) throw new Error(`The minimum viewport (${vpMin}px) must be above 0px.`);
   if (vpMin >= vpMax)

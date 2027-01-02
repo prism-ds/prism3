@@ -1,6 +1,6 @@
 # Build components
 
-<!-- DRAFT for owner review (#2637, lane 4; corrected to the Components area and Update file for #3264; the component-set count is computed by regen.ts, and its sentence is DRAFT copy for #4517). -->
+<!-- DRAFT for owner review: only what was added or changed after 2026-12-31 (#2637, lane 4; corrected to the Components area and Update file for #3264; the component-set count is computed by regen.ts, and its sentence is #4517's). -->
 
 Prism3 defines its components once, and the plugin builds each one as a Figma component set bound to the brand's variables. <!-- src: packages/engine/components/index.ts@"/** Every component ".."export const componentDefs"#bc7b8c2f -->
 The engine defines 78 component sets, from Button and Checkbox to Tabs, Accordion and List. <!-- src: packages/engine/components/index.ts@"/** Every component ".."export const componentDefs"#bc7b8c2f -->
@@ -75,7 +75,7 @@ Icons and provider logos build onto `↳ Icons & assets` under Foundations. <!--
 
 ## Specs for your components
 
-<!-- DRAFT copy for the owner (#2996, Q2996.1 hybrid A): the wording, where it sits and the file's path are the owner's to decide. -->
+<!-- The written-spec section (#2996, Q2996.1 hybrid A). DRAFT: only what was added or changed after 2026-12-31. -->
 
 **Docs** › **Specs** draws "A sheet that shows a component with its measurements." <!-- src: apps/studio/src/shell/documentation.ts@"specs: 'A sheet that" --> It has two parts.
 

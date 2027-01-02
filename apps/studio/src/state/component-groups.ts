@@ -47,8 +47,7 @@
  * add (Q-IF.3 A). A row with nothing to add and nothing in the file, and a section of several rows with nothing to add,
  * have no box. A tier's Select all and Deselect all (R1) queue, or take out, the sets of its rows shown (`selectAllOf`).
  *
- * Copy here is the wireframe's, which the owner approved as DRAFT (#2700): every string is DRAFT until the owner signs
- * the copy off. US English, `docs/voice-standard.md`.
+ *  US English, `docs/voice-standard.md`.
  */
 import type { Catalog, CatalogEntry } from './component-catalog';
 // #6744: the plugin's own entries for which sets it draws a Scrim behind, as `build-queue.ts` reads them.
@@ -136,14 +135,14 @@ export const SECTION_BLOCKS: Readonly<Partial<Record<SectionKind, readonly Block
   pagenavs: ['pagenavs'],
 };
 
-/** The page's copy. DRAFT: the approved wireframe's own words (#2700), pending the owner's copy sign-off. */
+/** The page's copy. The approved wireframe's own words (#2700). */
 export const GROUPS_COPY = {
   /** The web's intro. #3553 Q-UI6 A: no file sentence, since the web host has no file and builds nothing. */
   intro: 'Every component set, by family.',
-  /** #3129 (Q3129.4 A), #3306: the plugin's intro, and its boxes' names. DRAFT, the #3306 proposal's words: a set or a
+  /** #3129 (Q3129.4 A), #3306: the plugin's intro, and its boxes' names. The #3306 proposal's words: a set or a
    *  family is ticked, and the sets it nests come with it. */
   introPlugin: 'Every component set, by family. Tick a set or a family to add it to this file; sets it needs come with it. Update file adds them.',
-  /** #3306 Q3306.4 A: a held box's name and title, naming the chosen set that needs it, or how many do. DRAFT. */
+  /** #3306 Q3306.4 A: a held box's name and title, naming the chosen set that needs it, or how many do. */
   neededBy: (name: string, by: readonly string[]): string => `${name}, needed by ${by.length === 1 ? by[0] : `${fmt(by.length)} sets`}`,
   /** #3129 R1: a tier's two text actions, on its caption's line (the owner's words). */
   selectAll: 'Select all',
@@ -151,7 +150,7 @@ export const GROUPS_COPY = {
   /** #3129 R2: the caption over the shared settings, the tier above Components (the owner's words). */
   settingsTier: 'Component settings',
   addSet: (name: string): string => `Add ${name} to file`,
-  /** #3439 Q-IF.1 A: an in-file box's name. DRAFT (the issue's draft); the final wording is the owner's. */
+  /** #3439 Q-IF.1 A: an in-file box's name. The issue's wording. */
   inFileName: (name: string): string => `${name} is in this file`,
   /** #3439 Q-IF.2 A: the status tag a set in the file carries first, mirroring Update file's "Not in file". */
   inFile: 'In file',

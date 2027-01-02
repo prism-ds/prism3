@@ -21,7 +21,7 @@
  * ONE SUMMARY LINE (#1040, owner decision A, 2026-11-18). The outcomes are returned as data (Apply Theme's result,
  * the paste step's report), and Apply Theme's summary prints the APPLIED ones as one line, `styleRenamedNote` below,
  * worded as the variable rename line beside it is. A refused or not-ours outcome prints nothing: the decision covers a
- * renamed style. The wording is DRAFT, for the owner.
+ * renamed style.
  *
  * Compiled under `tsconfig.main.json`. The ports are the slices of `figma` the pass touches.
  */
@@ -103,7 +103,7 @@ export const renameTextStylesForPlan = async (
 /**
  * Apply Theme's summary line for the styles this apply renamed in place, or '' when it renamed none (#1040, owner
  * decision A). Worded as the variable line beside it (`main.ts`, "renamed tokens migrated in place"), and capped at
- * three `from→to` pairs like the other clauses. Only APPLIED outcomes count. COPY DRAFT, for the owner.
+ * three `from→to` pairs like the other clauses. Only APPLIED outcomes count.
  */
 export const styleRenamedNote = (outcomes: readonly StyleRenameOutcome[]): string => {
   const done = outcomes.filter((o) => o.applied);

@@ -7,7 +7,7 @@
  * what a build without one draws (`materializeForBrand` with `null`). Empty when the style did not change. The style is
  * named by the manifest's own option label.
  *
- * DRAFT COPY for the owner (#2887): the sentence follows the approved Field style notice's pattern; the owner has not
+ * (#2887): the sentence follows the approved Field style notice's pattern; the owner has not
  * yet approved this wording.
  */
 import { leverManifest, type BrandInput } from '@prism3/engine';

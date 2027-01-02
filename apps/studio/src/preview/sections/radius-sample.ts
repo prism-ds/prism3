@@ -3,11 +3,11 @@
  *  first container size (`radius.xl`) holding a field, a button and a checkbox (each the radius its definition binds
  *  under the brand's Control shape: `radius.md`, the shape's button rung and the checkbox's clamped corner, all three
  *  `radius.hairline` under Hairline and `radius.none` under Boxed, #2361) and a tag (`radius.round`, as Tag binds it), each at the height its
- *  definition uses in the previewed mode, each named by its token. The checkbox (#2361) is DRAFT, pending the owner.
+ *  definition uses in the previewed mode, each named by its token. The checkbox is #2361's.
  *
  *  RADIUS AND SHADOW (D18 B asks for one radius-and-shadow sample; S7 drew the radius, S9.2 added the shadow). The
  *  panel is the one element a shadow sits on: it takes `shadow.sm`, the step the preview spec's Card binds, resolved for
- *  the previewed mode, and names it by its token beside `radius.xl`. The heading and description are DRAFT (S9.2
+ *  the previewed mode, and names it by its token beside `radius.xl`. The heading and description are from S9.2 (
  *  renamed them to cover the shadow), pending the owner.
  *
  *  Drawn in the brand's own colors on the chosen ground (D2 A): the panel in `background.secondary`, the controls on it
@@ -21,7 +21,7 @@ import { el, hook, palSection, specimen, tokenPillSpan, type SgCtx } from './kit
 import { radiusIn, shapeRef, shapeSample } from './radius';
 import { heightsIn } from './control-heights';
 
-/** The section's copy. DRAFT, pending the owner (S9.2 widened S7's draft, "Radius sample" / "The brand’s radius on a
+/** The section's copy. (S9.2 widened S7's draft, "Radius sample" / "The brand’s radius on a
  *  panel, a field, a button and a tag.", to cover the shadow; #2361 added the checkbox). */
 export const RADIUS_SAMPLE = { title: 'Radius and shadow sample', desc: 'The brand’s corners on a panel, field, button, checkbox and tag, and the panel’s shadow.' };
 /** The shadow step the panel takes: the preview spec's Card binding (`packages/engine/preview.ts`). */

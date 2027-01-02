@@ -104,7 +104,7 @@ export const title: ComponentDef = {
   figmaProperties: {
     variantAxes: ['ramp', 'size', 'weight', 'surface'],
     excludeCoordinates: [{ ramp: ['label'], size: ['x-small'] }],
-    // The panel name is the proposal's, DRAFT.
+    // The panel name is the proposal's. 
     texts: { title: { part: 'label', figmaName: 'title text', default: 'Title' } },
     booleans: {},
   },

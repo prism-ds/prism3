@@ -655,7 +655,7 @@ export const focusRingGrounds = (m: Pick<ModeResult, 'roles' | 'autoRing'>, key:
 };
 /** #1966, owner 2026-12-27 (A): A PICKED FOCUS RING UNDER ITS FLOOR IS REFUSED, where any other override is applied and
  *  warned. A ring that can't be seen fails the person using a keyboard, and nothing else on the control says where they are.
- *  Run once every mode is settled, since a wash the ring sits on is put after `resolveMode`. DRAFT words. */
+ *  Run once every mode is settled, since a wash the ring sits on is put after `resolveMode`. */
 const refuseFaintRing = (theme: Theme, results: ModeResult[], ramps: ReadonlyMap<string, Step[]>): void => {
   for (const m of results) for (const key of Object.keys(m.autoRing ?? {}) as Array<keyof typeof FOCUS_RING_SURFACES>) {
     const ref = theme.overrides?.[m.mode as ModeName]?.[key], ring = m.roles[key];

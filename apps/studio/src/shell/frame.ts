@@ -136,7 +136,7 @@ const NEW_PAGES: Record<NewPageKey, {
   /** #5484 (Q-CT8 A): what a change here applies to while the previewed mode isn't Light, from the mode's name and the added
    *  brand it belongs to (null for none). The line at the top of the settings says it (`syncModeLine` below). Color and Type only. */
   readonly perMode?: (mode: string, brand: string | null) => string;
-  /** #5484 (Q-CT11 A): the preview has two sides, the sample and this, its full list. DRAFT for the owner. */
+  /** #5484 (Q-CT11 A): the preview has two sides, the sample and this, its full list. DRAFT for the owner: only the list names "All checks" and "All sizes". */
   readonly list?: string;
 }> = {
   brand: { levers: mountBrandLevers, preview: mountBrandPreview },
@@ -162,7 +162,7 @@ const NEW_PAGES: Record<NewPageKey, {
 export const TOKENS_COPY = { title: 'Tokens', intro: 'Every token this brand exports, by category, with its value in each mode.' } as const;
 
 /** #4869: a page the web fetches on its own, opened before it is here, and when it can't be had. `outdated` is a page left
- *  open over a deploy: only a reload helps. DRAFT for the owner. */
+ *  open over a deploy: only a reload helps. */
 export const LATER_COPY = {
   opening: (page: string): string => `Opening ${page}`,
   missing: (page: string): string => `${page} didn’t load. Check your connection, then open ${page} again.`,
@@ -1425,7 +1425,7 @@ const searchControl = (cleanups: (() => void)[]): HTMLElement => {
   });
   closeBtn.onclick = close;
   const paint = (): void => {
-    // #6350, DRAFT where it says "set": Components counts the sets its list shows, and settings where one matched. Both
+    // #6350: Components counts the sets its list shows, and settings where one matched. Both
     // together leave "match" out, so the line is no longer than it was and the field keeps its room.
     const n = searchHits, sets = searchSets;
     const found = ([[sets, 'set'], [n, 'setting']] as const).flatMap(([k, word]) => (k ? [`${k} ${word}${k === 1 ? '' : 's'}`] : []));

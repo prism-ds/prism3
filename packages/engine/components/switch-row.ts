@@ -403,7 +403,7 @@ export const switchRow: ComponentDef = {
       // setting (voice-standard §1 recessive). #1470 (owner-directed) set the wording to "Switch label" —
       // it names the component itself, matching the `Checkbox label` / `Radio option` scaffolding.
       label: { part: 'label', default: 'Switch label' },
-      // DRAFT copy (#5435): the helper text's placeholder, Checkbox.Row's and Dialog's.
+      // #5435: the helper text's placeholder, Checkbox.Row's and Dialog's.
       helpText: { part: 'description', default: 'Supporting text', figmaName: '↳ help text' },
     },
     // No `swaps` — the Row nests `switch-control` and exposes its properties (the def picks the control,

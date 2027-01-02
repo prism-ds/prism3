@@ -1951,7 +1951,7 @@ const originLabel = (o: Origin, where: 'arriving' | 'atRisk'): string => {
 
 /** The overwrite confirm's sentence (#160/#722, generalized by #1033). The bar draws it (`shell/bar.ts`, S13.1)
  *  beneath the examples or in place of the import box; one sentence for all three writers that stage a load.
- *  With edits to lose, the sentence names what they are edits *to* (#722). With none (#5979, DRAFT), the brand is still
+ *  With edits to lose, the sentence names what they are edits *to* (#722). With none (#5979), the brand is still
  *  somebody's work, and the sentence says how to get it back. */
 const overwriteConfirm = (pending: { input: BrandInput; origin: Origin }): Message =>
   message('replace-brand', [originLabel(pending.origin, 'arriving'), isDirty(brandState, provenance) ? originLabel(provenance.origin, 'atRisk') : null,
@@ -2510,9 +2510,9 @@ const failedBrandOf = (input: unknown): BrandInput | null => {
 };
 const BRIEF_IS_FAILED = "This is the file’s saved brand, which didn’t open, not the demo brand on screen.";
 const BRIEF_NONE = "Nothing to export: this file’s saved brand couldn’t be read.";
-/** Over the cards after a failed restore (DRAFT): the approved line for each file, said once for the rows it turns off. */
+/** Over the cards after a failed restore: the approved line for each file, said once for the rows it turns off. */
 const FILES_NONE = "Off after a failed restore: these files would be the demo brand’s, not this file’s.";
-/** #5978, DRAFT: a brand with Dark off exports a theme with light alone. */
+/** #5978: a brand with Dark off exports a theme with light alone. */
 const THEME_LIGHT_ONLY = 'This brand has no Dark mode, so the theme has no dark colors. To add them, turn on Dark in Brand › Modes.';
 const SPECS_WEB_OFF = 'In the Figma plugin: the component specs are built from the component definitions, which the web Studio leaves out.';   // a fallback no host reaches since #3429: the plugin provides the exporter, the web a loader
 /** The tooltip on every write that is off after a failed restore: one wording for every kind (owner). */

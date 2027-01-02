@@ -50,15 +50,15 @@ export const writeUpdatesOff = (node: unknown, v: UpdatesOff | null): void => {
 
 /**
  * THE WORDS. `state`, `turnOff`, `turnOn` and `reason` are the owner's approved copy (2026-11-17). `left` and
- * `turnedOff` are the Activity lines that use them: DRAFT, for the owner's wording.
+ * `turnedOff` are the Activity lines that use them, for the owner's wording.
  */
 export const UPDATES_OFF_COPY = {
   state: 'Updates off',
   turnOff: 'Turn off updates',
   turnOn: 'Turn updates back on',
   reason: 'Turned off when an update couldn’t apply around your edits.',
-  /** DRAFT: a set Update file left because its updates are off. Calm, never ⚠. */
+  /** a set Update file left because its updates are off. Calm, never ⚠. */
   left: (set: string): string => `${set}: left as it is. Updates off.`,
-  /** DRAFT: the run that turned a set's updates off by itself, with the approved reason. */
+  /** the run that turned a set's updates off by itself, with the approved reason. */
   turnedOff: (set: string): string => `${set}: Updates off. Turned off when an update couldn’t apply around your edits.`,
 } as const;

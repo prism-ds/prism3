@@ -17,7 +17,7 @@ import { shapeSample, shapeTable } from './radius';
 
 /** The section's copy (APPROVED, owner, 2026-10-04). The heading is Type's for its fixed steps (Q73). */
 export const SHAPE_BUILDING_BLOCKS = { title: 'Building blocks', desc: 'Fixed sizes every brand shares: border widths, icon sizes and the 4px grid.' };
-/** The sub-headings. DRAFT. */
+/** The sub-headings. */
 export const SHAPE_BLOCK_TITLES = { border: 'Border width', icon: 'Icon size', grid: 'Grid' } as const;
 
 /** The border widths `tree.ts` writes (see the header). */

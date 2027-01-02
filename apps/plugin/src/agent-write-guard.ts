@@ -68,7 +68,7 @@ export type ProtectRule = 'final' | 'locked' | 'original' | 'protect';
 export type Refused = {
   id: string;
   reason: 'not-found' | 'unreadable' | 'protected' | 'not-instance' | 'unknown-property' | 'bad-value'
-    // DRAFT (#5317): the layer writes' own reasons.
+    // #5317: the layer writes' own reasons.
     | 'in-instance' | 'not-a-layer' | 'not-text' | 'mixed' | 'font-unavailable' | 'changed';
   rule?: ProtectRule; at?: string; prop?: string; detail?: string;
 };

@@ -17,7 +17,7 @@
 const READS: readonly string[] = ['activity', 'audit-frames', 'component-keys', 'context', 'inspect', 'readback', 'scan-facts', 'size-usage', 'snapshot', 'status', 'stop-run'];
 export const readsOnly = (cmd: string): boolean => READS.includes(cmd);
 
-/** The plugin's half: why this window (`session`) doesn't run a command the bridge delivered, or null. DRAFT (#3299): the words. */
+/** The plugin's half: why this window (`session`) doesn't run a command the bridge delivered, or null. (#3299): the words. */
 export const notThisWindow = (command: { cmd?: unknown; window?: unknown }, session: string | undefined): string | null => {
   const cmd = String(command.cmd);
   if (command.window === undefined) {

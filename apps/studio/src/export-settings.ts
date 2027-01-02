@@ -95,7 +95,7 @@ export interface ArtifactDef {
   readonly desc: string;
 }
 
-/** The cards, in order. Every word here and in `ARTIFACTS` is DRAFT (#5484), until the owner has read it on the page. */
+/** The cards, in order. */
 export const exportGroups = (host: 'web' | 'plugin'): readonly { readonly id: ExportGroupId; readonly title: string; readonly desc: string }[] => [
   { id: 'developer', title: 'For a developer', desc: 'One download for each way of building, all from this brand.' },
   { id: 'brand', title: 'Keep or move this brand', desc: host === 'plugin'
@@ -204,7 +204,7 @@ export const DTCG_SETTINGS: readonly SettingDef[] = [
     sources: ['generated'],
     admits: 'file-count',
     label: 'Files',
-    // #2552 (DRAFT wording for the first option's label; `desc` approved by the owner, 2027-01-01): "one file holds everything" stopped being true when the download became the
+    // #2552 (`desc` approved by the owner, 2027-01-01): "one file holds everything" stopped being true when the download became the
     // base + overlays, so the copy and the first option's label now name the per-mode split.
     desc: 'One file for each mode, phone sizes and reduced motion. One per group also splits each by top-level group.',
     options: [
@@ -685,7 +685,7 @@ export const exportDtcg = (tree: unknown, slug: string, s: SettingsState, metada
 export const exportFileNames = (tree: unknown, slug: string, s: SettingsState, metadata = false): readonly string[] =>
   exportDtcg(tree, slug, s, metadata).map((f) => f.name);
 
-/** The file list's caption, which says how the files arrive (#4303). DRAFT wording for the owner. */
+/** The file list's caption, which says how the files arrive (#4303). */
 export const filesCap = (n: number): string => (n === 1 ? '1 file' : `${n} files in one ZIP`);
 
 /** The preview: the real projection over a sample of the BASE file the download writes. */

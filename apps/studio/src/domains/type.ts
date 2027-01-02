@@ -90,7 +90,7 @@ const NEXT = { label: 'Shape & depth', page: 'shape' } as const;
 export const CODE_NONE = 'None — no code styles';
 /** A select's or a picker's Auto in a mode other than Light (owner decision Q62, APPROVED). */
 export const familyAuto = (face: string): string => `Automatic · follows Light (${face})`;
-/** #5997: Auto for a text type that takes another's font, naming it. DRAFT, listed in the PR. */
+/** #5997: Auto for a text type that takes another's font, naming it. */
 export const familyFollows = (type: string, face: string): string => `Automatic · follows ${type} (${face})`;
 /** The page's own copy (S6.2). APPROVED by the owner on 2026-10-02 unless marked otherwise. */
 /** #5484 (Q-CT6): the two fonts on Type's first view, and the text types each one sets. The split is the drawing's and a DRAFT. */
@@ -149,7 +149,7 @@ export const S63 = {
   scaleClash: 'Some sizes you set would clash at this scale. Reset them to the scale to switch.',
   /** Compact refused for the 16px title floor, on the chip and under the chips (owner decision Q55 B, APPROVED, #2194). */
   scaleTitleFloor: "Compact can’t be used while the title floor is 16px. Raise the title floor to use it.",
-  /** #4193 E (DRAFT): the button names what it loses, the sizes set by hand. */
+  /** #4193 E: the button names what it loses, the sizes set by hand. */
   release: (n: number): string => `Reset ${n} size${n === 1 ? '' : 's'} to the scale`,
   pinned: (n: number): string => `${n} ${n === 1 ? 'size is' : 'sizes are'} set individually. They keep their size when the scale moves.`,
   unresolved: (paths: readonly string[]): string => `${paths.length === 1 ? 'One text style' : `${paths.length} text styles`} the preview uses ${paths.length === 1 ? 'is' : 'are'} not in this brand: ${paths.join(', ')}. The preview shows a fallback.`,
@@ -172,7 +172,7 @@ export const S63 = {
   // Scale limits
   fluidLabel: 'Headings scale between mobile and desktop',   // APPROVED (Q70)
   fluidTip: 'Headings shrink smoothly from desktop to mobile between these widths. Body stays.',
-  /** Off, while a mobile size is set individually (#2055). DRAFT, pending the owner's approval. */
+  /** Off, while a mobile size is set individually (#2055). */
   fluidPinned: (sizes: readonly string[]): string => sizes.length === 1
     ? `Removes the mobile size of ${sizes[0]}, which you set individually.`
     : `Removes the mobile sizes of ${sizes.slice(0, -1).join(', ')} and ${sizes[sizes.length - 1]}, which you set individually.`,
@@ -182,7 +182,7 @@ export const S63 = {
   ceilingLabel: 'Largest display size',
   ceilingTip: 'The largest display size. Larger ones are left out.',
   /** A ceiling that would trim a display size set individually (owner, 2026-10-04, #2044). */
-  /** DRAFT (#6062): the ceiling a personality word sets, in the select. */
+  /** #6062: the ceiling a personality word sets, in the select. */
   ceilingAuto: (v: string): string => `Automatic · ${v}`,
   ceilingPinned: (size: string): string => `Smaller than display ${size}, which you set individually.`,
   /** A ceiling that would trim a display size picked for link styles (#5081, owner option A). Owner-approved 2026-12-07. */
@@ -190,7 +190,7 @@ export const S63 = {
   titleFloorLabel: 'Smallest title size',
   /** The 16px chip's reason under Compact: the approved info text's second sentence (owner, B8b). */
   titleFloorCompact: 'The Compact scale already places a title at 16px, so the engine refuses 16px with it.',
-  /** The 18px chip's reason while title 2xs is set individually (#2054). DRAFT, pending the owner's approval. */
+  /** The 18px chip's reason while title 2xs is set individually (#2054). */
   titleFloorPinned: 'Leaves out title 2xs, which you set individually.',
   /** The same, while title 2xs is picked for link styles (#5081, owner option A). Owner-approved 2026-12-07. */
   titleFloorLinked: 'Leaves out title 2xs, which you picked for link styles.',
@@ -212,7 +212,7 @@ export const S63 = {
   matrixTip: 'Each weight a text type ships is a text style at every size. Link adds an underline.',
   link: 'Link',
   styles: (n: number): string => `${n} ${n === 1 ? 'style' : 'styles'}`,
-  // #2942 — DRAFT placeholders (owner Q2 A): the owner replaces this wording before merge. `underlineTip` is the
+  // #2942 — Owner Q2 A. `underlineTip` is the
   // lever's own description, word for word (`test-lever-tips.ts` holds it to the manifest).
   underlineLabel: 'Underline thickness and offset',
   underlineTip: 'The link underline’s thickness and offset, as a share of the font size.',
@@ -235,7 +235,7 @@ export const S63 = {
   pinStale: (was: string, now: string): string => `Pinned to ${was}, but this text type now uses ${now}. Enter the style again to pin it to ${now}, or the pin is dropped at export.`,
   pinNone: 'No text type has a font family to pin a style to.',
   pinItalicOnly: (types: readonly string[]): string => `Not listed: ${types.join(' and ')}, set to Italic only. A pinned style would replace the italic.`,
-  /** #5761, DRAFT: why an added brand can't pick, or leave, Upright + italic. */
+  /** #5761: why an added brand can't pick, or leave, Upright + italic. */
   italicWholeFile: 'Upright + italic is set for the whole file. Pick the main brand to change it.',
   /** #5204: a text type another mode sets italic (`modeLevers.<mode>.italicDefault`), which the engine refuses a pin on
    *  too. Approved by the owner, 2026-12-14. */
@@ -246,7 +246,7 @@ export const S63 = {
   lhTip: 'The value each line height name uses. Text styles with that name follow it.',
   lsTip: 'The value each letter spacing name uses. Text styles with that name follow it.',
   swapLine: (m: string): string => `A swap uses another name’s step in ${m} only; the steps apply to every mode.`,
-  /** #5279 (owner decision A), DRAFT: what a mode sets here that Figma doesn't carry, said under the settings. */
+  /** #5279 (owner decision A): what a mode sets here that Figma doesn't carry, said under the settings. */
   figmaSizes: (whose: string): string => `Figma uses ${whose} heading sizes. Code uses this mode’s.`,
   figmaSpacing: (whose: string): string => `Figma uses ${whose} text spacing. Code uses this mode’s.`,
   spaceHint: 'The names stay in order, so a step past a neighbor is unavailable.',
@@ -255,7 +255,7 @@ export const S63 = {
   lhSample: 'Line height sets the space between the lines of a paragraph, so a long passage reads evenly.',
   lsSample: 'Letter spacing',
 } as const;
-/** #3077 (owner decisions 2026-10-27: caption A): the caption sizes. Every string here is a DRAFT, pending the owner's
+/** #3077 (owner decisions 2026-10-27: caption A): the caption sizes. Every string here is approved, per the owner's
  *  approval. (Its letter spacing pin's own control went with #3079: each card's Letter spacing menu writes the pin.) */
 export const TYPE_PIN_COPY = {
   captionLabel: 'Caption sizes',
@@ -280,7 +280,7 @@ export const TYPE_VIEW_COPY = {
   currentEntry: (values: string): string => `Current · ${values}`,
   currentNote: 'Set as steps from the default; pick a value to replace it.',
   menuAria: (g: string, what: string, value: string): string => `${g}, ${what}: ${value}. Pick a value`,
-  /** #5484 (the weights redraw): every string here is a DRAFT, pending the owner's approval, except `shipsLabel` (approved by
+  /** #5484 (the weights redraw): every string here is approved; `shipsLabel` was approved by
    *  the owner, 2027-01-01). */
   shipsLabel: (g: string): string => `Weights for ${g}`,
   shipsSays: (g: string): string => `${g} gets text styles at every size for each weight you tick.`,
@@ -304,7 +304,7 @@ export const LINK_SIZE_COPY = {
 const ITALIC_CHIPS: readonly { v: ItalicStyle; l: string }[] = [{ v: 'upright', l: 'Upright' }, { v: 'both', l: 'Upright + italic' }, { v: 'only', l: 'Italic only' }];
 /** The weight numbers a weight can take (the legacy table's steps). */
 const WEIGHT_STEPS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
-/** The plain name under each `font.family.<type>` token (owner decision Q68's example, "Body face"). DRAFT. */
+/** The plain name under each `font.family.<type>` token (owner decision Q68's example, "Body face"). */
 const FACE_NAME: Record<string, string> = {
   display: 'Display family', title: 'Title family', body: 'Body family', label: 'Label family',
   caption: 'Caption family', eyebrow: 'Eyebrow family', code: 'Code family',

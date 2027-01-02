@@ -14,7 +14,7 @@ import { drawFace, faceDraw, type FaceStatus, type HostFonts } from '../../ui/fo
 import { marked } from '../../shell/dom';
 import { el, hook, palSection, scrollBox, specimen, subHead, tokenPillCopy, type SgCtx } from './kit';
 
-/** The two tables' sub-headings: the levers' own names for the two controls (Q23). DRAFT, as the levers' are. */
+/** The two tables' sub-headings: the levers' own names for the two controls (Q23). */
 export const FACES_BY_TYPE = 'Font family for each text type';
 export const FACES_LIBRARY = 'Typeface library';
 

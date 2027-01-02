@@ -115,14 +115,14 @@ const fits = (v: unknown, s: Shape): boolean => typeof s === 'string'
   : 'or' in s ? s.or.some((x) => fits(v, x)) : 'fields' in s ? isObject(v) : Array.isArray(v);
 
 const and = (words: ReadonlyArray<string | number>): string => words.length < 2 ? words.join() : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
-/** What a choice or a limit takes, in full, when `v` is outside it. DRAFT words. */
+/** What a choice or a limit takes, in full, when `v` is outside it. */
 const outside = (v: unknown, s: Choice | Limits): string | null => {
   if ('one' in s) return s.one.includes(v as string | number) ? null : s.one.length === 1 ? `a number, or ${s.one[0]}` : `one of ${and(s.one).replace(/ and (?=[^ ]+$)/, ' or ')}`;
   const n = v as number, max = s.max ?? Infinity;
   return n >= s.min && n <= max && (!s.whole || Number.isInteger(n)) ? null
     : `a ${s.whole ? 'whole ' : ''}number ${s.max === undefined ? `of ${s.min} or more` : `from ${s.min} to ${s.max}`}`;
 };
-/** A name Prism3 has no setting for. DRAFT words. */
+/** A name Prism3 has no setting for. */
 const unknownName = (k: string, at: string, fields: Readonly<Record<string, Shape>>): string => {
   const known = Object.keys(fields).map((f) => f.replace(/\*$/, '')), near = nearest(k, known);
   return `${at ? `${at}.` : ''}${k}: Prism3 has no setting by this name.${near ? ` Did you mean ${near}?` : at && known.length <= 12 ? ` ${at} takes ${and(known)}.` : ''}`;

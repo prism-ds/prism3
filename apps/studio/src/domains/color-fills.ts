@@ -73,13 +73,13 @@ const NEXT = { label: 'Interactive', page: 'interactive' } as const;
 
 /** #3093: the panel over the scrim, set by Dialog surface (`raisedSurface`), whose one home is Components › Dialog. */
 const RAISED_ROLE = 'foreground.raised';
-/** The read-only row's words. DRAFT for the owner (#3093). */
+/** The read-only row's words. (#3093). */
 const RAISED_COPY = {
   label: 'Dialog panel',
   link: (lever: string): string => `Set by ${lever}`,
 } as const;
 
-/** The question the Gradients switch asks before it takes the brand's own gradients out (#6058). DRAFT for the owner, in
+/** The question the Gradients switch asks before it takes the brand's own gradients out (#6058)., in
  *  the mode-off confirm's words. */
 const GRADIENTS_OFF = {
   title: (n: number): string => `Turn off Gradients: drops ${n} gradient${n === 1 ? '' : 's'}`,
@@ -421,7 +421,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     return el;
   };
 
-  /** The Glass section (#3073, owner Q806, Q807 A; every string a DRAFT for the owner): the shipped white glass,
+  /** The Glass section (#3073, owner Q806, Q807 A): the shipped white glass,
    *  read-only as the scrim is, then each glass fill the brand adds (`glassRoles`), and a button that adds one. The
    *  engine checks a source, and a refusal marks the block.
    *
@@ -714,7 +714,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   const text = (): Item[] => rows('text', TEXT_ROWS);
   const border = (): Item[] => rows('border', BORDER_ROWS);
   /** The Icon section (Q50, Q61): while icons match text, one note and the button that unpairs them, above rows
-   *  that each say which text role they follow (tertiary follows none, #6693; the note's words for it are DRAFT). Unpaired, the rows edit, and the note and its button say the
+   *  that each say which text role they follow (tertiary follows none, #6693). Unpaired, the rows edit, and the note and its button say the
    *  other way: "Pair icons with text" re-pairs through `pairIcons`, as every control that sets `iconContrast` to
    *  `'text'` does, writing at once with no icon override to lose and otherwise asking first, in place, in
    *  `PAIR_ICONS_CONFIRM`'s words (Q52, Q60). Cancel writes nothing.

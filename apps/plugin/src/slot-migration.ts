@@ -288,7 +288,7 @@ export const standsAt = async (inst: MigNode, entry: SlotEntry, c: InstanceCaptu
   } catch { return 'changed'; }
 };
 
-// ---- the words (DRAFT, for the owner: #2649) -------------------------------------------------------------------
+// ---- the words (for the owner: #2649) -------------------------------------------------------------------
 
 const quoted = (r: RowCapture): string => {
   const text = Object.entries(r.props).filter(([, v]) => typeof v === 'string').map(([, v]) => `"${v}"`);
@@ -300,7 +300,7 @@ const quoted = (r: RowCapture): string => {
 /** An instance's saved rows, in order, as a line names them. */
 const savedRows = (c: InstanceCapture): string => c.rows.map(quoted).join('; ');
 
-/** One instance's line: what moves, in order, and what is left out. DRAFT. */
+/** One instance's line: what moves, in order, and what is left out. */
 export const instanceLine = (set: string, c: InstanceCapture): string => {
   const where = `${set} instance "${c.name}"${c.page ? ` on ${c.page}` : ''}`;
   if (c.nested) return `${where}: ${c.lost[0]}.`;
@@ -316,7 +316,7 @@ export const instanceLine = (set: string, c: InstanceCapture): string => {
   return `${where}: ${moves}.${hidden}${lost}`;
 };
 
-/** The set's summary line, then one line per instance, every one listed. DRAFT. */
+/** The set's summary line, then one line per instance, every one listed. */
 export const migrationLines = (set: string, m: SlotMigration): string[] => {
   if (m.within) {
     const head = `${set}: the buttons move into the "${m.slot}" slot of a nested ${m.within}, which holds the same buttons by default.`;

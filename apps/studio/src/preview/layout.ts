@@ -35,7 +35,7 @@ export const LAYOUT_HINTS = {
   grid: 'Bars are columns; the gray is the margin.',
   containers: (px: number): string => `To scale against the widest breakpoint, ${px}px.`,
 } as const;
-/** The full-width row's label. DRAFT, pending the owner's approval (listed in the PR). */
+/** The full-width row's label. */
 export const LAYOUT_PREVIEW_DRAFT = { fluid: 'Full width' } as const;
 
 /** Mount the Layout preview into `host`. Subscriptions are released through `cleanups`. */

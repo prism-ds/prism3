@@ -91,7 +91,7 @@ export const dialog: ComponentDef = {
     // #2895 (owner Q692 A; the wireframe's Q1 A, Q4 A and Q5 A, approved 2026-11-18): a boolean, off by default, that
     // hides the title from view and keeps it as the accessible name. Named `hideTitle` by owner decision B (2026-11-18),
     // Q-CC7 A's one hidden-label convention (`hideLabel`, #3554). In Figma the `title` axis's `description` and `none`
-    // stand for it (#5475, owner decision Q5475.2 A). DRAFT copy.
+    // stand for it (#5475, owner decision Q5475.2 A). 
     { name: 'hideTitle', type: 'boolean', default: false, required: false, description: 'Hides the title from view and keeps it as the dialog\'s accessible name, for a dialog whose tabs or body name the content, such as a full-screen dialog on a small screen. An alertdialog always shows its title. Never display: none.' },
     { name: 'description', type: 'node', required: false, description: 'One or two sentences under the title that say what the dialog is for or what an action will do. Linked as the dialog\'s accessible description.' },
     { name: 'children', type: 'node', required: true, description: 'The body content. The body scrolls while the header and footer stay in place. In a window 480px tall or less, the whole panel scrolls instead.' },
@@ -278,7 +278,7 @@ export const dialog: ComponentDef = {
         type: 'body-type',
         paintSlot: 'body',
         wrap: true,
-        // Literal copy (DRAFT, held on #2609): a slot's text can carry no TEXT property, so the designer edits or replaces it in place.
+        // Literal copy (held on #2609): a slot's text can carry no TEXT property, so the designer edits or replaces it in place.
         characters: 'Dialog content. Replace this with the text or components the dialog holds.',
         note: 'Placeholder content. Replace it with the text or components the dialog holds.',
       },

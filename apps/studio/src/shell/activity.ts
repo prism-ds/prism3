@@ -105,7 +105,7 @@ const HISTORY_MAX = RUNS_SHOWN - 1;
 export const OP_TITLE: Readonly<Record<OpKey, string>> = {
   // "Style guides" since S11.2 (owner decision P11), matching the Build style guides page.
   'apply': 'Apply theme', components: 'Build set', filesetup: 'Set up file', styleguide: 'Style guides', prune: 'Clean up', readback: 'Read-back',  // #4184 (owner decision 2026-11-19): "Apply theme" and "Clean up", one name per feature (was "Theme", "Prune stale").
-  // #2830 Q713 A: Documentation › Specs' Draw specs, a row of its own. DRAFT wording (Q685 A).
+  // #2830 Q713 A: Documentation › Specs' Draw specs, a row of its own. (Q685 A).
   specs: 'Specs',
   // #3394 Q3394.7 A: the agent link's color overrides, their own row.
   override: 'Color override',
@@ -121,7 +121,7 @@ export const ROW_TITLE: Readonly<Record<RowKey, string>> = { ...OP_TITLE, update
  * THE LIBRARY PUBLISH DESCRIPTION (#2858, owner decision Q479): after an Update, the text for Figma's Publish library
  * dialog, with a Copy button. No Plugin API call sets a library's publish description, so the designer pastes it.
  * A Figma plugin's iframe may refuse the async clipboard, so the copy falls back to a selected textarea and
- * `execCommand('copy')`, and when that is refused too it selects the text and says so. DRAFT wording.
+ * `execCommand('copy')`, and when that is refused too it selects the text and says so.
  */
 export const publishBlock = (text: string): HTMLElement => {
   const box = hook(h('div', 'p3-op-publish'), 'op-publish');
@@ -301,14 +301,14 @@ export const HISTORY_COPY = {
   head: (brand: string | null, when: string, engine: string | null): string => [brand, when, engine && `engine ${engine}`].filter(Boolean).join(' · '),
 } as const;
 
-/** Q3113.4 A: a bad result's next step that runs it again, by operation (DRAFT wording). The boot read-back has none:
+/** Q3113.4 A: a bad result's next step that runs it again, by operation. The boot read-back has none:
  *  nothing in the panel asks for it. */
 export const AGAIN: Readonly<Partial<Record<RowKey, string>>> = {
   'apply': 'Apply again', components: 'Build again', filesetup: 'Set up again', styleguide: 'Run again', prune: 'Run again', specs: 'Run again',
   // #3326 PR 2 (Q3390.2 A): the run's one next step, which runs Update file again; its steps offer none.
   update: 'Update again',
 };
-/** Q3113.4 A: every bad result's last next step (DRAFT wording). */
+/** Q3113.4 A: every bad result's last next step. */
 export const COPY_DETAILS = 'Copy details';
 /** #3119 (owner decision 2026-11-18 A): a Build set result's next step that shows its set (wording approved
  *  by the owner 2026-11-18, on the PR). Offered only while the file holds the set. */
@@ -337,7 +337,7 @@ export const endedAs = (o: OpReading): { ok?: true; kind?: Kind; verdict?: strin
 const endOf = (o: OpReading): Ending => endingOf({ ok: o.state === 'ok', headline: o.verdict, failed: o.failed, warn: (o.verdict ?? '').startsWith('\u26a0'), asked: o.asked, declined: o.declined, agent: o.agent, cut: o.cut });
 /** A verdict's words without its leading mark (Q3113.2 A): the glyph says what the mark said. */
 export const verdictWords = (verdict: string | null): string => (verdict ?? '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
-/** Q3113.3 A: the split counts (DRAFT wording). */
+/** Q3113.3 A: the split counts. */
 export const failedWords = (n: number): string => `${n} failed`;
 export const warningWords = (n: number): string => `${n} ${n === 1 ? 'warning' : 'warnings'}`;
 const KIND_GLYPH = { ok: 'check', warn: 'warn', bad: 'error' } as const;
@@ -389,7 +389,7 @@ export const reasonOf = (o: Pick<OpReading, 'verdict' | 'summary' | 'lines' | 'c
   // the reason (Q3326.7 A).
   unmarked(o.causes?.find((c) => c.kind !== 'note' && c.reasons.length)?.reasons[0] ?? o.lines?.find((l) => l.trim()) ?? o.summary?.split('\n').find((l) => l.trim())
     ?? verdictWords(o.verdict)).replace(/[.\s]+$/, '');
-/** The status line's words when a run finishes (Q194, #2487; DRAFT wording). A clean run is "finished"; a bad one names
+/** The status line's words when a run finishes (Q194, #2487). A clean run is "finished"; a bad one names
  *  its reason, the first line of the host's detail (or its headline, without the leading mark, when it sent none). A
  *  warning reads "finished with a warning", since the run did finish; a failure reads "failed", told apart as the Activity
  *  button counts them (a "⚠" verdict is a warning unless the run reports something it was asked to make failed). */
@@ -408,7 +408,7 @@ export const finishLine = (k: RowKey, o: Pick<OpReading, 'state' | 'verdict' | '
 export const refusedLine = (r: Pick<Refusal, 'op' | 'held'> & Partial<Pick<Refusal, 'newer' | 'message'>>): string => r.newer && r.message ? r.message : `${OP_TITLE[r.held ?? r.op]} already running; the second request was declined.`;
 
 /** #533 (Q110 A): a run's short line, for the completion notice shown while the panel is minimized: the status line's
- *  words (`finishLine`) without the reason, which stays in Activity. DRAFT, listed in the PR for the owner. */
+ *  words (`finishLine`) without the reason, which stays in Activity. */
 export const noticeLine = (k: RowKey, kind: Kind): string =>
   (kind === 'ok' ? toastLine('write-finished', ROW_TITLE[k]) : `${ROW_TITLE[k]} ${kind === 'warn' ? 'finished with a warning' : 'failed'}.`);
 

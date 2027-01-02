@@ -147,9 +147,9 @@ export const freeSizes = async (sets: readonly { def: string; off: readonly Size
 };
 
 const n = (k: number, one: string): string => `${k} ${one}${k === 1 ? '' : 's'}`;
-/** Why a size stays with a variant Prism3 can't remove with it. DRAFT. */
+/** Why a size stays with a variant Prism3 can't remove with it. */
 export const notOurs = (name: string): string => `“${name}” isn’t one Prism3 built, or its name can’t be read`;
-/** DRAFT wording, pre-approved on #5556. */
+/** Wording: #5556. */
 export const SIZES_COPY = {
   due: (k: number | string): string => `${k} to be removed by the Sizes setting`,
   kept: (k: number | string): string => `${k} turned off and kept`,

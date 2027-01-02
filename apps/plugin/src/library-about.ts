@@ -21,7 +21,7 @@
  * release notes carry them. A set whose change note wrote a reader summary (#2875, Q479.4 B; kind `set-summary`) says
  * what changed; one with none says "builds differently".
  *
- * DRAFT wording, an owner item, apart from what the approved wireframe already shows.
+ * The wording is approved.
  */
 import index from '../../../docs/public/releases/index.json';
 import { CONTRACT_VERSION, ENGINE_VERSION } from '@prism3/engine';

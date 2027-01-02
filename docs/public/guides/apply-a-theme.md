@@ -1,6 +1,6 @@
 # Write the theme to a Figma file
 
-<!-- DRAFT for owner review (#2637, lane 4; retitled and rewritten around Update file for #3264). -->
+<!-- DRAFT for owner review: only what was added or changed after 2026-12-31 (#2637, lane 4; retitled and rewritten around Update file for #3264). -->
 
 To write the brand you set in Studio into the open Figma file, choose **Updates** in the plugin's top bar, check **Theme** in the Queue, and choose **Update file** at the foot of the drawer. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupTheme: 'Theme'," --> <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 Its row, under **Theme**, reads "Variables and styles". <!-- src: apps/studio/src/state/update-file.ts@"themeRow: 'Variables and styles'," -->

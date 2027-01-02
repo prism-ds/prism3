@@ -33,7 +33,7 @@
  * follow-up. Co-badged cards stay out of scope (#2429 Q13 b).
  *
  * The wording "Card number", "1234 1234 1234 1234", "The card type shows when you start typing." and the error lines
- * are DRAFT (#2429 §8, accepted as a block with Q16), as is the filled value "1234 5678 9012 3456".
+ * are from (#2429 §8, accepted as a block with Q16), as is the filled value "1234 5678 9012 3456".
  */
 import { ComponentDef } from '../component-schema';
 import { PROVIDER_LOGO_NAMES } from '../provider-logo-glyphs';
@@ -97,7 +97,7 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
 
   edge: 'mark',
   mark: { start: `${TILE_KIND}/${GENERIC}` },
-  // DRAFT: a format example, not a real card's number.
+  // a format example, not a real card's number.
   valueDefault: '1234 5678 9012 3456',
   codeOnly: [
     {

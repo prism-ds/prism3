@@ -1,6 +1,6 @@
 # Prism3 guides for designers
 
-<!-- DRAFT for owner review (#2637, lane 4; rewritten around Update file for #3264). Every factual claim cites its source in an HTML comment of the form `src: path@"first line".."last line"`, naming the cited lines by their text rather than their numbers (#4455), and a claim that quotes nothing carries the cited block's fingerprint (`src: path@"…".."…"#1a2b3c4d`, #3417), and `lint-guide-claims.ts` checks that each still resolves and still holds what the claim quotes. -->
+<!-- History: (#2637, lane 4; rewritten around Update file for #3264). Every factual claim cites its source in an HTML comment of the form `src: path@"first line".."last line"`, naming the cited lines by their text rather than their numbers (#4455), and a claim that quotes nothing carries the cited block's fingerprint (`src: path@"…".."…"#1a2b3c4d`, #3417), and `lint-guide-claims.ts` checks that each still resolves and still holds what the claim quotes. -->
 
 Prism3 generates a brand's design tokens from a small set of choices: a primary color, a neutral, type, shape, motion and a few more. <!-- src: packages/engine/levers.ts@"export const leverGroups".."];"#6e625336 -->
 You make those choices in Studio, either on the web or inside the Figma plugin, and the preview updates as you go. <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#4eda6b39 -->

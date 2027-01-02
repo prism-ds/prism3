@@ -38,7 +38,7 @@ import { infoTip } from '../ui/lever-kit';
 import { afterFrame } from '../ui/next-task';
 
 /** The brand menu's state, read from `main.ts` on every repaint. */
-/** #5484, Q-MS7 A. DRAFT. */
+/** #5484, Q-MS7 A. */
 export const BAR_SAVED = { yes: 'Saved', no: 'Not saved', why: 'Not saved, show the message' } as const;
 export type BarView = {
   readonly brand: { readonly name: string; readonly hex: string };
@@ -197,7 +197,7 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   undoWord.setAttribute('aria-hidden', 'true');
   reset.btn.insertBefore(undoWord, reset.tip);
   // #5484 (Q-MS7 A, owner, 2026-12-24): a quiet word for whether the browser keeps the work. Never spoken by itself: it would be on
-  // every edit, and the message that saving has stopped is. Its words are DRAFT.
+  // every edit, and the message that saving has stopped is spoken. 
   const saved = hook(h('span', 'p3-bar-saved'), 'bar-saved');
   const unsaved = hook(h('button', 'p3-btn p3-btn-ghost', BAR_SAVED.no), 'bar-not-saved');
   unsaved.type = 'button';
@@ -333,7 +333,7 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     menu.id = 'p3-brand-menu';
     // No Modes section (owner decision 2026-10-01, #1943): Brand › Modes is the one place modes are edited.
     // #5345 step 2: this file's brands, then "Add a brand…" and "New project…". The examples left the menu (Start opens one as
-    // a new project), and so did the design.md import (Start takes it). Every word here is the owner's DRAFT list (comment 7795302498).
+    // a new project), and so did the design.md import (Start takes it). Every word here is the owner's list (comment 7795302498).
     if (v.brands.length) {
       menu.append(h('div', 'p3-menu-cap', 'Brands in this file'));
       for (const br of v.brands) {
@@ -382,7 +382,7 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     return menu;
   };
 
-  /** A download that made no file (#5913 Q1): the words Export and the replace question share. DRAFT. */
+  /** A download that made no file (#5913 Q1): the words Export and the replace question share. */
   const failedLine = (role: string): HTMLElement => {
     const line = hook(h('p', 'p3-export-failed'), role);
     line.setAttribute('role', 'alert');
@@ -463,7 +463,7 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     const go = hook(h('button', 'p3-btn p3-btn-page'), 'export-go');
     go.type = 'button';
     go.dataset.export = r.id;
-    // DRAFT words (#5484 Q-EX4 A). Busy, it keeps its focus and says so, as a write's control does (`setBusy`). Its name adds
+    // (#5484 Q-EX4 A). Busy, it keeps its focus and says so, as a write's control does (`setBusy`). Its name adds
     // which file it is about, after the words it shows.
     const word = r.busy ? 'Preparing…' : 'Download';
     go.append(r.busy ? h('span', 'p3-spin') : glyph('download'), h('span', 'p3-btn-label', word));

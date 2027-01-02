@@ -86,7 +86,7 @@ const MISSING_WALK = 20000;
 
 /**
  * WHAT NO READ OF A DESIGN FILE CAN KNOW, stated once: a sheet prints it and `test-component-read.ts` holds the reader to
- * it. Each needs a definition or a person. DRAFT wording.
+ * it. Each needs a definition or a person.
  */
 export const CANNOT_KNOW = {
   rule: 'The rule behind a calculated number. The number itself is read.',
@@ -97,7 +97,7 @@ export const CANNOT_KNOW = {
   literal: 'The published values behind a provider’s own colors. The colors drawn are read.',
   guidance: 'Purpose, guidance, accessibility and token names in code.',
 } as const;
-/** WHAT A READ LEAVES OUT though the file holds it, so a sheet can say so. DRAFT wording. */
+/** WHAT A READ LEAVES OUT though the file holds it, so a sheet can say so. */
 export const NOT_READ = [
   'Alignment, constraints and how a layer resizes',
   'A spacing, corner or stroke of 0 with no variable',

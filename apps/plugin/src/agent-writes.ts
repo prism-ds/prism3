@@ -272,7 +272,7 @@ export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: 
     const load = host.importStyleByKeyAsync?.bind(host);
     if (!load) { library.push(...keys.map((key) => ({ key, name: null, detail: 'this host cannot import a style by key' }))); return []; }
     const got = await guard.importing(() => Promise.all(keys.map(async (key) => {
-      // DRAFT (#5366): the two details below.
+      // #5366: the two details below.
       try {
         const s = await within(load(key), opts.importTimeoutMs ?? IMPORT_TIMEOUT_MS);
         return s?.type === 'TEXT' ? { key, s } : { key, why: `key ${key} is not a text style` };
@@ -306,7 +306,7 @@ export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: 
           pool = [...local, ...imported.filter((s, k) => !local.some((l) => l.id === s.id) && imported.findIndex((x) => x.id === s.id) === k)];
         }
         const hits = pool.filter((s) => { const f = fontOf(s); return !!f && fontMisses(font, f).length === 0; });
-        // DRAFT (#5366): "or imported", said only when the command named library styles.
+        // #5366: "or imported", said only when the command named library styles.
         const which = args.styleKeys?.length ? 'local or imported' : 'local';
         if (hits.length === 0) { leave('no-style', `no ${which} text style is ${fontText(font)}`); continue; }
         if (hits.length > 1) { leave('ambiguous', `${hits.length} ${which} text styles are ${fontText(font)}: ${hits.map((s) => s.name).join(', ')}`); continue; }
@@ -410,7 +410,7 @@ export const LAYER_EDITS_COPY = {
   /** A row value where a layer had no text style, or a swap's old component could not be read. */
   noStyle: 'No style',
   unreadable: "Couldn't read",
-  /** DRAFT (#5317): an annotation's missing side, when it was added or removed. */
+  /** #5317: an annotation's missing side, when it was added or removed. */
   noAnnotation: 'None',
   /** An automatic line height, where a restyle changed one. */
   auto: 'Auto',

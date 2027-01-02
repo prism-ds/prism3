@@ -137,8 +137,8 @@ export const FIGMA_POSITION_PROPS = { type: 'type', slideIn: 'slide_in', slideOu
 /** A fraction as Figma's percent, to a tenth (0.96 → 96). */
 const percentOf = (scale: number): number => Math.round(scale * 1000) / 10;
 
-/** What a style doesn't carry, in the plain words the style guide's row says them in (the edge's and the distance's:
- *  DRAFT copy, #2857; the travel's: owner wording, Q-4765-1 A, 2026-12-05). */
+/** What a style doesn't carry, in the plain words the style guide's row says them in (the edge's and the distance's,
+ *  #2857, the distance's DRAFT: an executor-revision follow-up rewords it; the travel's: owner wording, Q-4765-1 A, 2026-12-05). */
 export const NOT_CARRIED = { edge: 'the edge it slides from', distance: 'its own-size distance', travel: 'where it travels from and to' } as const;
 /** Why each is not written, as the report's miss says it. An edge waits on a host property, a distance can't be written; a travel's
  *  property is named (RESULT 112) but held by owner decision B on #4765 (the travel's reason: owner wording, Q-4765-2 A). */
@@ -405,7 +405,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
   return { written: true, total: plan.styles.length, created, renamed, entries, bound, misses, kept, theirs, noLongerWritten, travelOnly, drawOnly };
 };
 
-/** Apply Theme's summary line for this stage (DRAFT copy, #2857): how many styles, and how many values they don't carry
+/** Apply Theme's summary line for this stage (#2857): how many styles, and how many values they don't carry
  *  yet, the first three named. Empty when this Figma has no animation styles API at all; one line when it has the API but
  *  lists none of the animations (#4690, wording approved as AS-4690-2 A). */
 export const animationStylesNote = (r: AnimationStylesResult): string => {

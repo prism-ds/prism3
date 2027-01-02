@@ -163,7 +163,7 @@ export const popover: ComponentDef = {
         type: 'body-type',
         paintSlot: 'body',
         wrap: true,
-        // DRAFT copy: a slot's text carries no TEXT property, so the designer edits or replaces it in place.
+        // a slot's text carries no TEXT property, so the designer edits or replaces it in place.
         characters: 'Popover content. Replace this with the text or components the popover holds.',
         note: 'Placeholder content. Replace it with the text or components the popover holds.',
       },

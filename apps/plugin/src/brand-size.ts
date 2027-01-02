@@ -20,7 +20,7 @@ export const brandTooLarge = (input: BrandInput): BrandSize | null => {
   return bytes > ENTRY_MAX ? { bytes, icons: input.icons ? utf8Bytes(JSON.stringify(input.icons)) : 0, max: ENTRY_MAX } : null;
 };
 
-/** The refusal, one plain line. DRAFT, except its closing "then run Update file again" (approved by the owner, 2027-01-01). It names the icons when they are most of the brand. */
+/** The refusal, one plain line. It names the icons when they are most of the brand. */
 export const brandSizeLine = (s: BrandSize): string => {
   const kb = (n: number): string => `${Math.ceil(n / 1000).toLocaleString('en-US')} kB`;
   const icons = s.icons > s.bytes / 2;

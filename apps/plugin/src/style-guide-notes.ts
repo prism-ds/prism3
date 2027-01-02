@@ -14,7 +14,7 @@
  *
  * A PART'S OWN ISN'T A PERSON'S: what the component a row comes from has on the same layer is on the new row already.
  *
- * The words here are DRAFT.
+ * DRAFT: the "what it was on is no longer in its row" lines, which an executor-revision follow-up rewords.
  */
 import { canon } from './persist-figma';
 import type { SgNode } from './style-guide';

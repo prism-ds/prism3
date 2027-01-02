@@ -218,8 +218,6 @@ The hosted brands are the house brand and the engine's example brands, and no ot
 
 ### The skills
 
-<!-- DRAFT (#5168): wording for the owner. -->
-
 The build copies `skills/` to `/.well-known/skills/` unchanged and writes `/.well-known/skills/index.json` beside it, so one
 command installs the skills into any project:
 

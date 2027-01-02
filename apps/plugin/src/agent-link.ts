@@ -272,7 +272,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
   const readQueue = (): { entries: unknown[] | null; claimed: string[]; error: string | null } => {
     const inbox = readJson(root, MAILBOX.inbox);
     const claimed = readJson(root, MAILBOX.claimed);
-    // DRAFT (#5320): both messages name what stopped, then the next action (voice-standard §5).
+    // #5320: both messages name what stopped, then the next action (voice-standard §5).
     if (!inbox.ok) return { entries: null, claimed: [], error: `the inbox is not a JSON array of commands (${inbox.error}); ${INBOX_NEXT_STEP}` };
     if (inbox.value !== null && !Array.isArray(inbox.value)) return { entries: null, claimed: [], error: `the inbox is not a JSON array of commands; ${INBOX_NEXT_STEP}` };
     return { entries: (inbox.value as unknown[] | null) ?? [], claimed: strings(claimed.ok ? claimed.value : null), error: null };

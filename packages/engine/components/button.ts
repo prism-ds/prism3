@@ -183,12 +183,12 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     { name: 'appearance', type: "enum: 'filled' | 'outline' | 'text'", values: ['filled', 'outline', 'text'], default: 'filled', required: false, description: 'Visual treatment over the color, decoupled from intent so the matrix scales by addition. filled = a fill with a label on it; outline = a border with a colored label; text = a colored label only.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Control size — drives height, padding, and label type.' },
     { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the button sits on. default for a normal page; inverse for ${INVERSE_BAND}; the button binds its color.inverse counterparts there, so fill, label, border, overlay and the disabled treatment keep contrast. ${NOT_ON_BRAND} A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives.` },
-    // #2350 (owner Q143) — DRAFT name, values and wording, for the owner.
+    // #2350 (owner Q143) — DRAFT name and values, for the owner.
     { name: 'inset', type: "enum: 'default' | 'flush'", values: ['default', 'flush'], default: 'default', required: false, description: 'Text appearance only. flush removes the inline padding on both sides, so the label lines up with the content edge above and below it, whether the button starts, ends or centers a row. A flush button hovers by color only, and its hit target keeps its height.' },
     { name: 'fullWidth', type: 'boolean', default: false, required: false, description: 'Stretch to container. Aliases: block / isFullWidth.' },
     { name: 'type', type: "enum: 'button' | 'submit' | 'reset'", values: ['button', 'submit', 'reset'], default: 'button', required: false, description: "Opinionated default 'button' to neutralize the platform's submit-on-enter-in-form trap; require 'submit' explicitly." },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Delays the spinner, preserves width, keeps focus (aria-disabled, not native disabled), suppresses re-fire, announces busy. Preferred over a loading prop.' },
-    // #4377 (#4204 decision 2 a follow-up) — DRAFT wording, for the owner: both rows reuse the do-line's definition.
+    // #4377 (#4204 decision 2 a follow-up) —: both rows reuse the do-line's definition.
     { name: 'isInactive', type: 'boolean', default: false, required: false, description: "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted and kept in the tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it." },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: "Native disabled, only when the control doesn't apply right now; removes it from the tab order. Use isInactive for a control the user can still unblock." },
     { name: 'leadingVisual', type: 'slot', required: false, description: 'Icon / avatar / counter / spinner before the label.' },
@@ -563,7 +563,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
       },
     },
     derived: {
-      // DRAFT wording (#641). `test.ts` works the formula before the dash and holds the built floor to it.
+      // (#641). `test.ts` works the formula before the dash and holds the built floor to it.
       'min-width': 'height × buttonMinWidthMultiplier, rounded up to a multiple of 8px — one fixed number per size, worked out from the brand\'s heights at its baseline density, so a short label ("OK") cannot produce a stubby button',
       'pill-radius': 'height ÷ 2 — only when appearance uses the pill radius; a literal radius token would be wrong at more than one height',
     },
@@ -796,9 +796,9 @@ const makeButton = (id: string, name: string, summary: string, description: stri
       'Lead with a verb, name the object ("Publish post", not "Submit")',
       'Keep exactly one filled button per view; demote the rest to outline / text, so a view of three actions is three buttons at three appearances rather than three fills competing',
       'Set `surface=inverse` for a button on a band filled with inverse.background.primary, so its fill, label, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground',
-      // #2350 (owner Q143) — DRAFT words, for the owner.
+      // #2350 (owner Q143) —.
       'Set inset=flush on a button at appearance=text that starts, ends or centers a row of content, so its label lines up with the content edge; give it `padding-inline: 0` and no `min-inline-size`, and, at medium and large sizes, extend its hit area to at least 44×44px with a transparent `::before` inset outward and centered on the label, so the target clears 44px while the box stays label-width; extend it the same way to at least 24×24px at small',
-      // #4204 (owner decision 2 a) — the one place "inactive" and "disabled" are defined; Counter and Pagination reuse the words. DRAFT.
+      // #4204 (owner decision 2 a) — the one place "inactive" and "disabled" are defined; Counter and Pagination reuse the words. 
       'Use isInactive for a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Use disabled only when the control doesn\'t apply right now',
       ...sibling.do,
     ],
@@ -814,12 +814,12 @@ const makeButton = (id: string, name: string, summary: string, description: stri
       'On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size\'s label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own',
       // #1752 — the fourth setting. Same shape as the line above: the setting, its option label, what it binds.
       'On a brand whose `buttonLabelWeight` is `default` (Default), set every size\'s label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`',
-      // #2324 (owner Q110) — the text appearance's underline, fixed, and the fifth setting. DRAFT words, for the owner.
+      // #2324 (owner Q110) — the text appearance's underline, fixed, and the fifth setting.
       'Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting',
       'Never fill a button at appearance=text at rest; under the brand\'s `buttonTextHover` setting `text` (Text & icon only, the default), change only its label and icon colors on hover and pressed',
       'On a brand whose `buttonTextHover` is `fill` (Fill), also give a button at appearance=text the overlay wash on hover and pressed, as outline buttons take it',
       'Never fill a flush button on hover or pressed, whatever the brand\'s `buttonTextHover` is: with no padding the fill would hug the label; only its label and icon colors change',
-      // #5388 (owner decision A, 2026-12-14). Last, so the held items' indices above do not move. DRAFT words, for the owner (#5388).
+      // #5388 (owner decision A, 2026-12-14). Last, so the held items' indices above do not move.
       'On a brand whose `buttonIcons` setting is Locked to edges, pin the icons only on an appearance that draws an edge, a fill or a border (filled and outline); a button at appearance=text keeps its icons beside the label, since its edge is not drawn',
       INACTIVE_IN_CONTRAST_THEMES,
     ],

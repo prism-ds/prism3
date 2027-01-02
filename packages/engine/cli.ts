@@ -131,7 +131,7 @@ const validateOrExit = (input: unknown, designPath: string) => {
 
 /** #4170: every failed contrast contract, one line each: mode, pair, ratio, floor. The same three kinds `tree.ts` counts
  *  into `modeChecks` (a role against its ground, a role against its second tier, a role's `alsoAgainst` pair), so the
- *  listing accounts for the whole count it sits under. Wording is DRAFT, held for the owner's voice pass (#4200 A). */
+ *  listing accounts for the whole count it sits under. */
 const failedContracts = (modes: ModeResult[]): string[] => {
   const line = (mode: string, role: string, ratio: number, against: string, min: number) =>
     `${mode}: ${role} is ${Math.floor(ratio * 100) / 100}:1 against ${against}, below its ${min}:1 floor`;
@@ -239,7 +239,7 @@ const main = () => {
   // is not a brief, so it does not take the brief path (review of #5478).
   const isFile = (p: string): boolean => { try { return statSync(p).isFile(); } catch { return false; } };
   if (designPath === REFERENCE_BRAND && !isFile(resolve(process.cwd(), designPath))) {
-    // DRAFT (#4637)
+    // (#4637)
     if (!componentSpecs || fidelity || css || webThemes.shadcn || webThemes.tailwind) return fail(`'${REFERENCE_BRAND}' is the reference brand, which has no brief: cli.ts writes only its component specs, with --component-specs. Its tokens are committed as packages/engine/out/${REFERENCE_BRAND}.*`);
     try { mkdirSync(resolvedOut, { recursive: true }); }
     catch (e) { return fail(`could not write the component specs for '${REFERENCE_BRAND}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
@@ -274,7 +274,7 @@ const main = () => {
     validateOrExit(input, designPath!);
     let theme: Theme;
     try { theme = brandTheme(input); }
-    catch (e) { return fail(`the engine refused '${input.id}': ${(e as Error).message}`); }   // #4200 B: no internal function name (DRAFT)
+    catch (e) { return fail(`the engine refused '${input.id}': ${(e as Error).message}`); }   // #4200 B: no internal function name
     const stats = emitAndGate(theme, resolvedOut, designPath!, 'standard');
     if (fidelity) {
       const { md, anchorDe } = buildFidelityReport(std, classification, input, theme, stats, xApplied, xWarnings);
@@ -292,7 +292,7 @@ const main = () => {
   }
 
   // ---- ENGINE-NATIVE dialect ----
-  // #4200 E (DRAFT): voice standard §2 bans "note"; say what happened and why.
+  // #4200 E: voice standard §2 bans "note"; say what happened and why.
   if (fidelity) console.error('  --fidelity ignored — it diffs a standard-dialect brief, and this one is engine-native');
   let input;
   try {
@@ -303,7 +303,7 @@ const main = () => {
   validateOrExit(input, designPath!);
   let theme: Theme;
   try { theme = brandTheme(input); }
-  catch (e) { return fail(`the engine refused '${(input as any).id}': ${(e as Error).message}`); }   // #4200 B (DRAFT)
+  catch (e) { return fail(`the engine refused '${(input as any).id}': ${(e as Error).message}`); }   // #4200 B
   emitAndGate(theme, resolvedOut, designPath!, 'engine-native');
   if (componentSpecs) writeComponentSpecs({ brand: input as BrandInput }, resolvedOut);
   if (webThemes.shadcn || webThemes.tailwind) writeWebThemes(theme, resolvedOut, webThemes);

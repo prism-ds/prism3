@@ -19,7 +19,7 @@ import { checkRow, inlineConfirm, leverBlock, leverOf, setText, stateLine, subLi
 import { fontCombo } from '../ui/font-combo';
 import { faceStatus, FONT_MISSING, type HostFonts } from '../ui/fonts';
 
-/** The section's copy, the approved wireframe's, but for the two singulars (`stay` and `left` at 1), which are DRAFT. */
+/** The section's copy, the approved wireframe's, but for the two singulars (`stay` and `left` at 1). */
 export const LANGUAGES_COPY = {
   label: 'Languages on',
   latin: 'Latin',

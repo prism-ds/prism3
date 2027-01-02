@@ -199,7 +199,7 @@ export const breadcrumbItem: ComponentDef = {
     // The current page has no separator, so it has no slash member.
     excludeCoordinates: [{ kind: ['current'], separator: ['slash'] }],
     // The current page's own text. An ancestor's text is the nested Link's `label`, set on the exposed Link. The panel
-    // name says which kind it labels (#3054, owner 2026-11-20): Figma can't bind it to the nested Link's text. DRAFT (#3054)
+    // name says which kind it labels (#3054, owner 2026-11-20): Figma can't bind it to the nested Link's text. (#3054)
     texts: { label: { part: 'label', default: 'Current page', figmaName: 'current page label' } },
     booleans: {},
   },

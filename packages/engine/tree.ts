@@ -76,7 +76,7 @@ const primitiveLeaf = (theme: Theme, paletteDesc: string, s: Step, isAnchor: boo
   const pivot = Math.min(onWhite, onBlack) >= 4.5
     ? 'mid-tone AA pivot (≥4.5:1 on white & black)'
     : `${floor2(onWhite)}:1 on white, ${floor2(onBlack)}:1 on black`;
-  // DRAFT wording (#6106): a color toned down to fit sRGB is not the brand's exact one.
+  // #6106: a color toned down to fit sRGB is not the brand's exact one.
   const role = isAnchor ? (s.tonedFrom === undefined ? 'brand anchor (exact, pinned)' : `brand anchor (pinned, toned down to fit sRGB: chroma ${round(s.tonedFrom)} to ${s.oklch.c})`) : s.num === 500 ? pivot : '';
   return {
     $type: 'color', $value: colorValue(s.rgb, theme.colorFormat),
@@ -675,7 +675,7 @@ const closeNoComment = (n: unknown): void => {
 /** #6102: no two tokens share a CSS custom property (`cssNameOf`). A brand's own names may hold hyphens, so an interactive
  *  column `primary-subtle` and the built-in `interactive.primary.subtle-fill` both wrote
  *  `--…-interactive-primary-subtle-fill-selected`, and the stylesheet kept the later value. Read over the whole tree, so
- *  it holds for any name a brand can set, and for two built-in ones. DRAFT wording. `name-clash.ts` reads the two token paths back out of this
+ *  it holds for any name a brand can set, and for two built-in ones.  `name-clash.ts` reads the two token paths back out of this
  *  sentence (`SHARED_NAME`), to repair a stored brand. */
 export const SHARED_NAME = /^two tokens would share one CSS name, --\S+, so one would show the other's value: (\S+) and (\S+)\. /;
 const refuseSharedNames = (tree: unknown): void => {

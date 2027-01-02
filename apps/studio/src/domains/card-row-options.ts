@@ -14,7 +14,7 @@ import { CARD_ROW_DESC } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
 import { leverBlock, selectField, leverOf, keepFocus } from '../ui/lever-kit';
 
-/** The block's copy. DRAFT for the owner (#2934). */
+/** The block's copy. (#2934). */
 export const CARD_ROW_OPTIONS_COPY = {
   title: 'Card row options',
   desc: CARD_ROW_DESC,

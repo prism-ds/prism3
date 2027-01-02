@@ -31,11 +31,11 @@ type Entry = { readonly type: MessageType; readonly level: MessageLevel;
   readonly heard?: true };
 const list = <T extends Record<string, Entry>>(all: T): T => all;
 
-/** #5484 step 7, DRAFT: the file's brand, refused by the engine or unreadable to the host. `why` is written for whoever edits the
+/** #5484 step 7: the file's brand, refused by the engine or unreadable to the host. `why` is written for whoever edits the
  *  design.md, or is the host's own, so it sits behind Details (Q-MS2 A). */
 const FILE_BRAND = (why: string): Words => ({ title: "This file’s brand couldn’t be opened", body: 'Update file and Clean up are off, so nothing in the file gets overwritten.', detail: why });
 const TO_START: readonly [Button] = [{ label: 'Go to Start', hook: 'file-brand-start' }];
-/** #5484 step 7, DRAFT: why a change was refused, in plain words, by what the refusal says. The common ones only (Q-MS2 A): any
+/** #5484 step 7: why a change was refused, in plain words, by what the refusal says. The common ones only (Q-MS2 A): any
  *  other is in Details alone. Studio's own sentence about the contrast floor is plain already (`floor-refusal.ts`). */
 const PLAIN: readonly (readonly [RegExp, string])[] = [
   [/too different in hue from this palette/, 'That color is too different from the palette it was added to. Add it as its own palette instead.'],
@@ -70,32 +70,32 @@ const fileMessages = () => list({
   'file-brand-refused': { type: 'banner', level: 'danger', say: FILE_BRAND, actions: TO_START },
   /** #1994. */
   'file-brand-unreadable': { type: 'banner', level: 'danger', say: FILE_BRAND, actions: TO_START },
-  /** #6310 (Q-ST1 A), DRAFT: an agent's brand opened in place of Start. */
+  /** #6310 (Q-ST1 A): an agent's brand opened in place of Start. */
   'agent-brand-set': { type: 'banner', level: 'info', say: (name: string) => ({ title: `Your agent set up this file with ${name}.` }) },
-  /** #6310 (Q-ST1 A), DRAFT: the same, waiting while Start holds what was typed there. */
+  /** #6310 (Q-ST1 A): the same, waiting while Start holds what was typed there. */
   'agent-brand-waits': { type: 'banner', level: 'info', say: (name: string) => ({ title: `Your agent set up this file with ${name}.` }), actions: [{ label: 'Open the file’s brand', hook: 'agent-brand-open' }] },
-  /** #6614 (owner B), DRAFT: an agent's brand took the place of one picked on Start that the file never held. */
+  /** #6614 (owner B): an agent's brand took the place of one picked on Start that the file never held. */
   'agent-brand-replaced': { type: 'banner', level: 'info', say: (name: string, picked: string) => ({ title: `Your agent’s brand replaced ${picked}`,
     body: `This file now has ${name}. You had picked ${picked} here and not added it to the file.`, act: `Bring ${picked} back` }),
     actions: [{ label: 'Bring it back', hook: 'agent-brand-back' }] },
-  /** #5484 (Q-FR4 A), DRAFT: the first time this person opens a file that already has a brand. */
+  /** #5484 (Q-FR4 A): the first time this person opens a file that already has a brand. */
   'file-set-up': { type: 'banner', level: 'info', say: (name: string) => ({ title: `This file is set up with ${name}.` }), actions: [{ label: 'See what’s in this file', hook: 'file-summary-open' }] },
-  /** #3697 R9: the file's brand, held because it arrived after the designer acted. On a card, as the kept work is (#5484 step 7). DRAFT. */
+  /** #3697 R9: the file's brand, held because it arrived after the designer acted. On a card, as the kept work is (#5484 step 7). */
   'file-brand-held': { type: 'banner', level: 'info', say: () => ({ title: 'This file has its own brand', body: 'You chose another first, so yours is on screen.' }),
     actions: [{ label: "Open the file’s brand", hook: 'error-fix' }] },
-  /** #6739 (owner A, 2026-12-31), DRAFT: the file's saved brand is another one than this window knows. A line in the strip
+  /** #6739 (owner A, 2026-12-31): the file's saved brand is another one than this window knows. A line in the strip
    *  under the top bar, until the brand is loaded or the file holds this window's again. */
   'file-brand-moved': { type: 'banner', level: 'warning', say: () => ({ title: "This file's brand changed.", body: 'Yours is still on screen.' }),
     actions: [{ label: "Load the file’s brand", hook: 'file-brand-load' }] },
-  /** #6739 (Q6, the owner's to answer), DRAFT: the same, with no brand chosen here yet, as on Start in an empty file. */
+  /** #6739 (Q6, the owner's to answer): the same, with no brand chosen here yet, as on Start in an empty file. */
   'file-brand-first': { type: 'banner', level: 'warning', say: () => ({ title: 'This file has a brand now.' }),
     actions: [{ label: "Load the file’s brand", hook: 'file-brand-load' }] },
   /** #6739, DRAFT: the same, where this build can't read the file's brand. */
   'file-brand-moved-unread': { type: 'banner', level: 'info', say: (first = false) => ({ title: first ? 'This file has a brand now.' : "This file's brand changed.", body: "This version of Prism3 can't read it, so it can't be loaded here." }) },
-  /** #4206: a stored brand migrated as it loaded. On a card (#5484 step 7; Q-MS10 A), DRAFT. */
+  /** #4206: a stored brand migrated as it loaded. On a card (#5484 step 7; Q-MS10 A). */
   'file-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[], look = false) => UPDATED('This file’s brand', notes, look, 'Update file saves the change to the file.'),
     dismiss: { label: 'Dismiss', hook: 'restore-migrated-close' } },
-  /** Q5976.4.5: this computer isn't keeping the unsaved work, or not the file review. On a card (#5484 step 7). DRAFT, as every one of these. */
+  /** Q5976.4.5: this computer isn't keeping the unsaved work, or not the file review. On a card (#5484 step 7). */
   'work-not-kept': { type: 'banner', level: 'warning', say: () => ({ title: 'This computer isn’t keeping your unsaved work', body: 'Update the file, or download design.md, before you close Prism3.' }),
     actions: [{ label: SAVE_FIRST.brief, hook: 'kept-download' }] },
   'review-not-kept': { type: 'banner', level: 'warning', say: () => ({ title: 'This file review is too large to keep on this computer', body: 'Finish it, or export the draft, before you close Prism3.' }),
@@ -109,7 +109,7 @@ const fileMessages = () => list({
     actions: [{ label: 'Undo', hook: 'kept-undo' }], dismiss: { label: 'Dismiss', hook: 'kept-close' } },
   'kept-work-unread': { type: 'banner', level: 'warning', say: () => ({ title: 'Prism3 couldn’t read the work kept on this computer', body: 'It is still there. Close Prism3 and open it again.' }),
     dismiss: { label: 'Dismiss', hook: 'kept-close' } },
-  /** #5866 (Q5866.10 A; #5484 step 8), DRAFT: how a run ended, until its result is seen. `where`: the run's own words for where it stopped, or how many
+  /** #5866 (Q5866.10 A; #5484 step 8): how a run ended, until its result is seen. `where`: the run's own words for where it stopped, or how many
    *  sets weren't added. Every reason is in the result, so no card repeats one. */
   'run-failed': { type: 'banner', level: 'warning', heard: true, say: (docs: boolean, where: string) => ({ title: `${docs ? 'Docs' : 'Update file'} didn’t finish`, body: `${where}. The result says why.` }),
     actions: [{ label: 'See the result', hook: 'run-see' }] },
@@ -118,7 +118,7 @@ const fileMessages = () => list({
   /** The same for any other write, an agent's included. */
   'write-failed': { type: 'banner', level: 'warning', heard: true, say: (what: string, agent: boolean, failed: boolean) => ({ title: `${agent ? 'Your agent’s run: ' : ''}${what} ${failed ? 'didn’t finish' : 'finished with a warning'}`, body: 'History says why.' }),
     actions: [{ label: 'Open History', hook: 'write-see' }] },
-  /** #5866 (Q5866.10 A), DRAFT: a run that finished, or that the person stopped, in the panel's toast, on the spoken line and,
+  /** #5866 (Q5866.10 A): a run that finished, or that the person stopped, in the panel's toast, on the spoken line and,
    *  minimized, in Figma's own. Update file's names what it did, and how many of a person's edits
    *  it kept (#6419); any other write only that it ended. */
   'run-finished': { type: 'toast', level: 'success', say: (what: string, sets: number, clock: string, edits = 0) => ({ title: `${what}${sets ? ` · ${sets} set${sets === 1 ? '' : 's'}` : ''}${edits ? ` · ${edits} edit${edits === 1 ? '' : 's'} kept` : ''} · ${clock}` }) },
@@ -129,20 +129,20 @@ const fileMessages = () => list({
 const FILE = typeof PRISM3_HOST === 'undefined' || PRISM3_HOST === 'figma' ? fileMessages() : {} as ReturnType<typeof fileMessages>;
 
 export const MESSAGES = { ...FILE, ...list({
-  /** #1997, #6060: the web's saved brand, refused or damaged. #5484 step 7, DRAFT. */
+  /** #1997, #6060: the web's saved brand, refused or damaged. #5484 step 7. */
   'saved-brand-refused': { type: 'banner', level: 'danger', say: (why: string | null) => ({
     title: "Your saved brand couldn’t be opened",
     body: 'Studio started without it. Choosing a brand replaces it.',
     detail: why ?? 'It’s damaged, or another version of Studio saved it.' }),
   actions: [{ label: 'Export saved brand', hook: 'refused-brand-export' }, { label: 'Clear it', hook: 'refused-brand-clear' }] },
-  /** #6055. On a card, as `not-saving` is (#5484 step 7). DRAFT, both. */
+  /** #6055. On a card, as `not-saving` is (#5484 step 7). */
   'other-tab-saved': { type: 'banner', level: 'warning', say: () => ({ title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.' }),
     actions: [{ label: 'Open the newer brand', hook: 'saving-open-other' }, { label: 'Keep this one', hook: 'saving-keep-this' }] },
   /** #388, #772. On a card, as the two after it are (#5484 step 7). */
   'change-refused': { type: 'banner', level: 'warning', say: NOT_APPLIED },
   /** Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix. */
   'first-breakpoint-refused': { type: 'banner', level: 'warning', say: NOT_APPLIED, actions: [{ label: 'Add a 0px breakpoint', hook: 'error-fix' }] },
-  /** #4472, DRAFT: a Reset put a color of a gradient kept aside on primary, the saved brand having no such color. It shows while Undo reset stands. */
+  /** #4472: a Reset put a color of a gradient kept aside on primary, the saved brand having no such color. It shows while Undo reset stands. */
   'reset-gradients': { type: 'banner', level: 'warning', say: (names: readonly string[]) => ({ title: `Reset changed a color to primary in ${names.length === 1 ? 'a gradient' : `${names.length} gradients`} you turned off`,
     body: 'The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.', detail: names.join(', ') }),
   actions: [{ label: 'Undo reset', hook: 'reset-gradients-undo' }], dismiss: { label: 'Dismiss', hook: 'reset-gradients-close' } },

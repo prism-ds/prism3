@@ -1,6 +1,6 @@
 /**
  * Color's sample page (#5484; owner decisions Q-CT2 A and Q-CT10 B, the fuller sample as round three drew it): the open
- * brand in use, above the full lists on Color › Surfaces & fills and Interactive. Every word here is DRAFT for the owner.
+ * brand in use, above the full lists on Color › Surfaces & fills and Interactive.
  *
  * WHAT IT COVERS is the coverage table the owner took: `test-chrome.mjs` section `5484-sample` holds that list typed by
  * hand, and reads each part's color off the page against the engine's own answer.

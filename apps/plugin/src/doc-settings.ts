@@ -193,7 +193,7 @@ export const saveDocSettings = (root: DataRoot, next: unknown, hasPanels = false
   return readDocSettings(root, hasPanels, hasCover);
 };
 
-/** The cover's outcome while none is added: nothing drawn, and the reason. DRAFT wording (#5414). */
+/** The cover's outcome while none is added: nothing drawn, and the reason. (#5414). */
 export const COVER_OFF = 'not drawn, no cover is added in Docs';
-/** #5415: and while one is, with its row held. DRAFT. */
+/** #5415: and while one is, with its row held. */
 export const COVER_HELD = 'not drawn, held for a later update';

@@ -36,7 +36,7 @@ export const HOME_COPY = {
   rebindCopy: 'Copy rebind prompt',
   rebindOff: 'Turn on the agent link to rebind.',
   rebindCopied: 'Copied — paste it to your agent.',
-  // DRAFT (#2879): the wireframe has no words for a copy the browser refuses.
+  // #2879: the wireframe has no words for a copy the browser refuses.
   rebindNotCopied: 'Not copied. Press Copy rebind prompt again.',
   /** The library's name when the team-library list could not give one. */
   unnamed: 'Prism3 library',
@@ -53,7 +53,7 @@ export const libraryMeta = (l: LibraryFileView): string => {
   const v = l.versions;
   if (v.length === 1) return `Prism3 library · built by Prism3 ${v[0]}`;
   if (v.length > 1) return `Prism3 library · built by Prism3 ${v[0]}–${v[v.length - 1]} (${v.length} versions on this page)`;
-  // DRAFT (#2879): when only variables or styles from it are on this page, no component was there to carry a stamp.
+  // #2879: when only variables or styles from it are on this page, no component was there to carry a stamp.
   return l.instances > 0
     ? 'Prism3 library · version not recorded — its components don’t say which version built them'
     : 'Prism3 library · version not recorded — no component from it is on this page';
@@ -64,19 +64,19 @@ export const libraryEvidence = (l: LibraryFileView): string => {
   const parts = [l.instances > 0 ? plural(l.instances, 'instance', 'instances') : null,
     l.bindings > 0 ? plural(l.bindings, 'variable binding', 'variable bindings') : null,
     l.styles > 0 ? plural(l.styles, 'style', 'styles') : null].filter((x): x is string => !!x);
-  // DRAFT (#2879): the styles, and the comma a third part needs.
+  // #2879: the styles, and the comma a third part needs.
   const list = parts.length > 2 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts.join(' and ');
   return `This page uses ${list} from it. The file has no Prism3 variables of its own.`;
 };
 
-/** The library as a sentence names it. DRAFT (#2879): the article, for a library with no name to show. */
+/** The library as a sentence names it. (#2879): the article, for a library with no name to show. */
 const inSentence = (l: LibraryFileView): string => l.name ?? 'the Prism3 library';
 
 /** What the Rebind card says (the wireframe's words, with the library's name). */
 export const rebindText = (l: LibraryFileView): string =>
   `Moves layers from another library onto ${inSentence(l)}, screen by screen, keeping every instance attached. An agent runs it through the agent link.`;
 
-/** What the button copies, for the person to paste to their agent. DRAFT (#2879): the wireframe doesn't write it. */
+/** What the button copies, for the person to paste to their agent. (#2879): the wireframe doesn't write it. */
 export const rebindPrompt = (l: LibraryFileView): string =>
   `Use the prism3-rebind skill to move this Figma file’s layers from another library onto ${inSentence(l)}, screen by screen, keeping every instance attached. Work through the Prism3 agent link.`;
 

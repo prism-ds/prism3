@@ -334,7 +334,7 @@ export const pruneQuestion = (c: PruneCounts | null, fileName?: unknown): string
 };
 /** #4994: the plugin window a person was asked about: its connection, or the same session on a new one. */
 type AskedWindow = { readonly conn: unknown; readonly session: string | undefined; readonly fileName: string | null };
-/** DRAFT (#4994): a yes that came back after another file or window took the bridge. */
+/** #4994: a yes that came back after another file or window took the bridge. */
 export const anotherWindow = (cmd: string, asked: string | null, now: string | null | undefined): string =>
   `The person was asked about ${fileLabel(asked)}, and ${now === asked ? 'another Prism3 window' : fileLabel(now)} is connected now, so ${cmd} wasn't sent and nothing was written. Run its check again in the file they mean.`;
 /** #3299: what a figma_run call says it is for: the file's name, and the window's id where the name isn't enough. */
@@ -345,7 +345,7 @@ const named = (w: FileWindow): string => `${w.file ? fileLabel(w.file) : 'a file
 /**
  * #3299: why `cmd` can't be sent to the window `now`, or null. `sameName` is how many windows that have had this file's name have
  * connected since the bridge started: two may be one file opened twice or reloaded, or two files with one name, and the
- * plugin can't tell which, so the name alone isn't enough then. Pure. DRAFT (#3299): the words.
+ * plugin can't tell which, so the name alone isn't enough then. Pure. (#3299): the words.
  */
 export const addressRefusal = (cmd: string, to: Address, now: FileWindow, sameName: number): string | null => {
   const none = 'so nothing was sent and nothing was written';
@@ -359,7 +359,7 @@ export const addressRefusal = (cmd: string, to: Address, now: FileWindow, sameNa
   if (to.window === undefined && sameName > 1) return `${sameName} windows have connected for ${fileLabel(now.file)}, and two files can share a name, ${none}. Connected now: window ${now.window}. Run context to check it is the file you mean, then send window too.`;
   return null;
 };
-/** #3299: on every answer once the connected window isn't the one the last command went to. DRAFT (#3299): the words. */
+/** #3299: on every answer once the connected window isn't the one the last command went to. (#3299): the words. */
 export type FileChanged = { from: FileWindow; to: FileWindow; note: string };
 const fileChanged = (from: FileWindow | null, to: FileWindow | null): FileChanged | null =>
   !from || !to || (from.window === to.window && (from.window !== null || from.file === to.file)) ? null
@@ -1512,7 +1512,7 @@ export const argsDescription = (cmds: readonly string[]): string =>
  *  the dispatcher (`DevCmd`). The schema is read before a plugin connects, so it can't follow the build; a release build
  *  still answers `run-code` with unknown-command, and `figma_status` lists what the connected build answers. */
 const runCommands = (stable: readonly string[]): string[] => [...stable, 'run-code' satisfies DevCmd, SCAN_FACTS];
-// DRAFT (#5353): the wording.
+// #5353: the wording.
 const CMD_NOTE = "One of the commands above, or run-code (development builds only; a release build refuses it) or scan-facts (every build). figma_status lists what the connected build answers.";
 
 export const TOOLS = [
@@ -1531,7 +1531,7 @@ export const TOOLS = [
       properties: {
         cmd: { type: 'string', enum: runCommands(AGENT_COMMANDS), description: CMD_NOTE },
         args: { type: 'object', description: argsDescription(AGENT_COMMANDS) },
-        // DRAFT (#3299): the wording of both.
+        // #3299: the wording of both.
         file: { type: 'string', description: 'The name of the Figma file this command is for, exactly as figma_status gives it in talkingTo.file. Needed by every command except status, context, activity, inspect, component-keys, audit-frames, snapshot, size-usage, readback, scan-facts and stop-run. Refused, with nothing written, when another file is connected.' },
         window: { type: 'string', description: "The plugin window's id, from talkingTo.window. Needed with file when more than one window with that file's name has connected: they may be different files. A window gets a new id each time Prism3 opens." },
         timeoutMs: { type: 'number', description: 'Milliseconds to wait for the result. Default 600000 — apply-theme, or update-components with no def on a large file, can take minutes. build-components builds the def named in args.def, or Button with no def, and any sets it needs that the file lacks. A first build into a new file can take minutes.' },
@@ -1580,7 +1580,7 @@ export const createProgressCounter = () => {
 };
 
 /**
- * DRAFT (#6012): why a figma_run call can't be used as sent, or null. `additionalProperties: false` above is only what a
+ * (#6012): why a figma_run call can't be used as sent, or null. `additionalProperties: false` above is only what a
  * client is told: a `def` sent beside `args` was dropped here, and build-components built Button. The keys inside `args`
  * are the plugin's to check (`agent-args.ts`), since the connected build may know more of them than this bridge does.
  */

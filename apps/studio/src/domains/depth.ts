@@ -37,12 +37,12 @@ import { leverBlock, leverOf, setText, slider, sliderReadout, stateLine, type Le
 export const DEPTH_COPY = {
   /** A per-mode control's Auto, previewing another mode (Q22, APPROVED; Type's wording). */
   autoLight: (v: string): string => `Automatic · follows Light (${v})`,
-  /** DRAFT (#5792): a dark mode's tint amount under Auto, where shadows are black. */
+  /** #5792: a dark mode's tint amount under Auto, where shadows are black. */
   autoBlack: 'Automatic · black',
   /** DRAFT (#6431): an added brand's dark, where its one tint goes to its light alone, so both sliders are off. */
   brandBlack: (name: string): string => `${name}’s dark shadows are always black. Switch to its Light to set its tint.`,
   toAuto: 'Return to Automatic',
-  /** DRAFT: the tint info text, in D16's plain words. */
+  /** the tint info text, in D16's plain words. */
   tintTip: 'How far shadows move off pure black, and toward which hue. 0 is pure black.',
   /** The two tint sliders' names (the legacy page's). */
   hue: 'Tint hue',
