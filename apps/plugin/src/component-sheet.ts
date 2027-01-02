@@ -19,6 +19,11 @@
  * printed as soon as it's made, and each piece is printed when it's finished and read again at the end (`changed`). Where
  * anything differs, the sheet gets no print of its own, so the next draw reads it as edited and keeps it.
  *
+ * A PIECE GOES IN WHOLE (#7202). Figma lays the sheet out again for each layer added to it and each size set in it, and a section
+ * grows to a hundred rows. So what has to wait, a text's style or a variable, is done first. Then a row is put together off the
+ * sheet and placed in one step, so no sheet ever holds half a row. Until then its texts are in the row's own frame: a plugin closed
+ * at that moment leaves one loose layer on the page and not one for each text.
+ *
  * TAKEN APART WHILE IT IS DRAWN. Nothing is put in a sheet, a section or a row that somebody has deleted or taken out (`put`).
  * The sheet deleted ends the draw (`SheetStopped`). A row or a section gone ends only what was going in it: the rest is drawn, but
  * a sheet that lacks any of its pieces at the end is never called drawn, and takes no earlier sheet's place (`cut`).
@@ -56,7 +61,7 @@ export const SHEET_KEY = 'componentSheet';
 export const SHEET_FROM = 'componentSheetFrom';
 export const SHEET_PRINT = 'componentSheetPrint';
 /** On a sheet that isn't finished, and on each finished piece of one: the piece as drawn. A holder's print, after `=`, leaves its
- *  layers out; a row still being drawn holds, after `?`, the words and names of the layers in it. */
+ *  layers out. */
 export const SHEET_OPEN = 'componentSheetOpen';
 export const SHEET_PIECE = 'componentSheetPiece';
 /** Ends the name of a sheet that isn't finished. DRAFT wording. */
@@ -96,15 +101,12 @@ const withChildren = (n: PNode, kids: () => readonly PNode[] | undefined): PNode
   const v = Reflect.get(n, k, n) as unknown;
   return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(n) : v;
 } }) as PNode;
-/** A layer as a row still being drawn lists it. */
-const markOf = (x: PNode): string => (x.type === 'TEXT' ? String(x.characters) : String(x.name));
 /** Whether an unfinished sheet holds only what the draw put there. Anything it can't tell is somebody's, but for words an earlier
  *  build's print never read (`printRead`). */
 const readUnfinished = async (n: PNode, mains: Mains): Promise<Reading> => {
   // A frame to write in gets its print with its first words, so an empty one with none is as the draw left it.
   if (authorOf(n)) return dataOf(n, AUTHOR_PRINT) ? printRead(n, dataOf(n, AUTHOR_PRINT), mains) : n.children?.length ? 'edited' : 'same';
   const was = dataOf(n, SHEET_PIECE);
-  if (was[0] === '?') { const all = (x: PNode): string[] => (x.children ?? []).flatMap((c) => [markOf(c), ...all(c)]); return JSON.stringify(all(n)) === was.slice(1) ? 'same' : 'edited'; }
   if (was[0] !== '=') return printRead(n, was, mains);
   // The holder's own print, its layers left out: it holds no copy, so it can always be told.
   let out = await printRead(withChildren(n, () => []), was.slice(1), mains);
@@ -211,13 +213,15 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
   // And each one put in the sheet, by id. One of these that is no longer in it was taken out by somebody, so it's theirs.
   // Nothing goes in a sheet that was deleted, or in a part no longer in it. Where the sheet itself is gone, the catch says so.
   const placed = new Set<string>(), put = (into: { appendChild?(c: PartNode): void }, x: PartNode): void => {
-    if (into !== page && !within(into as unknown as PNode)) throw new SheetStopped('apart');
+    if (into !== page && !within(into as unknown as PNode)) { held.length = 0; throw new SheetStopped('apart'); }
     into.appendChild?.(x); placed.add(String(x.id));
-    if (open) { open.has.push(markOf(x as unknown as PNode)); open.row.setSharedPluginData?.(SHEET_NS, SHEET_PIECE, `?${JSON.stringify(open.has)}`); }
+    for (const id of held.splice(0)) placed.add(id);
   };
-  /** The row being drawn, and what is in it. */
-  let open: { row: PNode; has: string[] } | null = null;
-  const api = facade(host, { createFrame: () => add(host.createFrame()), createText: () => add(host.createText()) });
+  /** Put `x` in a piece that isn't in the sheet yet. What the piece holds is in the sheet once the piece is (`put`), so nothing may wait in between. */
+  const held: string[] = [], hold = (into: PartNode, x: PartNode): void => { into.appendChild?.(x); held.push(String(x.id)); };
+  const api = facade(host, { createFrame: () => add(host.createFrame()), createText: () => { const t = add(host.createText()); if (nest) hold(nest, t as unknown as PartNode); return t; } });
+  /** The row whose texts are being made. Each is put in it at once. */
+  let nest: PartNode | null = null;
   const k = await kitOf(api, page, miss);
   // The header and Text parts are a style guide's too, and narrower or wider there: each follows the width it's put at.
   // Their fonts are loaded first, and one whose fonts won't load is left as built.
@@ -270,7 +274,6 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
   let cut = false;
   const go = async (into: PartNode, draw: () => Promise<void>): Promise<void> => {
     try { await draw(); } catch (e) { if (!(e instanceof SheetStopped) || n.removed || !within(into as unknown as PNode)) throw e; cut = true; takeBack(true); }
-    open = null;
   };
   try {
     put(page as { appendChild(c: PartNode): void }, sheet);
@@ -290,10 +293,10 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       const i = of?.createInstance?.();
       if (!i) return undefined;
       addCopy(i, of!);
-      put(into, i);
       const own = (i as { componentProperties?: Record<string, unknown> }).componentProperties ?? {}, props: Record<string, string> = {};
       for (const [name, text] of Object.entries(set)) { const key = Object.keys(own).find((x) => x.replace(/#[^#]*$/, '') === name); if (key) props[key] = text; else miss(`${of!.name} has no ${name}`); }
       (i as { setProperties?(p: Record<string, string>): void }).setProperties?.(props);
+      put(into, i);
       return i;
     };
     const tabs = (on.tabs?.length ?? 0) > 1 ? on.tabs! : [];
@@ -320,12 +323,12 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       await seal(note);
     }
 
-    /** A copy of the stage part, whose layers are then the sheet's own. */
-    const groundIn = (into: PartNode, inverse = false): PartNode | undefined => {
+    /** A copy of the stage part, whose layers are then the sheet's own. It isn't in the sheet yet. */
+    const groundOf = (inverse = false): PartNode | undefined => {
       const stage = got.parts.stage?.children?.find((v) => v.name === `Surface=${inverse ? 'inverse' : 'default'}`)?.createInstance?.();
       if (stage) add(stage);
       const ground = (stage as { detachInstance?(): PartNode } | undefined)?.detachInstance?.();
-      if (ground) { put(into, add(ground)); grounds.push(ground); }
+      if (ground) grounds.push(add(ground));
       return ground;
     };
     const plainRow = got.parts.row?.children?.find((v) => v.name === 'Type=plain');
@@ -336,22 +339,22 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       await seal(sec, true);
       await seal(place(got.parts.section, sec, { Title: s.title, Description: s.line }));
       if (s.example) {
-        const m = on.member(s.example.member), ground = groundIn(sec);
+        const m = on.member(s.example.member), ground = groundOf();
         const copy = m?.createInstance?.();
         if (copy) addCopy(copy, m!);
-        if (ground && copy) { put(ground, copy); staged.push({ spec: copy as unknown as PNode, stage: ground as unknown as PNode, marks: s.example.marks }); }
+        if (ground && copy) hold(ground, copy);
+        if (ground) put(sec, ground);
+        if (ground && copy) { staged.push({ spec: copy as unknown as PNode, stage: ground as unknown as PNode, marks: s.example.marks }); }
         else undrawn('copy');
         await seal(ground);
       }
       if (s.pair) await pair(s.pair, sec);
       if (s.author) {
-        const f = k.ruled(k.frame(`Write here: ${s.title}`, 'VERTICAL', { itemSpacing: 12, padding: { t: 24, r: 0, b: 24, l: 0 } })), fp = f as unknown as PNode;
+        const x = await k.text('Text', s.author.mark, 'body', 'quiet'), f = k.ruled(k.frame(`Write here: ${s.title}`, 'VERTICAL', { itemSpacing: 12, padding: { t: 24, r: 0, b: 24, l: 0 } })), fp = f as unknown as PNode;
         fp.setSharedPluginData?.(SHEET_NS, AUTHOR_KEY, s.author.id);
+        hold(f, x);
+        k.wide(f, SECTION_W); k.wide(x, SECTION_W);
         put(sec, f);
-        k.wide(f, SECTION_W);
-        const x = await k.text('Text', s.author.mark, 'body', 'quiet');
-        put(f, x);
-        k.wide(x, SECTION_W);
         // Its print, now and not at the end: words typed while the rest is drawn are then read as written.
         const print = await panelPrint(fp, false, mains);
         if (x.characters === s.author.mark && f.children?.length === 1) fp.setSharedPluginData?.(SHEET_NS, AUTHOR_PRINT, print);
@@ -371,9 +374,10 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
         if (s.words) for (const t of of.findAll?.((x) => x.type === 'TEXT' && String(x.characters) in s.words!) ?? []) try { await api.loadFontAsync(t.fontName as never); } catch { /* its words stay, and are counted below */ }
         ready.push({ s, of, caption: await k.text('Caption', s.caption, 'note', 'quiet') });
       }
-      const ground = ready.length ? groundIn(into) : undefined;
+      const ground = ready.length ? groundOf() : undefined;
       if (!ground) return;
       ground.counterAxisAlignItems = 'MIN';
+      put(into, ground);
       for (const { s, of, caption } of ready) {
         const side = k.frame(s.turned ? 'Right to left' : 'Left to right', 'VERTICAL', { itemSpacing: 12, padding: { t: 0, r: 64, b: 0, l: 64 } }), copy = addCopy(of.createInstance!(), of);
         put(ground, side); put(side, caption); put(side, copy);
@@ -414,16 +418,18 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       else for (const f of TOOL_MONO) if (await loads(f)) { x.fontName = f; break; }
       x.characters = text;
       const f = k.paint(k.rounded(k.frame('Data', 'VERTICAL', { padding: { t: 24, r: 32, b: 24, l: 32 } })), 'stage');
-      put(into, f); put(f, x);
+      hold(f, x);
       k.wide(f, SECTION_W); k.wide(x, SECTION_W - 64);
       Object.assign(x, { textTruncation: 'ENDING', maxLines: lines });
+      put(into, f);
       await seal(f);
     }
     async function table(t: SheetTable, into: PartNode): Promise<void> {
       if (t.title) {
         const h = await k.text('Table title', t.title, 'section', 'ink'), pad = k.frame('Title', 'VERTICAL', { padding: { t: 32, r: 0, b: 8, l: 0 } });
-        put(into, pad); put(pad, h);
+        hold(pad, h);
         k.wide(pad, SECTION_W); k.wide(h, SECTION_W);
+        put(into, pad);
         await seal(pad);
       }
       if (t.shows) await go(into, () => states(t.shows!, into));
@@ -441,49 +447,55 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     async function states({ of, inverse }: NonNullable<SheetTable['shows']>, into: PartNode): Promise<void> {
       const ready: { m: PartNode; caption: PartNode }[] = [];
       for (const x of of) { const m = on.member(x.member); if (m?.createInstance) ready.push({ m, caption: await k.text('Caption', x.caption, 'note', inverse ? 'inverseQuiet' : 'quiet') }); else undrawn('copy'); }
-      const ground = ready.length ? groundIn(into, inverse) : undefined;
+      const ground = ready.length ? groundOf(inverse) : undefined;
       if (!ground) return;
       for (const { m, caption } of ready) {
         const f = k.frame('Example', 'VERTICAL', { itemSpacing: 12 }), copy = addCopy(m.createInstance!(), m);
         // The name a hand-edit check knows an example by: what is in it is the set's (`printView`).
         copy.name = 'specimen';
         f.clipsContent = false;
-        put(ground, f); put(f, copy); put(f, caption);
+        hold(f, copy); hold(f, caption); hold(ground, f);
       }
+      put(into, ground);
       await seal(ground);
     }
     async function line(name: string, cells: SheetCell[], w: number, into: PartNode, head = false): Promise<void> {
+      const variables = await Promise.all(cells.map((c) => (c.paint && 'var' in c.paint ? on.variable(c.paint.var) : null)));
       const row = k.frame(name, 'HORIZONTAL', { itemSpacing: GAP, padding: { t: 12, r: 0, b: 12, l: 0 } });
-      put(into, row);
+      // Everything that waits, made in one go and waited for together: the texts in their styles, and a swatch in its own.
+      nest = row;
+      const parts = cells.map((c, i) => {
+        const width = i ? w : NAME_COL, p = c.paint, variable = variables[i], drawn = !!p && (!('var' in p) || !!variable), room = width - (drawn ? 38 : 0);
+        // Asked of the section, which shows the modes the swatch will have in it: a row that isn't in the sheet yet may show others.
+        const note = c.note ?? (variable ? hexFor(variable, into as unknown as PNode) : undefined);
+        if (p && 'var' in p && !note) undrawn(c.text);
+        const sw = drawn ? swatch(p!, variable) : undefined;
+        if (sw) hold(row, sw);
+        const texts = ([[c.text, head ? 'note' : 'small', head || !i ? 'quiet' : 'ink'], [note, 'note', 'quiet']] as const).flatMap(([words, face, ink]) => (words ? [k.text(face === 'note' ? 'Note' : 'Text', breakName(words, room), face, ink)] : []));
+        return { width, room, sw, texts, styled: p && 'style' in p ? inStyle(sw!, p.style) : null };
+      });
+      nest = null;
+      let ready: PartNode[][];
+      try { ready = await Promise.all(parts.map((c) => Promise.all(c.texts))); await Promise.all(parts.map((c) => c.styled)); }
+      catch (e) { if ((row as unknown as PNode).removed) throw new SheetStopped('apart'); throw e; }
+      // From here to `put`, nothing waits.
+      for (const [i, { width, room, sw }] of parts.entries()) {
+        const cell = k.frame(i ? 'Value' : 'Name', 'HORIZONTAL', { itemSpacing: 10 }), text = k.frame('Words', 'VERTICAL', { itemSpacing: 2 });
+        for (const x of ready[i]) { hold(text, x); k.wide(x, room); }
+        k.wide(text, room);
+        if (sw) hold(cell, sw);
+        hold(cell, text);
+        k.wide(cell, width);
+        hold(row, cell);
+      }
       k.wide(row, SECTION_W);
       k.ruled(row);
-      open = { row: row as unknown as PNode, has: [] };
-      for (const [i, c] of cells.entries()) {
-        const width = i ? w : NAME_COL, cell = k.frame(i ? 'Value' : 'Name', 'HORIZONTAL', { itemSpacing: 10 });
-        put(row, cell);
-        k.wide(cell, width);
-        const variable = c.paint && 'var' in c.paint ? await on.variable(c.paint.var) : null;
-        const sw = c.paint ? await swatch(c.paint, variable, cell) : undefined, room = width - (sw ? 38 : 0);
-        const text = k.frame('Words', 'VERTICAL', { itemSpacing: 2 });
-        put(cell, text);
-        k.wide(text, room);
-        const note = c.note ?? (variable && sw ? hexFor(variable, sw as unknown as PNode) : undefined);
-        if (c.paint && 'var' in c.paint && !note) undrawn(c.text);
-        for (const [words, face, ink] of [[c.text, head ? 'note' : 'small', head || !i ? 'quiet' : 'ink'], [note, 'note', 'quiet']] as const) {
-          if (!words) continue;
-          const x = await k.text(face === 'note' ? 'Note' : 'Text', breakName(words, room), face, ink);
-          put(text, x);
-          k.wide(x, room);
-        }
-      }
-      open = null;
+      put(into, row);
       await seal(row);
     }
-    /** A 28px square of the color itself: bound to its variable or style, so it repaints with the file, or the raw color. */
-    async function swatch(p: NonNullable<SheetCell['paint']>, variable: PanelVariable | null, into: PartNode): Promise<PartNode | undefined> {
-      if ('var' in p && !variable) return undefined;
+    /** A 28px square of the color itself: bound to its variable, so it repaints with the file, or the raw color. */
+    function swatch(p: NonNullable<SheetCell['paint']>, variable: PanelVariable | null): PartNode {
       const f = k.frame('Swatch');
-      put(into, f);
       f.resize?.(28, 28);
       f.cornerRadius = 4;
       // A file with no brand has no line color, and a white swatch on the white sheet still needs its edge.
@@ -496,9 +508,11 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
         // Figma puts a newly bound paint back to 100%, so the layer's own opacity goes on in a second write.
         if (p.opacity !== undefined) f.fills = (f.fills as object[]).map((x) => ({ ...x, opacity: p.opacity }));
       }
-      else try { await (f as { setFillStyleIdAsync?(id: string): Promise<void> }).setFillStyleIdAsync?.(p.style); } catch { undrawn(p.style); }
-      if (!within(f as unknown as PNode)) throw new SheetStopped('apart');
       return f;
+    }
+    /** A color style, which Figma sets in its own time. */
+    async function inStyle(f: PartNode, id: string): Promise<void> {
+      try { await (f as { setFillStyleIdAsync?(id: string): Promise<void> }).setFillStyleIdAsync?.(id); } catch { undrawn(id); }
     }
 
     // THE MEASUREMENTS, once the host has laid the sheet out: today's redlines, over a real copy (`spec-panel.ts`).
