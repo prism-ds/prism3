@@ -20,6 +20,7 @@
  */
 import { movedSetsOf, type MarkNode } from './set-moved';
 import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, buildMeanwhileLines, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote, typeLeftBehindNotes } from './apply-summary';
+import { missNoteOf } from './miss-note';
 import { ENGINE_VERSION, currentDefId, currentRtlComponents, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
@@ -110,6 +111,7 @@ import { pageOf, setNodeOf, showSetNode } from './show-set';
 import { beforeStamps, themeData } from './older-file';
 import { asWritten, lostModesNote, renamedModesNote } from './written-modes';
 import { detailLines, keptDetailsNote, unsureDetailsNote } from './variable-details';
+import { editsBeside, stylesBy, themeEditsHere, writtenBy, type EditedHere } from './theme-edits';
 import { heldAgrees, onItsWay, readValues, valuesMoved, wordFor, type FileValues, type WriteNotes } from './file-moved';
 import { facade } from './host-facade';
 import { fontLoader } from './host-lookups';
@@ -1550,9 +1552,12 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     // Every reading kept, for the end-of-run summary. 54 objects for a 648 build — the memory is nothing
     // and the alternative is a running aggregate that cannot report a distribution.
     const reports: ComponentProgress[] = [];
+    const depLines = new Map<string, readonly string[]>();
     const { alsoBuilt, r } = await labelAfterBuilds(async (landed: Landed) => {
       const alsoBuilt = await prebuildDependencies(def, {
-        defs: cat.defs, project, host: figma as unknown as DepHost, build: (d) => buildOne(d, [], landed),
+        defs: cat.defs, project, host: figma as unknown as DepHost,
+        // #6972: each one's miss lines kept, so its sizes are counted apart too.
+        build: async (d) => { const one = await buildOne(d, [], landed); depLines.set(d.id, one.misses.filter((x) => !/^member .* -> (ALREADY PRESENT|STALE) /.test(x))); return one; },
       });
       const r = await buildOne(def, reports, landed);
       return { alsoBuilt, r };
@@ -1570,7 +1575,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       // #4185 B: the screen gets a count, never the list: a starved file can produce one miss per binding per
       // member. The lines go to the console (every one) and the in-memory run log (at most REASONS_MAX).
       const real = r.misses.filter((x) => !/^member .* -> (ALREADY PRESENT|STALE) /.test(x));   // #4185 B: one line on screen;
-      const missNote = missesLine(real.length);   // each engine-internal miss line goes to the run log (`annotate`) and the console
+      const missNote = missNoteOf(real);   // each engine-internal miss line goes to the run log (`annotate`) and the console
       if (real.length) console.log(`[prism3] build ${def.id}: ${real.length} misses\n${real.join('\n')}`);
       // THE STALE REASON, appended once (#827) — see `staleNote` for why the reason and the remedy are
       // one clause. The per-member STALE lines are not on screen (`real` drops them), so this one clause is
@@ -1618,7 +1623,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
       const buildCauses = [...(own ? [] : r.set === null
         ? [cause('bad', def.id, CAUSE_WHAT.failed, [head[0], ...(missNote ? [missNote] : [])])]
         : [cause('warn', def.id, CAUSE_WHAT.built, [...(missNote ? [missNote] : []), ...(r.stale && staleItem ? [staleItem] : [])])]),
-        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [missesLine(d.misses)])),
+        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [depLines.has(d.id) ? missNoteOf(depLines.get(d.id)!) : missesLine(d.misses)])),
         ...unfinished.map((d) => cause('warn', d.id, CAUSE_WHAT.built, d.l.map((x) => x.slice(`${d.id}: `.length))))];
       // A missing furniture template makes the run a warning (Q284.3 A, `withTemplateWarning`); a missing `_Doc-block` is
       // the run's note, with the fix that works on this file (#3467 Q2 A, Q5 A; `fix` is read before the settle, above).
@@ -2590,10 +2595,10 @@ const ledgerSets = async (): Promise<void> => {
  *  replaced. */
 /** #3422 Q44.1 A: the print of what Apply Theme would write for the panel's brand, for the last brand asked about. A
  *  slider's recounts each ask once (about 0.2 s of planning); the same brand asked again is free. */
-let emissionMemo: { key: string; print: string; record: ThemeRecord } | null = null;
-const emissionMemoOf = (input: BrandInput): { print: string; record: ThemeRecord } => {
+let emissionMemo: { key: string; print: string; record: ThemeRecord; plans: ThemePlans } | null = null;
+const emissionMemoOf = (input: BrandInput): { print: string; record: ThemeRecord; plans: ThemePlans } => {
   const key = serializeBrandInput(input);
-  if (emissionMemo?.key !== key) { const plans = themePlans(input); emissionMemo = { key, print: emissionOf(plans), record: recordOf(plans) }; }
+  if (emissionMemo?.key !== key) { const plans = themePlans(input); emissionMemo = { key, print: emissionOf(plans), record: recordOf(plans), plans }; }
   return emissionMemo;
 };
 const emissionNow = (input: BrandInput): string => emissionMemoOf(input).print;
@@ -2643,6 +2648,22 @@ const themeRow = async (setUp: boolean): Promise<'brand' | 'engine' | 'fonts' | 
   if (!want || !holdsInput(figma.root, want)) return 'brand';
   return themeDiffers(want) ? 'engine' : (await themeFontsNow(want))?.due ? 'fonts' : setUp ? null : 'setup';
 };
+/** #678 (owner decision Q-HE4 A): WHAT SOMEBODY CHANGED IN THE THEME, for the Theme row's list. The file is read once after each check of it the panel asks for and after each write, never for a change of
+ *  setting: the same edits are then set beside the new brand. `null` in `here`: nothing in the file says what Prism3 left there. */
+let themeLook: { here: EditedHere[] | null; runs: number } | 'due' | null = null;
+let themeLooks = 0;
+const sendThemeEdits = async (input: BrandInput | undefined): Promise<void> => {
+  if (!input || !themeLook || guard.held()) return;   // a write holds the file: the recount after it asks again
+  const look = ++themeLooks, runs = guard.runs();
+  if (themeLook === 'due' || themeLook.runs !== runs) {
+    const here = await themeEditsHere(figma, handBack()).catch(() => null);
+    if (look !== themeLooks) return;   // asked again since: the newer one answers
+    if (guard.held() || guard.runs() !== runs) { themeLook = 'due'; return; }   // a write began during the read
+    themeLook = { here, runs };
+  }
+  const { here } = themeLook, { plans } = emissionMemoOf(input);
+  postToUi({ type: 'theme-edits', list: here && editsBeside(here, writtenBy(plans), stylesBy(plans)) });
+};
 const fileDue = async (input: BrandInput | undefined, seq: number, modesWere?: unknown): Promise<void> => {
   try {
     const newer = newerFileMessage(figma.root); // #6013: nothing is due from an older build
@@ -2666,6 +2687,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number, modesWere?: u
     const differs = themeDiffers(input), waiting = differs ? null : await themeFontsNow(input);
     const theme = differs || !!waiting?.due;
     postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme, modesWere), brands: heldBrands(), ...(waiting?.fonts.length ? { themeFonts: waiting.fonts } : {}), due: dueOf(ledger, present, now, print, { ...off, ...unlistedIn(present, setsOf(brandOf(input))) }, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved, freed), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
+    await sendThemeEdits(input).catch(() => undefined);   // its own answer, so the count never waits for it
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }
@@ -4674,6 +4696,7 @@ onUiMessage((msg: UiToMain) => {
       // #2909: Update file's checklist — which sets the file holds, whether it is set up, and what is due. A read: never
       // guarded.
       if (msg.input) panelInput = msg.input;   // #3394: the brand on the panel's screen
+      themeLook = 'due';   // #678
       void fileSets(msg.input, false, msg.seq);
       return;
     case 'due-request':

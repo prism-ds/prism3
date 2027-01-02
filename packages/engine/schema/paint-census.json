@@ -220,13 +220,13 @@
     "checkbox-control": {
       "set": {
         "members": 90,
-        "assignments": 210,
-        "sha256": "4534d1ca3753b4b5d889c0dfa26e52662175e67ed312ede4c09d808e5728b45f"
+        "assignments": 216,
+        "sha256": "85868397af5dff8d8b60a193d16095ba6aebe65fb9a89e7ffd26ed92f87b92ee"
       },
       "grid": {
         "members": 90,
-        "assignments": 210,
-        "sha256": "a6d2759eb3eb687212b78a0b5211457ec80858d95815b1ed5da38556301331ff"
+        "assignments": 216,
+        "sha256": "ee55599ff514606a6b86d6a916feb80768924e9d6efb0243b00b6831dfc531d4"
       }
     },
     "checkbox-row": {
@@ -256,13 +256,13 @@
     "radio-control": {
       "set": {
         "members": 60,
-        "assignments": 90,
-        "sha256": "058242dde0b93edea7a0b01c0a6a19f0380e1d7f3d4793ad4c89da0bc61ccf52"
+        "assignments": 102,
+        "sha256": "feee7aae832917f19dce023ca662790fc0ebf1a77b50e1af1aa600a47471900f"
       },
       "grid": {
         "members": 60,
-        "assignments": 90,
-        "sha256": "2b1b0512590e9fa8af6630360b745516aa1cb946b055ec762a2e9a3bcdb93d8a"
+        "assignments": 102,
+        "sha256": "c4b163c0782c7fc1ec8ebe0488ec7016f84ad8242a5ce69853526209182d5cea"
       }
     },
     "radio-row": {

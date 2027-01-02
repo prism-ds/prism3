@@ -2920,6 +2920,7 @@ const SEARCH_SAMPLE = [
   { key: 'primary', label: 'Primary brand color', place: 'color-palettes' },
   { key: 'motionPersonality.tempo', label: 'Motion tempo', place: 'motion' },
   { key: 'motionPersonality.presets', label: 'Motion presets', place: 'motion' },   // #4571
+  { key: 'motionPersonality.phonePresets', label: 'Motion presets on phones', place: 'motion' },   // #1756
 ];
 /** The hook rule, written here (read by section 12 too) (the `leverHook` contract: dots to dashes, camel case to kebab case). */
 const kebabHook = (k) => `lever-${k.replace(/\./g, '-').replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
@@ -2928,6 +2929,7 @@ const RAISED_QUERIES = ['dialog', 'dialog surface', 'white', 'raisedSurface'];
 /** The levers with no block of their own in the state the sweep opens on, each with the block that draws its control
  *  and says its words (`alsoSays`, #2175): a search for the lever shows that block. Typed here, each by its reason. */
 const SEARCH_STANDS_IN = {
+  'motionPersonality.phonePresets': 'motionPersonality.presets',   // #1756: each preset's own row draws it, under On phones
   'neutral.anchor': 'neutral.hue',            // Pin a neutral: the Pinned choice in the neutral source, until pinned (#2175)
   'outlineHoverFill': 'outlineInteraction',   // Outline hover fill: drawn only under Opaque fill; Outline hover's description names it (#3071)
   'outlineWash.pressed': 'outlineWash.hover', // #3335: Wash opacity is one block, its Hover and Pressed both, under the hover key
@@ -12983,11 +12985,98 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     const b4 = await persisted(page);
     ok(JSON.stringify(b4) === JSON.stringify(b0), `#4571 ${host}: Reset returns surface to its default, and the brand to the one loaded`);
     }
+    // ON PHONES (Q-MH7 A, #1756): a preset's other step or curve below 768px. The writes are read from the persisted brand, and
+    // what plays from the stage's own computed transition; every time and curve is typed here (the house brand at Standard).
+    // MUTATIONS, each failing by name: `editPhone` writing with `setPresetSlot` → `a phone pick writes phonePresets …`; the stage
+    // handed `sideOf(theme)` whatever the switch says → `the stage plays the phone step …`.
+    {
+      const P1 = `#1756 ${host}`, b5 = await persisted(page);
+      const panel = () => page.evaluate(() => { const c = getComputedStyle(document.querySelector('[data-p3="motion-scene"] [data-motion-element="panel"]')); return [c.transitionDuration.split(', ')[0], c.transitionTimingFunction.split(/, (?=cubic|linear)/)[0], document.querySelector('[data-p3="motion-stage-phone-view"]')?.getAttribute('aria-checked')].join(' · '); });
+      const phonePick = (half, slot) => page.locator(`[data-p3="preset-phone-pick"][data-preset="surface"][data-half="${half}"][data-slot="${slot}"]`);
+      const before = await page.locator('[data-p3="motion-stage-phone-view"]').count();
+      ok(before === 0, `${P1}: a brand that plays the same on a phone has no Phone switch (${before})`);
+      await hooks.click(page.locator('[data-p3="preset-phone-toggle"][data-preset="surface"]'));
+      const offers = await page.evaluate(() => [...document.querySelectorAll('[data-p3="preset-phone-pick"]')].map((b) => `${b.dataset.half}.${b.dataset.slot} ${b.dataset.path}`));
+      ok(JSON.stringify(offers) === '["own.duration duration.moderate","own.easing easing-role.enter","exit.duration duration.normal","exit.easing easing-role.exit"]', `${P1}: On phones shows a duration and an easing for each half, as the preset plays until they are set (${offers.join(', ')})`);
+      await hooks.click(phonePick('own', 'easing'));
+      await hooks.need(page, '[data-p3="value-picker"]');
+      const pe = await pickerValues(page);
+      ok(pe.length === 10 && !pe.some((v) => v.path.startsWith('spring')), `${P1}: a phone's easing offers the 4 roles and 6 curves, and no spring (${pe.map((v) => v.path).join(', ')})`);
+      await pickPath(page, 'easing.calm');
+      await hooks.click(phonePick('own', 'duration'));
+      await pickPath(page, 'duration.fast');
+      if (host === 'web') await waitPersisted(page, (b) => b.motionPersonality?.phonePresets?.surface?.duration === 'duration.fast');
+      const b6 = await persisted(page);
+      // The plugin keeps its brand in the file, not here: the stage below says its edit took.
+      if (host === 'web') ok(JSON.stringify(b6?.motionPersonality?.phonePresets) === '{"surface":{"easing":"easing.calm","duration":"duration.fast"}}' && JSON.stringify(b6?.motionPersonality?.presets) === JSON.stringify(b5?.motionPersonality?.presets),
+        `${P1}: a phone pick writes phonePresets and leaves the preset itself alone (${JSON.stringify(b6?.motionPersonality)})`);
+      await page.waitForFunction(() => document.querySelector('[data-p3="motion-stage-phone-view"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+      const onPhone = await panel();
+      ok(onPhone === '0.1s · cubic-bezier(0.4, 0, 0.6, 1) · true', `${P1}: an edit for phones turns the stage to Phone, and the stage plays the phone step and curve (${onPhone})`);
+      const follows = await page.evaluate(() => document.querySelector('[data-p3="preset-phone-pick"][data-half="exit"][data-slot="duration"]')?.dataset.path);
+      ok(follows === 'duration.instant', `${P1}: the closing half follows the phone opening, one step shorter (${follows})`);
+      await hooks.click(page.locator('[data-p3="motion-stage-phone-view"]'));
+      await page.waitForFunction(() => document.querySelector('[data-p3="motion-stage-phone-view"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).catch(() => {});
+      const wide = await panel();
+      ok(wide === '0.3s · cubic-bezier(0, 0, 0.2, 1) · false', `${P1}: with Phone off the stage plays the preset's own timing (${wide})`);
+      // Another preset edit turns Phone off, so the stage shows that one. Then the two switches together, over a preset on a spring:
+      // the stylesheets give it its default curve, not the phone's, at the phone step's reduced time.
+      const flip = async (hook, on) => { await hooks.click(page.locator(`[data-p3="${hook}"]`)); await page.waitForFunction(([h, v]) => document.querySelector(`[data-p3="${h}"]`)?.getAttribute('aria-checked') === v, [hook, String(on)], { timeout: 5000 }).catch(() => {}); };
+      await flip('motion-stage-phone-view', true);
+      await hooks.click(page.locator(presetPick('surface', 'own', 'easing')));
+      await pickPath(page, 'spring.gentle');
+      await page.waitForFunction(() => document.querySelector('[data-p3="motion-stage-phone-view"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).catch(() => {});
+      const other = await panel();
+      ok(/^0\.435s · linear\(.* · false$/.test(other), `${P1}: another preset edit turns Phone off, and the stage plays that edit (${other.slice(0, 24)} … ${other.slice(-5)})`);
+      await flip('motion-stage-phone-view', true);
+      await flip('motion-stage-reduced-view', true);
+      const both = await panel();
+      ok(both === '0.1s · cubic-bezier(0, 0, 0.2, 1) · true', `${P1}: with Reduced motion too, a preset on a spring plays its default curve, as the stylesheets do (${both})`);
+      await flip('motion-stage-reduced-view', false);
+      // RESET BY KEYBOARD: the button goes once it is used, and focus stays in its own preset's row. MUTATION: `inRow` back to
+      // `again()` → both arms, by name.
+      const focused = () => page.evaluate(() => { const n = document.activeElement; return `${n?.dataset.p3 ?? n?.tagName} ${n?.dataset.preset ?? ''}`; });
+      await page.locator('[data-p3="preset-reset"][data-preset="surface"]').focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => !document.querySelector('[data-p3="preset-reset"][data-preset="surface"]'), null, { timeout: 5000 }).catch(() => {});
+      const ownAt = await focused();
+      ok(ownAt === 'preset-pick surface', `${P1}: a preset's own Reset leaves focus in its row (${ownAt})`);
+      await hooks.click(page.locator('[data-p3="preset-phone-toggle"][data-preset="fade"]'));
+      await hooks.click(page.locator('[data-p3="preset-phone-pick"][data-preset="fade"][data-half="own"][data-slot="duration"]'));
+      await pickPath(page, 'duration.fast');
+      await page.locator('[data-p3="preset-phone-reset"][data-preset="fade"]').focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => !document.querySelector('[data-p3="preset-phone-reset"][data-preset="fade"]'), null, { timeout: 5000 }).catch(() => {});
+      const at = await focused(), kept = await page.locator('[data-p3="preset-phone-reset"][data-preset="surface"]').count();
+      ok(at === 'preset-phone-toggle fade' && kept === 1, `${P1}: Reset on phones leaves focus on that preset's On phones, and another preset's setting alone (${at}; surface ${kept ? 'kept' : 'cleared'})`);
+      await hooks.click(page.locator('[data-p3="preset-phone-toggle"][data-preset="fade"]'));
+      await closeDetails(page);
+      await chooseTile(page, 'surface');
+      const line = await page.locator('[data-p3="preset-tweak-phone"]').textContent().catch(() => null);
+      ok(line === 'On phones: 100ms arriving, 50ms leaving.', `${P1}: the chosen tile says what phones play (${line})`);
+      // A visit that opens with the setting and resets it: Phone stays, so the stage can say what it was. The next visit has none.
+      const revisit = async () => { await goPlace(page, 'layout'); await openMotion(page); await openDetails(page); };
+      await revisit();
+      await hooks.click(page.locator('[data-p3="preset-phone-reset"][data-preset="surface"]'));
+      await page.waitForFunction(() => !document.querySelector('[data-p3="preset-phone-reset"]'), null, { timeout: 5000 }).catch(() => {});
+      const marks = await page.evaluate(() => [document.querySelector('[data-p3="motion-stage-phone-view"]')?.getAttribute('aria-checked') ?? 'no switch', document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="panel.opacity"] [data-p3="motion-timeline-changed"]')?.textContent ?? 'unmarked'].join(', '));
+      ok(marks === 'true, was 100ms', `${P1}: after a Reset the stage still has Phone, and marks what the phone time was (${marks})`);
+      await revisit();
+      await page.waitForFunction(() => !document.querySelector('[data-p3="motion-stage-phone-view"]'), null, { timeout: 5000 }).catch(() => {});
+      ok(await page.locator('[data-p3="motion-stage-phone-view"]').count() === 0, `${P1}: with nothing set for phones again, the Phone switch is gone`);
+      if (host === 'web') await waitPersisted(page, (b) => b.motionPersonality?.phonePresets === undefined);
+      if (host === 'web') ok(JSON.stringify(await persisted(page)) === JSON.stringify(b5), `${P1}: its Reset leaves the brand byte for byte as it was`);
+      // Open again what the visits closed, for the count in Dark below.
+      await hooks.click(page.locator('[data-p3="preset-phone-toggle"][data-preset="surface"]'));
+      if (host === 'web') await hooks.click(page.locator('[data-p3="preset-exit-toggle"][data-preset="surface"]'));
+    }
     // Brand-wide: previewing Dark, every preset picker is disabled under one line, and nothing writes.
     await chooseMode(page, 'dark');
     await hooks.need(page, '[data-p3="presets-brand-wide"]');
     const dk = await page.evaluate(() => ({ n: document.querySelectorAll('[data-p3="preset-pick"]').length, enabled: document.querySelectorAll('[data-p3="preset-pick"]:not(:disabled)').length,
-      line: document.querySelector('[data-p3="presets-brand-wide"]')?.textContent ?? null }));
+      line: document.querySelector('[data-p3="presets-brand-wide"]')?.textContent ?? null,
+      phone: [...document.querySelectorAll('[data-p3="preset-phone-pick"]')].map((b) => b.disabled) }));
+    ok(dk.phone.length === 4 && dk.phone.every(Boolean), `#1756 ${host}: previewing Dark, the phone pickers are disabled too (${dk.phone.length})`);
     // 36 own slots, and on web surface's exit, still open from above, 3 more.
     ok(dk.n === (host === 'web' ? 39 : 36) && dk.enabled === 0 && dk.line === 'Presets are the same in every mode. Switch to Light to edit them.',
       `#4571 previewing Dark, every preset picker is disabled under one line (${JSON.stringify(dk)})`);
@@ -29565,7 +29654,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // Typed: [name, second line, status word, checkbox, held, ⋯]. Theme unchecked with no word (no recount measured it) and
     // no ⋯; Components' order (Banner before Badge), Banner's "+ …", Tag's check line. Tag is due on
     // the brand's settings, the usual reason, so its row names none (#5867).
-    const wantRows = [['Variables and styles', 'Prism3 can’t see edits to variables or styles yet.', null, 'false', false, false], ['Banner', '+ Link, Flush icon button, Title', 'Added', 'true', false, true],
+    const wantRows = [['Variables and styles', '', null, 'false', false, false], ['Banner', '+ Link, Flush icon button, Title', 'Added', 'true', false, true],
       ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 variants change', null, 'true', false, true]];
     ok(JSON.stringify(o.rows) === JSON.stringify(wantRows), `${where}: open: each row's name, its line, its status word, its checkbox and its ⋯ (${JSON.stringify(o.rows)})`);
     ok(o.rowH.length === 4 && o.rowH.every((x) => x >= 48), `${where}: open: every row is 48px tall at least (#5867) (${JSON.stringify(o.rowH)})`);
@@ -30077,6 +30166,15 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const n0 = await s2Read(page);
     ok(n0.themeRow && n0.chevron === null,
       `${where}: #5198 no record yet: Theme is due and its row is drawn, with no chevron (Q5198.5 A) (${JSON.stringify([n0.themeRow, n0.chevron])})`);
+    // #678: a file Set up file never ran on, with a theme and no record. Mutation: null asked about only once the file is set up → this arm.
+    await postMsg(page, { ...S2_FILE, setUp: false });
+    await postMsg(page, { type: 'theme-edits', list: null });
+    await settle(page);
+    const unset = await page.evaluate(() => document.querySelector('.p3-upd-pick[data-id="theme"] [data-p3="update-theme-edits"]')?.textContent ?? null);
+    ok(!!unset?.startsWith('Prism3 can’t tell whether somebody changed a variable or a style here.'), `${where}: #678 can't tell, not set up: the Theme row says so there too (${JSON.stringify(unset)})`);
+    await postMsg(page, { type: 'theme-edits', list: [] });
+    await postMsg(page, S2_FILE);
+    await settle(page);
     await closeDrawer();
     step = 'up to date';
     await due({ theme: false, themeDetail: S2_DETAIL });
@@ -30084,19 +30182,44 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const u0 = await s2Read(page);
     ok(u0.themeRow && u0.themeWord === 'Up to date' && u0.chevron === null,
       `${where}: #5198 Theme up to date: its row reads "Up to date" with no chevron, a detail beside it or not (Q5198.7 A) (${JSON.stringify([u0.themeWord, u0.chevron])})`);
-    // #678 (Q-HE4 A): the row says what Prism3 can't see, and, once ticked, that every variable is written; its checkbox is
-    // described by it. The words are typed here (DRAFT). MUTATION: the line drawn only for a theme that is due, or its
-    // ticked half dropped → this arm, by name.
-    const unseen = () => page.evaluate(() => { const r = document.querySelector('.p3-upd-pick[data-id="theme"]'), n = r?.querySelector('[data-p3="update-theme-unseen"]'), b = r?.querySelector('[role="checkbox"]');
-      return [n?.checkVisibility() ? n.textContent : null, !!n && b?.getAttribute('aria-describedby') === n.id, b?.getAttribute('aria-checked') ?? null]; });
-    const v0 = await unseen();
-    await hooks.click(page.locator('.p3-upd-pick[data-id="theme"] [role="checkbox"]'));
+    // #678 (Q-HE4 A): what somebody changed in the theme. Nothing found: nothing said. Edits: the badge, the press and the list a component's row has, and, once
+    // ticked, that the update writes over them; its checkbox is described by that. Can't tell: it says so. The words are typed here (DRAFT).
+    // Mutations: `themeEdits` not handed to the drawer → `edits listed`; null read as none → `can't tell`; `list.append(edits.list)` dropped → `edits open`.
+    const themeEdits = () => page.evaluate(() => { const r = document.querySelector('.p3-upd-pick[data-id="theme"]'), n = r?.querySelector('[data-p3="update-theme-edits"]'), b = r?.querySelector('[role="checkbox"]'), box = document.querySelector('[data-p3="update-edits"][data-id="theme"]'), bd = document.querySelector('[data-p3="update-body"]');
+      return { badge: r?.querySelector('[data-p3="update-hand-badge"]')?.textContent ?? null, press: r?.querySelector('[data-key="edits=theme"]')?.textContent ?? null, note: n?.checkVisibility() ? n.textContent : null, described: !!n && b?.getAttribute('aria-describedby') === n.id, on: b?.getAttribute('aria-checked') ?? null,
+        next: !!box && box.previousElementSibling === r, label: box?.querySelector('ul')?.getAttribute('aria-label') ?? null, items: [...(box?.querySelectorAll('[data-p3="update-edit"]') ?? [])].map((li) => [li.querySelector('.p3-upd-editname').textContent, ...[...li.querySelectorAll('.p3-upd-editline')].map((x) => [...x.children].map((c) => c.textContent).join(' | '))]),
+        presses: box ? [...box.querySelectorAll('button')].map((x) => x.textContent) : null, sideways: bd ? bd.scrollWidth - bd.clientWidth : null }; });
+    const shot = async (name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `678-${name}-${theme}-${w}.png`) }); };
+    const tick = async () => { await hooks.click(page.locator('.p3-upd-pick[data-id="theme"] [role="checkbox"]')); await settle(page); };
+    const X_EDITS = [{ id: '', member: '', variant: 'color/background/primary', fields: [{ what: 'light, hc-light', yours: '#CC1A1A', yoursColor: '#CC1A1A', prism3: 'core/palette/white', prism3Color: '#FFFFFF' }, { what: 'dark', yours: 'core/palette/neutral/800', yoursColor: '#2A2A2A', prism3: 'core/palette/neutral/950', prism3Color: '#0B0B0B' }] },
+      { id: '', member: '', variant: 'space/100', fields: [{ what: 'Default', yours: '10', prism3: '8' }] }, { id: '', member: '', variant: 'body/md/default', fields: [{ what: 'Text style' }] }];
+    await postMsg(page, { type: 'theme-edits', list: [] });
     await settle(page);
-    const v1 = await unseen();
-    if (SHOTS) await page.screenshot({ path: join(SHOTS, `678-theme-row-${theme}-${w}.png`) });
-    ok(JSON.stringify([v0, v1]) === JSON.stringify([['Prism3 can’t see edits to variables or styles yet.', true, 'false'],
-      ['Prism3 can’t see edits to variables or styles yet. This update writes all of them, replacing any edit.', true, 'true']]),
-      `${where}: #678 the Theme row says Prism3 can't see edits to variables, "Up to date" or not, and that an update with it writes all of them (${JSON.stringify([v0, v1])})`);
+    const had0 = await themeEdits();
+    await postMsg(page, { type: 'theme-edits', list: X_EDITS });
+    await settle(page);
+    const had1 = await themeEdits();
+    await shot('edits-closed');
+    ok(JSON.stringify([had0.badge, had0.press, had0.note, had1.badge, had1.press, had1.note]) === JSON.stringify([null, null, null, 'Hand-edited', 'Show 3 edits', null]),
+      `${where}: #678 edits listed: with none found the Theme row says nothing of them; with three it has the badge and "Show 3 edits", "Up to date" or not (${JSON.stringify([had0, had1])})`);
+    await hooks.click(page.locator('[data-key="edits=theme"]'));
+    await settle(page);
+    await tick();
+    const had2 = await themeEdits();
+    await shot('edits-open');
+    ok(had2.press === 'Hide 3 edits' && had2.next && had2.label === '3 edits: Variables and styles' && had2.on === 'true' && had2.described && had2.note === 'This update replaces 3 edits. The version it saves first is the way back.' && JSON.stringify(had2.presses) === '[]' && had2.sideways <= 0
+      && JSON.stringify(had2.items) === JSON.stringify([['color/background/primary', 'light, hc-light | Yours: #CC1A1A | Prism3’s: core/palette/white', 'dark | Yours: core/palette/neutral/800 | Prism3’s: core/palette/neutral/950'], ['space/100', 'Default | Yours: 10 | Prism3’s: 8'], ['body/md/default', 'Text style']]),
+      `${where}: #678 edits open: each variable and style, its modes, yours beside Prism3's, and, ticked, that the update replaces them (${JSON.stringify(had2)})`);
+    await postMsg(page, { type: 'theme-edits', list: null });
+    await settle(page);
+    const had3 = await themeEdits();
+    await shot('edits-unsure');
+    await tick();
+    const had4 = await themeEdits();
+    ok(JSON.stringify([had3.badge, had3.press, had3.note, had4.note]) === JSON.stringify([null, null, 'Prism3 can’t tell whether somebody changed a variable or a style here. This update writes all of them, replacing any edit.', 'Prism3 can’t tell whether somebody changed a variable or a style here.']),
+      `${where}: #678 can't tell: the row says so, and, ticked, that the update writes them all (${JSON.stringify([had3, had4])})`);
+    await postMsg(page, { type: 'theme-edits', list: [] });
+    await tick();
     await closeDrawer();
     // Another brand, then the boot's again: the tick above is kept through a close (#6631), and these arms start clean.
     for (const input of [{ ...BOOT_INPUT, id: 'between-cases' }, BOOT_INPUT]) { await postMsg(page, { type: 'restore-input', input }); await settle(page); }
@@ -45003,6 +45126,23 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
       await smallPut(page, { ...SMALL_INFO, id: 'test-said' });
       await smallDrop(page, 'test-kept');
       await stays([null, 'message-more', false, '1 more'], `${wide}: replaced: the stack opened for a card shuts when it goes`);
+      // The second review. MUTATIONS: the shutting line run after the opening one → `moved on`; `openedFor` kept on a press of
+      // "1 more" → `opened again`.
+      const other = { ...SMALL_INFO, id: 'test-said', actions: [{ label: 'See', hook: 'card-act' }] };
+      await clear(); await smallPut(page, SMALL_INFO, other, kept);
+      await from(mine('test-kept', 'card-act'));
+      await smallPut(page, worse);
+      await page.locator(mine('test-said', 'card-act')).focus();
+      await smallDrop(page, 'test-kept');
+      await stays(['test-said', 'card-act', false, 'Show less'], `${wide}: moved on: the card that has focus still shows when the one the stack opened for goes`);
+      await clear(); await smallPut(page, SMALL_INFO, kept);
+      await from(mine('test-kept', 'card-act'));
+      await smallPut(page, other);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await page.locator('[data-p3="message-more"]').focus();
+      await smallDrop(page, 'test-kept');
+      await stays([null, 'message-more', false, 'Show less'], `${wide}: opened again by a press: it stays open when the first card goes`);
       await clear(); await smallPut(page, SMALL);
       await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
       await hooks.click(page.locator('[data-p3="card-dismiss"]')); await settle(page);

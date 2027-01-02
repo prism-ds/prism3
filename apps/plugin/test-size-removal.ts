@@ -431,10 +431,10 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
     ok(r.n.tag[2] === 15 && r.line === 'tag large kept (15 variants): edited by hand (1 variant).' && j(again.sizes?.kept) === j([r.line]) && ofSize('tag', 'large').includes(edited()), `${label} (${r.n.tag}; ${r.line}; ${j(again.sizes?.kept)})`);
     await reset();
   };
-  /** `f` runs once, at the first call of `c[method]` for `key` from the save on. */
+  /** `f` runs once, at the first call of `c[method]` for `key` from the save on; a record only marked (`asNamed`, #6968) is no such call. */
   const at = (c: any, method: 'getSharedPluginData' | 'setSharedPluginData', key: string, f: () => void): (() => (() => void)) => () => {
     const real = c[method];
-    const undo = asSaved(() => { let done = false; c[method] = (ns: string, k: string, v: string) => { const out = real.call(c, ns, k, v); if (k === key && !done) { done = true; f(); } return out; }; })();
+    const undo = asSaved(() => { let done = false; c[method] = (ns: string, k: string, v: string) => { const out = real.call(c, ns, k, v); if (k === key && !done && !String(v ?? '').includes('"asNamed"')) { done = true; f(); } return out; }; })();
     return () => { undo(); c[method] = real; };
   };
   /** The large variants with a check, the only ones the rename writes: an edit has to land on one of them to be at risk. */
@@ -461,6 +461,34 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
       const undo = asSaved(() => { n.getMainComponentAsync = async () => { if (++k === 2) { x = checked()[0]; (flat(x).find((t: any) => t.name === 'labelCheck') as any).opacity = 0.5; } return real(); }; })();
       return () => { undo(); if (own) Object.defineProperty(n, 'getMainComponentAsync', own); else delete n.getMainComponentAsync; };
     }, () => x);
+  }
+  {
+    // #6968: the update ends just after the rename, before any variant is recorded again, on one changed where no record looks.
+    await oldName();
+    const x = checked()[1], under = w.shim.createFrame(); under.name = 'swapped in';
+    const n = nested(x);
+    (n.children ??= []).push(under); under.parent = n;
+    const st = set('tag'), real = st.editComponentProperty;
+    st.editComponentProperty = function (this: any, ...a: any[]) { const r = real.apply(this, a); st.editComponentProperty = real; throw new Error('the host stopped here'); return r; };
+    keep(['small', 'medium'], T);
+    const u = await update(await check(T), T, T);
+    st.editComponentProperty = real;
+    const again = await check(T);
+    ok(!String(u?.headline ?? '').startsWith('✓') && ofSize('tag', 'large').includes(x) && j(again.sizes?.kept) === j(['tag large kept (15 variants): edited by hand (5 variants).']),
+      `property/stopped at the rename: a stop before the variants are recorded again keeps them (${u?.headline}; ${j(again.sizes?.kept)})`);
+    await reset();
+  }
+  {
+    // #6968: one record that can't be read is taken as none, as everywhere else, and stops nothing.
+    await oldName();
+    const x = checked()[1], broken = '{"v":';
+    x.setSharedPluginData(NS, BASELINE_KEY, broken);
+    keep(['small', 'medium'], T);
+    const u = await update(await check(T), T, T);
+    const again = await check(T);
+    ok(!String(u.headline).startsWith('✗') && x.getSharedPluginData(NS, BASELINE_KEY) === broken && j(again.sizes?.kept) === j(['tag large kept (15 variants): Prism3 has no record of how it was built (1 variant).']),
+      `property/damaged record: one broken record stops no update, and is left as it is (${u.headline}; ${j(again.sizes?.kept)})`);
+    await reset();
   }
   {
     // A swap inside a nested instance, which shows only in the layers under it.

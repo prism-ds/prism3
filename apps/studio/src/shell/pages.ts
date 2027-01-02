@@ -421,7 +421,7 @@ export const DOMAINS = [
     id: 'motion', label: 'Motion', home: 'motion', intro: 'Tempo, easing curves and presets.',
     sections: [
       { title: 'Motion', desc: MOTION_DESC, rows: [{ ctl: 'enum', keys: ['motionPersonality.tempo'], drive: 'motion' }, { ctl: 'easing', schemaOnly: ['motionPersonality.easingRoles'] }] },
-      { title: 'Presets', desc: PRESETS_DESC, rows: [{ ctl: 'presets', keys: ['motionPersonality.presets'], drive: 'motion' }] },
+      { title: 'Presets', desc: PRESETS_DESC, rows: [{ ctl: 'presets', keys: ['motionPersonality.presets', 'motionPersonality.phonePresets'], drive: 'motion' }] },
     ],
     // Its levers are `domains/motion.ts`, its preview `preview/motion.ts`.
     status: 'new',
