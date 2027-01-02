@@ -35,6 +35,18 @@ export const WALL_COPY = {
   follows: 'Leaving follows arriving: one step shorter.',
 } as const;
 
+/** On phones (Q-MH7 A, #1756), in each preset's row under All details, and in the chosen tile. DRAFT. */
+export const PHONE_COPY = {
+  label: 'On phones',
+  says: 'Below 768px wide. Until set, it plays as it does everywhere. Figma keeps the preset\u2019s own timing at every width.',
+  exit: 'Exit',
+  set: 'Custom',
+  title: (preset: string, exit: boolean, slot: string): string => `${preset}${exit ? ' exit' : ''} on phones, ${slot}`,
+  hint: { duration: 'A step of the duration scale.', easing: 'An easing role or a curve.' },
+  reset: (preset: string): string => `Reset ${preset} on phones`,
+  now: (arriving: string, leaving: string | null): string => `On phones: ${arriving}${leaving ? ` arriving, ${leaving} leaving` : ''}.`,
+} as const;
+
 /** Speed and Feel, the two controls a person meets first. Speed is the engine's tempo, by the name a person looks for. */
 export const DIALS_COPY = {
   speed: 'Speed',

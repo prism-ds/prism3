@@ -18,7 +18,7 @@ import type { ComponentSpec, RtlMove, RtlSide, RtlWhen } from '@prism3/engine/co
 import { BASES, CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
 import { coordinate } from './component-facts-model';
 import type { PairSide, RedlineMark, SheetCell, SheetPlan, SheetRead, SheetSection, SheetTable } from './component-sheet-model';
-import { boxed, settled, type CellRow, type Odd } from './component-sheet-odd';
+import { boxed, boxesOf, settled, type CellRow, type Odd } from './component-sheet-odd';
 import { trimNum } from './format-px';
 import { seeThrough, statusLines, type Status } from './component-status';
 
@@ -28,12 +28,14 @@ export const CELL_LIMIT = 4000;
 /** The most unreadable things listed one by one; the rest are counted. */
 const UNREAD_LISTED = 200;
 
-/** DRAFT (#7202): the variants unlike the rest, and the line under a block that leaves their values out. */
+/** The most names in one cell of the variants unlike the rest: eighteen scattered ones make 1,989 characters. The count covers them all. */
+const ODD_NAMED = 3;
+/** The variants unlike the rest, and the line under a block that leaves their values out (#7202). The title is the owner's (2027-01-01); the rest is DRAFT. */
 export const ODD_WORDS = {
-  title: 'Variants unlike the rest', line: 'What a few variants hold that the ones like them don’t. The tables below show what the rest hold.',
+  title: 'Other variants', line: 'What a few variants hold that the ones like them don’t. The tables below show what the rest hold.',
   head: ['This one', 'The rest', 'Variants'],
-  who: (n: number, of: number, names: string): string => `${n} of ${of}: ${names}`,
-  apart: (n: number): string => `${n} variant${n === 1 ? ' is' : 's are'} unlike the rest, and listed above under “Variants unlike the rest”.`,
+  who: (n: number, of: number, names: string, more: number): string => `${n} of ${of}: ${names}${more ? `; and ${more} more` : ''}`,
+  apart: (n: number): string => `${n} variant${n === 1 ? ' is' : 's are'} unlike the rest, and listed above under “Other variants”.`,
 } as const;
 /** DRAFT wording. */
 export const SHEET_WORDS = {
@@ -277,7 +279,8 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   add('color', 'Color', `Each swatch is bound to the variable it names.${clear ? ` ${SHEET_WORDS.clear}` : ''}${several(colors.t)}${colors.apart}`, colors.t);
   const effects = block(r.effects, r.effectKey, BASES.effects, state, (parts) => new Map(parts.flatMap((p) => [...p.effect.map((v, i): [string, SheetCell] => [`${partName(p.part)}, effect${i ? ` ${i + 1}` : ''}`, cellOf(v, w, false)]), ...(p.opacity ? [[`${partName(p.part)}, opacity`, cellOf(p.opacity, w, false)] as [string, SheetCell]] : [])])));
   add('effects', 'Effects', `Shadows, blurs and opacity.${several(effects.t)}${effects.apart}`, effects.t);
-  oddSection.tables = odd.length ? [{ head: [...ODD_WORDS.head], rows: odd.map((o) => ({ name: o.name, cells: [o.got ?? { text: SHEET_WORDS.none }, o.rest ?? { text: SHEET_WORDS.none }, { text: ODD_WORDS.who(o.at.length, r.members, boxed(o.at, r.axes).join('; ')) }] })) }] : [];
+  const whoOf = (at: Odd['at']): string => { const all = boxesOf(at, r.axes), named = all.slice(0, ODD_NAMED); return ODD_WORDS.who(at.length, r.members, named.map((b) => b.text).join('; '), at.length - named.reduce((n, b) => n + b.n, 0)); };
+  oddSection.tables = odd.length ? [{ head: [...ODD_WORDS.head], rows: odd.map((o) => ({ name: o.name, cells: [o.got ?? { text: SHEET_WORDS.none }, o.rest ?? { text: SHEET_WORDS.none }, { text: whoOf(o.at) }] })) }] : [];
   if (!odd.length) sections.splice(sections.indexOf(oddSection), 1);
 
   // BUILT FROM.

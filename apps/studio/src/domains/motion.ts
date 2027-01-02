@@ -24,19 +24,19 @@
  */
 import { MODE_NOTE } from '../state/mode-label';
 import {
-  durationTargetsFor, easingSourceOf, presetAdvisories, presetSlotTargets, slotPathsOf,
+  durationTargetsFor, easingSourceOf, motionOnPhone, phoneSlotTargets, presetAdvisories, presetSlotTargets, slotPathsOf,
   type SlotTarget, EVEN_EXIT_PRESETS,
 } from '@prism3/engine';
 import { brandState, currentMode, getPath, lastError, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { isDerived } from '../state/verdict';
 import { easingOverride, setEasingRole, setTempo, tempoOverride } from '../state/depth-motion-input';
-import { presetSlotSet, resetPreset, setPresetSlot, type PresetHalf, type PresetSlot } from '../state/motion-input';
+import { phoneIsSet, phoneSlotSet, presetSlotSet, resetPhone, resetPreset, setPhoneSlot, setPresetSlot, type PresetHalf, type PresetSlot } from '../state/motion-input';
 import { brandCurves, curveRefusal, setCurve } from '../state/curve-input';
 import { followPreset, motionView, onView } from '../state/motion-view';
 import { presetEverywhere, resetTrack, setTrackField } from '../state/track-input';
 import { feelNow, hasMix, ownMotionValues, presetIsOwn, setFeel } from '../state/feel-input';
 import { MOTION_FEELS } from '@prism3/engine';
-import { DETAILS_COPY, DIALS_COPY } from '../ui/motion-words';
+import { DETAILS_COPY, DIALS_COPY, PHONE_COPY } from '../ui/motion-words';
 import { motionReference } from './motion-reference';
 import { motionTracks } from './motion-tracks';
 import { motionWall } from './motion-wall';
@@ -152,6 +152,8 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
   let pickFocus: (() => void) | null = null;
   /** The arriving presets whose Exit disclosure is open. */
   const exitsOpen = new Set<string>();
+  /** The presets whose On phones disclosure is open (#1756). */
+  const phonesOpen = new Set<string>();
   let lastEdited: string | null = null;
   let items: Item[] = [];
   let shapeKey = '';
@@ -159,8 +161,15 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
   const edit = pageEdit((k) => { lastEdited = k; });
   /** A preset edit, which the stage follows (#5484). */
   const editPreset = (preset: string, half: PresetHalf, write: () => void): void => {
+    motionView.phone = false;
     followPreset(theme.motion.patterns ?? [], preset, half);
     edit('motionPersonality.presets', write);
+  };
+  /** An edit for phones (#1756): the stage turns to Phone, so it plays what was edited. */
+  const editPhone = (preset: string, half: PresetHalf, write: () => void): void => {
+    motionView.phone = true;
+    followPreset(theme.motion.patterns ?? [], preset, half);
+    edit('motionPersonality.phonePresets', write);
   };
   const light = (): boolean => currentMode === 'light';
   const derived = (): boolean => isDerived(currentMode);
@@ -515,17 +524,19 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
   };
 
   /** One slot: its name, a button with the token and its value, and its picker when open. */
-  const slotControl = (preset: string, half: PresetHalf, slot: PresetSlot, now: string | null, easingNow: string, readOnly: boolean, into: HTMLElement): void => {
-    const key = `${preset}/${half}/${slot}`;
-    const id = `p3-preset-${preset}-${half}-${slot}`;
-    const set = presetSlotSet(preset, half, slot) !== undefined;
-    const shown = now === null ? P.noDelay : `${now} · ${resolved(now)}`;
+  const slotControl = (preset: string, half: PresetHalf, slot: PresetSlot, now: string | null, easingNow: string, readOnly: boolean, into: HTMLElement, phone = false): void => {
+    const key = `${preset}/${half}/${slot}${phone ? '/phone' : ''}`;
+    const id = `p3-preset-${preset}-${half}-${slot}${phone ? '-phone' : ''}`;
+    const set = (phone && slot !== 'delay' ? phoneSlotSet(preset, half, slot) : presetSlotSet(preset, half, slot)) !== undefined;
+    const slotName = P.slot[slot].toLowerCase() as PresetSlot;
+    const title = phone ? PHONE_COPY.title(preset, half === 'exit', slotName) : P.title(preset, half, slotName);
+    const shown = now === null ? P.noDelay : [now, resolved(now)].filter(Boolean).join(' · ');
     const cell = hook(h('div', 'p3-tweight p3-preset-slot'), 'preset-slot');
     cell.dataset.slot = slot;
     // The easing rows' label (QA-B2): the slot's name first, its token under it.
     const token = `motion.preset.${preset}${half === 'exit' ? '.exit' : ''}.${slot}`;
     const name = plainLabel(token, P.slot[slot], id);
-    const btn = pickButton(key, 'preset-pick', id, shown, `${P.title(preset, half, P.slot[slot].toLowerCase() as PresetSlot)}: ${shown}. Pick a value`, set, readOnly);
+    const btn = pickButton(key, phone ? 'preset-phone-pick' : 'preset-pick', id, shown, `${title}: ${shown}. Pick a value`, set, readOnly);
     btn.dataset.preset = preset;
     btn.dataset.half = half;
     btn.dataset.slot = slot;
@@ -533,7 +544,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     cell.append(name, btn);
     into.append(cell);
     if (openPick !== key || readOnly) return;
-    const targets: SlotTarget[] = slot === 'duration' ? durationTargetsFor(theme.motion, easingNow)
+    const targets: SlotTarget[] = phone && slot !== 'delay' ? phoneSlotTargets(theme.motion)[slot] : slot === 'duration' ? durationTargetsFor(theme.motion, easingNow)
       : slot === 'easing' ? presetSlotTargets(theme.motion).easing : presetSlotTargets(theme.motion).delay;
     const values: PickerValue[] = targets.map((t, i) => ({
       v: i + 1, label: t.path, group: P.groups[t.group],
@@ -545,16 +556,53 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     const followsDelay = half === 'exit' && EVEN_EXIT_PRESETS.includes(preset) && (theme.motion.presets.find((x) => x.preset === preset)?.delay ?? null) !== null;
     if (slot === 'delay' && !followsDelay) values.unshift({ v: 0, label: P.noDelay, group: P.groups.delay, sample: (e) => { e.dataset.path = ''; e.append(h('span', 'p3-preset-resolved', P.noDelayNote)); } });
     const cur = now === null ? 0 : targets.findIndex((t) => t.path === now) + 1;
+    const point = (path: string | undefined): void => (phone && slot !== 'delay' ? editPhone(preset, half, () => setPhoneSlot(preset, half, slot, path))
+      : editPreset(preset, half, () => setPresetSlot(preset, half, slot, path)));
     const pk = valuePicker({
-      name: P.title(preset, half, P.slot[slot].toLowerCase() as PresetSlot), token, modeLabel: modeLabel(currentMode), hint: P.hint[slot],
+      name: title, token, modeLabel: modeLabel(currentMode), hint: phone && slot !== 'delay' ? PHONE_COPY.hint[slot] : P.hint[slot],
       current: cur, values,
       reset: { label: P.reset, enabled: set },
-      onPick: (v) => editPreset(preset, half, () => setPresetSlot(preset, half, slot, v === 0 ? undefined : targets[v - 1]!.path)),
-      onReset: () => editPreset(preset, half, () => setPresetSlot(preset, half, slot, undefined)),
+      onPick: (v) => point(v === 0 ? undefined : targets[v - 1]!.path),
+      onReset: () => point(undefined),
       onClose: () => { openPick = null; render(); root.querySelector<HTMLElement>(`#${id}`)?.focus(); },
     });
     pickFocus = pk.focusCurrent;
     into.append(pk.el);
+  };
+
+  /** A preset's On phones disclosure (Q-MH7 A, #1756), its closing half's slots under its own. */
+  const onPhones = (preset: string, readOnly: boolean, row: HTMLElement): void => {
+    const open = phonesOpen.has(preset), set = phoneIsSet(preset);
+    const head = h('div', 'p3-preset-head');
+    const toggle = hook(h('button', 'p3-btn p3-btn-page p3-preset-exit-toggle'), 'preset-phone-toggle');
+    toggle.type = 'button';
+    toggle.dataset.preset = preset;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.append(glyph(open ? 'chev' : 'chevr'), h('span', 'p3-btn-label', PHONE_COPY.label));
+    toggle.onclick = () => { if (open) phonesOpen.delete(preset); else phonesOpen.add(preset); render(); };
+    head.append(toggle);
+    if (set) head.append(hook(h('span', 'p3-preset-tag', PHONE_COPY.set), 'preset-phone-set'));
+    if (set && !readOnly) {
+      const reset = hook(h('button', 'p3-btn p3-btn-page'), 'preset-phone-reset');
+      reset.type = 'button';
+      reset.dataset.preset = preset;
+      reset.setAttribute('aria-label', PHONE_COPY.reset(preset));
+      reset.append(h('span', 'p3-btn-label', P.reset));
+      reset.onclick = () => editPhone(preset, 'own', () => resetPhone(preset));
+      head.append(reset);
+    }
+    row.append(head);
+    if (!open) return;
+    const body = hook(h('div', 'p3-preset-exit'), 'preset-phone');
+    body.append(subLine(PHONE_COPY.says));
+    const p = motionOnPhone(theme.motion).presets.find((x) => x.preset === preset)!;
+    for (const half of p.exit ? ['own', 'exit'] as const : ['own'] as const) {
+      if (half === 'exit') body.append(h('p', 'p3-sub', PHONE_COPY.exit));
+      const paths = slotPathsOf(half === 'exit' ? p.exit! : p), slots = h('div', 'p3-fillrows p3-preset-slots');
+      for (const slot of ['duration', 'easing'] as const) slotControl(preset, half, slot, paths[slot], paths.easing, readOnly, slots, true);
+      body.append(slots);
+    }
+    row.append(body);
   };
 
   const presets = (): Item => {
@@ -616,11 +664,13 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
         // An exit's advisory shows with its disclosure closed too, so an objection is never hidden.
         for (const a of exitAdv) row.append(hook(stateLine(`${P.exit}: ${advisoryWords(p.preset, a.code)}`, 'warn'), 'preset-advisory'));
       }
+      onPhones(p.preset, readOnly, row);
       list.append(row);
       said.push(p.preset);
     }
     b.ctl.append(list);
-    return { el: b.el, said: `${b.said} ${s.title} ${said.join(' ')}`.toLowerCase(), key: 'motionPersonality.presets', block: b };
+    const phones = leverOf('motionPersonality.phonePresets');
+    return { el: b.el, said: `${b.said} ${s.title} ${said.join(' ')} ${phones?.label ?? ''} ${phones?.description ?? ''} ${PHONE_COPY.says}`.toLowerCase(), key: 'motionPersonality.presets', block: b };
   };
 
   // ── the sections ──────────────────────────────────────────────────────────────────────────────
@@ -636,7 +686,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     return el;
   };
 
-  const shape = (): string => JSON.stringify([currentMode, details, !!searchQuery.trim(), openPick, [...exitsOpen], lastError && lastEdited,
+  const shape = (): string => JSON.stringify([currentMode, details, !!searchQuery.trim(), openPick, [...exitsOpen], [...phonesOpen], lastError && lastEdited,
     getPath(brandState, 'motionPersonality'), light() ? null : [tempoOverride(currentMode), getPath(brandState, `modeLevers.${currentMode}.easings`)]]);
 
   /** A preset advisory's words. An exit timed like its opening by default (`expand`) is only objected to when longer. */
@@ -736,6 +786,11 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       const p = root.querySelector(`[data-p3="motion-track-panel"][data-motion-track="${track}"]`);
       return p?.querySelector<HTMLElement>(`[data-p3="${focusKey}"]`) ?? p?.querySelector<HTMLElement>('[data-p3="motion-track-preset"]') ?? null;
     };
+    // A preset's Reset goes too, and another preset may have one: focus stays in the row it was pressed in, never on the next
+    // preset's Reset, which a second press would use (#1756).
+    const resetIn = focusKey === 'preset-phone-reset' || focusKey === 'preset-reset' ? had?.dataset.preset : undefined;
+    const inRow = (): HTMLElement | null => root.querySelector<HTMLElement>(`[data-p3="${focusKey}"][data-preset="${resetIn}"]`)
+      ?? root.querySelector<HTMLElement>(focusKey === 'preset-reset' ? `#p3-preset-${resetIn}-own-duration` : `[data-p3="preset-phone-toggle"][data-preset="${resetIn}"]`);
     const scrollTop = host.scrollTop;
     shapeKey = shape();
     items = [];
@@ -748,7 +803,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     for (const it of items) it.block.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
     filter();
     if (focusPick && pickFocus) { focusPick = false; (pickFocus as () => void)(); }
-    else if (focusKey) (track ? inTrack() : again())?.focus({ preventScroll: true });
+    else if (focusKey) (track ? inTrack() : resetIn ? inRow() : again())?.focus({ preventScroll: true });
     if (host.scrollTop !== scrollTop) host.scrollTop = scrollTop;
   };
 
