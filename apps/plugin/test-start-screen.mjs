@@ -148,8 +148,8 @@ const startExample = async (page, n = 0) => {
   await toTheme(hooks, page);   // #5484: the steps are on Start, and what these arms read is the editor
   return label;
 };
-const openPanel = async (viewport = { width: 1280, height: 900 }) => {
-  const page = await browser.newPage({ viewport });
+const openPanel = async (viewport = { width: 1280, height: 900 }, options = {}) => {
+  const page = await browser.newPage({ viewport, ...options });
   await hooks.watch(page);
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -1254,6 +1254,291 @@ console.log('\n4d, on Start. Your own write, then Undo reset to a picked brand (
     await write(page);
     await bar(page, 'undo-load');
     await check(p, 'Undo load after a write');
+  }
+}
+
+// ── Updates opens for an agent a person began from Start's card (#6310; Q-AG3 B, Q-AG7 A) ─────────────────
+// EXPECTED: typed words. The agent's messages are the host's, so they are posted here.
+console.log('\nStart: Updates opens for your own agent (#6310)');
+{
+  const AGENT = { type: 'restore-input', input: { ...REF_LEGACY_BRAND, id: 'agent-brand' }, sent: 1 };
+  const run = async (fromCard) => {
+    const { page, errors } = await openPanel();
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.resolve(); });
+    const settle = () => page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 80)));
+    const send = async (...ms) => { for (const m of ms) await post(page, m); await settle(); };
+    const drawer = () => page.locator('[data-p3="update-drawer"]').isVisible();
+    const wrote = (cmd, id, writes = true) => [{ type: 'agent-started', id, cmd, busy: true, writes }, { type: 'agent-finished', id, cmd }];
+    await send({ type: 'restore-input-empty' });
+    await waitStart(page, true);
+    if (fromCard) {
+      await hooks.click(page.locator('[data-p3="start-agent-connect"]'));
+      await hooks.click(page.locator('[data-p3="start-agent-on"]'));
+      await send();
+    }
+    await send(...wrote('status', 'a0', false), ...wrote('add-queue', 'a1'));
+    const early = await drawer();
+    await send({ type: 'agent-started', id: 'a2', cmd: 'file-setup', busy: true, writes: true });
+    return { page, errors, send, drawer, wrote, early, opened: await drawer() };
+  };
+  {
+    const p = await run(true), { page } = p;
+    ok(!p.early && p.opened, `#6310 your own agent: Updates opens at its first write, not at its questions or its list (${JSON.stringify([p.early, p.opened])})`);
+    await p.send({ type: 'agent-finished', id: 'a2', cmd: 'file-setup' }, { type: 'agent-started', id: 'a3', cmd: 'apply-theme', busy: true, writes: true }, AGENT,
+      { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'] }, { type: 'agent-finished', id: 'a3', cmd: 'apply-theme' },
+      { type: 'file-sets', present: [], setUp: true, due: {}, queued: [] });
+    ok((await p.drawer()) && (await page.locator('[data-p3="brand-switcher"]').textContent()).includes('agent-brand'), '#6310 your own agent: Updates stays open as the brand lands');
+    const line = await page.locator('[data-p3="update-theme-agent"]').textContent().catch(() => null);
+    ok(line === 'agent-brand, from your agent' && (await page.locator('[data-p3="update-theme-agent"] .p3-upd-agentdot').count()) === 1, `#6310 Q-AG7: the Theme row names the brand with its color (${line})`);
+    await hooks.click(page.locator('[data-p3="update-collapse"]').first());
+    await p.send();
+    const folded = await p.drawer();
+    await p.send(...p.wrote('build-components', 'a4'));
+    ok(!folded && !(await p.drawer()), `#6310 your own agent: folded away, it stays folded for the rest (${JSON.stringify([folded, await p.drawer()])})`);
+    ok(p.errors.length === 0, `#6310 Updates: no console errors (${p.errors[0] ?? 'none'})`);
+    await page.close();
+  }
+  // The review of #7214: somebody typing, the link gone off, a second copy, an override, Open it, and an edit.
+  {
+    const link = (on) => ({ type: 'agent-link-state', state: { v: 1, on, since: on ? new Date().toISOString() : null, engineVersion: '0', build: 'x', pollMs: 1000, transports: { mailbox: on, bridge: false }, lastCommand: null, inboxError: null, fileName: 'Untitled', commands: [], session: 's', beat: null, standby: false, check: '4827', heard: null } });
+    const open = async (options) => {
+      const { page, errors } = await openPanel(undefined, options);
+      await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.resolve(); });
+      const settle = () => page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 80)));
+      const send = async (...ms) => { for (const m of ms) await post(page, m); await settle(); };
+      const drawer = () => page.locator('[data-p3="update-drawer"]').isVisible();
+      const writes = (id) => send({ type: 'agent-started', id, cmd: 'build-components', busy: true, writes: true }, { type: 'agent-finished', id, cmd: 'build-components' });
+      await send({ type: 'restore-input-empty' });
+      await waitStart(page, true);
+      await hooks.click(page.locator('[data-p3="start-agent-connect"]'));
+      await hooks.click(page.locator('[data-p3="start-agent-on"]'));
+      await send(link(true));
+      const line = async () => { const l = page.locator('[data-p3="update-theme-agent"]'); return (await l.count()) ? l.textContent() : null; };
+      return { page, errors, send, settle, drawer, writes, line };
+    };
+    const end = async (p, name) => { ok(p.errors.length === 0, `#6310 ${name}: no console errors (${p.errors[0] ?? 'none'})`); await p.page.close(); };
+    {
+      const p = await open(), { page } = p;
+      await hooks.click(page.locator('[data-p3="start-agent-back"]'));
+      await hooks.click(page.locator('[data-p3="start-example"]').first());
+      await waitStart(page, false);
+      await hooks.click(page.locator('[data-p3="rail-theme"]'));
+      await p.writes('w1');
+      ok(!(await p.drawer()), '#6310 a brand picked by hand and taken to Theme: no agent is being waited for');
+      await end(p, 'picked and left');
+    }
+    {
+      const p = await open(), { page } = p;
+      await p.send(link(false), link(true));
+      await p.writes('w1');
+      ok(!(await p.drawer()), '#6310 the link went off: a later agent opens nothing');
+      await end(p, 'link off');
+    }
+    {
+      const p = await open(), { page } = p;
+      await p.writes('w1');
+      await hooks.click(page.locator('[data-p3="update-collapse"]').first());
+      await p.send({ ...link(true), state: { ...link(true).state, heard: { at: new Date().toISOString(), cmd: 'status', read: true } } });
+      await hooks.click(page.locator('[data-p3="start-agent-back"]'));
+      await hooks.click(page.locator('[data-p3="start-agent-connect"]'));
+      await p.settle();
+      await p.writes('w2');
+      ok(!(await p.drawer()), '#6310 Copy the setup message again: Updates opens once, not a second time');
+      await end(p, 'a second copy');
+    }
+    {
+      // A field with the keyboard: a brand the file holds, so Theme is open, and the card's message already taken.
+      const p = await open(), { page } = p;
+      await page.evaluate(() => { const i = document.createElement('input'); i.type = 'text'; i.id = 'p6310-field'; document.body.append(i); i.focus(); });
+      await page.keyboard.type('Ab');
+      await p.writes('w1');
+      await page.keyboard.type('CD');
+      const held = await page.evaluate(() => [document.getElementById('p6310-field').value, document.activeElement?.id]);
+      ok(!(await p.drawer()) && JSON.stringify(held) === '["AbCD","p6310-field"]', `#6310 somebody typing: Updates waits, and no key is lost (${JSON.stringify(held)})`);
+      await page.evaluate(() => document.getElementById('p6310-field').blur());
+      await p.settle();
+      ok(await p.drawer(), '#6310 somebody typing: it opens when they leave the field');
+      await end(p, 'typing');
+    }
+    // Leaving the field by a real press: the press does its job first. Each way out a person has.
+    {
+      const fields = (page) => page.evaluate(() => {
+        for (const id of ['p6310-field', 'p6310-next']) { const i = document.createElement('input'); i.type = 'text'; i.id = id; i.style.cssText = `position:fixed;top:0;left:${id === 'p6310-field' ? 200 : 400}px;width:180px`; document.body.append(i); }
+        window.__links = [];
+        window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'agent-link') window.__links.push(m.on); });
+        document.getElementById('p6310-field').focus();
+      });
+      const waiting = async (options) => { const p = await open(options); await fields(p.page); await p.writes('w1'); return p; };
+      const wait = (p) => p.page.waitForTimeout(800);
+      const middle = async (page, sel) => { const b = await page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+      for (const [how, press, options] of [
+        ['a mouse press', async (page) => { await hooks.hover(page.locator('[data-p3="agent-toggle"]')); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); }],
+        ['a press with no time in it', async (page) => { await hooks.hover(page.locator('[data-p3="agent-toggle"]')); await page.mouse.down(); await page.mouse.up(); }],
+        ['a tap', (page) => hooks.tap(page.locator('[data-p3="agent-toggle"]')), { hasTouch: true }],
+      ]) {
+        const p = await waiting(options), { page } = p;
+        await press(page);
+        await page.waitForTimeout(100);
+        const sent = await page.evaluate(() => window.__links);
+        await p.send(link(false));
+        await wait(p);
+        ok(JSON.stringify(sent) === '[false]' && !(await p.drawer()), `#6310 leaving the field by ${how} on the Agent tile: the agent link is turned off, and Updates stays shut (${JSON.stringify(sent)}, open ${await p.drawer()})`);
+        await end(p, how);
+      }
+      {
+        const p = await waiting(), { page } = p;
+        await page.evaluate(() => { const b = document.createElement('button'); b.id = 'p6310-press'; b.textContent = 'Press'; b.onclick = () => { window.__pressed = true; }; b.style.cssText = 'position:fixed;top:0;left:600px'; document.body.append(b); });
+        await hooks.hover(page.locator('#p6310-press'));
+        await page.mouse.down();
+        await page.mouse.up();
+        await wait(p);
+        ok((await page.evaluate(() => window.__pressed === true)) && (await p.drawer()), '#6310 leaving the field by a press elsewhere: the button does its job, then Updates opens');
+        await end(p, 'a press elsewhere');
+      }
+      // A second press held across the half second the first one started.
+      {
+        const p = await waiting(), { page } = p;
+        // Left by a press on the page's title, which does nothing of its own.
+        await hooks.hover(page.locator('[data-p3="review-title"]'));
+        await page.mouse.down();
+        await page.mouse.up();
+        await page.waitForTimeout(350);
+        await hooks.hover(page.locator('[data-p3="agent-toggle"]'));
+        await page.mouse.down();
+        await page.waitForTimeout(400);
+        await page.mouse.up();
+        await page.waitForTimeout(100);
+        const sent = await page.evaluate(() => window.__links);
+        await p.send(link(false));
+        await wait(p);
+        ok(JSON.stringify(sent) === '[false]' && !(await p.drawer()), `#6310 a second press within the half second: it does its job too, and Updates stays shut (${JSON.stringify(sent)}, open ${await p.drawer()})`);
+        await end(p, 'a second press');
+      }
+      // A host that takes longer than the wait to say the link is off.
+      {
+        const p = await waiting(), { page } = p;
+        await hooks.hover(page.locator('[data-p3="agent-toggle"]'));
+        await page.mouse.down();
+        await page.mouse.up();
+        await page.waitForTimeout(900);
+        const early = await p.drawer();
+        await p.send(link(false));
+        ok(!early && !(await p.drawer()), `#6310 a slow host: the press that turned the link off is remembered, so Updates doesn't open while the host answers (${JSON.stringify([early, await p.drawer()])})`);
+        await end(p, 'a slow host');
+      }
+      // Opened by hand with the press that left the field, and folded: it isn't opened again.
+      {
+        const p = await waiting(), { page } = p;
+        await hooks.hover(page.locator('[data-p3="update-file"]'));
+        await page.mouse.down();
+        await page.mouse.up();
+        await page.waitForTimeout(100);
+        const byHand = await p.drawer();
+        await hooks.click(page.locator('[data-p3="update-collapse"]').first());
+        await wait(p);
+        ok(byHand && !(await p.drawer()), `#6310 opened by hand as the field is left, then folded: it isn't opened again (${JSON.stringify([byHand, await p.drawer()])})`);
+        await end(p, 'opened by hand');
+      }
+      {
+        const p = await waiting(), { page } = p;
+        await page.keyboard.press('Tab');
+        await wait(p);
+        const between = await p.drawer();
+        await page.keyboard.press('Tab');
+        await wait(p);
+        ok(!between && (await p.drawer()), `#6310 by keyboard: from one field to the next it waits, and Tab out opens it (${JSON.stringify([between, await p.drawer()])})`);
+        await end(p, 'Tab');
+      }
+      {
+        const p = await waiting(), { page } = p;
+        await p.send(link(false));
+        await page.evaluate(() => document.getElementById('p6310-field').blur());
+        await wait(p);
+        ok(!(await p.drawer()), '#6310 the link went off while somebody typed: leaving the field opens nothing');
+        await end(p, 'off while typing');
+      }
+    }
+    {
+      const AGENT = (sent, id = 'agent-brand') => ({ type: 'restore-input', input: { ...REF_LEGACY_BRAND, id }, sent });
+      const { page, errors } = await openPanel();
+      const p = { page, errors };
+      const settle = () => page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 80)));
+      // Each brand is counted before the next arrives, as a host's answer would be (#6009).
+      const send = async (...ms) => { for (const m of ms) await post(page, m); await page.waitForTimeout(900); await settle(); };
+      const line = async () => { const l = page.locator('[data-p3="update-theme-agent"]'); return (await l.count()) ? l.textContent() : null; };
+      await send({ type: 'restore-input', input: REF_LEGACY_BRAND });
+      await waitStart(page, false);
+      await hooks.click(page.locator('[data-p3="update-file"]'));
+      await send({ type: 'file-sets', present: [], setUp: true, due: {}, queued: [] });
+      await send(AGENT(1, REF_LEGACY_BRAND.id));
+      await send({ type: 'file-sets', present: [], setUp: true, due: {}, queued: [] });
+      ok((await line()) === null, `#6310 your own brand sent back after a color change: the row names no agent (${await line()})`);
+      await send(AGENT(2));
+      await send({ type: 'file-sets', present: [], setUp: true, due: {}, queued: [] });
+      ok((await line()) === 'agent-brand, from your agent', `#6310 an agent's brand: the row names it (${await line()})`);
+      await send(AGENT(3));
+      await send({ type: 'file-sets', present: [], setUp: true, due: {}, queued: [] });
+      ok((await line()) === 'agent-brand, from your agent', `#6310 the agent's brand sent again: still named (${await line()})`);
+      await hooks.click(page.locator('[data-p3="update-collapse"]').first());
+      await hooks.click(page.locator('[data-p3="rail-theme"]'));
+      await hooks.click(page.locator('[data-p3="tab-shape"]'));
+      const range = page.locator('[data-p3="shape-levers"] input[type="range"]:not([disabled])').first();
+      await range.press(Number(await range.evaluate((el) => el.max)) <= Number(await range.inputValue()) ? 'ArrowLeft' : 'ArrowRight');
+      await page.waitForTimeout(300);
+      await hooks.click(page.locator('[data-p3="update-file"]'));
+      await send({ type: 'file-sets', present: [], setUp: true, due: {}, queued: [] });
+      const drawn = ((await page.locator('[data-p3="update-drawer"]').textContent()) ?? '').includes('Variables and styles');
+      ok(drawn && (await line()) === null, `#6310 an edit since: the Theme row is drawn and names no agent (${drawn}, ${await line()})`);
+      await end(p, 'the line');
+    }
+    // A brand of the person's own, sent back while an edit is still being counted, waits on a card. No agent wrote it.
+    {
+      const { page, errors } = await openPanel();
+      const settle = () => page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 80)));
+      const send = async (...ms) => { for (const m of ms) await post(page, m); await settle(); };
+      await send({ type: 'restore-input', input: REF_LEGACY_BRAND });
+      await waitStart(page, false);
+      await hooks.click(page.locator('[data-p3="rail-theme"]'));
+      await hooks.click(page.locator('[data-p3="tab-shape"]'));
+      const range = page.locator('[data-p3="shape-levers"] input[type="range"]:not([disabled])').first();
+      await range.press(Number(await range.evaluate((el) => el.max)) <= Number(await range.inputValue()) ? 'ArrowLeft' : 'ArrowRight');
+      await send({ type: 'restore-input', input: REF_LEGACY_BRAND, sent: 1 });
+      const held = await page.locator('[data-p3="error-fix"]').count();
+      await hooks.click(page.locator('[data-p3="error-fix"]'));
+      await settle();
+      const yes = page.locator('[data-p3="overwrite-replace"]');
+      if (await yes.count()) await hooks.click(yes);
+      await page.waitForTimeout(900);
+      await hooks.click(page.locator('[data-p3="update-file"]'));
+      await send({ type: 'file-sets', present: [], setUp: true, due: {}, queued: [] });
+      const drawn = ((await page.locator('[data-p3="update-drawer"]').textContent()) ?? '').includes('Variables and styles');
+      const named = await page.locator('[data-p3="update-theme-agent"]').count();
+      ok(held === 1 && drawn && named === 0, `#6310 your own brand held on a card, then opened: the row names no agent (card ${held}, row ${drawn}, named ${named})`);
+      await end({ page, errors }, 'held, own');
+    }
+    {
+      const { page, errors } = await openPanel();
+      const settle = () => page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 80)));
+      const send = async (...ms) => { for (const m of ms) await post(page, m); await settle(); };
+      await send({ type: 'restore-input-empty' });
+      await waitStart(page, true);
+      await hooks.fill(page.locator('[data-p3="start-hex"]'), '#12ab34');
+      await send({ type: 'agent-started', id: 'a1', cmd: 'apply-theme', busy: true, writes: true }, { type: 'restore-input', input: { ...REF_LEGACY_BRAND, id: 'agent-brand' }, sent: 1 },
+        { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'] }, { type: 'agent-finished', id: 'a1', cmd: 'apply-theme' });
+      await hooks.click(page.locator('[data-p3="agent-brand-open"]'));
+      await settle();
+      await hooks.click(page.locator('[data-p3="update-file"]'));
+      await send({ type: 'file-sets', present: [], setUp: true, due: {}, queued: [] });
+      const line = (await page.locator('[data-p3="update-theme-agent"]').count()) ? await page.locator('[data-p3="update-theme-agent"]').textContent() : null;
+      ok(line === 'agent-brand, from your agent', `#6310 opened with Open it: the row names the agent's brand (${line})`);
+      await end({ page, errors }, 'Open it');
+    }
+  }
+  {
+    const p = await run(false);
+    ok(!p.opened, '#6310 any other agent: Updates stays as it was');
+    ok(p.errors.length === 0, `#6310 any other agent: no console errors (${p.errors[0] ?? 'none'})`);
+    await p.page.close();
   }
 }
 

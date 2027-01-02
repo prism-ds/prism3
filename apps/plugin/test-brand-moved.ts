@@ -216,6 +216,8 @@ console.log('\nthe result says what Theme did with a description somebody set (#
   console.log = log;
   const has = (r: any, line: string): boolean => [...(r?.lines ?? []), r?.summary ?? ''].some((l: string) => l.includes(line));
   ok(has(kept, `Kept the description somebody set on 1 variable: ${v.name}`), `#7102 result/kept: named in the panel's result (${JSON.stringify(kept?.lines?.slice(-4))})`);
+  // MUTATION: `kept` off the panel's `apply-result` (main.ts) → this line.
+  ok(kept?.kept === `Kept the description somebody set on 1 variable: ${v.name}`, `#7203 result/kept: and sent on its own, for the finished row (${JSON.stringify(kept?.kept)})`);
   ok(has(first, `Replaced the description on 1 variable, and Prism3 can’t tell if somebody set it: ${v.name}`) && v.description === was, `#7102 result/unsure: and so is one it wrote over and couldn't tell (${v.description})`);
   ok(logs.includes(`[prism3 #7102] ${v.name}: description kept as set by hand`) && logs.includes(`[prism3 #7102] ${v.name}: description replaced, and may have been set by hand`), `#7102 result/in the run log: each variable, since the result names three (${logs.filter((l) => l.includes('#7102')).join(' | ')})`);
 }

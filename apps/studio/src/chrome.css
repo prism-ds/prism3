@@ -844,7 +844,7 @@ button.sg-tcopy { cursor: pointer; line-height: inherit; margin: 0; user-select:
 .p3-op-notes, .p3-op-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-050); min-width: 0; }
 .p3-op-note { display: flex; align-items: baseline; gap: var(--p3-space-075); min-width: 0; }
 .p3-op-note > .p3-op-mark { align-self: center; }
-.p3-op-mark[data-state="note"], .p3-op-mark[data-state="skip"] { color: var(--p3-icon-2); }
+.p3-op-mark[data-state="note"], .p3-op-mark[data-state="skip"], .p3-op-mark[data-state="stopped"] { color: var(--p3-icon-2); }
 .p3-op-note-say { min-width: 0; overflow-wrap: anywhere; }
 .p3-op-note-step { font-weight: var(--p3-fw-emphasis); }
 .p3-op-step { min-width: 0; }
@@ -3051,6 +3051,7 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-upd-receipt-title > .p3-ico { flex: none; color: var(--p3-ok-icon); }
 .p3-upd-receipt[data-kind="warn"] .p3-upd-receipt-title > .p3-ico { color: var(--p3-warn-icon); }
 .p3-upd-receipt[data-kind="bad"] .p3-upd-receipt-title > .p3-ico { color: var(--p3-bad-icon); }
+.p3-upd-receipt[data-kind="stopped"] .p3-upd-receipt-title > .p3-ico { color: var(--p3-icon-2); }
 /* #4992 S4: the read after open (or an agent's Capture baseline or Adopt) heads the Queue while it goes (History too until #5824). */
 .p3-upd-reading { display: grid; gap: var(--p3-space-050); padding-bottom: var(--p3-space-050); }
 .p3-upd-reading > p { margin: 0; }
@@ -3431,3 +3432,7 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-start-agentdoes { margin: var(--p3-space-100) 0; padding-left: var(--p3-space-300); }
 .p3-start-check { display: inline-grid; justify-items: center; margin: 0 0 var(--p3-space-150); padding: var(--p3-space-150) var(--p3-space-300); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-md); }
 .p3-start-checknumber { font-size: calc(2 * var(--p3-fs-14)); font-variant-numeric: tabular-nums; color: var(--p3-text); }
+
+/* #6310 (Q-AG7 A): the Theme row's line for an agent's brand. */
+.p3-upd-agentline { display: flex; align-items: center; gap: var(--p3-space-075); }
+.p3-upd-agentdot { width: var(--p3-space-150); height: var(--p3-space-150); }

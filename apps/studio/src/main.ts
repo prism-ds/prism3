@@ -45,7 +45,8 @@ import { badgeParts, badgeSum } from './state/update-file';
 import { activitySteps, fileHistory, onRunsKeptHere, runsKeptHere, kindOf, ENDING_COPY, OP_TITLE, ROW_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { startSaid, startEnded, startStepOf, NOTHING_DONE, stepsShown, type StartDone, type StartRead } from './state/start-steps';
 import { starterToAdd } from './state/starter-set';
-import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
+import { agentLinkOff, agentNotAwaited, agentOpensUpdates } from './shell/start-agent';
+import { openUpdateFile, updatesShown, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
 import type { BrandMovedLend } from './shell/brand-moved';
@@ -501,6 +502,8 @@ const startRead = (): StartRead => {
     origin: provenance.origin, name: shownName(brandState), color: hex(oklchToRgb(brandState.primary)), themed: fileThemed === true, present: f && !f.error ? f.present.length : null,
     total: c?.length ?? 0, done: startDone,
     running: k && now ? { step: k, line: now.line ?? '', clock: now.clock, stopping: updateRun!.stopping, stop: updateFileLend.read().stopLabel() ?? 'Stop',
+      // #7206: in setting the file up, Stop has something to stop only while a step of the run comes after it and Theme.
+      last: k === 'setup' ? !updateRun!.steps.some((s) => startStepOf(s) !== 'setup') : !!updateFileLend.read().stopLast(),
       ...(k === 'sets' ? { at: now.built.length + part, of: Math.max(run?.ids.length ?? 1, 1) } : { at: mine.filter((s) => updateRun!.results.some((r) => r.step === s)).length + part, of: mine.length }) } : null,
     off: updateRun ? null : writeOff() ?? (host.agentWrite ? UPDATE_COPY.agentWaits : null),
   };
@@ -543,7 +546,7 @@ const startLend = (): StartLend => ({
   open: () => !firstRun(),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
-  ...(PRISM3_HOST === 'figma' ? { agent: { read: () => host.agentSeen, connect: (on) => commit.setAgentLink(on), openList: () => commit.openAgentApps() } } : {}),
+  ...(PRISM3_HOST === 'figma' ? { agent: { read: () => host.agentSeen, connect: (on) => { linkPressed(on); commit.setAgentLink(on); }, openList: () => commit.openAgentApps() } } : {}),
   ...(PRISM3_HOST === 'figma' ? { steps: {
     shown: startWaits,
     read: startRead,
@@ -602,6 +605,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   const prev = host;
   host = reduce(prev, m);
   if (PRISM3_HOST === 'figma') startAgentWorks(!!host.agentWrite && SETS_UP.has(host.agentWrite.cmd));   // #6310 (Q-ST2 A)
+  // #6310 (Q-AG3 B): the one time Updates opens by itself, for a person who began from Start's card.
+  if (PRISM3_HOST === 'figma' && m.kind === 'agent-started' && m.writes && SETS_UP.has(m.cmd) && agentOpensUpdates()) openWhenNotTyping();
+  if (PRISM3_HOST === 'figma' && m.kind === 'agent-link-state' && !m.state.on) { turnedOff = false; agentLinkOff(); }
   // #2879: any answer to the restore ends "Reading this file"; the library answer opens its home below.
   if (home?.kind === 'reading' && (m.kind === 'restore-input' || m.kind === 'restore-input-error' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-library')) home = null;
   // #4469: Export manifest's answer, downloaded as it lands. DRAFT file name, for owner approval.
@@ -660,6 +666,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #6713: Theme's own write moves what is due as a brand change does, so an open Queue takes the count that covers it.
   // #6725: and so does an agent's write, which ends for the panel with `agent-finished` alone.
   if (m.kind === 'apply-result' || (m.kind === 'agent-finished' && prev.agentWrite?.id === m.id)) brandMoved(); else if (DUE_AFTER.has(m.kind)) recountDue();
+  // #7203: a write can leave a table behind its variables, and the catalog held says how the file stood before it. The drawer
+  // reads it as it opens and on Check again, so one left open after Theme listed no style guides while Docs did.
+  if (commit.isFigma && host.styleGuideCatalog && !updateRun && (m.kind === 'apply-result' || (m.kind === 'agent-finished' && prev.agentWrite?.id === m.id))) commit.requestStyleGuideCatalog();
   // #5411: style guides just set to None, or a clean-up answered: the host reads again which tables Clean up offers.
   if (commit.isFigma && guidesNone() && (m.kind === 'style-guide-cleanup-result' || (m.kind === 'doc-settings' && readSaved(prev.docSettings?.styleGuide)?.choice !== 'none'))) commit.requestStyleGuideCatalog();
   // #2956: "Turn off updates" / "Turn updates back on" answered, written or not: Update file reads the file again, against
@@ -706,14 +715,17 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // brand the engine refuses is no last save and Reset falls back to the last load. Held or loaded, it is the file's.
   // The bar's Reset tile is drawn all the time (owner decision B), so a seed repaints it: a held read changes no brand.
   if (m.kind === 'restore-input' && (effect === 'loadBrand' || late)) { lastApplied = savedFrom(m.input); barChanged(); }
-  if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; heldSent = m.sent ?? 0; heldForStart = typedOnStart; hostChanged(); syncErrorBar(); }
+  if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; heldSent = m.sent ?? 0; heldForStart = typedOnStart; heldByAgent = byAgent && (!sameBrand || agentBrandAt === provenance); hostChanged(); syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
     const offStart = byAgent && firstRun();
     // #6614 (owner B): the pick is kept for the way back, and stays kept while the agent's brands replace each other untouched.
     const carry = byAgent && agentNote?.keep && agentNote.keep === undoLoad ? agentNote.keep : null;
     const keep = pickedOnStart ? stashForLoad(shownName(brandState), true) : carry;
+    // The same brand sent again (an override, #3394) is still whoever's it was; a new one by number is the agent's.
+    const wasAgents = agentBrandAt === provenance;
     loadBrand(storedInput(m.input), { kind: 'file' }, !sameBrand);
+    if (byAgent && !lastError && (!sameBrand || wasAgents)) agentBrandAt = provenance;
     if (!lastError && (offStart || keep)) {
       // Reset's Undo takes it back, so nothing an earlier reset left goes with it: not the right-to-left sets it took out of
       // the queue (#6776), nor a file brand that didn't open before this one arrived.
@@ -1599,6 +1611,8 @@ const keepThisTabs = (): void => {
  *  kept is offered on a card, never applied by itself. The main thread holds it (`apps/plugin/src/kept-edits.ts`). */
 let keptRead: { file: string; session: string; sets: readonly unknown[] } | null = null;
 subscribe('page', () => { if (page === 'start') recallOffers(); });
+// #6310: a brand chosen by hand and taken off Start is the person going on without an agent.
+if (PRISM3_HOST === 'figma') subscribe('page', () => { if (page !== 'start' && !firstRun() && provenance.origin.kind !== 'file') agentNotAwaited(); });
 /** Set once the kept work and the file's own brand have both been heard, and what is offered is known. */
 let keepReady = false;
 let notRead = false;
@@ -2406,6 +2420,46 @@ let heldMigrated: Message | null = null;
 /** #6009: the held brand's number, which the host is told once it loads; 0 for the boot read. */
 let heldSent = 0;
 let migratedNote: Message | null = null;
+/** A control somebody types in. */
+const typesIn = (n: Element | null): n is HTMLElement => !!n && n.matches('textarea, [contenteditable="true"], input:not([type]), input[type="text"], input[type="search"], input[type="number"]');
+/** A press is on its way: the mouse is down, or a tap is being turned into one. A field loses the keyboard here, before the
+ *  press has reached its button. */
+let pressing = false;
+/** The person turned the link off and the host hasn't said so yet: a slow host doesn't open Updates (#6310). */
+let turnedOff = false;
+const linkPressed = (on: boolean): void => { turnedOff = !on; if (!on) agentLinkOff(); };
+// `main.ts` is imported with no window too (#5013).
+if (PRISM3_HOST === 'figma' && typeof window !== 'undefined') {
+  window.addEventListener('mousedown', () => { pressing = true; }, true);
+  for (const t of ['mouseup', 'dragend'] as const) window.addEventListener(t, () => { pressing = false; }, true);
+  window.addEventListener('p3-agent-link', (e) => linkPressed((e as CustomEvent<{ on: boolean }>).detail.on));
+}
+/** How long after a press the host has to answer it: one that turned the link off is heard before Updates looks. */
+const PRESS_ANSWER_MS = 500;
+/** #6310 (Q-AG3 B): Updates holds the page and takes the keyboard, so while somebody is typing it stays shut, the rail
+ *  showing the run, and opens when they leave the field. Leaving by a press waits for that press to do its own job first. */
+const openWhenNotTyping = (): void => {
+  const field = document.activeElement;
+  if (!typesIn(field)) { openUpdateFile(); return; }
+  field.addEventListener('blur', () => {
+    const since = updatesShown();
+    const look = (): void => {
+      // A second press on its way is waited for as the first was: the click runs in the same turn as `mouseup`, so a
+      // timer set there comes after it.
+      if (pressing) { window.addEventListener('mouseup', () => setTimeout(look, PRESS_ANSWER_MS), { once: true, capture: true }); return; }
+      // Opened meanwhile, or the link off: there is nothing left to open.
+      if (updatesShown() === since && !turnedOff && host.agentSeen?.on !== false) openWhenNotTyping();
+    };
+    if (!pressing) { setTimeout(look, 0); return; }
+    window.addEventListener('mouseup', () => setTimeout(look, PRESS_ANSWER_MS), { once: true, capture: true });
+  }, { once: true });
+};
+/** #6310 (Q-AG7 A): the load that put an agent's brand on screen; it names the brand in Updates until another load or an edit. */
+let agentBrandAt: typeof provenance | null = null;
+const agentBrand = (): { readonly name: string; readonly color: string } | null => (agentBrandAt === provenance && !isDirty(brandState, provenance)
+  ? { name: shownName(brandState), color: hex(oklchToRgb(fitSrgb(brandState.primary))) } : null);
+/** #6310: the held brand is one an agent wrote, not the person's own sent back after a change of color. */
+let heldByAgent = false;
 /** #6310: the held brand waits for what was typed on Start, not for an edit. */
 let heldForStart = false;
 /** #6310: what the card says of the agent's brand on screen; `keep` is the pick it replaced, or null when it replaced none. */
@@ -2439,6 +2493,7 @@ const heldRestoreLoaded = (): void => {
     if (heldMigrated) noteUpdated(heldMigrated);
     // #6009: the host is told the panel shows the file's brand, and Undo load tells it that it is off again (#6141).
     if (heldSent) {
+      if (heldByAgent) agentBrandAt = provenance;   // an agent's own, opened from the card that held it (#6310)
       commit.postBrandTaken(heldSent);
       if (undoLoad) undoLoad = { ...undoLoad, taken: heldSent };
     }
@@ -2673,6 +2728,8 @@ let docsLast: DocsLast | null = null;
 /** #6865: why the running or last Update file's Style guides step left specimens unbound, in the host's sentence; null
  *  when it left none. The step went on. */
 let guidesShort: string | null = null;
+/** #7203: what the run's Theme and Style guides steps kept of somebody's own, for their finished rows. */
+let runKept: Partial<Record<StepKey, string>> = {};
 const OUTPUT_OF_STEP: Partial<Record<StepKey, DocsOutput>> = { update: 'usage', guides: 'guides', specs: 'specs', cover: 'cover' };
 const docsEnded = (r: UpdateRun, stopped: boolean): DocsLast | null => {
   const failed = r.results.filter(stepFailed), missed = [...docsMissed(r.results)], skipped = r.steps.slice(r.results.length);
@@ -2729,9 +2786,10 @@ const beginRun = (r: UpdateRun): void => {
   updateRun = r;
   docsLast = null;
   guidesShort = null;
+  runKept = {};
   activityRun = { n: ++activityRuns, ...(r.docs ? { docs: true as const } : {}), steps: [...r.steps], ended: [], done: false, kind: null, verdict: null };
   stripRun = startStripRun(Date.now());
-  commit.postUpdateRun(activityRuns, true, { steps: r.steps, docs: !!r.docs });   // #6722: before its first part
+  commit.postUpdateRun(activityRuns, true, { steps: r.steps, docs: !!r.docs, ...(r.sets.length ? { adds: r.sets } : {}) });   // #6722: before its first part
   writesMoved();
 };
 /** #5410: Docs' style guides are set to None, as the host last said. */
@@ -2791,7 +2849,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     startDrewLast = startDrawsAll(updateRun);
     if (PRISM3_HOST === 'figma' && startWaits()) {
       const built = steps.includes('sets') ? lastRun?.run.results.filter((x) => x.result !== 'failed').length ?? 0 : 0;
-      startDone = startEnded(startDone, updateRun, stripRun ? elapsed(ended - stripRun.startedAt) : '', built);
+      startDone = startEnded(startDone, updateRun, stripRun ? elapsed(ended - stripRun.startedAt) : '', built, stripRun ? ended - stripRun.startedAt : 0);
       said = startSaid(startDone, updateRun, built);
     }
     // #3326 PR 2: the run's row reads the run's verdict, its tone and its words (#3170), or, with no clock, its steps'.
@@ -2809,11 +2867,14 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     if (line) commit.noteActivity('update', line.tone === 'ok', line.what, [line.n, line.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)],
       { steps: activitySteps(runReading()) });
     if (updateRun.docs) docsLast = docsEnded(updateRun, line?.stopped ?? false);
+    const guidesReached = updateRun.results.some((x) => x.step === 'guides');
     stripRun = null;
     updateRun = null;
     updatePhase = null;
     // #5413: a run with no Style guides step settles a record from before the choice too; that step keeps its own.
     if (!steps.includes('guides')) keepGuides([]);
+    // #7203: a run that reached no Style guides step, with none in it or stopped or failed before it, reads the tables again.
+    if (commit.isFigma && steps.includes('theme') && host.styleGuideCatalog && !guidesReached) commit.requestStyleGuideCatalog();
     writesMoved();
     // Q2909.8 A: what is due now, and the hand edits after it, so the badge and the statuses follow the run.
     setHost({ handPass: 'running', handEdits: new Map(), updateCheck: null, updateProgress: null });
@@ -2875,6 +2936,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   // #4876: a run that drew every spec, some with a note, did all it was asked (`completed`).
   if (step === 'specs' && m.kind === 'component-update-result') { endStep(m.ok, m.headline, m.completed, true); return; }
   if (step === 'theme' && m.kind === 'apply-result') {
+    if (m.kept) runKept = { ...runKept, theme: m.kept };
     if (!m.ok && m.brandMoved) runAsked = { run: updateRun!, activity: activityRun };
     endStep(m.ok, m.headline, false, true, null, null, null, 0, !m.ok && (m.brandMoved || m.collisions) ? { asked: true } : {});
     return;
@@ -2924,6 +2986,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
     keepGuides(m.ok || (m.short && !m.stopped) ? guidesDrawn : []);
     guidesDrawn = [];
     guidesShort = m.short ?? null;
+    if (m.kept) runKept = { ...runKept, guides: m.kept };
     endStep(m.ok, m.headline, !!m.short, true);
     // #4762 (re-review finding 3): the file's tables as the run left them. The catalog the step read still marks the
     // tables it redrew as changed, so without a fresh one the badge kept counting ", style guides" until Update file or
@@ -3118,7 +3181,7 @@ let updatesOffTheme = false;
 const goToStart = (): void => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), moves: dueCovers, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, waits: runWaits || loadAsked, off: writeOff(), noBrand: noBrand(), brandLoads, savedBrand: lastApplied,
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), moves: dueCovers, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, waits: runWaits || loadAsked, off: writeOff(), noBrand: noBrand(), brandLoads, savedBrand: lastApplied, agentBrand: agentBrand(),
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     layersGone: host.layersGone, themeEdits: host.themeEdits, handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,
@@ -3128,6 +3191,7 @@ const updateFileLend: UpdateFileLend = {
     // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.
     guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? guidesRunOf(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)).size : null,
     guidesRead: host.styleGuideCatalog,
+    keptOf: (step) => runKept[step] ?? null,
     usageSheets: usageSheetsOf(host.docsState?.state?.usage),
     guidesOff: guidesNone() ? [...host.styleGuideCatalog?.catalog.removable ?? [], ...(host.styleGuideCatalog?.catalog.edited ?? []).map((t) => ({ ...t, why: t.unrecorded ? 'unchecked' as const : 'edited' as const }))] : [],
     // #4992 S4 (B4): the run that ended, for the drawer's Done receipt: History's reading of it, and each set the build
