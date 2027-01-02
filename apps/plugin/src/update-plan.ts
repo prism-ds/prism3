@@ -258,6 +258,14 @@ export type Breaking =
 export type MemberState = 'current' | 'update' | 'handEdited' | 'unstamped' | 'noBaseline' | 'revisionUnknown';
 
 type Change = { part: string; field: string; from: string; to: string; members: number; sample: string[] };
+/** #6418: every variant each change was found on. Beside the preview and not in it: what is posted and hashed names the first three. */
+const variants = new WeakMap<Change, Set<string>>();
+const foundOn = (c: Change, member: string): void => {
+  if (c.sample.length < 3) c.sample.push(member);
+  variants.set(c, (variants.get(c) ?? new Set()).add(member));
+};
+/** Was this change found on any of these variants? */
+export const changesOn = (c: Change, members: readonly string[]): boolean => { const on = variants.get(c) ?? new Set(c.sample); return members.some((m) => on.has(m)); };
 type Prop = { name: string; type: string; from?: string; to?: string };
 type Choice = 'drops' | 'handEdits' | 'noBaseline' | 'axisCollapse';
 
@@ -1623,7 +1631,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `${part}\u0000${d.field}\u0000${d.actual}\u0000${d.expected}`;
       const c = changes.get(k) ?? { part, field: d.field, from: d.actual, to: d.expected, members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     for (const mv of moves) {
@@ -1633,7 +1641,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `${mv.from}\u0000${MOVES}\u0000\u0000${into}`;
       const c = changes.get(k) ?? { part: mv.from, field: MOVES, from: '', to: into, members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     // A slot the plan names another component for (#3076): the apply moves the set's default there.
@@ -1662,7 +1670,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `${part}\u0000children\u0000present\u0000removed`;
       const c = changes.get(k) ?? { part, field: 'children', from: 'present', to: 'removed — Prism3 no longer builds it', members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     const dropped: { part: string; file: string }[] = [];
@@ -1673,7 +1681,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `${part}\u0000fill\u0000${file}\u0000none`;
       const c = changes.get(k) ?? { part, field: 'fill', from: file, to: 'none', members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     for (const f of m.drawn ?? []) {
@@ -1681,7 +1689,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `${f.part}\u0000${f.field}\u0000${f.file}\u0000${f.want}`;
       const c = changes.get(k) ?? { part: f.part, field: f.field, from: f.file, to: f.want, members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     if (rx && rxv.differs) {
@@ -1690,7 +1698,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `.\u0000${REACTIONS}\u0000${from}\u0000${to}`;
       const c = changes.get(k) ?? { part: '.', field: REACTIONS, from, to, members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     for (const f of nested) {
@@ -1699,7 +1707,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `${f.part}\u0000nestVariant\u0000${from}\u0000${to}`;
       const c = changes.get(k) ?? { part: f.part, field: 'nestVariant', from, to, members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     // A STRUCTURAL UPDATE ON A MEMBER EDITED BY HAND (#2956 point 2, owner decision 2026-10-23: skip the member and
@@ -1721,7 +1729,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = '.\u0000stamp\u0000\u0000';
       const c = changes.get(k) ?? { part: '.', field: 'stamp', from: planMoved ? 'an earlier version of Prism3' : 'an earlier executor revision', to: 're-applied — no field-level difference visible', members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     if (edit) {

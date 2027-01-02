@@ -78,7 +78,7 @@ import { isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type Pa
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { WHY, type Reason } from './update-reasons';
-import { uncheckedIn, uncheckedLine, drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, renamedIconsLine, type RenamedIcon, removedPropertiesLine, renamedPropertiesLine, ownDefaultsLine, ownOptionsLine, type OwnDefault, type HostSetView } from './update-plan';
+import { changesOn, uncheckedIn, uncheckedLine, drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, renamedIconsLine, type RenamedIcon, removedPropertiesLine, renamedPropertiesLine, ownDefaultsLine, ownOptionsLine, type OwnDefault, type HostSetView } from './update-plan';
 import { cantMove, moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -333,6 +333,8 @@ export type SetOutcome = {
    *  `conflict`): the members that hold them, and each change the update left out, as `part field`. The verdict names
    *  them, and the set's ledger entry carries them, so Update file lists it under Kept edits. Absent when none. */
   held?: { members: string[]; changes: string[] };
+  /** #6418 — where some of those variants hold a layer added, renamed or deleted, which no choice writes: what they keep out, apart from the rest. */
+  heldByLayers?: { left: { members: string[]; changes: string[] }; rest?: { members: string[]; changes: string[] } };
   /** Verify (a): every identity change the dry run did not list. */
   identity: string[];
   /** Verify (b): every field the updated members still differ from their plans in. */
@@ -714,13 +716,11 @@ export const heldOf = (p: SetPreview, members: ReadonlyMap<string, { accept?: bo
   }
   return names.size ? { members: [...names], changes: [...changes] } : null;
 };
-/** #6418: the same of the variants left whole for the edits on them, whatever was chosen: every change the dry run found on them, or, where it sampled
- *  none of them for one, every change it found. */
+/** #6418: the same of the variants left whole for the edits on them, whatever was chosen: every change the dry run found on them. `null` where they are
+ *  behind in their version alone, as no value is held back. */
 const leftBehind = (p: SetPreview, members: readonly string[], plans: ReadonlyMap<string, AnatomyPlan>): { members: string[]; changes: string[] } | null => {
-  if (!members.length) return null;
-  const all = p.changes.filter((c) => c.field !== 'stamp'), mine = all.filter((c) => c.sample.some((m) => members.includes(m)));
-  // Behind in its version alone: no value is held back.
-  return all.length ? { members: [...members], changes: [...new Set((mine.length ? mine : all).flatMap((c) => changeWords(c, plans.get(members[0]!)?.root)))] } : null;
+  const mine = p.changes.filter((c) => c.field !== 'stamp' && changesOn(c, members));
+  return mine.length ? { members: [...members], changes: [...new Set(mine.flatMap((c) => changeWords(c, plans.get(members[0]!)?.root)))] } : null;
 };
 /** The plan node a member-relative path names (`.` the member, then child names joined by `/`). */
 const nodeAt = (n: AnatomyPlan['root'] | undefined, path: string): AnatomyPlan['root'] | undefined => {
@@ -1148,8 +1148,13 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   if (unlisted) { out.unlisted = unlisted; out.listed = new Set(work.kept.map((k) => k.member).filter((m) => !work.members.get(m)?.accept)).size; }
   if (work.edits) out.edits = work.edits;
   const plans = new Map(t.plans.map((x) => [planComponentName(x), x] as const));
-  const held = [heldOf(p, work.members, opts.handEdits, plans, partRenames(t.def, opts.ledger)), leftBehind(p, work.behind.filter((m) => work.around.includes(m)), plans)].filter((x) => !!x);
-  if (held.length) out.held = { members: [...new Set(held.flatMap((x) => x.members))], changes: [...new Set(held.flatMap((x) => x.changes))] };
+  // #6418: apart, the variants with a layer added, renamed or deleted, which no choice writes.
+  const left = work.behind.filter((m) => work.around.includes(m)), layered = new Set(p.handEdits.filter((h) => h.structural).map((h) => h.member));
+  const byChoice = [heldOf(p, work.members, opts.handEdits, plans, partRenames(t.def, opts.ledger)), leftBehind(p, left.filter((m) => !layered.has(m)), plans)], byLayers = leftBehind(p, left.filter((m) => layered.has(m)), plans);
+  const both = (l: readonly (SetOutcome['held'] | null)[]): SetOutcome['held'] => { const x = l.filter((y) => !!y); return x.length ? { members: [...new Set(x.flatMap((y) => y.members))], changes: [...new Set(x.flatMap((y) => y.changes))] } : undefined; };
+  const held = both([...byChoice, byLayers]), choosable = both(byChoice);
+  if (held) out.held = held;
+  if (byLayers) out.heldByLayers = { left: byLayers, ...(choosable ? { rest: choosable } : {}) };
 
   // ── MERGES (#3392), before anything else is written: a member an axis the ledger merges collapses onto the coordinate of the
   // member it merges into. Every instance of it placed in the file is moved onto that member, at the width it had and with
@@ -2524,11 +2529,12 @@ const keptProps = (o: SetOutcome): string => {
 
 /** #3421 (Q39 A; the owner's Q3421.2 A, 2026-11-05): one set's held changes. #4437 (the owner, 2026-12-17): the list is
  *  capped by Update file's own `andList`, "A, B and N more", so a set with many kept changes stays one readable line; the
- *  count before it still says how many. DRAFT (#4437): the capped form. */
-export const heldLine = (set: string, h: { members: readonly string[] | number; changes: readonly string[] }): string => {
+ *  count before it still says how many. DRAFT (#4437): the capped form. DRAFT (#6418): `layers`, of variants left for a layer added, renamed or deleted:
+ *  Use Prism3's leaves those as well, so the line says what does end it. */
+export const heldLine = (set: string, h: { members: readonly string[] | number; changes: readonly string[] }, layers = false): string => {
   const k = typeof h.members === 'number' ? h.members : h.members.length;
   const named = andList(h.changes);
-  return `${set}: hand edits kept on ${n(k, 'variant')} keep out ${h.changes.length} of Prism3's values (${named}). Listed under Kept edits until Use Prism3's is chosen for it, or its edits stop being listed.`;
+  return `${set}: hand edits kept on ${n(k, 'variant')} keep out ${h.changes.length} of Prism3's values (${named}). Listed under Kept edits until ${layers ? `${k === 1 ? 'the change to its layers is' : 'the changes to their layers are'} undone in Figma` : "Use Prism3's is chosen for it, or its edits stop being listed"}.`;
 };
 
 /** #4437 (the owner, 2026-12-17; DRAFT (#4437), the words drafted on #4162): the as-built record the update wrote was
@@ -2800,7 +2806,9 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
     }
     if (o.strokesUnsure) lines.push(`${o.set}: ${strokesUnsureLine(o.strokesUnsure, true)}.`);
     // #3421 (Q39 A; DRAFT wording, Q3421.2): the changes kept hand edits held back, by set, member count and change.
-    if (o.held) lines.push(heldLine(o.set, o.held));
+    const rest = o.heldByLayers ? o.heldByLayers.rest : o.held;
+    if (rest) lines.push(heldLine(o.set, rest));
+    if (o.heldByLayers) lines.push(heldLine(o.set, o.heldByLayers.left, true));
     // #5556: where each kept size is used, and how to remove what was left.
     if (o.sizesKept) lines.push(...keptSizeLines(o.set, o.sizesKept));
     if (o.sizesRefused) {
