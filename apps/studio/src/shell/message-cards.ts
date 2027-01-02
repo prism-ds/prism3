@@ -140,9 +140,10 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   /** `keep`: the card focus is on. Behind "1 more" it would not show, so the stack opens (#6946). */
   const draw = (keep: Element | null = null): void => {
     const [first, ...rest] = inOrder();
-    if (!open && rest.some((r) => r.el === keep)) { open = true; openedFor = keep; }
     // The stack that opened for a card shuts when that card goes: nothing else asked for it.
     if (openedFor && ![first, ...rest].some((x) => x?.el === openedFor)) { open = false; openedFor = null; }
+    // Then it opens for the card focus is on now, if shutting would put that one out of sight.
+    if (!open && rest.some((r) => r.el === keep)) { open = true; openedFor = keep; }
     if (!rest.length) open = false;
     if (!first) over = false;
     node.hidden = !first;
