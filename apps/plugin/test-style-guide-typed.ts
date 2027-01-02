@@ -17,6 +17,7 @@
  * INDEPENDENCE (docs/34): what is typed and what should be kept are written here, and a row is found by its token's name. An
  * earlier version's file is made by taking off the record this version adds. MUTATIONS, each failing by name, are in the PR.
  */
+import { guidesKept } from './src/guides-kept';
 import { readFileSync } from 'node:fs';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { ensureDocsParts } from './src/docs-parts';
@@ -67,6 +68,7 @@ for (const layer of ['Name', 'Value 1', 'From 1', 'Value 2']) for (const [what, 
   ok(!!aside && aside.parent.parent.name === 'Earlier docs' && texts(aside).length === rows, `${is}: whole, its heading too`);
   ok(now === s && !texts(now).includes(MINE) && !texts(now).includes('') === !texts(aside ?? now).includes(''), `${is}: and the section in its place says Prism3's words`);
   eq(lines(r), ['1 table you changed by hand is kept in Earlier docs, at the bottom of the page: Style guide — Text (edited)'], `${is}: the run says so`);
+  eq(guidesKept(r), 'Kept 1 table you changed: Style guide — Text (edited)', `#7203 ${is}: and names it for the finished row`);
   eq([lines(await run(f, TEXT)), kept(f).length], [[], 1], `${is}: the next run makes no second copy`);
 }
 {

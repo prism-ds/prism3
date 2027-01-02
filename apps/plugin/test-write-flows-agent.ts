@@ -159,7 +159,7 @@ const updateComponents = flow('Agent › update-components', update, {
   situations: {
     'stop-between': {
       act: async (r) => { await during(r, betweenSets, () => update(r), async () => { r.send({ type: 'agent-stop', id: r.asked.filter((m) => m.type === 'agent-command').at(-1)!.command.id }); }); },
-      expect: { title: null, history: 'With problems', due: ['divider', 'link'], also: [['2: the agent is told it stopped', answered((m) => /stopped/i.test(verdict(m).headline ?? ''))]] },
+      expect: { title: null, history: 'Stopped', due: ['divider', 'link'], also: [['2: the agent is told it stopped', answered((m) => /stopped/i.test(verdict(m).headline ?? ''))]] },
     },
     waits: {
       plant: (r) => setNamed(r, 'divider').children[0].setSharedPluginData(NS, BASELINE_KEY, ''),

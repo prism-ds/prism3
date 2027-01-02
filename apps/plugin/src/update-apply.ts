@@ -47,6 +47,7 @@
  * the nodes kept as hand edits, and its prototype reactions against the ones the plan gives it (#2466), unless they
  * were kept as a hand edit. Either failing makes the verdict a failure.
  */
+import { variantWords } from './edit-list';
 import { instancesInFile } from './live-instances';
 import { failureDetail, leftInFile } from './apply-summary';
 import { missNoteOf } from './miss-note';
@@ -182,11 +183,13 @@ export type UpdateChoices = {
   holdCover?: boolean;
   /** #6824: each set as the person's check read it, and the ones it couldn't update, which aren't in the run. The panel's alone
    *  (`update-sets`). */
-  seen?: Readonly<Record<string, readonly [hash: string, drawn: string]>>;
+  seen?: Readonly<Record<string, readonly [hash: string, drawn: string, edited?: readonly string[]]>>;
   blocked?: readonly string[];
   /** #7086: the sets that would break more than the person was shown, by def (`unshownBreaks`). The panel's alone. */
   more?: readonly string[];
 };
+/** #7203: the variants edited now that the person's check listed no edit on, in the words the panel's list uses. */
+const editedSince = (p: SetPreview, listed: readonly string[]): string[] => [...new Set(p.handEdits.map((h) => h.member))].filter((m) => !listed.includes(m)).map(variantWords);
 const choiceFor = (c: UpdateChoices | undefined, set: string): HandEditChoice => c?.sets?.[set]?.handEdits ?? c?.handEdits ?? 'keep';
 const unlistFor = (c: UpdateChoices | undefined, set: string): ReadonlySet<string> => new Set(c?.sets?.[set]?.unlist ?? []);
 const noRecordFor = (c: UpdateChoices | undefined, set: string): Unrecorded => c?.sets?.[set]?.noBaseline ?? c?.noBaseline ?? ({ overwrite: 'update', accept: 'accept', keep: 'wait' } as const)[choiceFor(c, set)];
@@ -2004,7 +2007,7 @@ export const applyUpdate = async (
       if (p && (then?.[0] !== p.previewHash || then[1] !== drawnOf(p))) differs.add(t.def);
       if (!p || p.updatesOff || changed.has(t.def)) continue;
       // One that can't be updated has nothing due around it, so only its own content is compared: its line gives the real reason.
-      if (!then || then[0] !== p.previewHash || (!p.blockers.length && then[1] !== drawnOf(p))) changed.set(t.def, WHY.changed());
+      if (!then || then[0] !== p.previewHash || (!p.blockers.length && then[1] !== drawnOf(p))) changed.set(t.def, WHY.changed(then?.[2] ? editedSince(p, then[2]) : []));
       // #7086: as the check read it, but that check came after the person's, and lists breaks theirs didn't.
       else if (opts.choices?.more?.includes(t.def)) changed.set(t.def, WHY.breaksMore());
     }

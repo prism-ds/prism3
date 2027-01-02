@@ -59,7 +59,7 @@
  * against the in-memory shim in `test-write-animation-styles.ts`; the real `figma` satisfies it structurally.
  */
 import type { AnimationEntryKind, AnimationEntryRow, AnimationStylesPlan } from '@prism3/engine/figma';
-import { formerAnimationStyleName } from '@prism3/engine/figma';
+import { formerAnimationStyleName, TRAVEL_GUIDE_ONLY_WHY, DRAW_GUIDE_ONLY_WHY } from '@prism3/engine/figma';
 import type { Tick } from './write-figma';
 import { bindingTargets } from './binding-targets';
 import { failureDetail } from './host-detail';
@@ -85,11 +85,14 @@ export const FIGMA_ENTRY_PROPS = {
  *  bottom_right`, and names the side the element slides from or to. `bottom` is the sheet's edge; `below` is the toast's
  *  nudge up from under its rest, which plays as a slide from the bottom. `end` is `right`, by owner decision A on #4768
  *  (2026-12-02, comment 7334551861, moving off Q-4707-1 C): the host has no logical end, and a Figma style holds one
- *  direction, so the end panel enters from and exits to the right, as in a left-to-right product. A right-to-left brand
- *  is a later follow-up. An edge mapped to `null` would stay a named not-carried miss. */
+ *  direction, so the end panel enters from and exits to the right, as in a left-to-right product. A brand with a
+ *  right-to-left script also gets a mirrored style, whose end is `left` (#4823, Q-MH11 A). An edge mapped to `null` would
+ *  stay a named not-carried miss. */
 export const FIGMA_SLIDE_DIRECTIONS: Record<NonNullable<AnimationEntryRow['from']>, string | null> = {
   bottom: 'bottom', below: 'bottom', end: 'right',
 };
+/** The edge a right-to-left twin writes in place of the one above. Only `end` has a side. */
+const RTL_SLIDE_DIRECTIONS: typeof FIGMA_SLIDE_DIRECTIONS = { ...FIGMA_SLIDE_DIRECTIONS, end: 'left' };
 /** How a scale is written on Figma's `Scale` animation (#4690). It has no `scale` property: the 2026-11-29 Mac check on
  *  #4694 (issue comment 7260597183) read its props as `type, axis, amount, wStartWithDivider, wEndWithoutDivider,
  *  hStartWithoutDivider, wEndWithDivider, hStartWithDivider, hEndWithoutDivider, delay, duration, easing`, and an entry
@@ -137,10 +140,12 @@ const percentOf = (scale: number): number => Math.round(scale * 1000) / 10;
 /** What a style doesn't carry, in the plain words the style guide's row says them in (the edge's and the distance's:
  *  DRAFT copy, #2857; the travel's: owner wording, Q-4765-1 A, 2026-12-05). */
 export const NOT_CARRIED = { edge: 'the edge it slides from', distance: 'its own-size distance', travel: 'where it travels from and to' } as const;
-/** Why each is not written, as the report's miss says it. An edge or a distance waits on a host property; a travel's
+/** Why each is not written, as the report's miss says it. An edge waits on a host property, a distance can't be written; a travel's
  *  property is named (RESULT 112) but held by owner decision B on #4765 (the travel's reason: owner wording, Q-4765-2 A). */
 const NOT_CARRIED_WHY: Record<keyof typeof NOT_CARRIED, string> = {
-  edge: "Figma's property for it is not named (#2857)", distance: "Figma's property for it is not named (#2857)",
+  edge: "Figma's property for it is not named (#2857)",
+  // Checked in Figma, 2027-01-01 (#1756): a slide's distance takes a number only, so an element's own size can't be written. DRAFT.
+  distance: 'a Figma slide takes a number, not a share of the element',
   travel: 'how Figma plays a travel is not settled (#4765)',
 };
 /** Where the list rides on the style: Prism3's shared plugin data, as the ownership mark does. */
@@ -210,6 +215,10 @@ export type AnimationStylesResult = {
   /** Q-MF3 A: Prism3's styles under a name the plan no longer has (the travel styles an earlier build wrote), left in
    *  place, in the file's order. */
   noLongerWritten?: string[];
+  /** The general patterns Theme previews that get no style (#2857): those that only travel (`step`, `settle`) and those
+   *  that draw a line (`draw`). */
+  travelOnly?: string[];
+  drawOnly?: string[];
 };
 
 /** Writes the plan. Idempotent: a style is found by name and keeps its identity; its entries are replaced. */
@@ -282,7 +291,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
     const notCarried = new Set<string>();
     const unwritten = (key: keyof typeof NOT_CARRIED, detail: string): void => {
       const what = NOT_CARRIED[key];
-      if (!notCarried.has(what)) misses.push(`${row.name}: ${detail} is not written yet, because ${NOT_CARRIED_WHY[key]}`);
+      if (!notCarried.has(what)) misses.push(`${row.name}: ${detail} is not written${key === 'distance' ? '' : ' yet'}, because ${NOT_CARRIED_WHY[key]}`);
       notCarried.add(what);
     };
     for (const entry of row.entries) {
@@ -333,7 +342,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
       if (entry.distance && 'self' in entry.distance) unwritten('distance', NOT_CARRIED.distance);
       // The edge, as Figma's `direction` (#4707). An edge with no mapping is a miss (none today: `end` is `right` since #4768).
       if (entry.from) {
-        const direction = FIGMA_SLIDE_DIRECTIONS[entry.from];
+        const direction = (row.rtl ? RTL_SLIDE_DIRECTIONS : FIGMA_SLIDE_DIRECTIONS)[entry.from];
         if (!direction) unwritten('edge', `${NOT_CARRIED.edge} (${entry.from})`);
         else if (takes(FIGMA_ENTRY_PROPS.from)) props[FIGMA_ENTRY_PROPS.from] = direction;
       }
@@ -388,7 +397,12 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
   // Q-MF3 A: Prism3's own styles that no row wrote, read after the loop so a style renamed in place is under its new name.
   const planned = new Set(plan.styles.map((r) => r.name));
   const noLongerWritten = local.filter((s) => isMarkedOwned(s) && !planned.has(s.name)).map((s) => s.name);
-  return { written: true, total: plan.styles.length, created, renamed, entries, bound, misses, kept, theirs, noLongerWritten };
+  // The general patterns, whose names have no component in them, are previewed in Theme as the others are, so the run says
+  // when one gets no style (#2857). A component's travel is not listed: its component still gets its other styles.
+  const travelOnly = plan.guideOnly.filter((g) => !g.reduced && !g.element && !g.pattern.includes('/') && g.why === TRAVEL_GUIDE_ONLY_WHY).map((g) => g.pattern);
+  // `draw/in` and `draw/out` are the two halves of `draw`.
+  const drawOnly = [...new Set(plan.guideOnly.filter((g) => !g.reduced && g.why === DRAW_GUIDE_ONLY_WHY).map((g) => g.pattern.split('/')[0]!))];
+  return { written: true, total: plan.styles.length, created, renamed, entries, bound, misses, kept, theirs, noLongerWritten, travelOnly, drawOnly };
 };
 
 /** Apply Theme's summary line for this stage (DRAFT copy, #2857): how many styles, and how many values they don't carry
@@ -412,7 +426,7 @@ const namedFew = (names: readonly string[]): string =>
  *  on #5102): the hand-edited styles it kept, in one line, and each row a stranger's style already holds, the first three
  *  named. Q-MF3 A: Prism3's styles the brand no longer writes, in one line, the first three named (owner-approved 2026-12-07). */
 export const animationStylesLeftNotes = (r: AnimationStylesResult): string[] => {
-  const kept = r.kept ?? [], theirs = r.theirs ?? [], gone = r.noLongerWritten ?? [];
+  const kept = r.kept ?? [], theirs = r.theirs ?? [], gone = r.noLongerWritten ?? [], travel = r.travelOnly ?? [], draw = r.drawOnly ?? [];
   return [
     ...(gone.length ? [`${gone.length} animation ${gone.length === 1 ? 'style' : 'styles'} the brand no longer writes: ${namedFew(gone)}.`] : []),
     // One kept style is "it", two or more "them" (owner decision 2026-12-07, on #5116). The overflow needs more than three,
@@ -420,5 +434,8 @@ export const animationStylesLeftNotes = (r: AnimationStylesResult): string[] => 
     ...(kept.length ? [`Kept your edits to ${kept.length} animation ${kept.length === 1 ? 'style' : 'styles'}: ${namedFew(kept)}. Prism3 didn't rewrite ${kept.length === 1 ? 'it' : 'them'}.`] : []),
     ...theirs.slice(0, 3).map((n) => `${n}: a style of yours already has this name, so Prism3 left it alone.`),
     ...(theirs.length > 3 ? [`${theirs.length - 3} more styles of yours already have Prism3's names, so Prism3 left them alone.`] : []),
+    // Last, since it is about the file's motion, not about a style left alone. DRAFT copy (#2857).
+    ...(travel.length ? [`No Figma style for ${travel.join(' or ')}: ${travel.length === 1 ? 'it moves' : 'each moves'} between two places.`] : []),
+    ...(draw.length ? [`No Figma style for ${draw.join(' or ')}: how a style draws a line isn't settled.`] : []),
   ];
 };

@@ -55,5 +55,13 @@ eq(startEnded(both, run(['guides'], [['guides', false]]), '0:10', 0) === both, t
 const going = startSteps(read({ running: { step: 'setup', line: 'Adding variables…', clock: '0:24', at: 1, of: 2, stopping: false, stop: 'Stop' } }));
 eq([going.lead, going.steps[1].line, going.steps[0].line], ['1 of 3 done.', 'Adding variables · 0:24. Keep this window open until it finishes.', 'From #e4572e.'], 'while it runs, the step says what it is doing');
 
+// #7206: a Stop that was pressed says what it waits for.
+const waiting = startSteps(read({ themed: true, running: { step: 'sets', line: 'Adding Button…', clock: '0:24', at: 1, of: 12, stopping: true, stop: 'Stopping after Button…' } }));
+eq(waiting.steps[2].line, 'Stopping after Button · 0:24. Keep this window open until it finishes.', '#7206 a pressed Stop says what it waits for');
+// #7206: the sets are counted over every run, so their time is too: 4:10 and then 0:06.
+const first = startEnded(both, run(['sets'], [['sets', true]]), '4:10', 12, 250_000);
+const later = startEnded(first, run(['sets'], [['sets', true]]), '0:06', 1, 6_000);
+eq(startSteps(read({ themed: true, done: later })).steps[2].line, '13 components added. Took 4:16.', '#7206 13 components, and the time of both runs');
+
 console.log(`\n${executed - failed}/${executed} passed`);
 if (failed || executed < 20) process.exit(1);

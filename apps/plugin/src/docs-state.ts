@@ -51,8 +51,9 @@ export const usageRow = (f: { choice: OutputChoice; leads: readonly string[]; pa
   for (const id of f.leads) {
     const drawn = f.paneled.includes(id);
     if (!keeps(kept, id)) { if (drawn) out.drawn.push(id); continue; }
-    if (!drawn) { out.toDraw.push(id); continue; }
+    // #7203: before "to draw". No run draws for a set whose updates are off, sheet or no sheet.
     if (f.off[id]) { off.push(id); continue; }
+    if (!drawn) { out.toDraw.push(id); continue; }
     const was = f.was[id], is = f.now(id);
     if (!was || !is) { unknown.push(id); continue; }
     const why: DocsWhy[] = [...panelBehind(id, f.was, f.now), ...(f.moved.includes(id) ? ['moved' as const] : [])];
