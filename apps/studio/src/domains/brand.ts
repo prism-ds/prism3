@@ -25,7 +25,7 @@
  *
  * SEARCH (Q3) filters this panel in place, by each lever's label, description and key.
  */
-import { brandState, currentMode, lastError, rebuild, rp, searchQuery, setCurrentMode, setPage, setSearchHits, subscribe, theme } from '../state/store';
+import { dropTypedNames, brandState, currentMode, lastError, rebuild, rp, searchQuery, setCurrentMode, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import {
   MODE_NAME, MODE_ROWS, ROOT_RE, currentRoot, hcDarkLocked, modesOn, namespaceNote,
   planModeOff, renameNamespace, setModeOff, setModeOn, setName, shownName, takeIdFromName,
@@ -242,6 +242,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     // The full-width dashed add row every growing list ends on (the owner's QA-R1).
     const add = addRowButton('file-brand-add', BRANDS_COPY.add, () => {
       nameNote = null;
+      dropTypedNames();
       const slug = addBrandCopy(main);
       if (slug === null) { refuseBrands(); return; }
       edit('customModes', () => {});

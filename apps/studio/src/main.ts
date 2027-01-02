@@ -118,7 +118,7 @@ import {
   firstRun, setCurrentMode, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
   subscribe, invalidate, refusals, postedInput, sessionBrandWords, putInput, editWithUndo,
   type Mode,
-  bringModeNames, earlierModeNames, modesPosted,
+  bringModeNames, earlierModeNames, modesPosted, dropTypedNames,
 } from './state/store';
 import { brandWords, mergeWords } from './state/report';
 
@@ -1685,6 +1685,8 @@ const showOffer = (o: Offer): void => {
 const resetBrand = (): void => {
   if (!canReset(brandState, provenance, lastApplied)) return;
   brandMenuOpen = false; pendingLoad = null;
+  // Before the press away settles: in the plugin the reset waits on the host, and a typed name must not be saved first.
+  dropTypedNames();
   if (commit.isFigma) { resetAsked = true; barChanged(); commit.requestSavedInput(); }
   else resetWith(null);
 };

@@ -1246,7 +1246,7 @@ const goPlace = async (page, place) => {
   for (const sel of SWEEP_PLACES[place]) await hooks.click(page.locator(sel));
   await page.waitForFunction((p) => document.querySelector('[data-p3="frame"]')?.dataset.place === p, place);
   if (place === 'color-contrast') await openHow(page);
-  if (place === 'color-fills' || place === 'color-interactive') await openFolds(page);
+  if (place === 'color-fills' || place === 'color-interactive' || place === 'type') await openFolds(page);   // Type's menus fold too (#5484)
   await page.evaluate(() => document.fonts.ready);
 };
 /** The places the rendered tab row offers, by the same spelling (`tab-<id>`, then `<id>-sub-<sub>` for a tab with a

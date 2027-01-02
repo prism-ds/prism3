@@ -50,7 +50,7 @@
  * imports `main.ts` (`test-shell-imports.ts`).
  */
 import {
-  brandState, currentMode, getModeLever, getPath, lastError, rp, searchQuery, setPage, setSearchHits, subscribe, theme,
+  brandReplaced, brandState, currentMode, getModeLever, getPath, lastError, rp, searchQuery, setPage, setSearchHits, subscribe, theme, type Mode,
 } from '../state/store';
 import { isDerived } from '../state/verdict';
 import {
@@ -93,7 +93,18 @@ export const familyAuto = (face: string): string => `Auto · follows Light (${fa
 /** #5997: Auto for a text type that takes another's font, naming it. DRAFT, listed in the PR. */
 export const familyFollows = (type: string, face: string): string => `Auto · follows ${type} (${face})`;
 /** The page's own copy (S6.2). APPROVED by the owner on 2026-10-02 unless marked otherwise. */
+/** #5484 (Q-CT6): the two fonts on Type's first view, and the text types each one sets. The split is the drawing's and a DRAFT. */
+const FONT_PAIRS = [
+  { id: 'headings', label: 'Headings', groups: ['display', 'title'] },
+  { id: 'body', label: 'Body', groups: ['body', 'label', 'caption', 'eyebrow'] },
+] as const;
 export const TYPE_COPY = {
+  /** DRAFT: a pair whose text types don't share one font. */
+  fontsMixed: 'Mixed',
+  /** DRAFT (#5484, owner 2026-01-01: A): under a Headings or Body field in the plugin that holds a name not saved. */
+  notSaved: 'Not saved. Press Enter to save it.',
+  notInFigma: '⚠ Not in this Figma. Press Enter to save it anyway.',
+  fontsTitle: 'Fonts',
   libraryLabel: 'Typeface library',
   libraryTip: 'Fonts the brand can use: those in use, and any you add.',
   familiesLabel: 'Font family for each text type',
@@ -299,6 +310,111 @@ const FACE_NAME: Record<string, string> = {
 };
 const NONE = '__none__';   // a sentinel no font family can be called (the legacy page's)
 
+/* ── Headings and Body: a name typed and not saved (#5484) ──────────────────────────────────────
+ * IT LIVES OUTSIDE THE DRAWN PAGE, and `settleFont` alone decides what is saved. It is called by what the person did: Tab,
+ * a click or a press away, Enter, or a name picked from the list. Never by a field's own `change`, `blur` or removal: the
+ * panel redraws under a person who is typing, and removing a focused field fires both. So a redraw, a page or mode change,
+ * the font list arriving and the plugin closing save, drop and announce nothing.
+ *
+ * In the plugin, leaving saves only a name Figma has, in its spelling (owner, 2026-01-01: A); Enter and a pick save what is
+ * there. With no font list yet nothing can be checked, so the name waits for Enter without being called missing. The web
+ * saves what is typed. */
+type FontDraft = { text: string; base: string; left: boolean };
+/** A typed name that isn't saved belongs to one field of one open brand, and lives only while that brand is untouched from
+ *  outside: the key holds the store's replacement count, so a replaced brand's drafts are never read again. `base` is the
+ *  brand's font the name was typed over: once that changes, the draft is gone too. */
+const fontDrafts = new Map<string, FontDraft>();
+const fontKey = (mode: string, pair: string): string => `${brandReplaced}|${mode}|${pair}`;
+/** The mounted page's hooks: its redraw, its note of the key an edit moved, and the host's fonts. */
+const fontPage: { redraw: () => void; edited: (key: string) => void; fonts: () => HostFonts } = { redraw: () => {}, edited: () => {}, fonts: () => ({ hostFonts: [], hostFontStyles: new Map() }) };
+
+/** The two rows in `mode`: the types each lists and sets, and the font they share ('' where they differ). */
+const fontRows = (mode: string): { id: string; label: string; groups: string[]; faces: string[]; shared: string; follows: (g: string) => string | null }[] => {
+  const ty = theme.typography;
+  const fams = ty.familiesByMode?.[mode as Mode] ?? ty.families;
+  /** The type `g` takes its font from while it has none of its own (#5997), or null. */
+  const follows = (g: string): string | null => {
+    const unset = mode === 'light' ? getPath(brandState, `typography.families.${g}`) === undefined : !getModeLever(mode, `families.${g}`);
+    return unset ? followedFamily(mode, g)?.group ?? null : null;
+  };
+  return FONT_PAIRS.map((pair) => {
+    // Each follow (#5997: caption follows body, eyebrow follows label) stays inside its row.
+    const groups = TYPE_GROUP_ORDER.filter((g) => (pair.groups as readonly string[]).includes(g));
+    const faces = groups.map((g) => fams.find((x) => x.group === g)?.stack[0] ?? '');
+    return { id: pair.id, label: pair.label, groups, faces, shared: faces.every((x) => x === faces[0]) ? faces[0]! : '', follows };
+  });
+};
+/** Figma's names are matched by their exact spelling, so a name that differs only in case takes Figma's. */
+const inFigma = (name: string): string | undefined => fontPage.fonts().hostFonts.find((n) => n.toLowerCase() === name.toLowerCase());
+
+/** Says the "not saved" line as it appears. One region for the panel's life, outside what any redraw replaces. */
+let fontRegion: HTMLElement | null = null;
+const sayFont = (text: string): void => {
+  if (!fontRegion) {
+    fontRegion = hook(h('div', 'p3-sr'), 'font-pair-said');
+    fontRegion.setAttribute('aria-live', 'polite');
+    document.body.append(fontRegion);
+  }
+  fontRegion.textContent = text;
+};
+
+const fontEdit = pageEdit((k) => fontPage.edited(k));
+/** THE ONE PLACE a typed or picked name is saved, kept or dropped. `how` is what the person did. */
+const settleFont = (key: string, how: 'leave' | 'enter' | 'pick', picked?: string): void => {
+  const [, mode, pair] = key.split('|') as [string, string, string];
+  const draft = fontDrafts.get(key);
+  // The brand replaced since, a mode that is read-only, or nothing typed or picked.
+  if (key !== fontKey(mode, pair) || isDerived(mode as Mode) || (!draft && picked === undefined)) return;
+  const row = fontRows(mode).find((r) => r.id === pair)!;
+  const typed = (picked ?? draft!.text).trim();
+  const has = inFigma(typed);
+  const face = has ?? typed;
+  // Emptied, nothing new, or typed over a font the brand no longer has: the field shows the brand's, and nothing is written.
+  if (!face || face === row.shared || (picked === undefined && draft!.base !== row.shared)) {
+    fontDrafts.delete(key);
+    sayFont('');
+    fontPage.redraw();
+    return;
+  }
+  if (how === 'leave' && has === undefined && PRISM3_HOST === 'figma') {
+    draft!.left = true;
+    sayFont(`${row.label}: ${fontPage.fonts().hostFonts.length ? TYPE_COPY.notInFigma.slice(2) : TYPE_COPY.notSaved}`);
+    fontPage.redraw();
+    return;
+  }
+  fontDrafts.delete(key);
+  sayFont('');
+  fontEdit('typography.families', () => {
+    // One that follows another of this row is left following it (#5997).
+    for (const g of row.groups) if (!row.follows(g)) setFamily(mode, g, face);
+  });
+  fontPage.redraw();
+};
+
+/** The key of the font field that has the focus, for a press away from it. */
+let fontHeld: string | null = null;
+let fontAway = false;
+/** A press outside the held field's row is the person leaving it; a scroll is not. It is settled after the press is released and its click
+ *  has landed: a redraw between the two would replace what was pressed, and the click would do nothing. */
+const watchFontAway = (): void => {
+  if (fontAway) return;
+  fontAway = true;
+  document.addEventListener('pointerdown', (e) => {
+    const key = fontHeld;
+    if (key === null || (e.target as Element | null)?.closest?.(`[data-font-key="${CSS.escape(key)}"]`)) return;
+    fontHeld = null;
+    const done = (end: Event): void => {
+      window.removeEventListener('pointerup', done, true);
+      window.removeEventListener('pointercancel', done, true);
+      // A cancelled pointer is a finger scrolling, not a press: the field is still the one being typed in.
+      if (end.type === 'pointercancel') { fontHeld = key; return; }
+      setTimeout(() => settleFont(key, 'leave'));
+    };
+    window.addEventListener('pointerup', done, true);
+    window.addEventListener('pointercancel', done, true);
+  }, true);
+};
+
 /** Something drawn that search can hide and a refusal can mark. */
 type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock };
 
@@ -321,6 +437,12 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
 
   const edit = pageEdit((k) => { lastEdited = k; });   // the shared edit (#2487 B5)
   const fonts = (): HostFonts => lend.fonts();
+  fontPage.edited = (k) => { lastEdited = k; };
+  fontPage.fonts = fonts;
+  fontPage.redraw = () => render();
+  watchFontAway();
+  // Gone with the page: its redraw and its note. The drafts stay, and the host's fonts still answer.
+  cleanups.push(() => { fontPage.redraw = () => {}; fontPage.edited = () => {}; fontHeld = null; });
 
   // ── the library ───────────────────────────────────────────────────────────────────────────────
   const library = (): Item => {
@@ -399,6 +521,86 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     wrap.append(line);
     if (addError) wrap.append(hook(stateLine(addError, 'warn'), 'face-add-error'));
     return wrap;
+  };
+
+  // ── Headings and Body (#5484, Q-CT6) ──────────────────────────────────────────────
+  /** One row per pair: a specimen, a type-to-search name field (#113's, over this Figma's fonts; a typed name on the web),
+   *  and what it sets. A pair whose types differ reads Mixed and writes nothing until a name is given. */
+  const fontPairs = (): Item[] => {
+    const mode = currentMode;
+    const f = fonts();
+    return fontRows(mode).map((pair) => {
+      const { groups, faces, shared } = pair;
+      const row = hook(h('div', 'p3-fontpair'), 'font-pair');
+      row.dataset.pair = pair.id;
+      const key = fontKey(mode, pair.id);
+      row.dataset.fontKey = key;
+      const ag = h('span', 'p3-fontpair-ag', 'Ag');
+      ag.dataset.content = '';
+      ag.setAttribute('aria-hidden', 'true');
+      ag.style.fontFamily = stackOf(groups[0]!);
+      const id = `p3-font-${pair.id}`;
+      const lab = h('label', 'p3-field-label', pair.label);
+      lab.htmlFor = id;
+      if (fontDrafts.get(key) && fontDrafts.get(key)!.base !== shared) fontDrafts.delete(key);
+      const draft = fontDrafts.get(key);
+      const field = textField(id, 'font-pair-input', {
+        onInput: (v) => {
+          fontDrafts.set(key, { text: v, base: shared, left: false });
+          // Typing again: what was said of the last name no longer holds.
+          row.querySelector('[data-p3="font-pair-unsaved"]')?.remove();
+          field.el.setAttribute('aria-describedby', `${id}-types`);
+        },
+      });
+      field.el.placeholder = shared ? '' : TYPE_COPY.fontsMixed;
+      field.set(draft ? draft.text : shared);
+      field.el.disabled = isDerived(mode);
+      field.el.addEventListener('focus', () => { fontHeld = key; });
+      const combo = fontCombo(field.el, f.hostFonts, { id: `${id}-font`, list: `font-pair-list`, option: 'font-pair-option', picked: (name) => settleFont(key, 'pick', name) });
+      field.el.addEventListener('keydown', (e) => {
+        // The list takes its own keys first: Escape closes it, and Enter takes the option under the keyboard.
+        if (combo.key(e)) { e.preventDefault(); return; }
+        if (e.key === 'Enter') { e.preventDefault(); settleFont(key, 'enter'); return; }
+        // Once the key has moved the focus on: a redraw inside it would take the focus with the field.
+        if (e.key === 'Tab') { fontHeld = null; setTimeout(() => settleFont(key, 'leave')); return; }
+        // Escape again puts the brand's font back and drops the name.
+        if (e.key === 'Escape' && (field.el.value !== shared || fontDrafts.has(key))) {
+          e.preventDefault();
+          e.stopPropagation();
+          field.el.value = shared;
+          sayFont('');
+          if (fontDrafts.delete(key)) render();
+        }
+      });
+      const says = hook(subLine(groups.map((g) => S63.groupName(g)).join(', ')), 'font-pair-types');
+      says.id = `${id}-types`;
+      field.el.setAttribute('aria-describedby', says.id);
+      const body = h('div', 'p3-field');
+      body.append(lab, combo.el, says);
+      const name = [...new Set(faces.filter(Boolean))].find((x) => !faceStatus(x, f).ok);
+      // A name not saved: said under the field, and part of what describes it.
+      const unsaved = draft?.left ? hook(h('span', 'p3-face-stat'), 'font-pair-unsaved') : null;
+      if (unsaved) {
+        unsaved.dataset.kind = 'warn';
+        unsaved.append(...marked(f.hostFonts.length && !inFigma(draft!.text) ? TYPE_COPY.notInFigma : TYPE_COPY.notSaved));
+        unsaved.id = `${id}-unsaved`;
+        field.el.setAttribute('aria-describedby', `${says.id} ${unsaved.id}`);
+        body.append(unsaved);
+      }
+      if (name && !unsaved) {
+        const missing = faceStatus(name, f);
+        const note = hook(h('span', 'p3-face-stat'), 'font-pair-status');
+        note.dataset.kind = 'warn';
+        note.title = missing.title;
+        note.append(...marked(missing.label));
+        if (!shared) note.append(` (${name})`);   // a Mixed row says which font
+        note.id = `${id}-status`;
+        field.el.setAttribute('aria-describedby', `${says.id} ${note.id}`);
+        body.append(note);
+      }
+      row.append(ag, body);
+      return { el: row, said: `${TYPE_COPY.fontsTitle} ${pair.label} ${groups.join(' ')}`.toLowerCase(), key: 'typography.families' };
+    });
   };
 
   // ── the face for each text type, for the previewed mode ────────────────────────────────────────
@@ -1483,7 +1685,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   // ── the sections ──────────────────────────────────────────────────────────────────────────────
   /** Scale (#3079): the three scale chips, then, with advanced, how headings scale between mobile and desktop. */
   const scaleSection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 2);
+    const el = sectionShell(s.title, s.desc, 3);
     const out: Item[] = [...typeScale()];
     for (const it of out) el.append(it.el);
     const f = fluidBlock();
@@ -1496,7 +1698,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   };
   /** Text types (#3079, Q3079.1 A): one card per text type, in the order every Type table lists them. */
   const typesSection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 4);
+    const el = sectionShell(s.title, s.desc, 5);
     const { light } = modeNow();
     if (!light) el.append(subLine(S63.mobileBrandWide));
     const out: Item[] = [];
@@ -1510,7 +1712,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   };
   /** #5484 (Q-CT16 A): the number behind each weight name, on the first view, titled by the lever's own name (said once). */
   const weightsSection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 3);
+    const el = sectionShell(s.title, s.desc, 4);
     const out = weightRows();
     el.append(out[0]!.el);
     if (out[0]!.block) promoteLever(el, out[0]!.block);
@@ -1518,7 +1720,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   };
   /** Every text type (#3079): the brand-wide settings, drawn only with advanced. */
   const everySection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 5);
+    const el = sectionShell(s.title, s.desc, 6);
     const out: Item[] = [linksBlock(), underline(), spacingNames('lineHeights'), spacingNames('letterSpacings')];
     for (const it of out) el.append(it.el);
     // #5484 (Q-CT1 A): closed and counted, one setting per name it writes.
@@ -1540,9 +1742,16 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     el.append(head);
     return el;
   };
+  /** #5484 (Q-CT6): Headings and Body, first on the page. */
+  const fontsSection = (s: Section): { el: HTMLElement; items: Item[] } => {
+    const el = sectionShell(s.title, s.desc, 0);
+    const out = fontPairs();
+    for (const it of out) el.append(it.el);
+    return { el, items: out };
+  };
   /** TY1 A (#2190): the typeface library, its own section, titled by the lever's own name, which it says once (BG1 A). */
   const librarySection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 0);
+    const el = sectionShell(s.title, s.desc, 1);
     const lib = library();
     el.append(lib.el);
     if (lib.block) promoteLever(el, lib.block);
@@ -1552,7 +1761,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
    *  to all, always shown: the owner (2026-10-03, #2036) keeps the families out of Show advanced, "a major brand
    *  lever". It and the remove button were behind S6.2's fold (Q64). */
   const familiesSection = (s: Section): { el: HTMLElement; items: Item[] } => {
-    const el = sectionShell(s.title, s.desc, 1);
+    const el = sectionShell(s.title, s.desc, 2);
     const out: Item[] = [];
     const fams = families();
     el.append(fams[0].el);
@@ -1561,6 +1770,22 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const a = applyAll();
     el.append(a.el);
     out.push(a);
+    // #5484 (Q-CT6): folded, one setting per text type; Headings and Body above set most of them.
+    foldSection(el, 'type-families', [...el.querySelectorAll<HTMLElement>('[data-p3="family-row"]')].map((n) => ({ el: n })), false);
+    // Code is in neither row above, and the warning naming a missing code font is inside these: the closed line marks it,
+    // as Color's closed lines mark what is wrong.
+    const code = (theme.typography.familiesByMode?.[currentMode] ?? theme.typography.families).find((f) => f.group === 'code')?.stack[0];
+    const st = code ? faceStatus(code, fonts()) : null;
+    const line = el.querySelector<HTMLElement>('.p3-secfold');
+    if (st && !st.ok && line) {
+      // The warning icon alone, so the title row stays one line at 320; its words are the tooltip and the spoken name.
+      const words = st.label.replace(/^[✓⚠✗]\s*/u, '');
+      const bad = hook(h('span', 'p3-secfold-bad'), 'fold-missing');
+      bad.append(glyph('warn'), h('span', 'p3-sr', words));
+      bad.title = st.title;
+      line.prepend(bad);
+      line.setAttribute('aria-label', `${line.getAttribute('aria-label')}, ${words}`);
+    }
     return { el, items: out };
   };
 
@@ -1588,6 +1813,10 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   const render = (): void => {
     // What had focus, found again after the redraw (`keepFocus`, #2487 B5).
     const { key: focusKey, again } = keepFocus(root);
+    // A text field's selection, kept with its focus: Tab into a field selects its value, and a redraw that put the caret
+    // at the end instead made the next keys append to it.
+    const active = document.activeElement;
+    const selection = active instanceof HTMLInputElement && active.type === 'text' && root.contains(active) ? [active.selectionStart, active.selectionEnd] as const : null;
     const typed = root.querySelector<HTMLInputElement>('#p3-face-add')?.value ?? '';
     const scrollTop = host.scrollTop;
     items = [];
@@ -1595,14 +1824,15 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const intro = h('div', 'p3-tintro');
     intro.append(h('p', 'p3-intro', PAGE.intro), jumps());
     const parts: HTMLElement[] = [intro];
-    const [libS, famS, scaleS, weightsS, typesS, everyS] = PAGE.sections;
+    const [fontsS, libS, famS, scaleS, weightsS, typesS, everyS] = PAGE.sections;
+    const px = fontsSection(fontsS);
     const lx = librarySection(libS);
     const fx = familiesSection(famS);
     const sc = scaleSection(scaleS);
     const wt = weightsSection(weightsS);
     const tx = typesSection(typesS);
-    parts.push(lx.el, fx.el, sc.el, wt.el, tx.el);
-    items.push(...lx.items, ...fx.items, ...sc.items, ...wt.items, ...tx.items);
+    parts.push(px.el, lx.el, fx.el, sc.el, wt.el, tx.el);
+    items.push(...px.items, ...lx.items, ...fx.items, ...sc.items, ...wt.items, ...tx.items);
     {
       const ex = everySection(everyS);
       parts.push(ex.el);
@@ -1627,8 +1857,10 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const to = again();
       // #2233: Release pinned sizes is gone once it has worked, so focus stays in Type scale, on its selected chip,
       // the group's one Tab stop, from which the arrows now reach the chips the release enabled.
-      if (to) to.focus({ preventScroll: true });
-      else if (released) root.querySelector<HTMLElement>('[data-p3="type-scale"] [aria-checked="true"]')?.focus({ preventScroll: true });
+      if (to) {
+        to.focus({ preventScroll: true });
+        if (to instanceof HTMLInputElement && selection) to.setSelectionRange(selection[0], selection[1]);
+      } else if (released) root.querySelector<HTMLElement>('[data-p3="type-scale"] [aria-checked="true"]')?.focus({ preventScroll: true });
     }
     if (host.scrollTop !== scrollTop) host.scrollTop = scrollTop;
   };
@@ -1640,11 +1872,11 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     for (const it of shown) it.el.hidden = !!q && !it.said.includes(q);
     const fam = root.querySelector<HTMLElement>('[data-p3="lever-typography-families"]');
     // #3093: the block shows for its own words too (Font families), not only for a text type's row that matches.
-    const famSaid = items.find((it) => it.key === 'typography.families')?.block?.said ?? '';
+    const famSaid = items.find((it) => it.key === 'typography.families' && it.block)?.block?.said ?? '';   // Headings and Body share the key (#5484)
     if (fam) fam.hidden = !!q && !famSaid.includes(q) && !fam.querySelector(':is([data-p3="family-row"], [data-p3="type-arabic"]):not([hidden])');
     // A card hides on its frame, so a section shows while any lever in it sits outside a hidden node.
     for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) s.hidden = false;
-    for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) s.hidden = !!q && ![...s.querySelectorAll<HTMLElement>('.p3-lever')].some((n) => !n.closest('[hidden]'));
+    for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) s.hidden = !!q && ![...s.querySelectorAll<HTMLElement>('.p3-lever, .p3-fontpair')].some((n) => !n.closest('[hidden]'));
     for (const n of root.querySelectorAll<HTMLElement>('.p3-tintro')) n.hidden = !!q;
     for (const n of root.querySelectorAll<HTMLElement>('.p3-nextrow')) n.hidden = !!q;
     searchFolds(root, q);
