@@ -149,6 +149,20 @@ const turnWords = (k: 'blendMode' | 'rotation', v: string): ListedEdit['fields']
 /** #7100: what the layer takes with it where the update removes it. DRAFT words. */
 const marksAt = (live: unknown, path: string): ListedEdit['fields'] => { const n = layerAt(live, path); return n ? marksOn(n).map(([k, v]) => (k === 'blendMode' || k === 'rotation' ? turnWords(k, v) : { what: k === 'annotations' ? 'Annotation' : k === 'exportSettings' ? 'Export settings' : v.includes('READY_FOR_DEV') ? 'Ready for dev' : 'Dev status' })) : []; };
 
+const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
+/** #7263: the numbers a layer holds of its own where its plan binds a variable that comes to another. */
+const ownNumbers = (part: Part, n: SnapNode, ports: Ports, live: unknown, brand: string): string[] => Object.entries(part.bound ?? {}).flatMap(([field, want]) => {
+  let to: unknown;
+  try { to = (ports.varsNamed?.get(brand + want) ?? ports.varsNamed?.get(want as string))?.resolveForConsumer(live).value; } catch { return []; }
+  if (typeof to !== 'number') return [];
+  const bound = (n.boundVariables ?? {}) as Record<string, unknown>;
+  return (field === 'strokeWeight' ? SIDES : field === 'cornerRadius' ? CORNERS : [field])
+    .filter((f) => !bound[f] && !bound[field] && typeof n[f] === 'number' && Math.abs((n[f] as number) - (to as number)) >= 0.02);
+});
+
+/** One paint, shown, at full strength. */
+const solid = (v: unknown): boolean => Array.isArray(v) && v.length === 1 && (v[0] as { visible?: boolean }).visible !== false && ((v[0] as { opacity?: number }).opacity ?? 1) === 1;
+
 const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: ReadonlyMap<string, string>, ports: Ports, brand: string, parts: Map<string, Part>, nodes: Map<string, SnapNode>, causes: ReturnType<typeof handEditCauses>): ListedEdit['fields'] => {
   if (path === REACTIONS_PATH) return [{ what: 'Prototype links' }];
   const own = v.adopted?.get(path), c = own ? { path, via: 'nodes' as const, fields: own.map((f) => RECORDED[f] ?? f) } : causes.find((x) => x.path === path), n = nodes.get(path);
@@ -159,8 +173,11 @@ const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: Read
   if (c?.via === 'art' && !c.fields?.length) return [{ what: 'Artwork' }];
   // A record that holds no fields (from before #5266), or that holds the edit as built (#6969), can't say what moved. What differs from today's plan
   // would be a guess: some of it is Prism3's own, from an earlier version, and some of what a person did isn't in a plan at all.
-  if (!c?.fields?.length) return [{ what: UNSURE }];
-  const moved = c.fields.filter((f) => f !== 'inside' && (f !== 'kids' || !kidsToo));
+  // #7263: but a plain number where the plan names a variable, and not what the variable comes to, is a person's whatever
+  // moved: Prism3 binds it. Those are named.
+  const plain = c?.fields?.length || !part || !n ? [] : ownNumbers(part, n, ports, v.live, brand);
+  if (!c?.fields?.length && !plain.length) return [{ what: UNSURE }];
+  const moved = c?.fields?.length ? c.fields.filter((f) => f !== 'inside' && (f !== 'kids' || !kidsToo)) : plain;
   const out: { what: string; yours?: string; prism3?: string; yoursColor?: string; prism3Color?: string }[] = [];
   for (const [what, fields] of WORDS) {
     const hit = fields.filter((f) => moved.includes(f));
@@ -171,6 +188,9 @@ const fieldsOf = (v: EditedVariant, path: string, kidsToo: boolean, layers: Read
     const a = n ? one(say.map((f) => theirs(f, n, ports, brand))) : null, b = part ? one(say.map((f) => prism3s(f, part, ports, v.live, brand))) : null;
     // The same words on both sides would say nothing differs: a paint's own opacity, say. The setting is named alone.
     const same = !!a && !!b && a.text === b.text;
+    // #7263: except a color that is exactly the one Prism3 plans, solid, beside another setting: an update wrote it onto a
+    // layer it kept, so the record can't yet say so, and it isn't the person's.
+    if (what === 'Color' && same && n && part?.paints?.fills && moved.length > hit.length && solid(n.fills)) continue;
     out.push({ what, ...(a && !same ? { yours: a.text, ...(a.color ? { yoursColor: a.color } : {}) } : {}), ...(b && !same ? { prism3: b.text, ...(b.color ? { prism3Color: b.color } : {}) } : {}) });
   }
   if (moved.some((f) => !WORDS.some(([, l]) => l.includes(f)))) out.push({ what: OTHER });

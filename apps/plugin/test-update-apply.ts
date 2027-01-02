@@ -6614,6 +6614,72 @@ section('disabled fill — a file built before a disabled, unchecked Checkbox or
   }
 }
 
+section('new disabled fill under a hand-set border — a file built before the fill had one, its circle or box restyled by hand (#7263)');
+{
+  // THE FILE AN EARLIER PLUGIN LEFT: the definitions without the disabled fill, every variant's border set to 1px by hand, every variant
+  // stamped before revision 147. The variant's own frame is the circle or box, so the border and the new fill are one layer.
+  // MUTATIONS: without `fillKept` "filled" fails; without the record refreshed in `finishUpdated`, "settled"; without the revision asked in
+  // `takesNewFill`, "taken off"; without `ownNumbers` in `edit-list.ts`, "named".
+  const FILL = 'color/disabled/fill';
+  type Paint = { boundVariables?: { color?: { id: string } } };
+  const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
+  const stampAt = (m: Node, rev: number): void => (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, STAMP_KEY, pdOfMember(m, STAMP_KEY).replace(/\|\d+$/, `|${rev}`));
+  const listOf = async (w: World, id: string, now: AnatomyPlan[]) => (await previewUpdate(w.host, [{ def: id, plans: now }], undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, true)).sets[0];
+  for (const [id, count] of [['checkbox-control', 6], ['radio-control', 12]] as const) {
+    const def = componentDefs.find((d) => d.id === id)!;
+    const radio = id === 'radio-control';
+    const tokens = Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !k.endsWith('.fill.disabled') && !(radio && k === 'disabled.indicator.on-fill')));
+    const control = def.anatomy!.parts.control!;
+    const old = { ...def, tokens: { ...tokens, ...(radio ? { 'disabled.indicator': 'color.disabled.on-fill' } : {}) },
+      anatomy: { ...def.anatomy!, parts: { ...def.anatomy!.parts, control: { ...control, paintSlots: radio ? ['border'] : control.paintSlots } } } } as typeof def;
+    const now = plansOf(id), before = figmaAnatomySet(old, {});
+    const checkedDisabled = (n: string): boolean => /selection=checked.*state=disabled/.test(n);
+    const isDue = (m: Node): boolean => /state=disabled/.test(String(m.name)) && (radio || /selection=unchecked/.test(String(m.name)));
+    /** The old file with the ring on it. `accepted`: as #6969 left one, the records written over the ring, then one update that redraws the
+     *  checked, disabled variants alone, which writes the ring down on the others as a person's. */
+    const file = async (accepted: boolean): Promise<World> => {
+      const w = await world(id, before, { extraVars: now.flatMap((p) => planPaintVars(p.root)) });
+      for (const m of membersOf(w.set())) {
+        for (const k of SIDES) delete (m.boundVariables as Record<string, unknown>)[k];
+        for (const k of ['strokeWeight', ...SIDES]) (m as Record<string, unknown>)[k] = 1;
+        stampAt(m, 146);
+      }
+      if (accepted) {
+        for (const m of membersOf(w.set())) await writeBaseline(m);
+        const between = before.map((p) => { if (!checkedDisabled(planComponentName(p))) return p; const q = structuredClone(p); q.root.paints!.strokes = 'color/disabled/on-fill'; return q; });
+        await confirm(w, [{ def: id, plans: between }]);
+        for (const m of membersOf(w.set())) stampAt(m, 146);
+      }
+      return w;
+    };
+    const fillId = async (w: World) => varIdOf(w, FILL);
+    const filledBy = (m: Node, fid: string): boolean => ((m.fills as Paint[] | undefined) ?? [])[0]?.boundVariables?.color?.id === fid;
+    for (const accepted of [true, false]) {
+      const arm = `new fill/${id} ${accepted ? 'accepted' : 'listed'}`;
+      const w = await file(accepted), fid = await fillId(w);
+      const due = membersOf(w.set()).filter(isDue);
+      ok(due.length === count && due.every((m) => !filledBy(m, fid)), `premise: ${arm}: ${due.length} of ${count} disabled variants have no fill yet`);
+      const seen = await listOf(w, id, now);
+      const words = (seen.editList ?? []).filter((e) => due.some((m) => m.name === e.member)).map((e) => e.fields.map((f) => f.what).join('+'));
+      ok(words.length === count && words.every((x) => (accepted ? x === 'Border width' : x.split('+').includes('Border width'))), `#7263 ${arm}: the list names the border, on all ${count} (${[...new Set(words)].join(' | ')})`);
+      const { res } = await confirm(w, [{ def: id, plans: now }]), v = applyVerdict(res);
+      ok(v.ok, `#7263 ${arm}: the update succeeds (${v.headline})`);
+      ok(due.every((m) => filledBy(m, fid)), `#7263 ${arm}: filled, each disabled variant takes ${FILL} with its border kept (${due.filter((m) => !filledBy(m, fid)).length} without)`);
+      ok(due.every((m) => (m as Record<string, unknown>).strokeTopWeight === 1), `#7263 ${arm}: and the 1px border stays`);
+      ok(!v.lines.join('\n').includes(`fill → ${FILL}`), `#7263 ${arm}: the result doesn't say the fill was kept out`);
+      const after = await listOf(w, id, now);
+      const named = (after.editList ?? []).filter((e) => due.some((m) => m.name === e.member)).flatMap((e) => e.fields.map((f) => f.what));
+      ok(after.counts.update === 0 && !named.includes('Color') && (!accepted || after.counts.handEdited === 0), `#7263 ${arm}: settled, nothing to redraw and the fill isn't called theirs (${JSON.stringify(after.counts)}; ${[...new Set(named)].join(', ') || 'none named'})`);
+    }
+    // One written since 147 had the fill, so a variant without it had it taken off by somebody.
+    const w = await file(true), fid = await fillId(w);
+    const due = membersOf(w.set()).filter(isDue);
+    for (const m of due) stampAt(m, 147);
+    await confirm(w, [{ def: id, plans: now }]);
+    ok(due.every((m) => !filledBy(m, fid)), `#7263 new fill/${id} taken off: a variant stamped at 147 keeps its empty fill (${due.filter((m) => filledBy(m, fid)).length} filled)`);
+  }
+}
+
 section('transparent edge — a file built when it was an unbound black at 0% takes the variable in place (#5637)');
 {
   // The old stroke, by the real executor: a literal black at alpha 0 is the paint the executor wrote before #5637, one solid

@@ -53,7 +53,7 @@ import { failureDetail, leftInFile } from './apply-summary';
 import { missNoteOf } from './miss-note';
 import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetLayout, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
 import { combineOf, coordKey, keptSwitch, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
-import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, partialWriteOf, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
+import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, partialWriteOf, STAMP_KEY, takesNewFill, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
 import { isLibraryIcon, BASELINE_KEY, CORE_ICONS, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauses, nodesByPath, faceMark, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, recordBegun, addingOn, noteAdding, recordLinks, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, propId, writeBaseline } from './member-baseline';
@@ -690,7 +690,7 @@ export const ledgerAfter = (outcomes: readonly SetOutcome[], entryOf: (def: stri
  *  the edits the record, so the set stops being listed. A conflicting edit is one on a node the plan also changes
  *  (`dryRunSet`); each is named by the dry run's own change on that node, `part field`, or by its path where the dry
  *  run lists none. Only members this update configures count: a skipped member is reported as skipped. */
-export const heldOf = (p: SetPreview, members: ReadonlyMap<string, { accept?: boolean }>, choice: HandEditChoice, plans: ReadonlyMap<string, AnatomyPlan> = new Map(), renames: ReadonlyMap<string, string> = new Map()): { members: string[]; changes: string[] } | null => {
+export const heldOf = (p: SetPreview, members: ReadonlyMap<string, { accept?: boolean }>, choice: HandEditChoice, plans: ReadonlyMap<string, AnatomyPlan> = new Map(), renames: ReadonlyMap<string, string> = new Map(), /** #7263: the members whose new fill this run writes although they are kept. */ filled: ReadonlySet<string> = new Set()): { members: string[]; changes: string[] } | null => {
   if (choice !== 'keep') return null;
   const moved = new Map(p.moves.map((m) => [m.from, m.to] as const));
   const names = new Set<string>();
@@ -711,7 +711,7 @@ export const heldOf = (p: SetPreview, members: ReadonlyMap<string, { accept?: bo
     // sizing mode is said as that fill, once, and the count is the panel's. Never dropped: the fill may be sampled elsewhere.
     const root = plans.get(at)?.root;
     const shown = (c: (typeof onPart)[number]) => (SIZING_MODES.includes(c.field) ? onPart.find((f) => FILLS.some((k) => k === f.field && node?.[k] !== undefined) && sideWord(f, root) === sideWord(c, root)) : undefined) ?? c;
-    for (const c of mine.length ? mine : onPart) for (const w of changeWords(shown(c), root)) changes.add(w);
+    for (const c of mine.length ? mine : onPart) for (const w of changeWords(shown(c), root)) if (!(path === '.' && filled.has(at) && w.startsWith('fill → '))) changes.add(w);
     if (!onPart.length) changes.add(path === '.' ? 'the variant' : path);
   }
   return names.size ? { members: [...names], changes: [...changes] } : null;
@@ -1151,7 +1151,12 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const plans = new Map(t.plans.map((x) => [planComponentName(x), x] as const));
   // #6418: apart, the variants with a layer added, renamed or deleted, which no choice writes.
   const left = work.behind.filter((m) => work.around.includes(m)), layered = new Set(p.handEdits.filter((h) => h.structural).map((h) => h.member));
-  const byChoice = [heldOf(p, work.members, opts.handEdits, plans, partRenames(t.def, opts.ledger)), leftBehind(p, left.filter((m) => !layered.has(m)), plans)], byLayers = leftBehind(p, left.filter((m) => layered.has(m)), plans);
+  // #7263: asked of the file before the run writes anything.
+  const coordHere = namesFor(t).coordOf, filledHere = new Set(kidsOf(live).flatMap((c) => {
+    const coord = coordHere(String(c.name ?? '')), name = p.moves.find((m) => m.from === coord)?.to ?? coord;
+    return work.members.get(name)?.keep.has('.') && takesNewFill(t.plans[0]?.component ?? '', name, c) ? [name] : [];
+  }));
+  const byChoice = [heldOf(p, work.members, opts.handEdits, plans, partRenames(t.def, opts.ledger), filledHere), leftBehind(p, left.filter((m) => !layered.has(m)), plans)], byLayers = leftBehind(p, left.filter((m) => layered.has(m)), plans);
   const both = (l: readonly (SetOutcome['held'] | null)[]): SetOutcome['held'] => { const x = l.filter((y) => !!y); return x.length ? { members: [...new Set(x.flatMap((y) => y.members))], changes: [...new Set(x.flatMap((y) => y.changes))] } : undefined; };
   const held = both([...byChoice, byLayers]), choosable = both(byChoice);
   if (held) out.held = held;
