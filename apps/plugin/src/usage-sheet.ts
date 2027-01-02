@@ -308,19 +308,23 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     s.name = 'Stage';
     return add(into, s);
   };
-  /** A checkerboard as big as `m` is drawn, for a piece that is nothing but a see-through fill (`see-through.ts`). Undefined for any other, and where Figma makes none. */
+  /** A checkerboard as big as `m` is drawn, for a piece that is nothing but a see-through fill (`see-through.ts`). Undefined for any other, and, with a miss, where Figma makes none: the example is then on the plain ground. */
   const sheer = new Map<PNode, boolean>();
   const board = (into: PartNode, m: PNode, scale: number): PartNode | undefined => {
     if (!sheer.has(m)) sheer.set(m, seeThrough(m, vars));
     const draws = api as unknown as { createNodeFromSvg?(svg: string): PartNode };
     if (!sheer.get(m) || !draws.createNodeFromSvg) return undefined;
     const step = roleAt('space/200'), square = Number(step && valuesOf(vars, step.id)[0]) || 16;
-    const b = draws.createNodeFromSvg(checksSvg(Math.round(Number(m.width) * scale), Math.round(Number(m.height) * scale), square));
-    made.push(b as unknown as PNode);
-    b.name = 'See-through';
-    k.paint(b, 'stage');
-    for (const c of b.children ?? []) { c.name = 'Squares'; k.paint(c, 'squares'); made.push(c as unknown as PNode); }
-    return add(into, b);
+    let b: PartNode | undefined;
+    try {
+      b = draws.createNodeFromSvg(checksSvg(Math.round(Number(m.width) * scale), Math.round(Number(m.height) * scale), square));
+      made.push(b as unknown as PNode);
+      b.name = 'See-through';
+      k.paint(b, 'stage');
+      // Every layer, however deep Figma puts the shape: one that isn't noted as made here would read as somebody's.
+      for (const c of b.findAll?.(() => true) ?? []) { made.push(c as unknown as PNode); if (!['GROUP', 'FRAME'].includes(String(c.type))) { c.name = 'Squares'; k.paint(c, 'squares'); } }
+      return add(into, b);
+    } catch { miss(`the checkerboard under ${plan.def}`); drop(b); return undefined; }
   };
   /** A copy of a variant in `into`, or nothing where Figma makes none. `scale`: how much smaller it will be drawn, for what is under it. */
   const specimen = (at: PartNode, m: PNode, scale = 1): PNode | undefined => {

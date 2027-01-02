@@ -565,6 +565,12 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
   const boards = (): Any[] => f.sheets().findAll((n: Any) => n.name === 'See-through');
   const first = [boards().length > 0, await sheetsRead(f.sheets())], again = await f.draw();
   is([first, again.replaced, again.kept], [[true, 'same'], 1, []], 'Variants/the checkerboard under a Veil reads as nobody’s, and the next draw replaces it');
+  f.host.svgGroup = true; await f.draw();
+  is([boards()[0].children[0].type, await sheetsRead(f.sheets()), (await f.draw()).kept], ['GROUP', 'same', []], 'Variants/and so it does where Figma puts its shape in a group');
+  f.host.svgGroup = false; f.host.refuseSvg = true;
+  const plain = await f.draw().catch(() => null);
+  is([plain?.drawn, boards().length, f.sheets().findAll((n: Any) => n.name === 'specimen').length > 9, plain?.misses.includes('the checkerboard under veil'), await sheetsRead(f.sheets())], [true, 0, true, true, 'same'], 'Variants/where Figma refuses it, the examples are on the plain ground, and the run says so');
+  f.host.refuseSvg = false; await f.draw();
   boards()[0].children[0].fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
   const o = await f.draw();
   is([o.replaced, o.kept.length], [0, 1], 'Variants/one somebody recolored: the sheets are set aside whole');

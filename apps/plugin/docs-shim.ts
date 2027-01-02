@@ -72,6 +72,9 @@ export class DocsHost {
   failInstance = Infinity;
   /** Whether the host refuses to turn a layer on through its property. */
   refuseShow = false;
+  /** Whether the host refuses to import a drawing, and whether it puts its shape in a group. */
+  refuseSvg = false;
+  svgGroup = false;
   /** Refuse to put `n` in `into`, or, with no `into`, to remove it. */
   refuseMove: ((n: Any, into?: Any) => boolean) | null = null;
   /** A component the host won't give back, as one deleted from a library it came from. */
@@ -358,9 +361,12 @@ export class DocsHost {
       loadFontAsync: async (f: Any) => { if (host.wait) await host.wait('loadFontAsync'); if (host.refuse.has(faceKey(f))) throw new Error('no font'); host.loaded.add(faceKey(f)); },
       /** One path, as Figma's importer builds it: a frame as big as the drawing, and the shape in it. */
       createNodeFromSvg: (svg: string) => {
+        if (host.refuseSvg) throw new Error('in createNodeFromSvg: refused');
         const f = host.fresh('FRAME'), v = host.node('VECTOR'), at = (k: string): number => Number(new RegExp(`${k}="([0-9.]+)"`).exec(svg)?.[1]);
         Object.assign(f._own, { width: at('width'), height: at('height') }); Object.assign(v._own, { name: 'Vector', svg, width: at('width'), height: at('height'), x: 0, y: 0 });
-        f._kids.push(v); v._setParent(f);
+        const into = host.svgGroup ? host.node('GROUP') : f;
+        if (into !== f) { f._kids.push(into); into._setParent(f); }
+        into._kids.push(v); v._setParent(into);
         return f;
       },
       createFrame: () => host.fresh('FRAME'), createText: () => host.fresh('TEXT'), createComponent: () => host.fresh('COMPONENT'),
