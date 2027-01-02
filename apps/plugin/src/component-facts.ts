@@ -125,6 +125,14 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
     return get(n, (mode === 'HORIZONTAL') === (side === 'Horizontal') ? 'primaryAxisSizingMode' : 'counterAxisSizingMode') === 'FIXED';
   };
 
+  /** Which fields of `x`, a layer inside the copy `n`, hold another variable than in `main`, its component: Figma lists them all as
+   *  `boundVariables` (#7262). Every one it has, where the component's own layer can't be found. */
+  const boundOn = (x: unknown, n: unknown, main: unknown): string[] => {
+    const id = str(get(x, 'id')).slice(`I${str(get(n, 'id'))};`.length), at = id.includes(';') ? `I${id}` : id;
+    const twin = (main as { findOne?: (f: (c: unknown) => boolean) => unknown } | null)?.findOne?.((c) => str(get(c, 'id')) === at);
+    const mine = (get(x, 'boundVariables') ?? {}) as Raw, its = (twin ? get(twin, 'boundVariables') ?? {} : {}) as Raw;
+    return [...new Set([...Object.keys(mine), ...Object.keys(its)])].filter((k) => !twin || JSON.stringify(mine[k]) !== JSON.stringify(its[k]));
+  };
   const read = async (n: unknown, isRoot: boolean): Promise<FactNode> => {
     const type = str(get(n, 'type')), unread: string[] = [];
     const out: FactNode = { name: isRoot ? str(get(n, 'name')) : layerPart(n as never), type };
@@ -210,7 +218,7 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
           const fields = set?.get(str(get(x, 'id'))) ?? ['fills'];
           const paintSet = fields.includes('fills') || (fields.includes('boundVariables') && !!(get(x, 'fills') as Raw[] | undefined)?.some?.((p) => aliasOf(p, 'color')));
           if (paintSet) (isText(x) ? words : inner).push(...paints(x, 'fills', unread) ?? []);
-          const rest = fields.filter((f) => !(paintSet && ['fills', 'boundVariables'].includes(f)));
+          const rest = fields.filter((f) => !(paintSet && ['fills', 'boundVariables'].includes(f))).flatMap((f) => (f === 'boundVariables' ? boundOn(x, n, live).map((k) => `${k} variable`) : [f]));
           if (set && rest.length) inside.push(`${str(get(x, 'name'))}: ${rest.join(', ')}`);
         }
         const once = (l: FactPaint[]): FactPaint[] => [...new Map(l.map((p) => [JSON.stringify(p), p])).values()];

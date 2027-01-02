@@ -103,6 +103,7 @@ export const NOT_READ = [
   'A spacing, corner or stroke of 0 with no variable',
   'Whether a stroke sits inside, outside or across the edge',
   'A color at 0% opacity with no variable',
+  'The size of a text that is hidden, unless the same one shows in another variant',
   'Blend modes, masks, and the shape of a drawing',
   'How far a layer is turned',
   'Letter spacing, case and paragraph spacing on text with no style',
@@ -126,7 +127,7 @@ const isGlyph = (n: FactNode): boolean => {
 /** What a drawing and the outlines inside it wouldn't say: the outlines are no parts, so the drawing speaks for them. */
 const unreadIn = (n: FactNode): string[] => [...n.unread ?? [], ...(n.kids ?? []).flatMap(unreadIn)];
 
-const PX_NAME: Readonly<Record<string, string>> = { itemSpacing: 'gap', counterAxisSpacing: 'rowGap', gridRowGap: 'rowGap', gridColumnGap: 'columnGap', strokeWeight: 'strokeWidth',
+export const PX_NAME: Readonly<Record<string, string>> = { itemSpacing: 'gap', counterAxisSpacing: 'rowGap', gridRowGap: 'rowGap', gridColumnGap: 'columnGap', strokeWeight: 'strokeWidth',
   topLeftRadius: 'radiusTopLeft', topRightRadius: 'radiusTopRight', bottomRightRadius: 'radiusBottomRight', bottomLeftRadius: 'radiusBottomLeft',
   strokeTopWeight: 'strokeWidthTop', strokeRightWeight: 'strokeWidthRight', strokeBottomWeight: 'strokeWidthBottom', strokeLeftWeight: 'strokeWidthLeft' };
 /** The order a part's values are written in; a bound key not here follows, by name. */
@@ -147,7 +148,7 @@ const followed = (nodes: readonly Node[], ref: string): Followed[] => {
   for (const x of nodes) if (x.refs?.[ref]) { const p = propName(x.refs[ref]); n.set(p, (n.get(p) ?? 0) + 1); }
   return [...n].map(([property, members]) => ({ property, members }));
 };
-type Node = FactNode & { path: ReadPart['path']; glyph: boolean; hiddenAt: boolean };
+type Node = FactNode & { path: ReadPart['path']; glyph: boolean; hiddenAt: boolean; /** It doesn't show, with a property to show it or not. */ off: boolean };
 /** A part's layers as a person reads them, a repeated name with its place. */
 export const layerPath = (path: ReadPart['path']): string => path.map((p) => `${p.name}${p.n > 1 ? ` [${p.n}]` : ''}`).join(' / ');
 /** One path for one layer: a slash, a backslash or an opening bracket in a name is escaped, so no two names write one id. */
@@ -155,12 +156,12 @@ const segment = (p: ReadPart['path'][number]): string => `${p.name.replace(/[\\/
 /** One variant's parts by path: its layers, but a drawing's outlines are not parts. */
 const partsHeld = (root: FactNode): Map<string, Node> => {
   const nodes = new Map<string, Node>();
-  const walk = (n: FactNode, path: ReadPart['path'], hidden: boolean): void => {
-    const glyph = isGlyph(n), hiddenAt = hidden || (!!n.hidden && !n.refs?.visible);
-    nodes.set(path.length ? path.map(segment).join('/') : ROOT, { ...n, path, glyph, hiddenAt });
-    if (!glyph) for (const k of n.kids ?? []) walk(k, [...path, { name: k.name, n: k.n ?? 1 }], hiddenAt);
+  const walk = (n: FactNode, path: ReadPart['path'], hidden: boolean, out: boolean): void => {
+    const glyph = isGlyph(n), hiddenAt = hidden || (!!n.hidden && !n.refs?.visible), off = out || !!n.hidden;
+    nodes.set(path.length ? path.map(segment).join('/') : ROOT, { ...n, path, glyph, hiddenAt, off });
+    if (!glyph) for (const k of n.kids ?? []) walk(k, [...path, { name: k.name, n: k.n ?? 1 }], hiddenAt, off);
   };
-  walk(root, [], false);
+  walk(root, [], false, false);
   return nodes;
 };
 
@@ -256,6 +257,16 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
     }
   }
   for (const c of counts.values()) if (c.most > 1 && c.least < c.most) { c.parts.forEach((p) => unsure.add(p)); unread.push(`${c.name}: ${c.most} layers have this name and some variants have fewer, so which is which can’t be told`); }
+
+  // A HIDDEN TEXT HAS NO SIZE OF ITS OWN (#7262): Figma lays out nothing that doesn't show, so it gives the size the text last had. It is a
+  // measurement only where the same text shows at that size in another variant.
+  const shownAt = new Map<string, Set<string>>();
+  const sizes = (n: Node): ('width' | 'height')[] => (['width', 'height'] as const).filter((k) => n.type === 'TEXT' && !n.bound?.[k] && n.px?.[k] !== undefined);
+  for (const m of members) for (const [part, n] of m.nodes) if (!n.off) for (const k of sizes(n)) shownAt.set(part, (shownAt.get(part) ?? new Set()).add(`${k} ${n.px![k]}`));
+  for (const m of members) for (const [part, n] of m.nodes) if (n.off) {
+    const drop = sizes(n).filter((k) => !shownAt.get(part)?.has(`${k} ${n.px![k]}`));
+    if (drop.length) m.nodes.set(part, { ...n, px: Object.fromEntries(Object.entries(n.px!).filter(([k]) => !(drop as string[]).includes(k))) });
+  }
 
   // PARTS.
   const paths = [...new Set(members.flatMap((m) => [...m.nodes.keys()]))];

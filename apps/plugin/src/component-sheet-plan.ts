@@ -15,7 +15,7 @@
  */
 import { RTL_SAMPLES } from './rtl-samples';
 import type { ComponentSpec, RtlMove, RtlSide, RtlWhen } from '@prism3/engine/components';
-import { BASES, CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
+import { BASES, CANNOT_KNOW, MISSING_NAMED, NOT_READ, PX_NAME, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
 import { coordinate } from './component-facts-model';
 import type { PairSide, RedlineMark, SheetCell, SheetPlan, SheetRead, SheetSection, SheetTable } from './component-sheet-model';
 import { boxed, boxesOf, settled, type CellRow, type Odd } from './component-sheet-odd';
@@ -101,6 +101,18 @@ export const AUTHORED = [
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** `paddingLeft` → `padding left`. */
 const words = (s: string): string => s.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+/** What is set on a layer inside a nested component, in plain words: DRAFT (#7262). Anything else is its name in Figma with the words apart. */
+const SET_WORDS: Readonly<Record<string, string>> = {
+  fills: 'color', strokes: 'stroke', characters: 'words', styledTextSegments: 'words', visible: 'whether it shows', componentProperties: 'its properties', mainComponent: 'which component it is', fillStyleId: 'color style', strokeStyleId: 'stroke style', textStyleId: 'text style', effectStyleId: 'effect style',
+  effects: 'effects', fontName: 'font', reactions: 'prototype links', annotations: 'notes', locked: 'lock', devStatus: 'dev status', layoutSizingHorizontal: 'how its width is set', layoutSizingVertical: 'how its height is set', textAutoResize: 'how it wraps', topLeftRadius: 'radius', topRightRadius: 'radius', bottomLeftRadius: 'radius', bottomRightRadius: 'radius',
+};
+/** Nothing a reader of a sheet can use. */
+const SET_UNSAID = new Set(['name', 'autoRename', 'expanded', 'parent', 'pluginData', 'sharedPluginData', 'relativeTransform']);
+/** `icon: fills variable, name` → `icon: color variable`, and '' where nothing is left to say. */
+const setInside = (x: string): string => {
+  const i = x.lastIndexOf(': '), said = x.slice(i + 2).split(', ').flatMap((f) => { const k = f.replace(/ variable$/, ''); return SET_UNSAID.has(k) ? [] : [`${SET_WORDS[k] ?? words(PX_NAME[k] ?? k)}${k === f ? '' : ' variable'}`]; });
+  return said.length ? `${x.slice(0, i)}: ${[...new Set(said)].join(', ')}` : '';
+};
 const list = (o: Record<string, string>): string => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ');
 
 type Words = { name: (variable: string) => string };
@@ -208,7 +220,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   // WHAT DIFFERS, only where something does: the definition's value beside the file's.
   const differs = ctx.status.flatMap((s) => ('values' in s ? s.values : []));
   add('differs', 'What differs', 'The definition beside this file.', differs.length ? [{ head: ['Definition', 'This file', 'Variants'],
-    rows: differs.map((d) => ({ name: `${partName(d.part)}, ${words(d.what)}`, cells: [{ text: d.want }, { text: d.got || SHEET_WORDS.none }, { text: `${d.members} of ${r.members}` }] })) }] : []);
+    rows: differs.map((d) => ({ name: `${partName(d.part)}, ${words(d.what)}`, cells: [{ text: d.want }, { text: (d.what === 'inside it' ? setInside(d.got) || `${d.got.slice(0, d.got.lastIndexOf(': '))}: its layer’s name` : d.got) || SHEET_WORDS.none }, { text: `${d.members} of ${r.members}` }] })) }] : []);
 
   // THE VARIANTS UNLIKE THE REST (#7202), filled in by the blocks below as each takes its own out.
   const odd: Odd[] = [], oddSection: SheetSection = { id: 'odd', title: ODD_WORDS.title, line: ODD_WORDS.line, tables: [] };
@@ -289,7 +301,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   add('nesting', 'Built from', 'Components inside this one.', plain(r.nesting.map((n) => {
     if (n.kind === 'slot') return [partName(n.part), `A slot${n.properties.length ? `, property ${by(n.properties, membersOf.get(n.part)!)}` : ''}`];
     const names = n.components.map((c) => `${c.name}${c.remote && !r.remote ? ' (library)' : ''}`).join(' or ') || SHEET_WORDS.unread;
-    const inside = n.inside.length ? `. Sets inside it: ${n.inside.join('; ')}` : '';
+    const sets = [...new Set(n.inside.map(setInside).filter(Boolean))], inside = sets.length ? `. Sets inside it: ${sets.join('; ')}` : '';
     if (n.kind === 'swap') return [partName(n.part), `Swappable, property ${by(n.properties, membersOf.get(n.part)!)}${n.shownBy ? `, shown by ${by(n.shownBy, membersOf.get(n.part)!)}` : ''}. Holds ${names}${inside}`];
     const moves = n.rows.length > 1 ? `. Changes with ${n.key.join(', ')}` : '';
     return [partName(n.part), `${names}${Object.keys(n.variant).length ? ` at ${list(n.variant)}` : ''}${moves}${n.exposed ? '. Its properties show on this component' : ''}${inside}`];
