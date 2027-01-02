@@ -39,6 +39,7 @@
 import type { Theme } from './theme';
 import { at, buildTree, deref } from './tree';
 import { nsName } from './emit-figma-color';
+import { RTL_SET_PREFIX } from './rtl-components';
 import { reducedEasingRole, reducedKeepsDelay } from './theme-motion';
 import { MOTION_PATTERNS, motionPlainWords, reducedKindOf, type MotionPattern, type MotionTrack, type PatternHalf, type SlideFrom } from './motion-patterns';
 
@@ -112,6 +113,8 @@ export type AnimationStyleRow = {
    *  Only the incoming side has one: the single style before the split played the host's default fade-in. */
   formerName?: string;
   reduced: boolean;
+  /** The right-to-left twin (#4823, Q-MH11 A): its slide from the end comes from the left. */
+  rtl?: true;
   entries: AnimationEntryRow[];
 };
 
@@ -278,6 +281,13 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     if (!wrote && !travels.length && !draws) guideOnly.push({ pattern: p.name, reduced: false, why });
     if (!wroteReduced) guideOnly.push({ pattern: p.name, reduced: true, why: unstyled ?? (wrote || travels.length ? "under reduced motion its cue is a color change, and no Figma animation entry carries a fill color (the 2026-11-26 check on #2857, Q-PT18 A)" : why) });
   }
+  // A BRAND WITH A RIGHT-TO-LEFT SCRIPT (#4823, Q-MH11 A) also gets a mirrored style for each one that slides from the
+  // end, beside its own, since a Figma style holds one direction and the file holds both layouts. Every script the engine
+  // takes reads right to left. The name takes the right-to-left sets' prefix, and the words a second sentence (DRAFT).
+  if (theme.typography.scripts?.length) {
+    styles.push(...styles.filter((s) => s.entries.some((e) => e.from === 'end')).map(({ formerName: _f, ...s }): AnimationStyleRow =>
+      ({ ...s, name: `${RTL_SET_PREFIX}${s.name}`, description: `${s.description} For right-to-left layouts.`, rtl: true })));
+  }
   return { styles, guideOnly };
 };
 
@@ -329,7 +339,9 @@ const EARLIER_TRAVEL_STYLE_FOLDERS: readonly string[] = ['Tabs/select/underline'
 /** What reduced motion does to the element a style folder names, in plain words (the owner's decision of 2026-11-26 on
  *  #4608: an element reduced motion turns off has no reduced style, and its style guide row still says what reduced
  *  motion does). From the engine's patterns; `undefined` for a folder no pattern names. */
-export const animationReducedWords = (folder: string, sw = ANIMATION_STYLE_SWITCHES): string | undefined => {
+export const animationReducedWords = (named: string, sw = ANIMATION_STYLE_SWITCHES): string | undefined => {
+  // A right-to-left twin moves what its own style moves, so its folder is read without the prefix (#4823).
+  const folder = named.startsWith(RTL_SET_PREFIX) ? named.slice(RTL_SET_PREFIX.length) : named;
   for (const p of MOTION_PATTERNS) {
     const els = [...new Set(p.tracks.map((tr) => tr.element))];
     const split = sw.grain === 'element' && els.length > 1;

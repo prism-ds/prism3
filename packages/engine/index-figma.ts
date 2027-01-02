@@ -13,7 +13,7 @@ export type {
 } from './write-plan';
 export { BRAND_COLLECTION, brandInternalModes } from './emit-figma-brand';
 export { CORE_COLLECTION, UNSCOPED_TYPES, buildFigmaColor } from './emit-figma-color';
-export { ANIMATION_STYLE_SEPARATOR, ANIMATION_STYLE_SWITCHES, FORMER_ANIMATION_STYLE_SEPARATOR, STATE_PATTERNS, animationGuideOnlyRows, animationReducedWords, animationStyleName, buildAnimationStylesPlan, formerAnimationStyleName, presetVariable } from './figma-animation-styles';
+export { ANIMATION_STYLE_SEPARATOR, ANIMATION_STYLE_SWITCHES, FORMER_ANIMATION_STYLE_SEPARATOR, STATE_PATTERNS, TRAVEL_GUIDE_ONLY_WHY, DRAW_GUIDE_ONLY_WHY, animationGuideOnlyRows, animationReducedWords, animationStyleName, buildAnimationStylesPlan, formerAnimationStyleName, presetVariable } from './figma-animation-styles';
 export type { AnimationEntryKind, AnimationEntryRow, AnimationStyleRow, AnimationStylesPlan } from './figma-animation-styles';
 export type { FigmaEasing } from './emit-figma-color';
 export { buildFigmaScript, buildFigmaTextStyles, darkHasOwnType, typeLeftBehind, SCRIPT_COLLECTION } from './emit-figma-font';
