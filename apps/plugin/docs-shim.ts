@@ -63,6 +63,8 @@ export class DocsHost {
   dev: { url: string; name: string; nodeId: string; inheritedNodeId?: string }[] = []; devReads = 0; noDev = false;
   /** A text the host shows otherwise than it is bound: given the text's own fields, to change. */
   holds: ((own: Any) => void) | null = null;
+  /** How wide a text comes out on one line, for a host that is to say so. */
+  measure: ((own: Any) => number) | null = null;
   /** A note the host refuses. */
   badNote: ((n: Any) => boolean) | null = null;
   /** Run at each call Figma answers later, before it answers: where a person can work on the file in the middle of a draw.
@@ -313,6 +315,7 @@ export class DocsHost {
         if (k === 'fills' || k === 'strokes') raw._inked = { ...modes };
         if (k === 'characters') { delete own._links; delete own._runs; delete own._list; }
         if (k === 'fontName') delete own._runs;
+        if (type === 'TEXT' && k === 'characters' && host.measure && own.textAutoResize === 'WIDTH_AND_HEIGHT') own.width = host.measure(own);
         if (type === 'TEXT' && k === 'textAutoResize' && v !== 'NONE') own.height = Math.round(Number(own.fontSize) * 1.5);
         // A word retyped in an instance is written into the property the layer is tied to, as Figma writes it, and is listed
         // nowhere: the copy lists `height, width`, as before it (#6881).

@@ -26,12 +26,14 @@ const plansOf = (id: string, brand: BrandInput | null): AnatomyPlan[] => {
   PLANS.set(key, plans);
   return plans;
 };
-const LAYOUT = ['layoutMode', 'primaryAxisAlignItems', 'counterAxisAlignItems', 'layoutWrap', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'textAlignVertical', 'textAlignHorizontal', 'clipsContent', 'minWidth', 'minHeight'];
+const LAYOUT = ['layoutMode', 'primaryAxisAlignItems', 'counterAxisAlignItems', 'layoutWrap', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'textAlignVertical', 'textAlignHorizontal', 'clipsContent', 'minWidth', 'minHeight', 'maxWidth'];
 
 /** A right-to-left set as the plugin leaves one: in its script's mode, and marked as Prism3's. */
 export const turnedInDocs = (host: DocsHost, page: Any, id: string, brand: BrandInput): Any => {
   const set = setInDocs(host, page, id, brand), script = host.cols.find((c) => c.name === 'script');
   if (script) set.setExplicitVariableModeForCollection(script, script.modes.find((m) => m.name === 'arabic')!.modeId);
+  // Its texts are in that script's type from there on, as Figma's are.
+  for (const t of set.findAll((n: Any) => n.type === 'TEXT')) t._resolve();
   for (const m of set.children) m.setSharedPluginData('prism3', STAMP_KEY, '1.0.0|0123456789abcdef|1');
   return set;
 };
@@ -47,6 +49,7 @@ export const setInDocs = (host: DocsHost, page: Any, id: string, brand: BrandInp
     const n = host.node(type), o = n._own;
     Object.assign(o, { name: p.name, visible: p.visible !== false, fills: [], strokes: [], clipsContent: false });
     if (p.visibleProp) o.componentPropertyReferences = { ...o.componentPropertyReferences, visible: p.visibleProp };
+    if (type === 'TEXT' && p.propertyRef?.field === 'characters') o.componentPropertyReferences = { ...o.componentPropertyReferences, characters: p.propertyRef.prop };
     for (const k of LAYOUT) if (p[k] !== undefined) o[k] = p[k];
     const bound: Record<string, Any> = {};
     for (const [k, tail] of Object.entries((p.bound ?? {}) as Record<string, string>)) {
@@ -131,14 +134,14 @@ export const setInDocs = (host: DocsHost, page: Any, id: string, brand: BrandInp
     if (!keep(name, i)) continue;
     const m = make({ ...p.root, name }, 'COMPONENT', null);
     fill(p.root, m, 0);
-    for (const x of m.findAll(() => true)) {
-      const prop = x._own.componentPropertyReferences?.visible;
+    for (const x of m.findAll(() => true)) for (const [field, type, value] of [['visible', 'BOOLEAN', x._own.visible], ['characters', 'TEXT', x._own.characters]] as const) {
+      const prop = x._own.componentPropertyReferences?.[field];
       if (!prop) continue;
       let up = x.parent;
       while (up !== m && up.type !== 'INSTANCE') up = up.parent;
-      if (up !== m) { up._asInstance(null, { ...up.componentProperties, [prop]: { type: 'BOOLEAN', value: x._own.visible } }); continue; }
-      if (!own.has(prop)) own.set(prop, set.addComponentProperty(prop, 'BOOLEAN', x._own.visible));
-      x._own.componentPropertyReferences = { visible: own.get(prop) };
+      if (up !== m) { up._asInstance(null, { ...up.componentProperties, [prop]: { type, value } }); continue; }
+      if (!own.has(prop)) own.set(prop, set.addComponentProperty(prop, type, value));
+      x._own.componentPropertyReferences = { ...x._own.componentPropertyReferences, [field]: own.get(prop) };
     }
     set._kids.push(m); m._setParent(set);
   }

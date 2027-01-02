@@ -43,6 +43,13 @@
  *   take a right-to-left example from the left-to-right set     → `rtl/…: every example is the right-to-left set’s`
  *   leave the script's mode, or the sample Arabic, off a copy   → `rtl/…: in Arabic`
  *   draw the section where the file has no such set             → `rtl/the set isn’t in the file`
+ *   leave padding, a gap, a layer beside it, a cap or a border out of the room → `fits/the room…`
+ *   measure a dialog at 320, or a field at less                 → `fits/how wide`
+ *   take a text of a component inside for the set's own          → `fits/where a text shows`
+ *   draw more words than fit, or none where one doesn’t          → `fits/…characters…`
+ *   measure a price, or an empty field beside its value          → `fits/which texts`
+ *   say a length the definition doesn’t, or none where it does   → `fits/what the definition says`
+ *   measure a text that fills its space, or one item for a whole row → `fits/measured only…`, `fits/the items…`, `fits/a component that fills…`
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -59,6 +66,7 @@ import { linkedDefs, planUsage, type UsagePlan } from './src/usage-plan';
 import { checksSvg, seeThrough } from './src/see-through';
 import { drawUsage, memberFor, usageExamples, type UsageContext } from './src/usage-sheet';
 import { arrange, scaleOf, tableOn } from './src/variant-table';
+import { FIT_SENTENCE, contained, fitter, roomFor, textFor } from './src/text-fit';
 import { partsOf, propertyOf } from './src/other-variants';
 import { RTL_SAMPLES } from './src/rtl-samples';
 import { RTL_CHOICES } from '@prism3/engine/components';
@@ -138,7 +146,7 @@ for (const d of componentDefs) {
   const p = planUsage(def('button'), { modes: ['light', 'dark'], names, rtl: (id) => id === 'button' });
   is(p.sheets.map((s) => [s.id, s.notes.map((n) => n.title), s.sections.map((x) => x.title)]), [
     ['overview', ['About', 'When to use', 'When not to use', 'Last changed'], ['At a glance', 'Anatomy', 'Properties', 'In this family', 'Built from', 'Used in', 'Related']],
-    ['variants', ['In this set'], ['Sizes', 'States', 'Optional parts', 'Inset', 'Right to left']],
+    ['variants', ['In this set'], ['Sizes', 'States', 'Optional parts', 'Inset', 'How much text fits', 'Right to left']],
     ['guidance', ['How to use it', 'Right to left'], ['Do and Don’t', 'Accessibility', 'Content']],
   ], 'plan/Button: the approved drawings’ three sheets, in their order');
   ok(p.sheets[2].notes[1].text.includes('Use `rtl/button` on right-to-left pages.'), 'plan/right to left: the set to use is named where the brand has one');
@@ -336,6 +344,8 @@ const undrawn = (plan: UsagePlan, frame: Any): string[] => {
   for (const s of plan.sheets) {
     for (const n of s.notes) [n.title, ...n.text].forEach(said);
     for (const x of s.sections) {
+      // What a row's items hold is there only where it's measured, which the set says.
+      if (x.fit && !x.rows.length && !all.includes(x.title)) continue;
       [x.title, x.line, ...(x.doDont?.do ?? []), ...(x.doDont?.dont ?? [])].forEach(said);
       for (const r of x.rows) {
         const text = r.links ? r.links.map((l) => word(l.name)).join(' · ') : word(r.text ?? ''), i = parts.findIndex((t) => t.includes(word(r.name)) && (!text || t.includes(text)));
@@ -372,6 +382,8 @@ const undrawn = (plan: UsagePlan, frame: Any): string[] => {
   const big = on([{ v: 'a' }]), tall = (h: number): number => scaleOf(tableOn(big.base, { cols: [{ prop: 'v', values: ['a'] }], rows: [] }, () => ({ height: h, width: 10 } as Any)));
   is([tall(320), tall(640)], [1, 0.5], 'rules/a piece taller than 320 is drawn at the scale that makes it so');
 }
+/** Whether a table's row shows how much text fits: a part is on there so its text shows, and its name is the text's. */
+const measuredIn = (row: Any): boolean => row.findAll((n: Any) => n.name === 'Measured').length > 0;
 /** A variant's name, read as its values. */
 const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.split(', ').map((x) => x.split('=')));
 {
@@ -400,7 +412,7 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
       bare.push(...switched.filter(([k, d]) => !flipped(k, d)).map(([k]) => k));
       if (bare.length || texts(f).some((t) => t.includes('Not shown here'))) unsaid.push(`${x.id}: ${bare.join(', ')}`);
       // A row's name is tinted where a part that is off by default is on, and no example's ground ever is.
-      for (const row of f.findAll((n: Any) => n.name === 'Row')) {
+      for (const row of f.findAll((n: Any) => n.name === 'Row' && !measuredIn(n))) {
         const name = row.children.find((c: Any) => c.name === 'Name'), cells = row.children.filter((c: Any) => c.name === 'Example');
         const on = cells.flatMap((c: Any) => c.findAll((n: Any) => n.name === 'specimen')).some((e: Any) => switched.some(([k, d]) => !d.defaultValue && e.componentProperties[k].value) || Object.entries(valuesOf(e.mainComponent.name)).some(([k, v]) => v === 'true' && all[0][k] === 'false'));
         if ((!!name && colorOf(name) === 'color/foreground/brand-subtle') !== on || cells.some((c: Any) => colorOf(c) === 'color/foreground/brand-subtle')) untrue.push(x.id);
@@ -451,7 +463,7 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
     ok(!!copies?.length && copies.every((c) => c.explicitVariableModes[script.id] === modeId) && !english.length, `rtl/${id}: in Arabic, in its script’s mode (${english.join(', ') || 'no English left'})`);
     // Only the parts somebody switches on, each once, and where a field holds a value.
     const sw = Object.entries((turned.componentPropertyDefinitions ?? {}) as Record<string, Any>).filter(([, d]) => d.type === 'BOOLEAN'), off = sw.filter(([, d]) => !d.defaultValue).map(([k]) => k);
-    const turnedOn = (copies ?? []).map((c) => ({ c, by: sw.filter(([k, d]) => c.componentProperties[k].value !== d.defaultValue).map(([k]) => k) })).filter((x) => x.by.length);
+    const turnedOn = (copies ?? []).filter((c) => c.parent.name !== 'Measured').map((c) => ({ c, by: sw.filter(([k, d]) => c.componentProperties[k].value !== d.defaultValue).map(([k]) => k) })).filter((x) => x.by.length);
     const wrongly = turnedOn.filter((x) => x.by.some((k) => !off.includes(k)) || (all.some((v) => v.state === 'filled') && valuesOf(x.c.mainComponent.name).state !== 'filled')).length;
     is([wrongly, turnedOn.length], [0, off.length + (off.length > 1 ? 1 : 0)], `rtl/${id}: each part that is off by default switched on, then all of them, holding a value where it can`);
     ok(f.children[1].children[1].children[1].children.at(-1) === sec && !misses.length, `rtl/${id}: the section is the last on Variants, with nothing missed (${misses.join('; ')})`);
@@ -461,8 +473,8 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
   const none = await draw('text-field', false);
   ok(!secOf(none.f) && none.f.children.length === 3 && !none.misses.length && !texts(none.f).some((t) => t.includes('more in rtl/')), 'rtl/the set isn’t in the file: no section, and nothing missed');
   const has = (id: string, r?: (x: string) => boolean | undefined): string[] => { const v = planUsage(def(id), { names, rtl: r }).sheets.find((s) => s.id === 'variants')!; return [...v.notes.slice(1).flatMap((n) => n.text), ...v.sections.map((s) => s.title)]; };
-  is(has('button', () => false), ['It has no set of its own. What changes is on Guidance.', 'Sizes', 'States', 'Optional parts', 'Inset'], 'rtl/Button, which has no such set, says where to read what changes');
-  is([has('button'), has('button', () => undefined), has('text-field')], [['Sizes', 'States', 'Optional parts', 'Inset'], ['Sizes', 'States', 'Optional parts', 'Inset'], ['Sizes', 'States', 'Optional parts']], 'rtl/a brand with no Arabic has none of it');
+  is(has('button', () => false), ['It has no set of its own. What changes is on Guidance.', 'Sizes', 'States', 'Optional parts', 'Inset', 'How much text fits'], 'rtl/Button, which has no such set, says where to read what changes');
+  is([has('button'), has('button', () => undefined), has('text-field')], [['Sizes', 'States', 'Optional parts', 'Inset', 'How much text fits'], ['Sizes', 'States', 'Optional parts', 'Inset', 'How much text fits'], ['Sizes', 'States', 'Optional parts', 'How much text fits']], 'rtl/a brand with no Arabic has none of it');
   ok(Object.values(RTL_SAMPLES).every((t) => !/[A-Za-z]/.test(t)), 'rtl/the samples hold no Latin letters');
 }
 
@@ -479,10 +491,11 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
     if (at >= 0) {
       const only = { ...whole, sheets: [whole.sheets[at]] }, w2 = F.host.writes, v = await drawUsage(F.host.api, F.parts, s, only, ctx()), f = v.frame as Any, wrote = F.host.writes - w2;
       const own = f.findAll((n: Any) => !F.host.instanceAbove(n, false)).length, n = f.findAll((y: Any) => y.name === 'specimen').length;
-      lost.push(...undrawn(only, f).map((w) => `${x.id}: ${w}`));
+      if (f.children.length) lost.push(...undrawn(only, f).map((w) => `${x.id}: ${w}`));
       if (v.misses.length) missed.push(`${x.id}: ${v.misses.join('; ')}`);
-      // A place, a copy and a share of the names around them: typed from the largest grids, with a little over.
-      if (own > 40 + 5 * n || wrote > 300 + 70 * n) dear.push(`${x.id}: ${own} layers and ${wrote} writes for ${n} examples`);
+      // A place, a copy and a share of the names around them: typed from the largest grids, with a little over. One that is measured has a caption of its own, too.
+      const m = f.findAll((y: Any) => y.name === 'Measured').length;
+      if (own > 40 + 5 * n + 8 * m || wrote > 300 + 70 * n + 70 * m) dear.push(`${x.id}: ${own} layers and ${wrote} writes for ${n} examples`);
       sum.variants[0] += own; sum.variants[1] += wrote; sum.variants[2] += n;
       f.remove();
     }
@@ -561,6 +574,94 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
   const one = rows[2].findAll((n: Any) => n.name === 'specimen')[0]; one._own.height = 151;
   await d.mark();
   is([was.length, tall()], [1, [151 + 32]], 'rows/all of a table’s are as tall as its tallest example came out');
+}
+
+{
+  // HOW MUCH TEXT FITS (step 4). The room first, on layers typed here.
+  let seq = 0;
+  const box = (o: Any, ...children: Any[]): Any => {
+    const n: Any = { id: `n${++seq}`, type: 'FRAME', visible: true, children, findAll: (p: (x: Any) => boolean): Any[] => children.flatMap((c) => [...(p(c) ? [c] : []), ...(c.findAll?.(p) ?? [])]), ...o };
+    for (const c of children) c.parent = n;
+    return n;
+  };
+  const label = (o: Any = {}): Any => box({ type: 'TEXT', componentPropertyReferences: { characters: 'label#1:0' }, fontName: { family: 'Inter', style: 'Regular' }, fontSize: 16, width: 40, ...o });
+  const both = (of: Any): { room: number; wide: number } => roomFor(of, textFor(of, 'label')!), room = (of: Any): number => both(of).room;
+  const row = (o: Any, ...k: Any[]): Any => box({ layoutMode: 'HORIZONTAL', layoutSizingHorizontal: 'HUG', ...o }, ...k);
+  is([
+    room(row({ paddingLeft: 16, paddingRight: 24 }, label())),
+    room(row({ itemSpacing: 8 }, box({ width: 20 }), label(), box({ width: 30 }))),
+    room(row({ itemSpacing: 8 }, box({ width: 20, visible: false }), label(), box({ width: 30, layoutPositioning: 'ABSOLUTE' }))),
+    room(row({}, label({ maxWidth: 224 }))),
+    room(row({ strokesIncludedInLayout: true, strokeLeftWeight: 2, strokeRightWeight: 3 }, label())),
+    room(row({ strokesIncludedInLayout: false, strokeLeftWeight: 2, strokeRightWeight: 3 }, label())),
+    room(row({ paddingLeft: 10 }, box({ layoutMode: 'VERTICAL', paddingRight: 5 }, box({ width: 200 }), label()))),
+    room(row({ itemSpacing: 10 }, box({ width: 200, layoutSizingHorizontal: 'FILL', minWidth: 30 }), label())),
+    room(row({ itemSpacing: 10 }, box({ width: 200, layoutSizingHorizontal: 'FILL' }), label({ layoutSizingHorizontal: 'FILL' }))),
+    room(row({ itemSpacing: 10, layoutWrap: 'WRAP' }, label(), box({ width: 200 }))),
+    room(row({ paddingLeft: 400 }, label())),
+  ], [280, 254, 320, 224, 315, 320, 305, 280, 155, 320, 0], 'fits/the room is the width less padding, gaps, borders and the layers that show beside it, up to its cap');
+  is([[{ layoutSizingHorizontal: 'FIXED', width: 560 }, {}], [{ layoutSizingHorizontal: 'FIXED', width: 240 }, {}], [{ width: 900 }, {}], [{ paddingLeft: 16 }, { maxWidth: 224 }], [{ layoutSizingHorizontal: 'FIXED', width: 320, paddingLeft: 16 }, { maxWidth: 224 }]].map(([o, l]) => { const x = both(row(o, label(l))); return [x.wide, x.room]; }), [[560, 560], [240, 240], [320, 320], [240, 224], [320, 224]], 'fits/how wide: a component with a width of its own at that, one that follows its words at 320, or at the widest its text lets it get');
+  const pad = { paddingLeft: 12, paddingRight: 12 }, hug = { layoutSizingHorizontal: 'HUG' }, fill = { layoutSizingHorizontal: 'FILL' }, sets = (of: Any): boolean => contained(of, textFor(of, 'label')!);
+  is([sets(row(pad, label())), sets(row({}, box({ ...pad, ...hug }, box(hug, label())))), sets(row({ ...pad, layoutSizingHorizontal: 'FIXED', width: 320 }, label())), sets(row({}, box({ ...pad, ...fill }, label()))), sets(row({}, label())), sets(row({ paddingRight: 12 }, label())), sets(row(pad, box({ ...pad, ...fill }, label())))], [true, true, false, false, false, false, false], 'fits/measured only where the nearest box with room on both sides of the words hugs them');
+  const item = (name: string, o: Any = {}): Any => box({ type: 'INSTANCE', name, layoutMode: 'HORIZONTAL', width: 64, ...pad, ...hug, ...o }, label());
+  is([room(row({ itemSpacing: 10 }, item('tab1'), item('tab2'), item('tab3'))), room(row({ itemSpacing: 10 }, item('tab1', fill), item('tab2', fill))), room(row({ itemSpacing: 10 }, item('tab1'), item('tab2'), item('tab3', { visible: false }), box({ width: 50 }))), textFor(row({}, item('tab1')), 'label')?.on, textFor(row({}, item('tab1'), item('mark2')), 'label')?.on],
+    [(320 - 20) / 3 - 24, (320 - 10) / 2 - 24, (320 - 20 - 50) / 2 - 24, undefined, undefined], 'fits/the items of a row share it equally, whichever shows, and one by itself is no row');
+  const hidden = (by?: string): Any => box({ visible: false, ...(by ? { componentPropertyReferences: { visible: by } } : {}) }, label());
+  is([textFor(row({}, hidden('help#3:1')), 'label')?.on, textFor(row({}, hidden()), 'label')?.on, textFor(row({}, box({ type: 'INSTANCE' }, label())), 'label')?.on, textFor(row({}, label()), 'value')?.on], [['help'], undefined, undefined, undefined], 'fits/where a text shows: with the part it’s in switched on, and never in a component inside, or under another name');
+  is(room(row({ itemSpacing: 8 }, hidden('help'), box({ width: 50, visible: false, componentPropertyReferences: { visible: 'help#3:1' } }), box({ width: 70, visible: false, componentPropertyReferences: { visible: 'icon#4:1' } }))), 262, 'fits/a layer switched on with it takes its room');
+  // Then the measuring, in a font where every character is 10 wide.
+  let gone = 0;
+  const probe: Any = { get width() { return String(this.characters).length * 10 * (this.fontSize / 16); }, remove() { gone++; } }, many: Any[] = [], fit = fitter(() => { many.push(probe); return probe; }, async (f) => f.family !== 'Missing');
+  const at = async (width: number, o: Any = {}): Promise<unknown> => { const of = row({ paddingLeft: 320 - width }, label(o)), x = await fit.fit(of, textFor(of, 'label')!, 'One two three four'); return x && [x.chars, x.words]; };
+  is([await at(320), await at(139), await at(130), await at(25), await at(140, { fontSize: 32 }), await at(5), await at(0), await at(300, { fontName: Symbol('mixed') }), await at(300, { fontName: { family: 'Missing', style: 'Regular' } })],
+    [[32, 'One two three four'], [13, 'One two three'], [13, 'One two three'], [2, 'On'], [7, 'One two'], undefined, undefined, undefined, undefined], 'fits/how many characters, and as many whole words as go in, or part of one where none does');
+  is([many.length > 0, many.length === gone, probe.textAutoResize], [true, true, 'WIDTH_AND_HEIGHT'], 'fits/each layer made to measure with is taken away');
+
+  // WHICH TEXTS, AND WHAT THE DEFINITION SAYS: typed from the definitions.
+  const said = (id: string): unknown => { const x = planUsage(def(id), { modes, names }).sheets.find((y) => y.id === 'variants')?.sections.find((y) => y.id === 'fits'); return x && [x.fit?.name ?? '', ...x.rows.map((r) => `${r.name}: ${r.text}`), ...(x.fit?.row ? [`if measured, ${x.fit.row.name}: ${x.fit.row.text}`] : [])]; };
+  is(['button', 'text-field', 'password-field', 'checkbox-row', 'number-input', 'toast', 'divider', 'dialog', 'tabs', 'segmented-control', 'avatar', 'counter', 'slider'].map((id) => said(id) ?? null), [
+    ['label', 'label: Aim for 3 words or fewer. A longer one wraps to a second line.'],
+    ['entered text', 'entered text: A longer one scrolls.'],
+    ['placeholder', 'entered text: A longer one scrolls.'],
+    ['label', 'label: A longer one wraps to a second line.', 'help text: A longer one wraps to a second line.'],
+    ['suffix text', 'placeholder: A longer one scrolls.', 'prefix text: A longer one makes it wider.', 'suffix text: A longer one makes it wider.'],
+    ['', 'message: A longer one wraps to a second line.'],
+    ['label', 'label: Aim for about 1 word, and 2 at most. A longer one wraps to a second line.'],
+    ['title text', 'title text: A longer one wraps to a second line.', 'description text: Aim for 2 sentences or fewer. A longer one wraps to more lines.'],
+    ['tab label', 'if measured, tab label: Aim for 2 words or fewer. A longer one makes it wider.'],
+    ['segment label', 'if measured, segment label: Aim for 2 words or fewer. A longer one makes it wider.'],
+    null, null, null,
+  ], 'fits/which text is the main one, and what the definition says of each');
+
+  // DRAWN, in a file whose every character is half its size wide.
+  const plain = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor, arabic = { ...plain, id: 'harbor-fits', typography: { ...plain.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field'] } as unknown as BrandInput, files = arabicFiles(brandTheme(arabic as never));
+  const H = wholeFile((f) => files[f] ?? JSON.parse(readFileSync(join(HERE, '../../packages/engine/out/figma/harbor', f), 'utf8'))), page = H.page('Fits'), parts = H.page('↳ File Components');
+  H.current = page; H.measure = (o) => String(o.characters).length * o.fontSize / 2;
+  const look = await usageModes(H.api);
+  const draw = async (id: string): Promise<{ line: string | null; cells: [string, string[]][]; heads: string[]; rows: string[]; misses: string[] }> => {
+    const set = setInDocs(H, page, id, arabic), d = await drawUsage(H.api, parts, set, planUsage(def(id), { modes: look.modes, names }), ctx({ modes: look.pin })), sec = (d.frame as Any).findAll((n: Any) => n.name === 'How much text fits' && n.type === 'FRAME')[0], left = page.children.filter((n: Any) => n.type === 'TEXT').length;
+    const words = (i: Any): string[] => i.findAll((n: Any) => n.type === 'TEXT' && /^label/.test(String(n.componentPropertyReferences?.characters)) && !(function up(x: Any): boolean { return !!x && (x.name === 'label' && x.type === 'INSTANCE' || up(x.parent)); })(n)).map((n: Any) => String(n.characters));
+    const got = { line: sec ? texts(sec)[1] : null, heads: sec?.findAll((n: Any) => n.name === 'Head').flatMap(texts) ?? [], cells: sec?.findAll((n: Any) => n.name === 'Measured').map((n: Any) => [n.findAll((c: Any) => c.name === 'Caption')[0].characters, words(n.findAll((c: Any) => c.name === 'specimen')[0])]) ?? [], rows: sec?.findAll((n: Any) => n.name === 'Name' && n.type === 'TEXT').map((n: Any) => n.characters) ?? [], misses: [...d.misses, ...(left ? [`${left} texts left on the page`] : [])] };
+    (d.frame as Any).remove(); set.remove();
+    return got as Any;
+  };
+  const at320 = 'About how many characters fit on one line, 320 wide, a small phone’s width. Measured with the same sample sentence each time.';
+  // What a text's number should be, worked out from the set's own numbers by hand below: 320 less the sides, over half the type size.
+  const b = await draw('button');
+  is([b.heads, b.rows, b.misses, b.line], [['small', 'medium', 'large'], ['label'], [], at320], 'fits/button: its label in each size, and how wide they are');
+  const own = setInDocs(H, page, 'button', arabic), byHand = ['small', 'medium', 'large'].map((size) => { const m = own.children.find((c: Any) => valuesOf(c.name).size === size), t = m.findAll((n: Any) => n.type === 'TEXT')[0]; return Math.floor((320 - m.paddingLeft - m.paddingRight) / (t.fontSize / 2)); });
+  own.remove();
+  is(b.cells.map(([c, [w]]) => [c, w.length <= Number(/\d+/.exec(c)), FIT_SENTENCE.startsWith(w), FIT_SENTENCE[w.length] ?? ' ']), byHand.map((n) => [`about ${n} characters`, true, true, ' ']), 'fits/button: as many characters as its padding and type leave room for, and whole words of the sentence in each');
+  for (const [id, one] of [['tabs', 'tab label'], ['segmented-control', 'segment label']] as const) {
+    const x = await draw(id), n = Number(/\d+/.exec(x.cells[0][0]));
+    is([x.cells.length, x.cells.every(([, w]) => w.length > 2 && new Set(w).size === 1 && FIT_SENTENCE.startsWith(w[0])), n > 5 && n < 20, x.rows, x.misses, x.line], [3, true, true, [one], [], at320.replace('. M', '. Each of the 3 holds as much. M')], `fits/${id}: each item has an equal share, and all say as much`);
+  }
+  const tip = await draw('tooltip');
+  is(tip.line, at320.replace('320 wide, a small phone’s width', '240 wide, the widest it gets'), 'fits/tooltip, whose text stops it at 240');
+  const counted: string[] = [];
+  for (const id of ['text-field', 'checkbox-row', 'switch-row', 'field-label', 'link', 'dialog', 'banner', 'toast', 'progress']) { const x = await draw(id); if (x.line !== 'What a longer text does.' || x.cells.length || !x.rows.length || x.misses.length) counted.push(id); }
+  is(counted, [], 'fits/a component that fills its space, or has no edge of its own around its words, has no count, and keeps what a longer text does');
+  is([(await draw('menu')).line, (await draw('steps')).line], [null, null], 'fits/one whose items aren’t measured has nothing to say of them');
 }
 
 console.log(failed ? `\n${failed} FAILED of ${count}` : `\n✅ ALL PASS — ${count} assertions executed`);

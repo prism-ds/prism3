@@ -451,7 +451,10 @@ in every state on each surface, then the optional parts and every other property
 itself. It counts the set's variants. A piece that is
 nothing but a see-through fill stands on a checkerboard (`src/see-through.ts`). Each is the same table (`src/variant-table.ts`): it fills the column, a
 property that doesn't fit across goes down as a group of rows, and a thin dashed line is between all cells. With Arabic on, the last section shows the component's `rtl/` set, in that set's script mode and with the sample Arabic of
-`src/rtl-samples.ts`. Building or updating that set draws the component's sheets again (`followTurned`), unless somebody has edited them.
+`src/rtl-samples.ts`. Before it, How much text fits says about how many characters of the component's main text go on one line, in each
+size, and what the definition says of its texts: a length to aim for, and what a longer one does. It counts only where the words set the width: the nearest box with room on both
+sides of them hugs them (`contained`, `src/text-fit.ts`), as on a button, a tag or a tab. The rest keep the rows. The room is read off the layers, at 320 wide or the widest the component
+gets, shared equally by the items of a row, and Figma sets one sample sentence in the text's own font. Building or updating the `rtl/` set draws the component's sheets again (`followTurned`), unless somebody has edited them.
 
 - **Where** (`src/sheet-place.ts`, Q4488.3 A): 160 under the set, at its left edge, or under whatever is already there. A set never
   makes room for a sheet and nothing that seats a set reads one as in its way. Once a run's sets are in place, `settleSheets` moves

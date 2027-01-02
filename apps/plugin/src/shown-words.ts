@@ -16,6 +16,8 @@
  * writes a word on one, so words its component doesn't have are a person's, on a sheet of any age (`examplesRead`). What it shows
  * otherwise, its variant and what is switched on, stays the set's. The one exception is a right-to-left set's example, which says the sample
  * Arabic in place of its component's words (#7135): there the sample is Prism3's, and the component's own word is a person's.
+ * So it is on an example that shows how much text fits, whose one text says the sample sentence (`setSays`).
+ * In Optional parts and Right to left, so is a part somebody switches on or off (`recordSwitches`; #7246, Q5 A).
  * And where Prism3 set the part inside an example, Checkbox's box in a state (`setPart`), that part in any other is a person's.
  */
 import { RTL_SAMPLES } from './rtl-samples';
@@ -73,16 +75,61 @@ export const setPart = (example: unknown, of: string, to: Readonly<Record<string
   part.setProperties(to);
   (example as Data).setSharedPluginData?.('prism3', PART_KEY, JSON.stringify([of, pairsOf(to)]));
 };
-/** Whether somebody changed that part. One its component no longer has went with the component. What was set and what is there are both read by the
- *  names used now, since an update that renames a value renames it on the copies too, and the file may not have had that update yet. */
+/** What was set and what is there are both read by the names used now, since an update that renames a value renames it on the copies too, and the file may
+ *  not have had that update yet. `waysOf`: the properties of `was`, by the names it had and the ones used now. */
+const nowOf = (of: string) => (v: string): string => renameCoordinate(currentDefId(of), v).key;
+const waysOf = (of: string, was: string): string[][] => [was, nowOf(of)(was)].map((v) => coordPairs(v).map(([k]) => k));
+/** Whether somebody changed that part. One its component no longer has went with the component. */
 const partChanged = (example: SgNode, main: SgNode | undefined): boolean => {
   const raw = (example as Data).getSharedPluginData?.('prism3', PART_KEY);
   if (!raw) return false;
-  const [of, was] = JSON.parse(raw) as [string, string], now = (v: string): string => renameCoordinate(currentDefId(of), v).key;
-  const ways = [was, now(was)].map((v) => coordPairs(v).map(([k]) => k)), keys = ways.find((w) => partWith(example, w));
+  const [of, was] = JSON.parse(raw) as [string, string], now = nowOf(of), ways = waysOf(of, was), keys = ways.find((w) => partWith(example, w));
   if (!keys) return ways.some((w) => !!partWith(main, w));
   const has = get(partWith(example, keys), 'componentProperties') as Props;
   return now(pairsOf(Object.fromEntries(keys.map((k) => [k, String(has[k].value)])))) !== now(was);
+};
+/** On an example that shows which parts are on: its variant's on and off values, and the parts Prism3 switched beside it, by the id of their property. */
+const SWITCHES_KEY = 'docExampleSwitches';
+const isSwitch = (v: string): boolean => /^(true|false|on|off)$/i.test(v);
+/** Record them, as soon as they are set. `name`: the variant's. */
+export const recordSwitches = (example: unknown, of: string, name: string, on: Readonly<Record<string, boolean>>): void => {
+  const own = Object.entries((get(example as SgNode, 'componentProperties') ?? {}) as Props), pairs = Object.fromEntries(coordPairs(name).filter(([, v]) => isSwitch(v)));
+  (example as Data).setSharedPluginData?.('prism3', SWITCHES_KEY, JSON.stringify([of, pairsOf(pairs), Object.fromEntries(own.filter(([k, p]) => p.type === 'BOOLEAN' && k.replace(/#[^#]*$/, '') in on).map(([k, p]) => [idOf(k), p.value]))]));
+};
+/** Whether somebody switched a part on or off there. One Prism3 set is compared with that. Any other follows its component's default, which an update
+ *  can change, so it is compared with the default as it is. A property its component no longer has went with the component. */
+const switchesChanged = (example: SgNode, main: SgNode | undefined): boolean => {
+  const raw = (example as Data).getSharedPluginData?.('prism3', SWITCHES_KEY);
+  if (!raw || !main) return false;
+  const [of, was, set] = JSON.parse(raw) as [string, string, Record<string, unknown>], now = nowOf(of), has = new Map(coordPairs(String(get(main, 'name')))), keys = waysOf(of, was).find((w) => w.every((k) => has.has(k)));
+  if (keys?.length && now(pairsOf(Object.fromEntries(keys.map((k) => [k, has.get(k)!])))) !== now(was)) return true;
+  const parent = get(main, 'parent') as SgNode | undefined, defs = new Map(Object.entries((get(parent?.type === 'COMPONENT_SET' ? parent : main, 'componentPropertyDefinitions') ?? {}) as Defs).map(([k, d]) => [idOf(k), d]));
+  return Object.entries((get(example, 'componentProperties') ?? {}) as Props).some(([k, p]) => { const d = defs.get(idOf(k)); return !!d && p.type === 'BOOLEAN' && p.value !== (idOf(k) in set ? set[idOf(k)] : d.defaultValue); });
+};
+/** On an example: the one text Prism3 wrote in it, by the id of its property, and what it says (#7135): as much of the sample sentence as fits. */
+const SAYS_KEY = 'docExampleSays';
+/** What the items of a row are called, but for which one it is. */
+const itemOf = (n: SgNode): string => String(get(n, 'name')).replace(/\d+$/, '');
+/** Write that text in `on`, the example itself or the items it holds, and record it with nothing between the two. Throws where one has no such text or Figma won't. */
+export const setSays = (example: unknown, on: readonly unknown[], prop: string, words: string): void => {
+  let id = '';
+  const item = on[0] === example ? '' : itemOf(on[0] as SgNode);
+  for (const o of on) {
+    const n = o as { componentProperties?: Props; setProperties(p: Record<string, string>): void }, key = Object.entries(n.componentProperties ?? {}).find(([k, p]) => p.type === 'TEXT' && k.replace(/#[^#]*$/, '') === prop)?.[0];
+    if (!key) throw new Error(prop);
+    n.setProperties({ [key]: words });
+    id = idOf(key);
+  }
+  (example as Data).setSharedPluginData?.('prism3', SAYS_KEY, JSON.stringify([id, words, item]));
+};
+const saysIn = (example: SgNode): readonly [string, string, string] | undefined => { const raw = (example as Data).getSharedPluginData?.('prism3', SAYS_KEY); return raw ? JSON.parse(raw) as [string, string, string] : undefined; };
+/** Whether that text says something else now. One its component no longer has went with the component. */
+const saysChanged = (example: SgNode): boolean => {
+  const was = saysIn(example);
+  if (!was) return false;
+  const on = was[2] ? (example.findAll?.((x) => (x as SgNode).type === 'INSTANCE' && itemOf(x as SgNode) === was[2]) ?? []) as SgNode[] : [example];
+  const all = on.flatMap((n) => Object.entries((get(n, 'componentProperties') ?? {}) as Props).filter(([k]) => idOf(k) === was[0]));
+  return all.some(([, p]) => p.value !== was[1]);
 };
 /** Whether somebody typed on an example, or changed the part Prism3 set in it: `edited`, its words aren't its component's; `unsure`, it can't be laid beside its component,
  *  and nothing says its words are the ones drawn. `noted`: the marks of the ones a draw has just made. */
@@ -91,7 +138,7 @@ export const examplesRead = (sheet: SgNode, mains: Mains, noted: Iterable<string
   const drawn = new Set([...((sheet as Data).getSharedPluginData?.('prism3', EXAMPLES_KEY) ?? '').split(','), ...noted]);
   let out: Reading = 'same';
   for (const [i, n] of all.entries()) {
-    if (partChanged(n, mains.get(String(n.id)))) return 'edited';
+    if (partChanged(n, mains.get(String(n.id))) || saysChanged(n) || switchesChanged(n, mains.get(String(n.id)))) return 'edited';
     if (drawn.has(marks[i])) continue;
     const own = readCopy(n, i, mains.get(String(n.id)), false, true);
     if (own.some((s) => s.beside)) return 'edited';
@@ -107,6 +154,8 @@ const readCopy = (inst: SgNode, at: number, main: SgNode | undefined, bare: bool
   const parent = get(main, 'parent') as SgNode | undefined, of = parent?.type === 'COMPONENT_SET' ? parent : main, defs = (get(of, 'componentPropertyDefinitions') ?? {}) as Defs, name = String(get(of, 'name')), part = name.startsWith('_Doc'), turned = sourceIdOf(name) !== name;
   /** What an example should say where its component says `v`. */
   const due = (v: unknown): unknown => (typed && turned && Object.prototype.hasOwnProperty.call(RTL_SAMPLES, String(v)) ? RTL_SAMPLES[String(v)] : v);
+  /** A text the copy's variant has no layer for, an empty field's value say: no sample was written in it, so its component's own word is nobody's. */
+  const unseen = (n: SgNode, k: string): boolean => !(n.findAll?.((x) => refs(x as SgNode).characters === k) ?? []).length;
   // A host that lists nothing had the copy read whole, by the forms before too.
   const listed = new Map<string, Set<string>>(), lists = Array.isArray(get(inst, 'overrides'));
   const say = (n: SgNode, field: string, what: string, value: unknown, b: SgNode | undefined): void => { out.push({ at, beside: !!b, what, value: JSON.stringify(value) ?? '', listed: !lists || !!listed.get(String(n.id))?.has(field) }); };
@@ -116,7 +165,9 @@ const readCopy = (inst: SgNode, at: number, main: SgNode | undefined, bare: bool
       for (const o of (get(a, 'overrides') ?? []) as { id: string; overriddenFields: readonly string[] }[]) listed.set(String(o.id), new Set([...(listed.get(String(o.id)) ?? []), ...o.overriddenFields]));
       const mine = (get(a, 'componentProperties') ?? {}) as Props;
       const usual = new Map<string, unknown>(top ? Object.entries(defs).map(([k, d]) => [idOf(k), d.defaultValue]) : Object.entries((get(b, 'componentProperties') ?? {}) as Props).map(([k, p]) => [idOf(k), p.value]));
-      for (const [k, p] of Object.entries(mine)) if ((typed ? p.type === 'TEXT' : p.type !== 'INSTANCE_SWAP') && (p.type !== 'VARIANT' || !top || part) && due(usual.get(idOf(k))) !== p.value) say(a, 'componentProperties', k, p.value, b);
+      const ours = typed ? saysIn(inst) : undefined;
+      if (ours && (top ? !ours[2] : ours[2] === itemOf(a)) && usual.has(ours[0])) usual.set(ours[0], ours[1]);
+      for (const [k, p] of Object.entries(mine)) if ((typed ? p.type === 'TEXT' : p.type !== 'INSTANCE_SWAP') && (p.type !== 'VARIANT' || !top || part) && due(usual.get(idOf(k))) !== p.value && !(typed && usual.get(idOf(k)) === p.value && unseen(a, k))) say(a, 'componentProperties', k, p.value, b);
       ties = new Set([...ties, ...Object.keys(mine)]);
     }
     const ref = refs(a);
