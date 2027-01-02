@@ -35,10 +35,12 @@ type-to-search name field. The seven menus keep their title and their place in t
   a half-typed name, Enter saved a name and then said it was not saved, and a page change lost a marked one. A
   press away is settled after the release, so the click it belongs to still lands. `5484-fonts` runs a table of
   every way out. The plugin closing runs none of these, so nothing is saved by it.
-- **A typed name belongs to one brand (second delta review).** Starting, loading, resetting or undoing replaces
-  the working brand, and the store counts each (`brandReplaced`). A draft is keyed to that count, so a name left
-  unsaved is not drawn on, or written into, the next brand. A cancelled pointer (a finger scrolling) is not a
-  press away.
+- **One rule for an unsaved name (third review).** It belongs to one field of one open brand, and lives only while
+  that brand is open and untouched from outside. The store counts every replacement and outside rewrite
+  (`brandReplaced`: start, load, restore from the file, agent write, Reset, every Undo, a file brand added or
+  removed), and a draft is keyed to the count. Only Tab, Enter, a pick and a completed press elsewhere save; a
+  cancelled pointer (a scroll) does not, and a press on Reset drops the name before the plugin's host answers.
+  `5484-fonts` holds one table: each way the brand changes against a field being typed in or marked.
 - **One left edge.** The "Ag" specimen has a fixed column from the spacing scale, so Headings and Body start at
   the same place whatever the font draws; a wider one is cut off. `5484-fonts` forces a very wide and a very
   narrow specimen at 1280 and 380.
