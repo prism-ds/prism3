@@ -15,7 +15,7 @@ checks an input against the schema without emitting.
 
 **More than one brand in the file:** give the file's own brand as `brand`, and the others in `brands`, each a whole `BrandInput`
 with an `id` of its own. `theme_brand` and `export_theme` take both. The result's `brands` lists every brand with the mode that is its light,
-dark and high contrast. Each one you added also has `dropped` (each setting it couldn't bring, and what the file kept), `snapped` (each
+dark and high contrast. Each one you added also has `dropped` (each setting its input has that it couldn't bring, and what the file kept), `snapped` (each
 duration moved to one the file has) and `recoloredPalettes` (each color in the file it changed). When `brand` already holds modes for a
 brand in `brands`, that brand is updated, and three more lists say how: `kept` (each setting that stayed as the file has it),
 `notKept` (each one that doesn't work with the new version, so it follows it) and `brought` (each one set where the file had

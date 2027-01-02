@@ -7671,6 +7671,21 @@ arm: {
     ok(JSON.stringify(gotFields) === JSON.stringify(want),
       `#4472 ${hostId} + ${incId} names exactly the ${want.length} fields the file keeps over ${incId}'s (extra: ${JSON.stringify(gotFields.filter((f) => !want.includes(f)))}; missing: ${JSON.stringify(want.filter((f) => !gotFields.includes(f)))})`);
   }
+  // Of those, the ones the design.md says nothing of are marked `unset`, so a report can list only what was lost. WRITTEN here, from
+  // the three design.md files: a field is unmarked when that file has a line for it. An action or link color stays unmarked when the
+  // design.md sets none, since its own primary is what the mode doesn't draw from. MUTATION: `unset` never written → here, by pair.
+  const UNSET_BY_PAIR: Record<string, string[]> = {
+    'prism3 + harbor': ['buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'outlineInteraction', 'outlineWash', 'typography.italics', 'typography.responsive', 'typography.weights'],
+    'harbor + prism3': ['status.danger', 'status.success', 'status.warning', 'typography.typeScale'],
+    'prism3 + aurora': ['buttonIcons', 'buttonMinWidthMultiplier', 'outlineInteraction', 'outlineWash', 'typography.italics', 'typography.weights'],
+    'aurora + prism3': ['layout', 'typography.displayCeiling', 'typography.families.variable', 'typography.titleFloor', 'typography.typeScale'],
+    'harbor + aurora': ['status.danger', 'status.success', 'status.warning'],
+    'aurora + harbor': ['gradients', 'iconContrast', 'layout', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor'],
+  };
+  for (const [hostId, incId] of pairs) {
+    const got = addBrandAsModes(ex[hostId] as BrandInput, ex[incId] as BrandInput).dropped.filter((d) => d.unset).map((d) => d.field).sort(), want = UNSET_BY_PAIR[`${hostId} + ${incId}`]!;
+    ok(JSON.stringify(got) === JSON.stringify(want), `#4472 ${hostId} + ${incId}: a field ${incId}'s design.md leaves out is marked unset, and no other is (${JSON.stringify(got)})`);
+  }
   // #5518: a category is carried by PLACE. A file whose headings ship `max` (700, as #5384 sets Prism3's, so Inter's
   // `strong` stays 600) takes Aurora's heading weight, `strong` (700), on its `max` in Aurora's modes, not Aurora's `max`
   // (900, a weight Clash Display lacks, so the build refused). The face list is #5384's: DM Sans has 700.
@@ -60303,7 +60318,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const one = call({ brand: harbor, include: [] }), none = call({ brand: harbor, brands: [], include: [] }), two = call({ brand: harbor, brands: [aurora], include: [] });
   const map = (two.brands ?? []).map((b: N) => [b.name, Object.values(b.modes)]);
   ok(!('brands' in one) && JSON.stringify(one) === JSON.stringify(none) && JSON.stringify(map) === JSON.stringify([['harbor', ['light', 'dark', 'hc-light', 'hc-dark']], ['aurora', ['aurora-light', 'aurora-dark', 'aurora-hc-light', 'aurora-hc-dark']]])
-    && two.brands[1].dropped.some((d: N) => d.field === 'typography.typeScale') && !('dropped' in two.brands[0]),
+    && two.brands[1].dropped.some((d: N) => d.field === 'typography.typeScale') && !two.brands[1].dropped.some((d: N) => 'unset' in d || d.field.startsWith('status')) && !('dropped' in two.brands[0]),
   `[#4472] MCP brands (a): theme_brand adds each of \`brands\` in every appearance and says what the file kept; a call with one brand is unchanged (got ${JSON.stringify(map)})`);
   const pale = { light: { 'text.secondary': { palette: 'neutral', step: '200' } } };
   const bad = call({ brand: harbor, brands: [{ ...aurora, overrides: pale }], include: [] }).contracts.failures as N[];
