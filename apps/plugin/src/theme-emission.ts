@@ -44,10 +44,14 @@ const linksASpread = (p: Pick<ThemePlans, 'stylesPlan'>): boolean => p.stylesPla
  *  what makes a file with such a slide read as due once; the next Theme links it. */
 const STEP_LINKED = 'step-linked';
 const slidesByStep = (p: Pick<ThemePlans, 'animationPlan'>): boolean => p.animationPlan.styles.some((s) => s.entries.some((e) => !!e.distance && 'px' in e.distance && !!e.distance.token?.startsWith('space.')));
+/** #4823: the animation plan isn't in the print, so this mark is what makes a file themed before the right-to-left twins
+ *  read as due once. */
+const RTL_TWINS = 'rtl-twins';
+const hasTwins = (p: Pick<ThemePlans, 'animationPlan'>): boolean => p.animationPlan.styles.some((s) => !!s.rtl);
 /** The print of what Apply Theme writes from these plans. */
 /** The `brand` collection's plan (#4472) joins the print only when it has one, so a one-brand file's print is unchanged. */
 export const emissionOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 'fontPlan' | 'motionPlan' | 'stylesPlan' | 'gridPlan' | 'textPlan' | 'animationPlan'> & Partial<Pick<ThemePlans, 'brandPlan'>>): string =>
-  fnv(JSON.stringify([p.colorPlan, p.floatPlan, p.fontPlan, p.motionPlan, p.stylesPlan, p.gridPlan, p.textPlan, ...(p.brandPlan?.length ? [p.brandPlan] : []), ...(linksASpread(p) ? [SPREAD_KEPT] : []), ...(slidesByStep(p) ? [STEP_LINKED] : [])]));
+  fnv(JSON.stringify([p.colorPlan, p.floatPlan, p.fontPlan, p.motionPlan, p.stylesPlan, p.gridPlan, p.textPlan, ...(p.brandPlan?.length ? [p.brandPlan] : []), ...(linksASpread(p) ? [SPREAD_KEPT] : []), ...(slidesByStep(p) ? [STEP_LINKED] : []), ...(hasTwins(p) ? [RTL_TWINS] : [])]));
 
 /** Stamp the print beside the input (after a real write, as `persistInput`). */
 export const stampEmission = (root: SharedDataPort, print: string): void => root.setSharedPluginData(NS, EMISSION_KEY, print);
