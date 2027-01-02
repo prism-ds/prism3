@@ -238,7 +238,9 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   // MEASUREMENTS: the default variant, with today's redlines over it.
   const where = Object.fromEntries(r.axes.map((a) => [a.name, a.default ?? a.values[0]]));
   const rules = ruleTable(ctx.spec ?? null, ctx.status.every((s) => s.is === 'matches'));
-  const marksAt = (at: Record<string, string | undefined>): RedlineMark[] => r.redlines.filter((x) => Object.entries(x.where).every(([a, v]) => at[a] === v)).flatMap((x) => x.parts).flatMap((p): RedlineMark[] => {
+  const partsAt = (at: Record<string, string | undefined>): readonly string[] => r.variants.find((v) => { const c = coordinate(v.name); return Object.entries(at).every(([a, x]) => c[a] === x); })?.parts ?? [];
+  /** One variant's measurements. A row speaks for several variants, so it can name a layer this one doesn't have (#7220). */
+  const marksAt = (at: Record<string, string | undefined>): RedlineMark[] => r.redlines.filter((x) => Object.entries(x.where).every(([a, v]) => at[a] === v)).flatMap((x) => x.parts).filter((p) => partsAt(at).includes(p.part)).flatMap((p): RedlineMark[] => {
     const path = r.anatomy.find((a) => a.part === p.part)!.path;
     // A second layer of one name can't be found by name on the drawn copy, so it is measured in the table only.
     if (path.some((s) => s.n > 1) || (path.length && !['paddingLeft', 'paddingRight', 'paddingTop'].some((k) => p.values[k]))) return [];
@@ -370,8 +372,7 @@ const rtlPair = (r: ReadSpec, { spec, members }: NonNullable<SheetRead['rtl']>, 
   const show = [...new Set(spec.moves.flatMap((m) => (m.how === 'order' ? here.filter((p) => m.ltr.includes(p.name) && (!m.part || p.part.startsWith(`${m.part}/`))) : []))
     .flatMap((p) => (p.shownBy ?? []).map((x) => x.property)).filter((x) => off.has(x)))];
   // A row's ends are named by the reading order, so the same number is at the other side.
-  const has = new Set(here.map((p) => p.path.map((s) => s.name).join('/')));
-  const marks = marksAt(coordinate(at.name)).flatMap((m): RedlineMark[] => (!has.has(m.path.join('/')) ? [] : m.prop === 'paddingLeft' || m.prop === 'paddingRight' ? [{ ...m, label: `${m.prop === 'paddingLeft' ? W.start : W.end} ${m.label.replace(/^padding (left|right) /, '')}` }] : []));
+  const marks = marksAt(coordinate(at.name)).flatMap((m): RedlineMark[] => (m.prop === 'paddingLeft' || m.prop === 'paddingRight' ? [{ ...m, label: `${m.prop === 'paddingLeft' ? W.start : W.end} ${m.label.replace(/^padding (left|right) /, '')}` }] : []));
   const value = spec.typing && here.find((p) => p.name === 'value' && p.kind === 'text');
   return [{ member: at.name, caption: W.ltr, marks, show }, {
     member: theirs.get(key(coordinate(at.name)))!, turned: true, caption: value ? W.marked : W.rtl, show, words: RTL_SAMPLES,
