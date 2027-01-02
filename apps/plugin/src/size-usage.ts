@@ -76,8 +76,8 @@ const BATCH = 24;
 export const OTHER_FILES = 'Files that use this library are not counted: Prism3 can only see the open file.';
 /** DRAFT wording. */
 export const INCOMPLETE = {
-  noSize: (names: readonly string[]): string => `Prism3 can't read a size from ${names.length === 1 ? 'the name of 1 variant' : `the names of ${names.length} variants`}, so each may be any size.`,
-  page: (name: string): string => `The page ${name} couldn't be read, so instances on it may be missing.`,
+  noSize: (names: readonly string[]): string => `Prism3 can’t read a size from ${names.length === 1 ? 'the name of 1 variant' : `the names of ${names.length} variants`}, so each may be any size.`,
+  page: (name: string): string => `The page ${name} couldn’t be read, so instances on it may be missing.`,
 } as const;
 
 /** A variant's size under the names it has now, or undefined: a name that is not a coordinate, or one with no size. */

@@ -252,8 +252,8 @@ section('cover — a first draw on a themed file (direction A)');
   const nm = part(fr[0], 'brand')!;
   const sub = part(fr[0], 'subtitle')!;
   const ver = part(fr[0], 'version')!;
-  ok(fillVar(nm) === 'V:brand', `cover/the name's ink bound to text/brand (${fillVar(nm)})`);
-  ok(fillVar(sub) === 'V:sec' && fillVar(ver) === 'V:sec', `cover/the subtitle's and the version's ink bound to text/secondary (${fillVar(sub)}, ${fillVar(ver)})`);
+  ok(fillVar(nm) === 'V:brand', `cover/the name’s ink bound to text/brand (${fillVar(nm)})`);
+  ok(fillVar(sub) === 'V:sec' && fillVar(ver) === 'V:sec', `cover/the subtitle’s and the version’s ink bound to text/secondary (${fillVar(sub)}, ${fillVar(ver)})`);
   ok(nm.boundVariables.fontFamily?.[0]?.id === 'V:dfam' && nm.boundVariables.fontStyle?.[0]?.id === 'V:dsty' && eq(nm.fontName, { family: 'Clash Display', style: 'Semibold' }),
     `cover/the name in the display face, bound (${JSON.stringify(nm.boundVariables)}; ${JSON.stringify(nm.fontName)})`);
   ok(sub.boundVariables.fontFamily?.[0]?.id === 'V:tfam' && sub.boundVariables.fontStyle?.[0]?.id === 'V:tsty' && ver.boundVariables.fontFamily?.[0]?.id === 'V:bfam' && ver.boundVariables.fontStyle?.[0]?.id === 'V:bsty',
@@ -301,7 +301,7 @@ section('bound — every color on the cover is a theme variable');
 }
 
 /* ── type (#6684) ────────────────────────────────────────────────────────────────────────────────────── */
-section('type — the brand\'s text styles, then its font by its variables, then Inter (#6684)');
+section('type — the brand’s text styles, then its font by its variables, then Inter (#6684)');
 {
   const draw = (f: ReturnType<typeof host>, brand = 'Harbor', engine = '0.237.0') => drawCover(f.api, f.root, { brand, engine });
   const due = (f: ReturnType<typeof host>, brand = 'Harbor', engine = '0.237.0') => coverDue(f.root, { brand, engine, api: f.api });
@@ -334,7 +334,7 @@ section('type — the brand\'s text styles, then its font by its variables, then
   const vars = host({ vars: brandFile('prism3').vars });
   await draw(vars);
   ok(eq(type(vars).slice(0, 2), [['', 'DM Sans Bold', 128], ['', 'DM Sans Bold', 40]]) && ['brand', 'subtitle'].every((p) => part(tagged(vars.cover)[0], p)!.boundVariables.fontFamily),
-    `type/the default brand's one display weight is found: with no text style the name is in DM Sans by its variables, not Inter (${show(vars)})`);
+    `type/the default brand’s one display weight is found: with no text style the name is in DM Sans by its variables, not Inter (${show(vars)})`);
   ok(eq(await due(vars), { state: 'current' }), 'type/by its variables: nothing is due until there is a style');
   vars.styles.push(...brandFile('prism3').styles);
   ok(eq(await due(vars), { state: 'stale', bind: true }), 'type/once the file has the styles, they are due');
@@ -352,7 +352,7 @@ section('type — the brand\'s text styles, then its font by its variables, then
     const f = host({ vars: brandFile('prism3').vars, styles: [...styles], refuseFonts: ['DM Sans|Bold'] });
     const m = await draw(f);
     ok(eq(type(f).slice(0, 2), [['', 'Inter Semi Bold', 128], ['', 'Inter Regular', 40]]) && m.fontMisses.includes('DM Sans Bold unavailable — kept Inter Semi Bold') && eq(await due(f), { state: 'current' }),
-      `type/the display font isn't installed, ${how}: Inter, named, and not due (${show(f)}; ${m.fontMisses.join('; ')})`);
+      `type/the display font isn’t installed, ${how}: Inter, named, and not due (${show(f)}; ${m.fontMisses.join('; ')})`);
   }
 
   // Long names: the next smaller display size until it fits, no word broken, the logo's band and the version's left clear.
@@ -481,7 +481,7 @@ section('thumb — the thumbnail rule');
   const hero = f.node('FRAME'); hero.name = 'Hero'; f.cover.appendChild(hero); hero.x = 0; hero.y = 0; hero.resize(1600, 900);
   f.api._thumb = hero;
   const o = await drawCover(f.api, f.root, { brand: 'Aurora', engine: '0.237.0' });
-  ok(f.api._thumb === hero && f.api._thumbSets === 0, `thumb/never replaces a designer's thumbnail (${f.api._thumb?.name})`);
+  ok(f.api._thumb === hero && f.api._thumbSets === 0, `thumb/never replaces a designer’s thumbnail (${f.api._thumb?.name})`);
   ok(coverLine(o) === 'Cover: drawn. The file thumbnail is your frame "Hero"; Prism3 left it.', `thumb/the result names their frame (${coverLine(o)})`);
   // A later Update with the designer's frame still the thumbnail: the version moves, the thumbnail does not.
   const r = await drawCover(f.api, f.root, { brand: 'Aurora', engine: '0.238.0' });
@@ -510,7 +510,7 @@ section('due — what the dry run reads');
   await drawCover(f.api, f.root, { brand: 'Aurora', engine: '0.236.0' });
   const d = await coverDue(f.root, { brand: 'Aurora', engine: '0.237.0', api: f.api });
   ok(eq(d, { state: 'stale', shows: '0.236.0' }) && coverIsWork(d), `due/a new engine: stale, shows the old version (${JSON.stringify(d)})`);
-  ok(coverDueLine(d, '0.237.0') === 'Cover: to set the version to 0.237.0 (shows 0.236.0).', `due/the wireframe's dry-run line (${coverDueLine(d, '0.237.0')})`);
+  ok(coverDueLine(d, '0.237.0') === 'Cover: to set the version to 0.237.0 (shows 0.236.0).', `due/the wireframe’s dry-run line (${coverDueLine(d, '0.237.0')})`);
   const n = await coverDue(f.root, { brand: 'Aurora Labs', engine: '0.236.0', api: f.api });
   ok(eq(n, { state: 'stale', name: { from: 'Aurora', to: 'Aurora Labs' } }) && coverDueLine(n, '0.236.0') === 'Cover: to set the brand name to Aurora Labs (shows Aurora).', `due/a new name (${coverDueLine(n, '0.236.0')})`);
   const none = await coverDue(f.root, { brand: null, engine: '0.236.0', api: f.api });
@@ -557,7 +557,7 @@ section('read back — a bound font as Figma lists it (#6185)');
   ok(Array.isArray(part(a.fr, 'brand')!.boundVariables.fontFamily) && eq(await a.due(), { state: 'current' }), `readback/a cover just bound is current, not due to bind (${JSON.stringify(await a.due())})`);
   // A theme that moves the display face: Figma re-faces the bound text, and that is not a hand edit.
   part(a.fr, 'brand')!._font = { family: 'Proof Serif', style: 'Bold' };
-  ok(eq(await a.due(), { state: 'current' }), `readback/a theme's new face on a bound text is not a hand edit (${JSON.stringify(await a.due())})`);
+  ok(eq(await a.due(), { state: 'current' }), `readback/a theme’s new face on a bound text is not a hand edit (${JSON.stringify(await a.due())})`);
   // A face set by hand detaches the binding, and is one.
   const own = await drawn();
   const nm = part(own.fr, 'brand')!;
@@ -581,13 +581,13 @@ section('read back — a bound font as Figma lists it (#6185)');
   ok(JSON.parse(old.fr.getSharedPluginData(COVER_NS, COVER_KEY)).print === coverPrint(old.fr as never), 'readback/its next refresh records it as read now');
   // A brand face that isn't installed: the write keeps the placeholder and says so, so the check must not call it due.
   const m = await drawn({ refuseFonts: ['Clash Display|Semibold'] });
-  ok(!part(m.fr, 'brand')!.boundVariables.fontFamily && eq(await m.due(), { state: 'current' }), `readback/a brand face that isn't installed leaves nothing to bind (${JSON.stringify(await m.due())})`);
+  ok(!part(m.fr, 'brand')!.boundVariables.fontFamily && eq(await m.due(), { state: 'current' }), `readback/a brand face that isn’t installed leaves nothing to bind (${JSON.stringify(await m.due())})`);
   m.f.api.loadFontAsync = own.f.api.loadFontAsync;
   ok(eq(await m.due(), { state: 'stale', bind: true }), `readback/once it is installed, the bind is due (${JSON.stringify(await m.due())})`);
 }
 
 /* ── logo ────────────────────────────────────────────────────────────────────────────────────────────── */
-section('logo — the slot is the team\'s: a logo in it is not a hand edit (Q4 A)');
+section('logo — the slot is the team’s: a logo in it is not a hand edit (Q4 A)');
 {
   const f = host({ vars: themeVars() });
   await drawCover(f.api, f.root, { brand: 'Aurora', engine: '0.236.0' });
@@ -626,11 +626,11 @@ section('name — `name`, else the id made readable (Q5 A)');
   const blob = new Map<string, string>([['prism3/brandInput', serializeBrandInput(bare as BrandInput)]]);
   const root = { children: g.root.children, getSharedPluginData: (ns: string, k: string) => blob.get(`${ns}/${k}`) ?? '' };
   const d = await coverDue(root, { engine: '0.237.0', api: g.api });
-  ok(eq(d, { state: 'missing', unnamed: 'Prism3' }) && coverDueLine(d) === 'Cover: to draw on the Cover page. No display name is set, so it shows Prism3, from the brand\'s id.',
+  ok(eq(d, { state: 'missing', unnamed: 'Prism3' }) && coverDueLine(d) === 'Cover: to draw on the Cover page. No display name is set, so it shows Prism3, from the brand’s id.',
     `name/the dry run says no display name is set (${coverDueLine(d)})`);
   const o = await drawCover(g.api, root, { engine: '0.237.0' });
   ok(part(tagged(g.cover)[0], 'brand')?.characters === 'Prism3', `name/the readable fallback: no display name set, the cover shows the id made readable (${part(tagged(g.cover)[0], 'brand')?.characters})`);
-  ok(coverLine(o) === 'Cover: drawn and set as the file thumbnail. No display name is set, so it shows Prism3, from the brand\'s id.', `name/the result says no display name is set (${coverLine(o)})`);
+  ok(coverLine(o) === 'Cover: drawn and set as the file thumbnail. No display name is set, so it shows Prism3, from the brand’s id.', `name/the result says no display name is set (${coverLine(o)})`);
   // The display name set: it is shown, and the sentence goes.
   blob.set('prism3/brandInput', serializeBrandInput({ ...(bare as BrandInput), name: 'Prism3 Studio' }));
   const n = await coverDue(root, { engine: '0.237.0', api: g.api });
@@ -642,7 +642,7 @@ section('redraw — a cover the first design drew');
 {
   const f = host({ vars: themeVars() });
   const fr = await firstDesign(f, { engine: '0.236.0' });
-  ok(coverPrint(fr) === FIRST_PRINT, `redraw/premise: the first design's record still reads unedited (${coverPrint(fr)})`);
+  ok(coverPrint(fr) === FIRST_PRINT, `redraw/premise: the first design’s record still reads unedited (${coverPrint(fr)})`);
   fr.x = 300; fr.y = -500;   // moved: not an edit
   f.api._thumb = fr;
   const d = await coverDue(f.root, { brand: 'Harbor', engine: '0.237.0', api: f.api });
@@ -694,7 +694,7 @@ section('edited — a hand-edited cover keeps the edit; only the version text mo
   part(fr, 'version')!.remove();
   const gone = await coverDue(f.root, { brand: 'Aurora', engine: '0.238.0', api: f.api });
   ok(eq(gone, { state: 'no-version', edited: true }) && !coverIsWork(gone), `edited/deleted version text: not work (${JSON.stringify(gone)})`);
-  ok(coverDueLine(gone) === 'Cover (edited): its version text is gone, so Update writes nothing to it.', `edited/deleted version text: the dry run says so (${coverDueLine(gone)})`);
+  ok(coverDueLine(gone) === 'Cover (edited): its version text is gone, so Update file writes nothing to it.', `edited/deleted version text: the dry run says so (${coverDueLine(gone)})`);
   const before = JSON.stringify(texts(fr).map((t) => [t.characters, t.fontSize]));
   const r = await drawCover(f.api, f.root, { brand: 'Aurora', engine: '0.238.0' });
   ok(r.did === 'none' && JSON.stringify(texts(fr).map((t) => [t.characters, t.fontSize])) === before && tagged(f.cover).length === 1 && fr.children.length === 4,
@@ -817,7 +817,7 @@ section('page — nothing to draw on, or nothing to draw');
 }
 
 /* ── contrast ────────────────────────────────────────────────────────────────────────────────────────── */
-section('contrast — the cover\'s inks on its ground, per brand and mode');
+section('contrast — the cover’s inks on its ground, per brand and mode');
 {
   // WCAG 2.x relative luminance and ratio, written here: the engine's `ratio` is the claim, not the measure.
   const lum = (hex: string): number => {
@@ -830,7 +830,7 @@ section('contrast — the cover\'s inks on its ground, per brand and mode');
   const role = (tail: string): string => tail.replace(/^color\//, '').replace(/\//g, '.');
   const ground = role(GROUND_VARIABLE);
   const inks = [role(NAME_INK_VARIABLE), role(TEXT_INK_VARIABLE)];
-  ok(ground === 'background.primary' && eq(inks, ['text.brand', 'text.secondary']), `contrast/premise: the wireframe's bindings (${ground} under ${inks.join(', ')})`);
+  ok(ground === 'background.primary' && eq(inks, ['text.brand', 'text.secondary']), `contrast/premise: the wireframe’s bindings (${ground} under ${inks.join(', ')})`);
   const brands = Object.entries(exampleBrands as Record<string, BrandInput>);
   ok(brands.length >= 2, `contrast/premise: example brands to measure (${brands.map(([k]) => k).join(', ')})`);
   const bad: string[] = [];
@@ -849,7 +849,7 @@ section('contrast — the cover\'s inks on its ground, per brand and mode');
       }
     }
   }
-  ok(bad.length === 0 && measured > 0, `contrast/the cover's inks hold 4.5:1 on its ground, measured here (${measured} pairs, lowest ${floor.toFixed(2)}:1${bad.length ? `; ${bad.slice(0, 3).join('; ')}` : ''})`);
+  ok(bad.length === 0 && measured > 0, `contrast/the cover’s inks hold 4.5:1 on its ground, measured here (${measured} pairs, lowest ${floor.toFixed(2)}:1${bad.length ? `; ${bad.slice(0, 3).join('; ')}` : ''})`);
 }
 
 /* ── setup ───────────────────────────────────────────────────────────────────────────────────────────── */
@@ -883,7 +883,7 @@ section('setup — Set up file draws the cover');
   const blob = new Map<string, string>([['prism3/brandInput', serializeBrandInput((exampleBrands as Record<string, BrandInput>).aurora)]]);
   const root = { children: g.root.children, getSharedPluginData: (ns: string, k: string) => blob.get(`${ns}/${k}`) ?? '' };
   const saved = await drawCover(g.api, root, { engine: '0.237.0' });
-  ok(saved.did === 'drawn' && part(tagged(g.cover)[0], 'brand')?.characters === 'Aurora', `setup/the saved brand's name (${part(tagged(g.cover)[0], 'brand')?.characters})`);
+  ok(saved.did === 'drawn' && part(tagged(g.cover)[0], 'brand')?.characters === 'Aurora', `setup/the saved brand’s name (${part(tagged(g.cover)[0], 'brand')?.characters})`);
 }
 
 /* ── update ──────────────────────────────────────────────────────────────────────────────────────────── */

@@ -18,7 +18,7 @@ A control for free-form text expected to wrap across multiple lines — comments
 
 ## Anatomy
 
-Shown on the default member: size `medium`, style `outline`, status `default`, footer `none`.
+Shown on the default variant: size `medium`, style `outline`, status `default`, footer `none`.
 
 1. **Label** — The accessible name, composed rather than re-declared. Its size follows the field's, one step below the value; its label text, required marker, emphasis and weight surface on the textarea. Starts primary and regular. Fills the field's width; a long name wraps at FieldLabel's max width.
 2. **Caret** — The insertion point in a focused, empty field, right before the placeholder, in the value color.
@@ -148,7 +148,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 336 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 336 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -156,12 +156,12 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/label` | instance | every member |
-| `container/body` | frame | every member |
-| `container/body/control` | frame | every member |
+| `container` | frame | every variant |
+| `container/label` | instance | every variant |
+| `container/body` | frame | every variant |
+| `container/body/control` | frame | every variant |
 | `container/body/control/placeholder` | text | state=rest or hover or focus-visible or disabled |
-| `container/body/control/gripGlyph` | instance | every member |
+| `container/body/control/gripGlyph` | instance | every variant |
 | `container/body/control/value` | text | state=filled or focus-visible-filled or read-only |
 | `container/body/control/caret` | frame | state=focus-visible |
 | `container/body/footer` | frame | footer=message or count or both |
@@ -170,7 +170,7 @@ The token names and px values here are the ones the default brand settings give.
 | `container/body/footer/counterCell` | frame | footer=count or both |
 | `container/body/footer/counterCell/counter` | text | footer=count or both |
 
-Code-only states, with no design-file member: `pending`, `empty`.
+Code-only states, with no design-file variant: `pending`, `empty`.
 
 ### Spacing and size
 
@@ -374,7 +374,7 @@ Keyed by `size`, `state`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/body/control/placeholder` | `type.body.md.default` |
 | size=medium | `container/body/control/value` | `type.body.md.default` |

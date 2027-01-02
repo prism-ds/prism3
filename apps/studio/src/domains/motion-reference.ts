@@ -16,18 +16,18 @@ const COPY = {
   curves: { title: 'Curves', desc: 'The six curves are fixed. Each role picks one.' },   // title DRAFT (concept v6's)
   durations: {
     title: 'Durations',
-    desc: 'Each duration at this tempo, and its reduced-motion value.',
+    desc: 'Each duration at this speed, and its reduced-motion value.',
     head: ['Step', 'Duration', 'Reduced motion'],                     // DRAFT
     eliminated: 'none',                                               // DRAFT
     stagger: 'Between items that animate one after another.',         // DRAFT
     spinTitle: 'spin',                                                // the token's own name
-    spinNote: 'A loop, not a step: the same at every tempo.',
+    spinNote: 'A loop, not a step: the same at every speed.',
     perTurn: (ms: number) => `${ms}ms per turn`,                       // DRAFT
     // #4693: approved by the owner (2026-12-05, decision A) as written.
     reducedTurn: (ms: number) => `reduced ${ms}ms`,
     // #2790: approved by the owner (2026-12-04, decision A) as written.
     sweepTitle: 'Progress sweep',
-    sweepNote: 'The same at every tempo. Under reduced motion it sweeps slower, never stops.',
+    sweepNote: 'The same at every speed. Under reduced motion it sweeps slower, never stops.',
     perSweep: (ms: number) => `${ms}ms per sweep`,
     blocksTitle: 'Building blocks',
     blocksDesc: 'Every millisecond value the durations use.',

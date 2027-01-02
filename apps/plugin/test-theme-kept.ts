@@ -7,7 +7,7 @@
  *
  * Mutations, each failing here by name: nothing counted as somebody's (`theirs` in `hand-values.ts` always false) → `kept/…`; what this run wrote not noted (`wrote`) → `kept/…`; the stamp without its mark
  * (`KEPT` in `stampHeld`) → `kept/…: they stand after two more`; `any` always false → `brand twin`; the loop's guard dropped (`write-differs.ts`) → `loop`; a list's silence taken for a word (`unseenIn` empty) →
- * `no line in the list`; the stamp marking only what a writer met (`marks` answering `places`) → `there and back/…`; a role's links not followed (`kept-contrast.ts`) → `through a link`; every color read in its first mode → `two brands`.
+ * `no line in the list`; `doubt` always empty (`theme-edits.ts`) → `in doubt`; a place still a person's put down in a run cut short (`still`) → `stopped/a link taken off`; the stamp marking only what a writer met (`marks` answering `places`) → `there and back/…`; a role's links not followed (`kept-contrast.ts`) → `through a link`; every color read in its first mode → `two brands`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
@@ -147,6 +147,21 @@ console.log('\nWhat a list of hand edits is not');
   ok(on === 'size/sm/height' && off === '' && after === '' && back === 'size/sm/height' && x.valuesByMode[dark] === 3, `a mode left behind: listed while Theme writes it, and not while it doesn't (${[on, off, after, back]})`);
 }
 
+{
+  // An older file keeps a mode its record no longer names. Nothing says whose a value there is, so this update, which doesn't reach it, marks it, and the next one that does keeps it.
+  const f = await themed(two), x = v(f, 'brand/light/color/text/primary'), b = col(f, x).modes.at(-1).modeId, d = (f as Any).rootData as Map<string, string>;
+  await theme(f, one);
+  x.valuesByMode[b] = RED;
+  for (const k of [...d.keys()]) if (/^prism3\/theme(Held|Coming)/.test(k)) d.delete(k);
+  await theme(f, one); const back = await theme(f, two);
+  ok(isRed(x.valuesByMode[b]) && back.handsKept.some((k: Any) => k.name === x.name), `in doubt: an edit where nothing says whose it is stays when its brand is back, and is named (${JSON.stringify(x.valuesByMode[b])}, ${back.handsKept.length})`);
+}
+{
+  const link = (color: string): Any => ({ text: 'core/palette/primary/450', color });
+  const l = editsBeside([{ id: '1', name: 'pds/color/a', collection: 'color', modes: [{ name: 'light', was: 'light', yours: link('#111111') }] }], new Map([['color\npds/color/a', { modes: ['light'], values: [link('#222222')], every: false }]]), new Set());
+  ok(!l.length, `the same link: one whose color moved under it is no line (${JSON.stringify(l)})`);
+}
+
 console.log('\nNever removed');
 {
   const f = await themed(two), twin = f.vars.find((x: Any) => /\/brand\/light\/color\//.test(x.name) && col(f, x).modes.length > 1)!, last = col(f, twin).modes.at(-1).modeId, name = twin.name;
@@ -235,6 +250,24 @@ console.log('\nA run cut off part-way, and run again');
     if (held(f, names) !== want) bad.push(`${at}: another value isn't Prism3's`);
   }
   ok(steps > 500 && !bad.length, `stopped/at 16 of ${steps} points: every edit stands as it is cut and after the next whole run, which writes the rest (${bad.slice(0, 3).join(' / ')})`);
+}
+
+{
+  // A link taken off by hand, its color kept. The run meets the plain value a pass before the link, so one cut in between must not put it down as Prism3's.
+  let came = 0, points = 0;
+  const unlink = async (stop: number, next: BrandInput): Promise<[FileShim, Any, string, string]> => {
+    const f = await themed(H), x = v(f, 'color/text/primary'), m = mode(f, x, 'light'), to = f.vars.find((y: Any) => y.id === x.valuesByMode[m].id)! as Any;
+    x.valuesByMode[m] = { ...to.valuesByMode[mode(f, to)] }; const was = JSON.stringify(x.valuesByMode[m]); let n = 0;
+    await runApplyTheme(next, face(f, H) as Any, undefined, { check() {}, async stage() {}, async tick() { if (n++ >= stop && stop >= 0) throw new Error('cut'); } }).catch(() => null);
+    points = Math.max(points, n);
+    return [f, x, m, was];
+  };
+  for (const [what, next] of [['the same brand', H], ['another color', turned(H)]] as const) {
+    came = points = 0; await unlink(-1, next);
+    const all = points, at: number[] = [];
+    for (let k = 0; k < 24; k++) { const stop = Math.floor((k + 0.5) * all / 24), [f, x, m, was] = await unlink(stop, next), r = await theme(f, next); if (JSON.stringify(x.valuesByMode[m]) !== was || !r.handsKept.length) { came++; at.push(stop); } }
+    ok(came === 0 && all > 1000, `stopped/a link taken off by hand stays off, and is named, wherever the run before was cut, ${what} (${came} of 24 came back, ${all} points; ${at})`);
+  }
 }
 
 console.log('\nThe result');

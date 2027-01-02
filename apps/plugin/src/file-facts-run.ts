@@ -96,7 +96,7 @@ export async function factsBatch(host: FactsHost, args: BatchArgs, started: numb
     parts.push(await scanFactsPart({ ...src, scope, pages: [{ id: page.id, name: page.name, children: [kids[i]] }] }, { definitions: false, ...(tick ? { tick } : {}) }));
     i++;
   }
-  if (args.to !== undefined && i !== args.to) throw new Error(`p3ff: page ${args.page} has ${kids.length} top-level layers, fewer than the batch's end ${args.to}: the file changed`);
+  if (args.to !== undefined && i !== args.to) throw new Error(`p3ff: page ${args.page} has ${kids.length} top-level layers, fewer than the batch’s end ${args.to}: the file changed`);
   const meta: BatchMeta = { name: args.name, page: page.id, from: args.from, to: i, total: kids.length, ids: fnv(kids.map((n) => n.id).join('\n')), ms: now() - started };
   return { meta, out: { kind: 'batch', page: page.id, index: args.index, from: args.from, to: i, part: mergeFactsParts(parts) } };
 }

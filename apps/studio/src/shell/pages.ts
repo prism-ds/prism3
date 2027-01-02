@@ -46,7 +46,7 @@ export const DISABLED_COLORS_COPY = {
   title: 'Disabled colors',
   follows: (name: string): string => `follows ${name.toLowerCase()}`,
   linkLabel: 'Disabled colors',
-  linkValue: (n: number): string => n === 0 ? 'Auto' : `${n} picked`,
+  linkValue: (n: number): string => n === 0 ? 'Automatic' : `${n} picked`,
   link: 'Pick on Interactive',
 } as const;
 /** The Interactive levers section's intro (owner decision Q53, APPROVED). */
@@ -95,7 +95,7 @@ export const BASE_RADIUS_DESC = 'The medium radius at standard softness. Every o
 /** The Layout sections' copy (S10), each shared by the levers section and the preview section it pairs with (owner
  *  decision Q23). APPROVED (owner, S10 scope). */
 export const BREAKPOINTS_DESC = 'The screen width where each layout starts.';
-export const GRID_DESC = 'Columns, gutter and margin for each breakpoint. Auto follows the default steps.';
+export const GRID_DESC = 'Columns, gutter and margin for each breakpoint. Automatic follows the default steps.';
 export const CONTAINERS_DESC = 'How wide content goes, and a narrower width for long text.';
 /** Layout's labels the levers and the preview both draw (S10; D16, D17: "Maximum width" for containerMax, and
  *  containerNarrow keeps "Content container"). APPROVED (owner, S10 scope). */
@@ -227,7 +227,7 @@ export const DOMAINS = [
           // S4d (owner decision Q44): the neutral ladder in its own section, the approved heading with the preview's
           // Foreground description (Q23; since #1971 the floor's sentence, FOREGROUND_FILLS_DESC). The fills keep Foreground fills.
           { title: 'Foreground', desc: FOREGROUND_FILLS_DESC, rows: [{ ctl: 'foreground', schemaOnly: ['overrides'] }] },
-          { title: 'Foreground fills', desc: 'Auto picks a fill that passes contrast. A pick that fails is marked, not blocked.', rows: [{ ctl: 'fills', schemaOnly: ['overrides'] }] },
+          { title: 'Foreground fills', desc: 'Automatic picks a fill that passes contrast. A pick that fails is marked, not blocked.', rows: [{ ctl: 'fills', schemaOnly: ['overrides'] }] },
           // NOT CONCEPT V6'S (S4a): the legacy page's text inks, as rows like the fills. These rows are the
           // permanent, primary text editor (owner decision Q20, `decisions-2026-10-01-qa.md`, replacing v6's
           // R3). The Roles matrix that was to sit beside them is not built (Q31).
@@ -416,9 +416,9 @@ export const DOMAINS = [
     status: 'new',
   },
   {
-    // #4571 (Q-ME3 A): the motion editor's tab. Motion's copy is APPROVED (owner, 2026-10-04); the tab name, this intro
-    // and Presets' are DRAFT. Presets is brand-wide only: in another mode its rows are drawn read-only (§4.1).
-    id: 'motion', label: 'Motion', home: 'motion', intro: 'Tempo, easing curves and presets.',
+    // #4571 (Q-ME3 A): the motion editor's tab. Motion's copy is APPROVED (owner, 2026-10-04); this intro is approved by
+    // the owner, 2027-01-01; the tab name and Presets' are DRAFT. Presets is brand-wide only: in another mode its rows are drawn read-only (§4.1).
+    id: 'motion', label: 'Motion', home: 'motion', intro: 'Speed, feel and presets.',
     sections: [
       { title: 'Motion', desc: MOTION_DESC, rows: [{ ctl: 'enum', keys: ['motionPersonality.tempo'], drive: 'motion' }, { ctl: 'easing', schemaOnly: ['motionPersonality.easingRoles'] }] },
       { title: 'Presets', desc: PRESETS_DESC, rows: [{ ctl: 'presets', keys: ['motionPersonality.presets', 'motionPersonality.phonePresets'], drive: 'motion' }] },
@@ -553,7 +553,7 @@ export const TABS: readonly { readonly id: TabId; readonly label: string; readon
 /** The place a tab click lands on: the tab, or its first sub-page. */
 export const placeOfTab = (id: TabId): Place => {
   const t = TABS.find((x) => x.id === id)!;
-  return t.subs ? { tab: id, sub: must(t.subs[0], `${id}'s first sub-page`).id } : { tab: id };
+  return t.subs ? { tab: id, sub: must(t.subs[0], `${id}’s first sub-page`).id } : { tab: id };
 };
 
 /** Every place, in tab order: a tab without sub-pages, or each sub-page of a tab with them. */

@@ -65,7 +65,7 @@ const input: BrandInput = brandFromDesignMd(readFileSync(join(REPO, 'packages/en
 // The owner's copy, typed here (`prune-figma.ts`'s `PRUNE_COPY`, approved as D3709.1).
 // #5262 (owner decision (b)): DRAFT, the owner's to approve.
 const NO_BRAND = 'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.';
-const UNREADABLE = "Nothing removed — this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again.";
+const UNREADABLE = "Nothing removed — this file’s brand was saved by a Prism3 build this plugin can’t read. Update the plugin, then try again.";
 const MOVED = 'Nothing removed — the file changed after the check. Check again.';
 
 const file = new FileShim();
@@ -128,7 +128,7 @@ const send = async (raw: any, kinds: readonly string[], ms = 120_000): Promise<a
 /** A Theme write where the file is not as main.ts last read it, or holds what it can't vouch for: it asks, and Replace goes on (#6009). */
 const themeOver = async (b: unknown): Promise<any> => {
   const asked = await send({ type: 'apply-theme', input: b }, ['apply-result']);
-  if (!asked?.brandMoved) throw new Error(`premise: a file main.ts can't vouch for is asked about (${asked?.headline})`);
+  if (!asked?.brandMoved) throw new Error(`premise: a file main.ts can’t vouch for is asked about (${asked?.headline})`);
   return send({ type: 'apply-theme', input: b, replace: true }, ['apply-result']);
 };
 // The brand, applied by main.ts itself.
@@ -163,7 +163,7 @@ if (applied?.type !== 'apply-result' || !applied.ok) throw new Error(`premise: A
   const LABELS = ['Palette', 'Color', 'Layout', 'Styles', 'Type', 'Motion'];
   const heads = ((applied.lines ?? []) as string[]).slice(0, LABELS.length).map((l) => /^([^:]*): \d/.exec(l)?.[1] ?? l);
   ok(JSON.stringify(heads) === JSON.stringify(LABELS),
-    `#4185 main/apply labels: Apply's axis lines read "Palette: …", "Color: …", "Layout: …", "Styles: …", "Type: …", "Motion: …" (${JSON.stringify(((applied.lines ?? []) as string[]).slice(0, LABELS.length))})`);
+    `#4185 main/apply labels: Apply’s axis lines read "Palette: …", "Color: …", "Layout: …", "Styles: …", "Type: …", "Motion: …" (${JSON.stringify(((applied.lines ?? []) as string[]).slice(0, LABELS.length))})`);
 }
 
 // #1109 — APPLY REPORTS THE CORE VARIABLES NO SLICE OWNS, ON ITS SUMMARY. `test-write.ts` holds `uc` on
@@ -183,7 +183,7 @@ if (applied?.type !== 'apply-result' || !applied.ok) throw new Error(`premise: A
     `main/apply clean file, no core/other: the first apply names no orphaned variable (${JSON.stringify((applied.lines as string[]).filter((l) => l.includes('no longer writes')))})`);
   ok(again?.type === 'apply-result' && again.ok === true && lines.includes(NOTE) && String(again.summary).includes(NOTE)
     && ghosts.every((v: any) => !v.removed),
-    `main/apply reports core/other: a re-apply's summary counts the two core variables no slice owns, and removes neither (${JSON.stringify(lines.filter((l) => l.includes('no longer writes')))})`);
+    `main/apply reports core/other: a re-apply’s summary counts the two core variables no slice owns, and removes neither (${JSON.stringify(lines.filter((l) => l.includes('no longer writes')))})`);
   for (const v of ghosts) v.remove();
 }
 
@@ -214,7 +214,7 @@ ok(r2?.ok === false && r2.applied === false && r2.summary === MOVED && live().le
   `main/missing hash refused: a confirm with no hash removes nothing (${JSON.stringify(r2?.summary)}, ${live().length} left, ${JSON.stringify(events)})`);
 const r3 = await send({ type: 'prune', input, confirm: true, previewHash: 'deadbeef' }, ['prune-result']);
 ok(r3?.ok === false && r3.applied === false && r3.summary === MOVED && live().length === 3 && events.length === 0,
-  `main/wrong hash refused: a confirm whose hash is not the file's now removes nothing (${JSON.stringify(r3?.summary)}, ${live().length} left, ${JSON.stringify(events)})`);
+  `main/wrong hash refused: a confirm whose hash is not the file’s now removes nothing (${JSON.stringify(r3?.summary)}, ${live().length} left, ${JSON.stringify(events)})`);
 
 // The real confirm, with removal 2 throwing: a version first, then 1 and 3 removed, 2 reported.
 throwAt2 = true;
@@ -300,7 +300,7 @@ ok(r6?.ok === false && r6.applied === false && r6.count === 0
     && String(p.summary).endsWith(' 1 canvas label or backdrop belongs to a set that was deleted or moved. Deleting it touches no component.')
     && r?.applied === true && r.ok === true && r.count === 3 && JSON.stringify(gone) === JSON.stringify(['left-behind'])
     && String(r.summary).endsWith(' Removed 1 canvas label or backdrop left from a set that was deleted or moved.'),
-    `main/moved set's furniture: the label a moved set left on another page is offered and removed, the one beside it stays (preview count ${p?.count}, ${JSON.stringify(p?.summary)}; applied count ${r?.count}, removed ${JSON.stringify(gone)}, ${JSON.stringify(r?.summary)})`);
+    `main/moved set’s furniture: the label a moved set left on another page is offered and removed, the one beside it stays (preview count ${p?.count}, ${JSON.stringify(p?.summary)}; applied count ${r?.count}, removed ${JSON.stringify(gone)}, ${JSON.stringify(r?.summary)})`);
 }
 
 // #3737 — THE HAND-EDIT PASS READS NOTHING WHILE A PRUNE HOLDS THE FILE. Since #3718 one hold covers every write, but the
@@ -374,7 +374,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
     `main/apply clean file, no orphan styles: the first apply, into a file holding only what it wrote, names no style (${JSON.stringify((applied?.lines ?? []).filter((l: string) => l.includes('style')))})`);
   ok(again?.type === 'apply-result' && again.ok === true && String(again.summary).includes(NOTE) && lines.includes(NOTE)
     && planted.every((st) => !st.removed),
-    `main/apply reports orphan styles: a re-apply names the three styles an earlier brand left in this brand's groups, not the hand-made one, and removes none (${JSON.stringify(lines.filter((l) => /style/.test(l) && l.startsWith('⚠')))}; removed ${planted.filter((st) => st.removed).length})`);
+    `main/apply reports orphan styles: a re-apply names the three styles an earlier brand left in this brand’s groups, not the hand-made one, and removes none (${JSON.stringify(lines.filter((l) => /style/.test(l) && l.startsWith('⚠')))}; removed ${planted.filter((st) => st.removed).length})`);
 }
 
 // #1737 — A RENAMED STYLE IS NOT AN ORPHAN. A collision answered Rename (#1909) writes Prism3's style under
@@ -397,7 +397,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const lines: string[] = again?.lines ?? [];
   const renamed = file.styles.text.find((st: any) => st.name === `${name} (Prism3)`);
   ok(again?.ok === true && !!renamed && !theirs.removed && !lines.some((l) => l.includes('orphaned style')) && !String(again.summary).includes('orphaned style'),
-    `main/apply renamed style, no orphan: Rename writes "${name} (Prism3)" beside the designer's, and the verdict names no orphan style (${JSON.stringify(lines.filter((l) => /style/.test(l) && l.startsWith('⚠')))}; renamed ${!!renamed})`);
+    `main/apply renamed style, no orphan: Rename writes "${name} (Prism3)" beside the designer’s, and the verdict names no orphan style (${JSON.stringify(lines.filter((l) => /style/.test(l) && l.startsWith('⚠')))}; renamed ${!!renamed})`);
 }
 
 // #3860 — PRUNE SPARES THE STYLE A RENAME WROTE. The file above now holds the designer's style and `<name> (Prism3)`
@@ -411,7 +411,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   if (!renamed) throw new Error(`premise: the renamed style "${name} (Prism3)" is not in the file`);
   const pv = await send({ type: 'prune', input, confirm: false }, ['prune-result']);
   ok(pv?.type === 'prune-result' && pv.count === 0 && !String(pv.summary).includes('(Prism3)'),
-    `main/prune spares renamed style: #3860, Prune's preview does not offer "${name} (Prism3)" (count ${pv?.count}, ${JSON.stringify(String(pv?.summary ?? '').slice(0, 200))})`);
+    `main/prune spares renamed style: #3860, Prune’s preview does not offer "${name} (Prism3)" (count ${pv?.count}, ${JSON.stringify(String(pv?.summary ?? '').slice(0, 200))})`);
   renamed.remove();
   file.styles.text.find((st: any) => st.name === name)?.remove();
   await send({ type: 'apply-theme', input }, ['apply-result']);
@@ -432,7 +432,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   fs.styleConsumers.set(used.id, [{ node: { name: 'Hero title' }, fields: ['textStyleId'] }]);
   const re = await themeOver(input);
   const noted = ((re?.lines ?? []) as string[]).filter((l) => /styles? the brand no longer writes/.test(l));
-  ok(noted.length === 1 && noted[0].includes('⚠ 2 styles the brand no longer writes (text: 2)'), `#6010 main/apply names no designer's style: the result counts Prism3's two leftovers, not the designer's (${JSON.stringify(noted)})`);
+  ok(noted.length === 1 && noted[0].includes('⚠ 2 styles the brand no longer writes (text: 2)'), `#6010 main/apply names no designer’s style: the result counts Prism3's two leftovers, not the designer's (${JSON.stringify(noted)})`);
   const pv = await send({ type: 'prune', input, confirm: false }, ['prune-result']);
   const names = ((pv?.groups?.styles ?? []) as any[]).flatMap((g) => g.names as string[]);
   ok(JSON.stringify(names) === JSON.stringify(['body/zz-old']), `#6010 main/prune lists Prism3's unused leftover and nothing a designer made (${JSON.stringify(names)})`);
@@ -440,11 +440,11 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   ok(JSON.stringify(pv?.groups?.kept) === JSON.stringify([KEPT]) && String(pv?.summary).includes(KEPT), `#6010 main/prune keeps one in use, and says so (${JSON.stringify(pv?.groups?.kept)})`);
   const done = await send({ type: 'prune', input, confirm: true, previewHash: pv?.previewHash }, ['prune-result']);
   ok(done?.ok === true && done.count === 1 && free.removed && !used.removed && !legal.removed && !promo.removed && String(done.summary).includes(KEPT),
-    `#6010 main/prune removes the one: the designer's two and the one in use are still in the file (${done?.count}, "${done?.summary}")`);
+    `#6010 main/prune removes the one: the designer’s two and the one in use are still in the file (${done?.count}, "${done?.summary}")`);
   fs.styleConsumers.set(used.id, new Error('in getStyleConsumersAsync: not available'));
   const pe = await send({ type: 'prune', input, confirm: false }, ['prune-result']);
-  ok(pe?.ok === true && pe.count === 0 && pe.groups?.kept?.[0] === "Kept the text style body/zz-used — Figma couldn't say whether layers use it." && String(pe.summary).startsWith('Nothing to remove.'),
-    `#6010 main/prune keeps one it can't read the use of, and doesn't call the file clean (${pe?.count}, "${pe?.summary}")`);
+  ok(pe?.ok === true && pe.count === 0 && pe.groups?.kept?.[0] === "Kept the text style body/zz-used — Figma couldn’t say whether layers use it." && String(pe.summary).startsWith('Nothing to remove.'),
+    `#6010 main/prune keeps one it can’t read the use of, and doesn’t call the file clean (${pe?.count}, "${pe?.summary}")`);
   for (const st of [legal, promo, used]) st.remove();
   const pc = await send({ type: 'prune', input, confirm: false }, ['prune-result']);
   ok(pc?.count === 0 && pc.summary === 'No stale items — the brand still writes everything Prism3 made in this file.' && !pc.groups?.kept, `#6010 main/prune clean: nothing is listed or kept ("${pc?.summary}")`);
@@ -481,7 +481,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const after = await send({ type: 'apply-theme', input }, ['apply-result']);
   const lines: string[] = after?.lines ?? [];
   ok(after?.ok === true && file.vars.includes(renamed) && !lines.some((l) => l.includes('orphaned variables')) && !String(after.summary).includes('orphaned variables'),
-    `main/apply note spares renamed variable: #3869, with the hand-made one gone, a re-apply's orphan note does not count "${wname} (Prism3)" (${JSON.stringify(lines.filter((l) => l.includes('orphaned')))})`);
+    `main/apply note spares renamed variable: #3869, with the hand-made one gone, a re-apply’s orphan note does not count "${wname} (Prism3)" (${JSON.stringify(lines.filter((l) => l.includes('orphaned')))})`);
 }
 
 // #5262 (owner decision (b), 2026-12-11) — CLEAN UP JUDGES AGAINST THE BRAND THE FILE HOLDS, NOT THE ONE OPEN IN THE
@@ -514,9 +514,9 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const DEFAULT = /^(display|title)\/[^/]+\/max$|font\/style\/(display|title)\/max$|font-fluid\/(display|title)\/[^/]+\/max$/;
   const heading = (n: string): boolean => /^(display|title)\/|font\/style\/(display|title)\/|font-fluid\/(display|title)\//.test(n);
   ok(pv?.type === 'prune-result' && pv.applied === false && !styles.some((n) => DEFAULT.test(n)) && !vars.some((n) => DEFAULT.test(n)),
-    `#5262 main/prune judges the file's brand: with the panel's display and title weights at emphasis and strong, nothing the file's brand writes is listed, none of its display/title …/max styles or variables (listed: ${JSON.stringify([...styles, ...vars].filter(heading))})`);
+    `#5262 main/prune judges the file’s brand: with the panel’s display and title weights at emphasis and strong, nothing the file’s brand writes is listed, none of its display/title …/max styles or variables (listed: ${JSON.stringify([...styles, ...vars].filter(heading))})`);
   ok(styles.includes('display/3xl/emphasis'),
-    `#5262 main/prune lists what the file's brand no longer writes, though the panel's brand writes it: display/3xl/emphasis (listed: ${JSON.stringify(styles.filter(heading))})`);
+    `#5262 main/prune lists what the file’s brand no longer writes, though the panel’s brand writes it: display/3xl/emphasis (listed: ${JSON.stringify(styles.filter(heading))})`);
   const NS = 'prism3', KEY = 'brandInput';
   const held = root.getSharedPluginData(NS, KEY);
   root.setSharedPluginData(NS, KEY, '');
@@ -526,7 +526,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   root.setSharedPluginData(NS, KEY, '{"v":');
   const ub = await send({ type: 'prune', input: Y, confirm: false }, ['prune-result']);
   ok(ub?.ok === false && ub.applied === false && ub.count === 0 && ub.summary === UNREADABLE,
-    `#5262 main/unreadable brand: a file whose brand this build can't read lists nothing and says so (${JSON.stringify([ub?.count, ub?.summary])})`);
+    `#5262 main/unreadable brand: a file whose brand this build can’t read lists nothing and says so (${JSON.stringify([ub?.count, ub?.summary])})`);
   root.setSharedPluginData(NS, KEY, held);
   leftover.remove();
 }
@@ -574,10 +574,10 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const KEPT = ' Kept the old brand-b mode on color — 1 layer still uses it (Brand B hero).';
   const OLDNOTE = ' brand-b on core is an old brand mode; the brand collection holds each brand now.';
   ok(pv?.applied === false && JSON.stringify(offered) === '["core/brand-b"]' && String(pv.summary).includes(KEPT) && String(pv.summary).includes(OLDNOTE),
-    `#5356 main/prune keeps a pinned brand mode: Clean up offers core's old brand-b, and keeps color's, naming the layer that pins it (offered ${JSON.stringify(offered)}; ${JSON.stringify(String(pv?.summary ?? '').slice(-260))})`);
+    `#5356 main/prune keeps a pinned brand mode: Clean up offers core’s old brand-b, and keeps color’s, naming the layer that pins it (offered ${JSON.stringify(offered)}; ${JSON.stringify(String(pv?.summary ?? '').slice(-260))})`);
   const pc = await send({ type: 'prune', input: P, confirm: true, previewHash: pv?.previewHash }, ['prune-result']);
   ok(pc?.applied === true && !modeOf('core', 'brand-b') && modeOf('color', 'brand-b') === oldMode && frame.explicitVariableModes[colorId] === oldMode && String(pc.summary).includes(KEPT),
-    `#5356 main/confirm removes only the unpinned mode: core's brand-b is gone, color's stays with the layer's pin, and the run log says so (${JSON.stringify(String(pc?.summary ?? '').slice(-200))})`);
+    `#5356 main/confirm removes only the unpinned mode: core’s brand-b is gone, color’s stays with the layer’s pin, and the run log says so (${JSON.stringify(String(pc?.summary ?? '').slice(-200))})`);
   const v = role(), lightId = modeOf('color', 'light');
   const aliasOf = (x: any) => (x && typeof x === 'object' && x.type === 'VARIABLE_ALIAS' ? file.vars.find((y: any) => y.id === x.id)?.name : x);
   ok(!!v && v.id === roleId && aliasOf(v.valuesByMode[lightId!]) === 'pds3/brand/light/color/background/primary',
@@ -586,7 +586,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const pv2 = await send({ type: 'prune', input: P, confirm: false }, ['prune-result']);
   const offered2 = (pv2?.groups?.modes ?? []).flatMap((g: any) => g.names.map((n: string) => `${g.collection}/${n}`)).filter((n: string) => n.endsWith('/brand-b'));
   ok(JSON.stringify(offered2) === '["color/brand-b"]' && !String(pv2?.summary).includes('Kept the old'),
-    `#5356 main/unpinned is offered: with no layer pinning it, color's old brand-b is offered (${JSON.stringify(offered2)})`);
+    `#5356 main/unpinned is offered: with no layer pinning it, color’s old brand-b is offered (${JSON.stringify(offered2)})`);
   (root as any).findAll = () => [];
 }
 
@@ -606,12 +606,12 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const before = coreModes();
   const a = await send({ type: 'apply-theme', input: DARK }, ['apply-result']);
   ok(a?.ok === true && !coreModes().includes('dark') && JSON.stringify(coreModes()) === JSON.stringify(before),
-    `#5642 main/apply adds no dark mode: Dark has its own weight, and core's modes are what they were (${JSON.stringify([a?.ok, before, coreModes()])})`);
+    `#5642 main/apply adds no dark mode: Dark has its own weight, and core’s modes are what they were (${JSON.stringify([a?.ok, before, coreModes()])})`);
   ok((a?.lines ?? []).filter((l: string) => l === SAYS).length === 1,
     `#5642 main/apply says so: one line in the run log (${JSON.stringify(((a?.lines ?? []) as string[]).filter((l) => /Dark/.test(l)))})`);
   const b = await send({ type: 'apply-theme', input: PLAIN }, ['apply-result']);
   ok(b?.ok === true && !(b.lines as string[]).some((l) => /Dark uses/.test(l)),
-    `#5642 main/apply is silent for a Dark with Light's type (${JSON.stringify(((b?.lines ?? []) as string[]).filter((l) => /Dark/.test(l)))})`);
+    `#5642 main/apply is silent for a Dark with Light’s type (${JSON.stringify(((b?.lines ?? []) as string[]).filter((l) => /Dark/.test(l)))})`);
 }
 
 // #5279 (owner decision A, 2026-12-27) — A MODE'S OWN HEADING SIZES AND TEXT SPACING STAY OUT OF FIGMA, AND THE RUN LOG SAYS SO,
@@ -633,13 +633,13 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   // Dark's density taken off again: its mode stays at 36px, and the run log names it. And a person's own dark, kept.
   const lines = async (b: BrandInput): Promise<string[]> => ((await send({ type: 'apply-theme', input: b }, ['apply-result']))?.lines ?? []) as string[];
   const sizeOf = (): any => file.collections.find((c: any) => c.name === 'size'), control = (): any => file.collections.find((c: any) => c.name === 'control');
-  const LEFT = "Leftover mode on size and control: dark. This theme doesn't write it. Nothing was removed — Update file › Clean up lists it";
+  const LEFT = "Leftover mode on size and control: dark. This theme doesn’t write it. Nothing was removed — Update file › Clean up lists it";
   const off = await lines(PLAIN);
-  ok(off.includes(LEFT) && sizeOf().modes.some((m: any) => m.name === 'dark'), `#5279 main/apply names the leftover: Dark's density comes off, and its mode on size and control is named and kept (${JSON.stringify(off.filter((l) => /Leftover/.test(l)))})`);
+  ok(off.includes(LEFT) && sizeOf().modes.some((m: any) => m.name === 'dark'), `#5279 main/apply names the leftover: Dark’s density comes off, and its mode on size and control is named and kept (${JSON.stringify(off.filter((l) => /Leftover/.test(l)))})`);
   for (const c of [sizeOf(), control()]) { c.removeMode(c.modes.find((m: any) => m.name === 'dark').modeId); c.addMode('dark'); }
   const again = await lines(with_({ density: 'compact' }));
   const KEPT = 'Kept modes you made, under new names, since Prism3 writes one with that name (dark→dark-2 on size and control). Layers set to them stay on them';
-  ok(again.includes(KEPT) && !again.some((l) => /Leftover mode/.test(l) && /size/.test(l)), `#5279 main/apply says a person's dark was kept: one line (${JSON.stringify(again.filter((l) => /Kept modes/.test(l)))})`);
+  ok(again.includes(KEPT) && !again.some((l) => /Leftover mode/.test(l) && /size/.test(l)), `#5279 main/apply says a person’s dark was kept: one line (${JSON.stringify(again.filter((l) => /Kept modes/.test(l)))})`);
   // #6782: and one Prism3 only presumes, from a file with no record of who made its modes, is not called theirs.
   for (const c of [sizeOf(), control()]) {
     for (const m of c.modes.slice(1)) c.removeMode(m.modeId);
@@ -647,8 +647,8 @@ ok(ended >= 0 && after.some((m) => m.done === true),
     c.setSharedPluginData('prism3', 'modes:owned', JSON.stringify([...own, id])); c.setSharedPluginData('prism3', 'modes:presumed', JSON.stringify([id]));
   }
   const unsure = await lines(with_({ density: 'compact' }));
-  const RENAMED = "Renamed modes Prism3 writes again (dark→dark-2 on size and control). They are from before it kept track of its modes, so it can't tell who made them. Layers set to them stay on them, with the values they had";
-  ok(unsure.includes(RENAMED) && !unsure.some((l) => /you made/.test(l)), `#6782 main/apply doesn't say a person made a mode it only presumes (${JSON.stringify(unsure.filter((l) => /dark-2/.test(l)))})`);
+  const RENAMED = "Renamed modes Prism3 writes again (dark→dark-2 on size and control). They are from before it kept track of its modes, so it can’t tell who made them. Layers set to them stay on them, with the values they had";
+  ok(unsure.includes(RENAMED) && !unsure.some((l) => /you made/.test(l)), `#6782 main/apply doesn’t say a person made a mode it only presumes (${JSON.stringify(unsure.filter((l) => /dark-2/.test(l)))})`);
   for (const c of [sizeOf(), control()]) for (const m of c.modes.slice(1)) c.removeMode(m.modeId);   // the next section reads the leftover lines
 }
 
@@ -684,10 +684,17 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const apply = async (b: BrandInput): Promise<any> => {
     let r = await send({ type: 'apply-theme', input: b }, ['apply-result']);
     if (r?.brandMoved) r = await send({ type: 'apply-theme', input: b, replace: true }, ['apply-result']);   // #6009: `writeOld` leaves no stamp
+    // #678: nor a record of its own, and one border color differs, so that one is listed and Prism3's is chosen over the list.
+    if (r?.brandMoved?.edits) {
+      await send({ type: 'file-sets-request', input: b, seq: 9001 }, ['file-sets']);
+      const l = await send({ type: 'due-request', input: b, seq: 9002 }, ['theme-edits']);
+      if (l?.list?.length !== 1) throw new Error(`premise: one place is listed (${JSON.stringify(l?.list)?.slice(0, 300)})`);
+      r = await send({ type: 'apply-theme', input: b, edits: { choice: 'overwrite', print: l.print } }, ['apply-result']);
+    }
     if (r?.ok !== true) throw new Error(`premise: Apply Theme did not run clean (${JSON.stringify(r)?.slice(0, 400)})`);
     return r;
   };
-  const LINE = "Leftover mode on core: promo. This theme doesn't write it. Nothing was removed — Update file › Clean up lists it";
+  const LINE = "Leftover mode on core: promo. This theme doesn’t write it. Nothing was removed — Update file › Clean up lists it";
 
   clear();
   await writeOld(WITH_PROMO, file);
@@ -698,20 +705,20 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   };
   const early = await staleOf();
   const premise = JSON.stringify(modes());
-  if (premise !== '["Default","promo"]') throw new Error(`premise: an older plugin's plain mode with its own family is a mode on core (${premise})`);
+  if (premise !== '["Default","promo"]') throw new Error(`premise: an older plugin’s plain mode with its own family is a mode on core (${premise})`);
   const r0 = await apply(WITH_PROMO), late = await staleOf();
   ok(!early.length && JSON.stringify(late) === '["core/promo","color/promo"]',
-    `#5642 main/prune waits for the update: promo's old modes are offered once brand holds it, not before (${JSON.stringify([early, late])})`);
+    `#5642 main/prune waits for the update: promo’s old modes are offered once brand holds it, not before (${JSON.stringify([early, late])})`);
   ok(about(r0).length === 1 && about(r0)[0]!.startsWith('Old brand modes: promo on core and color; brand-b on color. The brand collection holds those brands now.') && JSON.stringify(modes()) === '["Default","promo"]',
     `#5642 main/apply moves a plain mode into brand: its old modes stay, on the old brand line and no other (${JSON.stringify([about(r0), modes()])})`);
   core().addMode('print');   // a designer's own, added after the engine's stamp
   const r1 = await apply(P);
   ok(about(r1).includes(LINE) && JSON.stringify(modes()) === '["Default","promo","print"]',
-    `#5642 main/apply names a leftover matching no brand: promo is named with Clean up, a designer's print mode is not, and both stay (${JSON.stringify([about(r1), modes()])})`);
+    `#5642 main/apply names a leftover matching no brand: promo is named with Clean up, a designer’s print mode is not, and both stay (${JSON.stringify([about(r1), modes()])})`);
   const pv = await send({ type: 'prune', input: P, confirm: false }, ['prune-result']);
   const offered = (pv?.groups?.modes ?? []).filter((x: any) => x.collection === 'core').flatMap((x: any) => x.names);
   ok(JSON.stringify(offered) === '["promo"]',
-    `#5642 main/prune lists what the line names: Clean up offers core's promo and nothing else there (${JSON.stringify(offered)})`);
+    `#5642 main/prune lists what the line names: Clean up offers core’s promo and nothing else there (${JSON.stringify(offered)})`);
 
   clear();
   await writeOld(OLD, file);
@@ -719,13 +726,13 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const r2 = await apply(P);
   const coreLines = about(r2).filter((l) => l.includes('core'));
   ok(coreLines.length === 2 && coreLines[0].startsWith('Old brand modes: brand-b on core') && coreLines[1] === LINE && JSON.stringify(modes()) === '["Default","brand-b","promo"]',
-    `#5642 main/apply names a brand's leftover once: brand-b is on the old brand line, promo on the leftover line, and both stay (${JSON.stringify([coreLines, modes()])})`);
+    `#5642 main/apply names a brand’s leftover once: brand-b is on the old brand line, promo on the leftover line, and both stay (${JSON.stringify([coreLines, modes()])})`);
 
   clear();
   const r3 = await apply(P);
   ok(!about(r3).some((l) => l.includes('core')) && JSON.stringify(modes()) === '["Default"]',
     `#5642 main/apply with none says nothing: a core with only its own mode gets no line (${JSON.stringify([about(r3), modes()])})`);
-  ok(leftoverCoreModesItem('core', ['promo', 'dark']) === "Leftover modes on core: promo and dark. This theme doesn't write them. Nothing was removed — Update file › Clean up lists them",
+  ok(leftoverCoreModesItem('core', ['promo', 'dark']) === "Leftover modes on core: promo and dark. This theme doesn’t write them. Nothing was removed — Update file › Clean up lists them",
     '#5642 the line names two leftovers in the plural');
 
   // WITH DARK OFF, a mode started from Dark moves into `brand` as a generated light: its old modes are still the only copy of
@@ -737,20 +744,20 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   }
   await writeOld(NIGHT, file);
   const holds = (): string => file.collections.filter((c: any) => c.modes.some((m: any) => m.name === 'night')).map((c: any) => c.name).sort().join(' ');
-  if (holds() !== 'color core') throw new Error(`premise: an older plugin's dark-started mode with its own family is on color and core (${holds()})`);
+  if (holds() !== 'color core') throw new Error(`premise: an older plugin’s dark-started mode with its own family is on color and core (${holds()})`);
   const r4 = await apply(NIGHT);
   if (holds() !== 'brand color core') throw new Error(`premise: the update adds night to brand and keeps its old modes (${holds()})`);
   const said = ((r4.lines ?? []) as string[]).filter((l) => /^(Leftover|Old brand) mode/.test(l) && /\bnight\b/.test(l));
-  ok(!said.length, `#5642 main/apply with Dark off doesn't say brand holds a dark-started mode's colors (${JSON.stringify(said)})`);
+  ok(!said.length, `#5642 main/apply with Dark off doesn’t say brand holds a dark-started mode’s colors (${JSON.stringify(said)})`);
   const pn = await send({ type: 'prune', input: NIGHT, confirm: false }, ['prune-result']);
   const gone = ((pn?.groups?.modes ?? []) as any[]).flatMap((x) => x.names.map((n: string) => `${x.collection}/${n}`)).filter((n) => n.endsWith('/night'));
-  ok(pn?.type === 'prune-result' && !gone.length, `#5642 main/prune with Dark off keeps the only copy of a dark-started mode's colors (offered: ${JSON.stringify(gone)})`);
+  ok(pn?.type === 'prune-result' && !gone.length, `#5642 main/prune with Dark off keeps the only copy of a dark-started mode’s colors (offered: ${JSON.stringify(gone)})`);
   const styled = (): string[] => (file as any).styles.effect.map((e: any) => String(e.name)).filter((n: string) => n.startsWith('shadow-night/'));
   const lost = ((pn?.groups?.styles ?? []) as any[]).flatMap((g) => g.names as string[]).filter((n) => n.startsWith('shadow-night/'));
-  ok(styled().length > 0 && !lost.length, `#5642 main/prune with Dark off keeps that mode's shadow styles too (${styled().length} in the file; offered: ${JSON.stringify(lost)})`);
+  ok(styled().length > 0 && !lost.length, `#5642 main/prune with Dark off keeps that mode’s shadow styles too (${styled().length} in the file; offered: ${JSON.stringify(lost)})`);
   // A mode's own name is matched too, where it differs from its brand's (`a--b` is the brand `a-b`).
   const named = oldModeNamesOf({ customModes: [{ name: 'a--b', base: 'light', brand: 'a-b' }] }, ['a-b']);
-  ok(JSON.stringify(named) === '["a-b","a--b"]', `#5642 old mode names hold a mode's own name beside its brand's (${JSON.stringify(named)})`);
+  ok(JSON.stringify(named) === '["a-b","a--b"]', `#5642 old mode names hold a mode’s own name beside its brand’s (${JSON.stringify(named)})`);
 }
 
 // #5360 (owner decision 2026-12-14) — EVERY STALE MODE A LAYER STILL PINS IS KEPT, NAMED, NOT ONLY AN OLD BRAND MODE. The
@@ -768,7 +775,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const a5 = await send({ type: 'apply-theme', input: FIVE }, ['apply-result']);
   const wide = modeOf('layout', '2xl');
   const a4 = await send({ type: 'apply-theme', input: FOUR }, ['apply-result']);
-  if (a5?.ok !== true || a4?.ok !== true || !wide || modeOf('layout', '2xl') !== wide) throw new Error(`premise: prism3 writes layout's 2xl, and the four-breakpoint apply leaves it in place (${JSON.stringify([a5?.ok, a4?.ok, wide, modeOf('layout', '2xl')])})`);
+  if (a5?.ok !== true || a4?.ok !== true || !wide || modeOf('layout', '2xl') !== wide) throw new Error(`premise: prism3 writes layout’s 2xl, and the four-breakpoint apply leaves it in place (${JSON.stringify([a5?.ok, a4?.ok, wide, modeOf('layout', '2xl')])})`);
   const layoutId = colOf('layout').id;
   const frame = { name: 'Wide hero', explicitVariableModes: { [layoutId]: wide } as Record<string, string> };
   const nodes: any[] = [{ name: 'Plain card', explicitVariableModes: {} }, frame];
@@ -777,14 +784,14 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const KEPT = ' Kept the old 2xl mode on layout — 1 layer still uses it (Wide hero).';
   const pv = await send({ type: 'prune', input: FOUR, confirm: false }, ['prune-result']);
   ok(pv?.applied === false && offeredOf(pv).length === 0 && String(pv.summary).includes(KEPT),
-    `#5360 main/prune keeps a pinned breakpoint: Clean up keeps layout's stale 2xl, which a layer pins, and names the layer (offered ${JSON.stringify(offeredOf(pv))}; ${JSON.stringify(String(pv?.summary ?? '').slice(-200))})`);
+    `#5360 main/prune keeps a pinned breakpoint: Clean up keeps layout’s stale 2xl, which a layer pins, and names the layer (offered ${JSON.stringify(offeredOf(pv))}; ${JSON.stringify(String(pv?.summary ?? '').slice(-200))})`);
   const pc = await send({ type: 'prune', input: FOUR, confirm: true, previewHash: pv?.previewHash }, ['prune-result']);
   ok(modeOf('layout', '2xl') === wide && frame.explicitVariableModes[layoutId] === wide && pc?.applied === true && String(pc.summary).includes(KEPT),
-    `#5360 main/confirm keeps the pinned breakpoint: layout's 2xl and the layer's pin are both still there (${JSON.stringify([pc?.applied, !!modeOf('layout', '2xl'), String(pc?.summary ?? '').slice(-160)])})`);
+    `#5360 main/confirm keeps the pinned breakpoint: layout’s 2xl and the layer’s pin are both still there (${JSON.stringify([pc?.applied, !!modeOf('layout', '2xl'), String(pc?.summary ?? '').slice(-160)])})`);
   delete frame.explicitVariableModes[layoutId];
   const pv2 = await send({ type: 'prune', input: FOUR, confirm: false }, ['prune-result']);
   ok(JSON.stringify(offeredOf(pv2)) === '["layout/2xl"]' && !String(pv2?.summary).includes('Kept the old'),
-    `#5360 main/unpinned breakpoint is offered: with no layer pinning it, layout's 2xl is offered (${JSON.stringify(offeredOf(pv2))})`);
+    `#5360 main/unpinned breakpoint is offered: with no layer pinning it, layout’s 2xl is offered (${JSON.stringify(offeredOf(pv2))})`);
   (root as any).findAll = () => [];
 }
 
@@ -842,7 +849,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const aside = idOf('brand-b-2');
   await run(SUMMER, { summer: ['brand-b'] });
   ok(aside === old && idOf('brand-b-2') === old && !!idOf('summer') && !modes().includes('brand-b') && !removed.length && was.length > 1000 && looks() === was,
-    `#4472 main/updates keep a removed brand's mode: removed, replaced and renamed, brand-b-2 is the old mode by id, every color on it as it was, and no update removed a mode (${JSON.stringify([modes(), removed])})`);
+    `#4472 main/updates keep a removed brand’s mode: removed, replaced and renamed, brand-b-2 is the old mode by id, every color on it as it was, and no update removed a mode (${JSON.stringify([modes(), removed])})`);
   loaded.length = 0; loads = 0;
   const listed = (r: any): string[] => (r?.groups?.modes ?? []).flatMap((g: any) => g.collection === 'brand' ? g.names : []);
   const pv = await send({ type: 'prune', input: SUMMER, confirm: false }, ['prune-result']);

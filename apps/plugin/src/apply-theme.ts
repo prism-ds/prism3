@@ -30,8 +30,9 @@ const RESOLVE_PASSES = 8;
 import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, scriptFamilyFaces, followScripts, scriptTwinFaces, spellScriptTwins } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
 import { stampBuild } from './build-stamp';
+import { clearPutDown } from './put-down';
 import { brandMark, markOf, pendingModeRenames, persistInput, restoreInput } from './persist-figma';
-import { heldAgrees, notedStyles, readValues, sayComing, stampHeld, writeNotes, type Apart, type FileValues, type WriteNotes } from './file-moved';
+import { HELD_KEY, heldAgrees, heldStamp, notedStyles, readValues, sayComing, writeNotes, type Apart, type FileValues, type WriteNotes } from './file-moved';
 import { beforeStamps, recordAgrees } from './older-file';
 import { beforeMoves, handModesOf, modeMovesOf, modeNamesOf, modeStyleRules, renameModes } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
@@ -338,6 +339,10 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
         ...floatPlan.filter((p) => p.name === names.core).map((p) => p.create.map((r) => r.name)),
         ...fontPlan.filter((p) => p.name === names.core).map((p) => p.rows.map((r) => r.name)),
       ], mig);
+      // #6009: what this window knows the file holds, so a later panel can tell whether its variables and styles are this
+      // brand's. Never read back: another window's values could be in the file by now. Whole or not: a run that missed a
+      // target still left these values with this brand. Left below with the brand, with nothing awaited between (#678).
+      const held = notes.values(), leaveStamp = await heldStamp(held, tick, notes.hands?.marks());
       // Persist the exact knobs alongside the variables (#131) — so re-opening this file rehydrates
       // the UI to THIS brand, not the default. Only after a real materialisation (inside the try).
       persistInput(host.root, input);
@@ -357,11 +362,8 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       // #5198 slice 2 (Q5198.4 A): and each value it wrote, per collection, so the Updates drawer's Theme slide-over can say
       // what a later Theme would change (`theme-record.ts`). Taken from the plans as built, as the print is.
       if (print) stampRecord(host.root, recordOf(plans), print);
-      // #6009: and what this window knows it holds, so a later panel can tell whether its variables and styles are this
-      // brand's. Never read back: another window's values could be in the file by now. Whole or not: a run that missed a
-      // target still left these values with this brand.
-      const held = notes.values();
-      await stampHeld(host.root, markOf(input), held, tick, notes.hands?.marks());
+      leaveStamp(host.root, markOf(input));
+      await clearPutDown(host.root, HELD_KEY, tick);   // all of it is in the stamp
       // #7104: the name each mode was written under, so the next run knows one somebody renames.
       const ofTheme = new Set(planned.map((p) => p.collection)), given = new Set([...sought, ...moves.map((m) => m.to), ...handModes.map((m) => m.to)]);
       for (const c of cols) if (ofTheme.has(c.name)) { noteModeNames(c, given, modesBefore); await tick(); }

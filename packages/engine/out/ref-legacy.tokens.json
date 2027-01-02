@@ -18801,7 +18801,7 @@
         "instant": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.50}",
-          "$description": "motion duration instant — 50ms (tempo: standard)",
+          "$description": "motion duration instant — 50ms (speed: standard)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18813,7 +18813,7 @@
         "fast": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.100}",
-          "$description": "motion duration fast — 100ms (tempo: standard)",
+          "$description": "motion duration fast — 100ms (speed: standard)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18825,7 +18825,7 @@
         "normal": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.200}",
-          "$description": "motion duration normal — 200ms (tempo: standard)",
+          "$description": "motion duration normal — 200ms (speed: standard)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18837,7 +18837,7 @@
         "moderate": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.300}",
-          "$description": "motion duration moderate — 300ms (tempo: standard)",
+          "$description": "motion duration moderate — 300ms (speed: standard)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18849,7 +18849,7 @@
         "slow": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.500}",
-          "$description": "motion duration slow — 500ms (tempo: standard)",
+          "$description": "motion duration slow — 500ms (speed: standard)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18861,7 +18861,7 @@
         "slower": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.800}",
-          "$description": "motion duration slower — 800ms (tempo: standard)",
+          "$description": "motion duration slower — 800ms (speed: standard)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18873,7 +18873,7 @@
         "long": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.900}",
-          "$description": "motion duration long — 900ms (tempo: standard)",
+          "$description": "motion duration long — 900ms (speed: standard)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18885,7 +18885,7 @@
         "longer": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.1100}",
-          "$description": "motion duration longer — 1100ms (tempo: standard)",
+          "$description": "motion duration longer — 1100ms (speed: standard)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18897,7 +18897,7 @@
         "longest": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.1300}",
-          "$description": "motion duration longest — 1300ms (tempo: standard)",
+          "$description": "motion duration longest — 1300ms (speed: standard)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18909,7 +18909,7 @@
         "slowest": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.1500}",
-          "$description": "motion duration slowest — 1500ms (tempo: standard)",
+          "$description": "motion duration slowest — 1500ms (speed: standard)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18921,7 +18921,7 @@
         "spin": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.800}",
-          "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every tempo",
+          "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18933,7 +18933,7 @@
         "sweep": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.1600}",
-          "$description": "motion duration sweep — 1600ms per pass of an indeterminate progress bar's segment across its track, the same at every tempo",
+          "$description": "motion duration sweep — 1600ms per pass of an indeterminate progress bar's segment across its track, the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -19093,7 +19093,7 @@
         "show": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.400}",
-          "$description": "delay show — 400ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every tempo",
+          "$description": "delay show — 400ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -19105,7 +19105,7 @@
         "min-show": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.500}",
-          "$description": "delay min-show — 500ms, the least time a shown busy indicator stays, so it does not flash; the same at every tempo",
+          "$description": "delay min-show — 500ms, the least time a shown busy indicator stays, so it does not flash; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -19117,7 +19117,7 @@
         "hide": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.300}",
-          "$description": "delay hide — 300ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every tempo",
+          "$description": "delay hide — 300ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -19129,7 +19129,7 @@
         "skip": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.300}",
-          "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every tempo",
+          "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -19141,7 +19141,7 @@
         "hold": {
           "$type": "duration",
           "$value": "{refds.motion.duration-ms.2000}",
-          "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every tempo",
+          "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",

@@ -186,9 +186,9 @@ refuse = true;
 const { scope, u } = await update();
 ok(IDS.every((id) => scope.includes(id)), `premise: the panel scopes the update to the three due sets (${JSON.stringify(scope)})`);
 // In the run's order, as its own lines name the sets (badge, avatar, divider: the order the check scoped them).
-const SAID = "Prism3 couldn't save what this update built, so these sets will read as out of date until the next update: badge, avatar and divider.";
+const SAID = "Prism3 couldn’t save what this update built, so these sets will read as out of date until the next update: badge, avatar and divider.";
 ok(Array.isArray(u?.lines) && u.lines.includes(SAID) && String(u?.summary).includes(SAID),
-  `record refused/said: the run's verdict names the three sets the file will read out of date (${JSON.stringify({ lines: u?.lines, summary: u?.summary })})`);
+  `record refused/said: the run’s verdict names the three sets the file will read out of date (${JSON.stringify({ lines: u?.lines, summary: u?.summary })})`);
 ok(u?.ok === false && String(u?.headline).startsWith('⚠') && (u?.causes ?? []).some((c: any) => c.kind === 'warn' && c.reasons.includes(SAID)),
   `record refused/warns: the run reads as a warning, with the line as its cause (${JSON.stringify({ ok: u?.ok, headline: u?.headline, causes: u?.causes })})`);
 // The line's claim, read back: main.ts's next read lists the same three sets due.
@@ -198,7 +198,7 @@ ok(states(f1).every((s) => s === 'due'), `record refused/true: the next read lis
 // 2. The host takes the record: the next update records them, says nothing of a refusal, and the file reads them current.
 refuse = false;
 const { u: u2 } = await update();
-ok(u2?.ok === true && !(u2?.lines ?? []).some((l: string) => l.startsWith("Prism3 couldn't save")),
+ok(u2?.ok === true && !(u2?.lines ?? []).some((l: string) => l.startsWith("Prism3 couldn’t save")),
   `record saved/quiet: an update whose record lands says nothing of a refusal (${JSON.stringify({ ok: u2?.ok, headline: u2?.headline, lines: u2?.lines })})`);
 const f2 = asPanel(await send({ type: 'file-sets-request' }, ['file-sets']));
 ok(states(f2).every((s) => s === 'current'), `record saved/current: after it every set reads current (${JSON.stringify(states(f2))})`);

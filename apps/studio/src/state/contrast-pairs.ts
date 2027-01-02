@@ -209,7 +209,7 @@ export const CONTRAST_VIEW_COPY = {
   whyNear: (modes: string, margin: string): string => `Within ${margin} of its floor in ${modes}.`,
   whyPass: 'At or above its floor in every mode.',
   whyWarning: (mode: string): string => `In ${mode}, a step picked by hand is below its floor.`,
-  whyUnresolved: (mode: string, ground: string): string => `In ${mode}, its ground ${ground} isn't in this mode, so it was measured on the page.`,
+  whyUnresolved: (mode: string, ground: string): string => `In ${mode}, its ground ${ground} isn’t in this mode, so it was measured on the page.`,
   whyAlso: (mode: string, ground: string, ratio: string, min: string): string => `In ${mode}, it is also checked on ${ground}: ${ratio}, needs ${min}.`,
   whyWash: (ground: string, ink: string): string => `A see-through wash over ${ground}. Its ratio is ${ink} on the result.`,
   whyComponent: (fg: string, bg: string): string => `${fg} on ${bg}, as the component draws it.`,

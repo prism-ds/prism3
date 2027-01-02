@@ -977,7 +977,7 @@ export const supersededBrandModesItem = (xs: readonly { collection: string; mode
 export const leftoverCoreModesItem = (collection: string, modes: readonly string[]): string => {
   if (!modes.length) return '';
   const one = modes.length === 1;
-  return `Leftover mode${one ? '' : 's'} on ${collection}: ${andList(modes)}. This theme doesn't write ${one ? 'it' : 'them'}. ` +
+  return `Leftover mode${one ? '' : 's'} on ${collection}: ${andList(modes)}. This theme doesn’t write ${one ? 'it' : 'them'}. ` +
     `Nothing was removed — Update file › Clean up lists ${one ? 'it' : 'them'}`;
 };
 
@@ -996,7 +996,7 @@ export const keptBrandModesNote = (p: Pick<PrunePlan, 'keptModes'>): string =>
 /** #6010: the stale styles Clean up keeps because layers use them, named with how many. One line each for the tab
  *  (`PruneGroups.kept`), and the same words after a removal. DRAFT copy. */
 export const keptStyleLines = (p: Pick<PrunePlan, 'keptStyles'>): string[] =>
-  (p.keptStyles ?? []).map((k) => k.layers === null ? `Kept the ${k.kind} style ${k.name} — Figma couldn't say whether layers use it.`
+  (p.keptStyles ?? []).map((k) => k.layers === null ? `Kept the ${k.kind} style ${k.name} — Figma couldn’t say whether layers use it.`
     : `Kept the ${k.kind} style ${k.name} — ${k.layers.length} layer${k.layers.length === 1 ? '' : 's'} still use${k.layers.length === 1 ? 's' : ''} it (${k.layers.slice(0, 3).join(', ')}${k.layers.length > 3 ? '…' : ''}).`);
 /** Everything a clean-up kept, modes then styles, as one run of sentences. */
 export const keptNote = (p: Pick<PrunePlan, 'keptModes' | 'keptStyles'>): string => keptBrandModesNote(p) + keptStyleLines(p).map((l) => ` ${l}`).join('');
@@ -1017,7 +1017,7 @@ export const prunePreviewSummary = (p: PrunePlan, brands: readonly string[] = []
   }
   const one = count === 1;
   return (
-    `${parts(styles, modes, vars, p.collections.length)} the brand no longer uses, all within this theme's namespace. ` +
+    `${parts(styles, modes, vars, p.collections.length)} the brand no longer uses, all within this theme’s namespace. ` +
     `Deleting ${one ? 'it' : 'them'} unbinds any layer that uses ${one ? 'it' : 'them'}; nothing outside the namespace is touched.` +
     varNote(p) +
     modeNote(p) +
@@ -1042,12 +1042,12 @@ export const pruneAppliedSummary = (r: PruneResult): string => {
  */
 export const PRUNE_COPY = {
   /** #6140, DRAFT: what a confirm kept because it may be somebody's. */
-  keptAsks: (names: readonly string[]): string => `Kept, as Prism3 can't be sure of these: ${names.slice(0, 8).join(', ')}${names.length > 8 ? ` and ${names.length - 8} more` : ''}. To remove any, tick them in Update file › Clean up.`,
+  keptAsks: (names: readonly string[]): string => `Kept, as Prism3 can’t be sure of these: ${names.slice(0, 8).join(', ')}${names.length > 8 ? ` and ${names.length - 8} more` : ''}. To remove any, tick them in Update file › Clean up.`,
   /** #5262 (owner decision (b), 2026-12-11): Clean up judges against the brand the file holds, and this file holds none,
    *  so there is nothing to judge against. Approved by the owner (2026-12-11). */
   noBrand: 'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.',
   /** #5262: the brand the file holds was saved by a build this one can't read. Approved by the owner (2026-12-11). */
-  unreadableBrand: "Nothing removed — this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again.",
+  unreadableBrand: "Nothing removed — this file’s brand was saved by a Prism3 build this plugin can’t read. Update the plugin, then try again.",
   /** The confirm's `previewHash` is not the plan a fresh read gives now. */
   moved: 'Nothing removed — the file changed after the check. Check again.',
   /** The named version could not be saved, so nothing is removed. */

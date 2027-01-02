@@ -17,7 +17,7 @@ A provider's mark, drawn as the provider supplies it: the glyph a sign-in button
 
 ## Anatomy
 
-Shown on the default member: name `button/apple-pay-black`.
+Shown on the default variant: name `button/apple-pay-black`.
 
 1. **Glyph** — The mark itself, on its kind's artboard, in the provider's colors. It takes no color from the component around it. On a payment tile the frame rounds the corners over artwork drawn full-bleed, and draws a 1px edge from the theme when the tile's own fill does not stand apart from a white page.
 
@@ -91,7 +91,7 @@ Name an informative mark with the provider's own name, spelled the way the provi
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 90 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 90 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -99,7 +99,7 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `glyph` | glyph | every member |
+| `glyph` | glyph | every variant |
 
 ### Spacing and size
 

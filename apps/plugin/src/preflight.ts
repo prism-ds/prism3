@@ -297,8 +297,8 @@ export const modeLimitOf = async (plan: PreflightPlan, api: PreflightApi): Promi
  *  layer's line (#4472) is DRAFT too. */
 export const modeLimitLine = (l: ModeLimit): string =>
   l.collection === BRAND_COLLECTION
-    ? `This file's Figma plan allows ${l.allowed} mode${l.allowed === 1 ? '' : 's'} per collection, and its brands need ${l.needed} in the brand collection. Nothing was written. Move the file to a team on a plan with more modes.`
-    : `This file's Figma plan allows ${l.allowed} mode${l.allowed === 1 ? '' : 's'} per collection; Prism3 needs ${l.needed}. Move the file to a team on a plan with more modes.`;
+    ? `This file’s Figma plan allows ${l.allowed} mode${l.allowed === 1 ? '' : 's'} per collection, and its brands need ${l.needed} in the brand collection. Nothing was written. Move the file to a team on a plan with more modes.`
+    : `This file’s Figma plan allows ${l.allowed} mode${l.allowed === 1 ? '' : 's'} per collection; Prism3 needs ${l.needed}. Move the file to a team on a plan with more modes.`;
 
 /**
  * FIGMA'S VARIABLE CAP (#4472, docs/47 §3 step 6): "Each collection can have up to 5,000 variables" (Figma Help Center,
@@ -369,9 +369,9 @@ export const capacityOf = async (
   return limit ? { limit } : null;
 };
 
-/** #4472: the variable-cap refusal, one plain line. DRAFT for the owner, to `docs/voice-standard.md`. */
+/** #4472: the variable-cap refusal, one plain line, approved by the owner, 2027-01-01. */
 export const variableLimitLine = (l: VariableLimit): string =>
-  `Figma allows ${l.allowed.toLocaleString('en-US')} variables in a collection, and "${l.collection}" would need ${l.needed.toLocaleString('en-US')}. Nothing was written. Remove variables from that collection, then apply again.`;
+  `Figma allows ${l.allowed.toLocaleString('en-US')} variables in a collection, and "${l.collection}" would need ${l.needed.toLocaleString('en-US')}. Nothing was written. Remove variables from that collection, then run Update file again.`;
 
 /**
  * THE ORDERING, in one place: pre-flight first, and the write only on a clean result. `write` is the whole

@@ -166,7 +166,7 @@ ok(view.every((x) => x.offered === committed.find((e) => e.id === x.id)?.buildab
 const pv = setsView(planted, { density: 'comfortable', spacePx, plugin: true, lastOf: () => 'ok' });
 ok(pv.length === 3 && pv[0].offered === false && pv[1].offered === false,
   `G4: a set that can't be built is listed and not offered — planted-declared offered ${pv[0].offered}, planted-thrower offered ${pv[1].offered}`);
-ok(pv[0].reason === "Can't be built yet: it binds no geometry of its own." && pv[1].reason === "Can't be built yet: the Figma build can't read its definition yet",
+ok(pv[0].reason === "Can’t be built yet: it binds no geometry of its own." && pv[1].reason === "Can’t be built yet: the Figma build can’t read its definition yet",
   `G4: each says why, the definition's own words with the id lead stripped, or the page's (${JSON.stringify(pv[0].reason)}, ${JSON.stringify(pv[1].reason)})`);
 ok(pv[0].parts === null && pv[0].last === null, 'G4: a set that can\'t be built states no part count and no build result');
 // G4 under #3129's add queue: a box never queues a set that can't be built, whether it is the set's own box or a box

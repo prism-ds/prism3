@@ -17,7 +17,7 @@ The other guides use these words:
 ## What you need
 
 - The Figma desktop app. A plugin that isn't on Figma Community is added there, not in the browser.
-- A Figma plan with variable modes, which starts at Professional. On a plan with too few, the plugin says so and doesn't write the theme. <!-- src: apps/plugin/src/preflight.ts@"Prism3 needs ${l.needed}. Move the file"#44f19cf3 -->
+- A Figma plan with variable modes, which starts at Professional. On a plan with too few, the plugin says so and doesn't write the theme. <!-- src: apps/plugin/src/preflight.ts@"Prism3 needs ${l.needed}. Move the file"#04bca527 -->
 
 ## 1. Get the plugin
 

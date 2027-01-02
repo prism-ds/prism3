@@ -42,7 +42,7 @@ When that text changes, Update file rewrites a description Prism3 wrote, and kee
 
 ## Read the result
 
-The drawer's receipt says how the run went, such as "Sets added" or "File updated". <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."fileUpdated: 'File updated" --> Each set's result is in the drawer's History tab: <!-- src: apps/plugin/src/apply-summary.ts@"export const componentHeadline".."return `✓ built ${added"#5f523e92 -->
+The drawer's receipt says how the run went, such as "Components added" or "File updated". <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."fileUpdated: 'File updated" --> Each set's result is in the drawer's History tab: <!-- src: apps/plugin/src/apply-summary.ts@"export const componentHeadline".."return `✓ built ${added"#5f523e92 -->
 
 | Result | Meaning |
 |---|---|

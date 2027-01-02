@@ -622,7 +622,7 @@ for (const def of [...PROJECTED, ...TINTED, ...BUTTON_LAID, ...PARTIAL, ...ICON_
   const EXTRA: Record<string, string> = {
     radius: 'a focus ring\'s corner, baked to its host, and a provider mark\'s tile', effect: 'a dialog\'s, a popover\'s and a toast\'s shadow', opacity: 'a pending button\'s hidden label',
     width: 'an icon\'s artboard, a bar\'s share of its item', height: 'an icon\'s artboard, an image\'s art', minHeight: 'a textarea\'s lines',
-    fill: 'a provider\'s own color', stroke: 'a provider\'s own color', ink: 'a provider\'s own color', icon: 'a provider\'s own color', type: 'a provider\'s own typeface', strokeWidth: 'a provider mark\'s tile',
+    fill: 'a provider’s own color', stroke: 'a provider’s own color', ink: 'a provider’s own color', icon: 'a provider’s own color', type: 'a provider\'s own typeface', strokeWidth: 'a provider mark\'s tile',
   };
   const kinds = new Map<string, string>();
   for (const c of readChecks) for (const f of c.values.extra) { const k = f.what.replace(/ \d+$/, ''); if (!(k in EXTRA) || /^(unread|$)/.test(f.got)) kinds.set(k, line(f, c.def)); }

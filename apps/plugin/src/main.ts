@@ -671,24 +671,26 @@ const stopTheme = async (next: ThemeWrite, sink: ActionSink, replace = false, ed
   /** The choice was made over another list than the file's now. */
   const stale = !!edits && !!look?.print && !shown;
   // Where nobody chose, each is kept, but for an agent's `replace` over what it was just told. Prism3's goes only where the list named the place: a variable Theme would take out has no line there, so it stays.
-  const go = async (was: FileSeen | null = null): Promise<Passed> => {
+  const go = async (was: FileSeen | null = null, quiet = false): Promise<Passed> => {
     const over = shown ? edits!.choice === 'overwrite' : agent && replace && was === agentTold;
     // A record that vouches for every place this write reaches says so of no other.
     const seen = look ?? (values && !values.bare ? await movedHere(figma, values, handBack()).catch(() => null) : null);
-    const moved = !look || (!look.sure && !shown && !over) ? handsLeft : over ? await unseenIn(figma, look, themePlans(next.input)) : look.moved;
+    const moved = !look || (!look.sure && !shown && !over && !quiet) ? handsLeft : over ? await unseenIn(figma, look, themePlans(next.input)) : look.moved;
     return stillAt(now) ? { values, hands: handValues(values, moved, [...seen?.moved ?? handsLeft, ...seen?.doubt ?? []]) } : stopTheme(next, sink, replace, edits);
   };
   if (!mark && values?.bare) return go();   // no theme in the file, so none to lose
+  /** Whether the list has no line for any of them, so nobody is sent to an empty one. */
+  const noLine = async (): Promise<boolean> => !!look && (await unseenIn(figma, look, themePlans(input))).length === look.moved.length;
   const isOurs = (was: FileSeen | null): boolean => !!was && [mark, markAsRead(mark)].some((m) => m === was.mark || m === markOf(input));
   // An agent's `replace` is for what it was told, so over edits it wasn't told of it is told first.
-  const untold = agent && replace && !!look?.moved.length && (await unseenIn(figma, look, themePlans(input))).length < look.moved.length;
+  const untold = agent && replace && !!look?.moved.length && !(await noLine());
   if (!stale) for (const was of knows) {
     if (untold && was !== agentTold) continue;
     // What this panel knows, unmoved: under the saved brand it knows, or under none.
     if (was?.sure && (!mark || mark === was.mark) && (!now.coming || now.coming === was.coming || now.coming === wordFor(was.mark))
       && (was.values && values ? !(await valuesMoved(was.values, values, handBack())) : !!was.replace && !was.values && !values)
       // "Replace it" was said of a brand: what it would replace in a file that can't say whose it is has a list too, seen first (#678).
-      && (agent || !was.replace || !look || look.sure || !look.moved.length || shown) && await writesKnown(next, was, now)) return go(was);
+      && (agent || !was.replace || !look || look.sure || !look.moved.length || shown || await noLine()) && await writesKnown(next, was, now)) return go(was, !!was.replace && !!look && !look.sure && !shown);
     // Or the file shows the values go with its saved brand, and that is the one this panel knows or the one being written.
     const ours = isOurs(was);
     if (was && ours && await heldAgrees(figma.root, mark, values, handBack())) return go();
@@ -705,10 +707,11 @@ const stopTheme = async (next: ThemeWrite, sink: ActionSink, replace = false, ed
   const brandIsNew = !!mark && knows.some((w) => w !== null) && !knows.some(isOurs);
   // #678: all that moved is what somebody changed by hand, with no other brand on its way.
   const comingKnown = !now.coming || knows.some((w) => !!w && (now.coming === w.coming || now.coming === wordFor(w.mark)));
-  const hand = !brandIsNew && comingKnown && look?.moved.length && (!look.sure || await fileAgrees(figma, mark, values, handBack(), next, apartOf(look))) ? look : null;
-  // Nothing in the list: what this update doesn't reach is at no risk, and stays marked.
-  const quiet = !!hand?.sure && (await unseenIn(figma, hand, themePlans(input))).length === hand.moved.length;
-  if (hand && (shown || quiet || (agent && !replace && hand.sure && !hand.moved.some((m) => m.modes.includes(''))))) return go();
+  // Where the file can't say and the list has no line, there is nothing to choose over: that is the dialog's question, whose Replace goes on.
+  const hand = !brandIsNew && comingKnown && look?.moved.length && (!look.sure ? !(await noLine()) : await fileAgrees(figma, mark, values, handBack(), next, apartOf(look))) ? look : null;
+  // What this update doesn't reach is at no risk, and stays marked.
+  const quiet = !!hand && await noLine();
+  if (hand && (shown || quiet || (agent && !replace && hand.sure && !hand.moved.some((m) => m.modes.includes(''))))) return go(null, quiet);
   if (agent) { agentTold = told; const r = wholeRunRefusal(brandIsNew ? 'theme-brand-moved' : 'theme-values-moved'); const names = await namesIn(next, look); throw new ThemeStop(null, `${r.line}${changedLine(names, !!look?.sure)}`, r, names); }
   fileTold = told;
   if (brandIsNew) {
@@ -727,11 +730,11 @@ const namesIn = async (next: ThemeWrite, look: ThemeLook | null): Promise<string
 /** DRAFT: five in the sentence, and every one in the answer's data (`changed`), so the person can be asked about each. */
 const changedLine = (l: readonly string[], sure: boolean): string => (l.length ? ` ${sure ? 'Changed by hand' : 'It would change'}: ${l.slice(0, 5).join(', ')}${l.length > 5 ? ` and ${l.length - 5} more, all in data.changed` : ''}.` : '');
 /** DRAFT (#6009): the refusal's words; the panel's dialog says what each choice does. */
-const BRAND_MOVED_LINE = "This file's brand changed since Prism3 last read it. Nothing was written. Load the file's brand, or replace it with the one on screen.";
-const BRAND_MOVED_UNREAD = "This file's brand changed since Prism3 last read it, and this version of Prism3 can't read it. Nothing was written. You can replace it with the one on screen.";
+const BRAND_MOVED_LINE = "This file’s brand changed since Prism3 last read it. Nothing was written. Load the file’s brand, or replace it with the one on screen.";
+const BRAND_MOVED_UNREAD = "This file’s brand changed since Prism3 last read it, and this version of Prism3 can’t read it. Nothing was written. You can replace it with the one on screen.";
 /** DRAFT (#678). */
 const EDITS_MOVED_LINE = 'Somebody changed variables or styles by hand, and the list in Updates is new since you last saw it. Nothing was written. Look at the list, then update again.';
-const VALUES_MOVED_LINE = "Prism3 can't tell whether this file's variables and styles are still its saved brand's. Nothing was written. You can replace them with the brand on screen.";
+const VALUES_MOVED_LINE = "Prism3 can’t tell whether this file’s variables and styles are still its saved brand’s. Nothing was written. You can replace them with the brand on screen.";
 
 /**
  * #7042: BEFORE THEME'S FIRST WRITE, the edits it could hide are written down on their variants (`unnotedEdits`), in every set the file holds, whether or not
@@ -887,7 +890,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // still exist and every binding into them still resolves. It is stale, not broken, and the
     // decision to remove it is the designer's, since it may hold variables they bound by hand.
     const strandedNote = stranded.length
-      ? `⚠ ${stranded.length} collection${stranded.length === 1 ? '' : 's'} in this file that Prism3 doesn't write (${stranded.slice(0, 3).join(', ')}${stranded.length > 3 ? '…' : ''}) — left over from an earlier version or hand-made; nothing was deleted`
+      ? `⚠ ${stranded.length} collection${stranded.length === 1 ? '' : 's'} in this file that Prism3 doesn’t write (${stranded.slice(0, 3).join(', ')}${stranded.length > 3 ? '…' : ''}) — left over from an earlier version or hand-made; nothing was deleted`
       : '';
     // Rename migrations (#1013) — the other half of the orphan report above. A variable the plan renamed
     // is moved in place (id preserved, so every binding a designer made comes with it) rather than left
@@ -1662,9 +1665,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
         : r.axesChanged
           ? [`nothing built — set '${r.axesChanged.set}' on this page varies by different axes and was left as it is`]
         : r.set === null
-          ? ['nothing assembled — no set on this page and no member built']
-          // #4185 B row 2 (DRAFT): the set's variants and axes on screen; its grid, size, properties and links in the console.
-          : [`${r.set}: ${r.variants} variants (${r.added} new, ${r.skipped} already there${r.stale ? `, ${r.stale} stale` : ''}${movedIn.get(def.id) ? `, ${movedIn.get(def.id)} moved` : ''}), axes ${r.axes.join('/') || '—'}`,
+          ? ['nothing assembled — no set on this page and no variant built']
+          // #4185 B row 2 (approved by the owner, 2027-01-01, except the moved count, DRAFT): the set's variants and axes on screen; its grid, size, properties and links in the console.
+          : [`${r.set}: ${r.variants} variants (${r.added} new, ${r.skipped} already there${r.stale ? `, ${r.stale} from an earlier version` : ''}${movedIn.get(def.id) ? `, ${movedIn.get(def.id)} moved` : ''}), properties: ${r.axes.join('/') || '—'}`,
             ...refsItems(r.refsRelinked, r.refsUnsetBy)];
       if (r.set !== null && r.emittedComponents === undefined && !r.axesChanged) {
         console.log(`[prism3] build ${def.id}: grid ${r.grid[0]}×${r.grid[1]}, ${Math.round(r.size[0])}×${Math.round(r.size[1])}px, properties ${r.properties.join('/') || '—'}, ${r.refs} refs across ${r.wiredMembers} members`);
@@ -1771,13 +1774,13 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink): Pro
     // one instead of declaring properties into a handle that no longer names anything. `button-neutral`
     // reached the file missing both INSTANCE_SWAP properties with zero references on 432 members, which is
     // the state this counter makes visible at build time rather than in a census three issues later.
-    if (r.setReresolved > 0) console.log(`[prism3 #1574] re-resolved the component set's own handle ${r.setReresolved} time(s); its combine-time handle had been replaced`);
+    if (r.setReresolved > 0) console.log(`[prism3 #1574] re-resolved the component set’s own handle ${r.setReresolved} time(s); its combine-time handle had been replaced`);
     // #1579: where to look once this console is gone. The lines above are the live channel and they only
     // exist while the plugin window does — which is why `button-neutral` cost a six-probe hand census. The
     // report the build left on the set outlives the window, so this line is the pointer to it rather than
     // another copy of the counters. Unconditional: the whole point is that it is there on a GOOD build too,
     // since a reader cannot tell a build that went well from one that never wrote a report.
-    if (r.set) console.log(`[prism3 #1579] this build's own report is on the set '${r.set}': getSharedPluginData('prism3', 'build')`);
+    if (r.set) console.log(`[prism3 #1579] this build’s own report is on the set '${r.set}': getSharedPluginData('prism3', 'build')`);
     // The telemetry block, printed LAST so it is the bottom of the console and can be copied in one
     // selection. It is the deliverable of the calibration run: `CHUNK` is set from these numbers.
     const telemetry = summaryLines(reports, settleMs);
@@ -3030,9 +3033,9 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     try { const cat = await readStyleGuideCatalog(); guides = { cat, keys: [...guidesRunOf(cat, guidesNow())].map((i) => cat.tables[i].key) }; } catch (e) { unread = `style guide failed: ${failureDetail(e)}`; }
     // #4876: the specs the panel's Queue lists, from the read above.
     const specs = f.specs ?? [];
-    // DRAFT (#6134). Nothing is owed where Docs keeps no style guides, so nothing is said there. A run that left them is a warning,
+    // #6134, the words approved by the owner, 2027-01-01. Nothing is owed where Docs keeps no style guides, so nothing is said there. A run that left them is a warning,
     // as the panel's own is (#6016). Figma's words go in the cause.
-    const missed = unread && !guidesNone() ? 'Style guides were left out, because Prism3 couldn’t read the file’s variables and styles. Run update-file again.' : null;
+    const missed = unread && !guidesNone() ? 'Style guides were left out, because Prism3 couldn’t read the file’s variables and styles. Run Update file again.' : null;
     type Verdict = Extract<MainToUi, { type: 'component-update-result' }>;
     const told0 = (m: Verdict): Verdict => {
       if (!missed) return m;
@@ -3353,7 +3356,7 @@ const adoptMembers = async (defId: string | undefined, sink: ActionSink): Promis
 /** #5416 (owner decision 2026-12-22, A): why the file's choice keeps `lead` (or any component) out of a draw, and how to add
  *  it; null when it does not. The panel holds its own button off for the same reason, so only an agent hears it. DRAFT. */
 const specsRefusal = (kept: OutputChoice, lead: string | undefined): string | null =>
-  lead !== undefined && !keeps(kept, lead) ? `This file doesn't keep specs for ${lead}. Add it with docs-select {"output":"specs","add":["${lead}"]}, or in Docs › Specs, then draw specs again.`
+  lead !== undefined && !keeps(kept, lead) ? `This file doesn’t keep specs for ${lead}. Add it with docs-select {"output":"specs","add":["${lead}"]}, or in Docs › Specs, then draw specs again.`
     : kept.choice === 'none' ? 'This file keeps no specs: Docs › Specs is set to None. Choose components with docs-select {"output":"specs","add":[…]}, or in Docs › Specs, then draw specs again.' : null;
 /** The run's clauses for one drawn sheet. DRAFT wording. */
 const specItems = (def: string, o: SheetResult, kept: readonly KeptSpec[], back: readonly SheetBack[]): string[] => [
@@ -3400,9 +3403,9 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'due', outer
       await breathe();
     }
     sink.data({ specs: { drawn, items } });
-    // DRAFT wording (Q2830.7).
+    // DRAFT wording (Q2830.7), except "no sets with specs" (approved by the owner, 2027-01-01).
     const ok = drawn.length > 0 && drawn.length === targets.length && !skipped.length;
-    const headline = !targets.length ? '✗ no sets to spec' : ok ? `${items.length ? '⚠' : '✓'} drew ${drawn.length} specs sheet${drawn.length === 1 ? '' : 's'}` : `⚠ drew ${drawn.length} of ${targets.length} specs sheets`;
+    const headline = !targets.length ? '✗ no sets with specs' : ok ? `${items.length ? '⚠' : '✓'} drew ${drawn.length} specs sheet${drawn.length === 1 ? '' : 's'}` : `⚠ drew ${drawn.length} of ${targets.length} specs sheets`;
     const summary = !targets.length ? `No component set with specs is in this file${defId ? ` for ${defId}` : ''}.` : [`Drew ${drawn.length} of ${targets.length}.`, ...items].join(' ');
     // #3404: a verdict that is not ok says why (#3326 PR 1's invariant). No new words: the run's own cause, worded by its
     // headline without the mark, and its kind from that mark, as `runCause` does (Q89 A: ⚠ → warn, never ✗ under ⚠); its
@@ -3610,7 +3613,7 @@ const exportManifest = (): void => {
   try {
     const m = readManifest(figma.root);
     postToUi({ type: 'component-manifest', text: m ? JSON.stringify(m, null, 2) : null });
-  } catch { postToUi({ type: 'component-manifest', text: null, error: 'the file\'s plugin data could not be read' }); }
+  } catch { postToUi({ type: 'component-manifest', text: null, error: 'the file’s plugin data could not be read' }); }
 };
 
 /** DRAFT wording for the owner (#6686): Figma's own "Page 1" went, in Set up file's summary and a first build's. */
@@ -4191,7 +4194,7 @@ const linkOwed = guarded('build-components', (end: boolean, _sink: ActionSink) =
 const docsHash = (of: string | undefined, sets: readonly { readonly set: string; readonly n: number }[]): string => fnvOf(JSON.stringify([of ?? 'usage-panels', sets.map((s) => [s.set, s.n])]));
 const staleDocs = (sent: string | null, now: string): void => {
   // DRAFT (#4994).
-  if (sent === null || !issued.docs.has(sent)) throw new Error("nothing was removed: that previewHash isn't one a count in this window has given. Count again, then confirm with the previewHash it gives");
+  if (sent === null || !issued.docs.has(sent)) throw new Error("nothing was removed: that previewHash isn’t one a count in this window has given. Count again, then confirm with the previewHash it gives");
   if (sent !== now) throw new Error('nothing was removed: what can go has changed since the count. Count again, then confirm the new one');
 };
 /** #4994: the same for an agent over the style-guide tables, which the panel removes through `style-guide-cleanup`. Only while
@@ -4407,7 +4410,7 @@ const saveDocs = (settings: unknown, add: AddKind | undefined, sink: ActionSink)
     sink.post({ type: 'doc-settings', settings: docSettingsNow() });
     // #4864: a Docs add, kept, is confirmed by the add notice; View updates opens Update file. One at a time.
     if (add === 'new' || add === 'again') addNoticeOf(add);
-  } catch (e) { sink.post({ type: 'doc-settings', ok: false, settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
+  } catch (e) { sink.post({ type: 'doc-settings', ok: false, settings: docSettingsNow(), error: `Couldn’t save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
 };
 /** #4994 PR B: Docs › Usage panels' "Add … panels to file" (`documentation.ts`): the whole record with panels added, and
  *  the add notice's kind as Docs works it out (`again` when they already were). */

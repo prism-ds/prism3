@@ -72,6 +72,9 @@ export class DocsHost {
   failInstance = Infinity;
   /** Whether the host refuses to turn a layer on through its property. */
   refuseShow = false;
+  /** Whether the host refuses to import a drawing, and whether it puts its shape in a group. */
+  refuseSvg = false;
+  svgGroup = false;
   /** Refuse to put `n` in `into`, or, with no `into`, to remove it. */
   refuseMove: ((n: Any, into?: Any) => boolean) | null = null;
   /** A component the host won't give back, as one deleted from a library it came from. */
@@ -123,6 +126,11 @@ export class DocsHost {
         dead(self);
       },
       _kill: () => { raw.removed = true; },
+      /** Figma's Scale tool: the layer and all it holds, by one factor. The pictures draw it (`zoomed`). */
+      rescale: (f: number) => {
+        if (!(f >= 0.01)) throw new Error('in rescale: Expected a scale of at least 0.01');
+        host.writes++; own.zoomed = (own.zoomed ?? 1) * f; own.width = Number(own.width) * f; own.height = Number(own.height) * f;
+      },
       resize: (w: number, h: number) => {
         if (!Number.isFinite(w) || !Number.isFinite(h) || w < 0.01 || h < 0.01) throw new Error('in resize: Expected a size of at least 0.01');
         host.writes++;
@@ -351,6 +359,16 @@ export class DocsHost {
       loadAllPagesAsync: async () => undefined,
       mixed: MIXED,
       loadFontAsync: async (f: Any) => { if (host.wait) await host.wait('loadFontAsync'); if (host.refuse.has(faceKey(f))) throw new Error('no font'); host.loaded.add(faceKey(f)); },
+      /** One path, as Figma's importer builds it: a frame as big as the drawing, and the shape in it. */
+      createNodeFromSvg: (svg: string) => {
+        if (host.refuseSvg) throw new Error('in createNodeFromSvg: refused');
+        const f = host.fresh('FRAME'), v = host.node('VECTOR'), at = (k: string): number => Number(new RegExp(`${k}="([0-9.]+)"`).exec(svg)?.[1]);
+        Object.assign(f._own, { width: at('width'), height: at('height') }); Object.assign(v._own, { name: 'Vector', svg, width: at('width'), height: at('height'), x: 0, y: 0 });
+        const into = host.svgGroup ? host.node('GROUP') : f;
+        if (into !== f) { f._kids.push(into); into._setParent(f); }
+        into._kids.push(v); v._setParent(into);
+        return f;
+      },
       createFrame: () => host.fresh('FRAME'), createText: () => host.fresh('TEXT'), createComponent: () => host.fresh('COMPONENT'),
       combineAsVariants: (ns: Any[], parent: Any) => { const s = host.fresh('COMPONENT_SET'); for (const n of ns) s.appendChild(n); parent.appendChild(s); return s; },
       getLocalTextStylesAsync: async () => host.styles,

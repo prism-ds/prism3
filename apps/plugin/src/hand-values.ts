@@ -21,6 +21,8 @@ export type KeptValue = { readonly name: string; readonly modes: readonly string
 export type HandValues = {
   /** Whether what `id` holds in `modeId` is a person's, and is to be left. Notes it where it is. */
   theirs(id: string, modeId: string, held: unknown, name: () => string): boolean;
+  /** Whether what is at this place is still a person's, as far as this run has got: left, or theirs as it began and not set since. The plain value under a link they took off is one: the run hasn't come to the link yet. */
+  still(id: string, modeId: string): boolean;
   /** A writer has been at this place, and left no value of a person's there: what it holds is Prism3's. */
   settled(id: string, modeId: string): void;
   /** A link not made, since it would lead back to its own variable through one a person set. */
@@ -40,7 +42,7 @@ export type HandValues = {
 /** `moved`: what this run is to leave. `was`: every place that wasn't Prism3's as it began, the ones Prism3's was chosen for included, and those nobody can vouch for. */
 export const handValues = (seen: FileValues | null, moved: readonly Moved[], was: readonly Moved[] = moved): HandValues => {
   const theirs = new Map(moved.map((m) => [m.id, new Set(m.modes)])), own = new Map<string, string>();
-  const done = new Set<string>(), loops = new Set<string>();
+  const began = new Set(was.flatMap(({ id, modes }) => modes.map((m) => `${id}|${m}`))), done = new Set<string>(), loops = new Set<string>();
   const places = new Map<string, Set<string>>(), names = new Map<string, string>();
   const note = (id: string, modeId: string, name: () => string): true => { if (!names.has(id)) names.set(id, name()); places.set(id, (places.get(id) ?? new Set()).add(modeId)); return true; };
   return {
@@ -53,6 +55,7 @@ export const handValues = (seen: FileValues | null, moved: readonly Moved[], was
       return (theirs.get(id)?.has(modeId) ?? false) || is !== valueHash(was, true) ? note(id, modeId, name) : false;
     },
     wrote: (id, modeId, now) => { own.set(`${id}|${modeId}`, valueHash(now)); },
+    still: (id, modeId) => (places.get(id)?.has(modeId) ?? false) || (began.has(`${id}|${modeId}`) && !own.has(`${id}|${modeId}`)),
     settled: (id, modeId) => { done.add(`${id}|${modeId}`); },
     looped: (name) => { loops.add(name); },
     loops,

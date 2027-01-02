@@ -681,10 +681,10 @@ for (const def of componentDefs) {
     if (noted.length && body.length) {
       const names = new Map(((docSections(def).sections.find((x) => x.id === 'anatomy') as { parts?: { id: string; name: string }[] } | undefined)?.parts ?? []).map((x) => [x.id, x.name]));
       const spec = Object.entries(def.variants).filter(([, v]) => v?.length).map(([axis, v]) => `${axis} \`${v![0]}\``).join(', ');
-      const wantSpec = spec ? `Shown on the default member: ${spec}.` : undefined;
-      const gotSpec = body.find((l) => l.startsWith('Shown on the default member:'));
+      const wantSpec = spec ? `Shown on the default variant: ${spec}.` : undefined;
+      const gotSpec = body.find((l) => l.startsWith('Shown on the default variant:'));
       anatomyChecked++;
-      if (gotSpec !== wantSpec) note(`SPECIMEN (page): out/components/${def.id}.md's Anatomy reads ${JSON.stringify(gotSpec ?? null)}; the default member is ${JSON.stringify(wantSpec ?? null)}`);
+      if (gotSpec !== wantSpec) note(`SPECIMEN (page): out/components/${def.id}.md's Anatomy reads ${JSON.stringify(gotSpec ?? null)}; the default variant is ${JSON.stringify(wantSpec ?? null)}`);
       const lines = body.filter((l) => /^\d+\. /.test(l));
       if (lines.length !== noted.length) note(`ANATOMY LINES (page): out/components/${def.id}.md's Anatomy lists ${lines.length} parts; the def notes ${noted.length}`);
       noted.forEach(([id, p], i) => {

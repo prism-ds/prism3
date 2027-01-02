@@ -190,7 +190,7 @@ export const writeNotes = (/** #678: where each value that moves is put down as 
       // One this write made: Figma fills its other modes as it makes it, in this same step.
       const x = !had && !read?.vars.has(id) ? Object.fromEntries(Object.entries(v.valuesByMode).map(([m, y]) => [m, varValue(y)])) : { [modeId]: varValue(v.valuesByMode[modeId]) };
       set.set(id, { ...had, ...x });
-      if (!this.hands?.left(id, modeId)) put(id, x);
+      if (!this.hands?.still(id, modeId)) put(id, x);
     },
     values: () => {
       if (!read) return null;
@@ -250,11 +250,10 @@ export { HELD_KEY };
 /** The collections, the mode lists, by variable or style its mode list's index and a hash per mode, in that order, and the ones that aren't Theme's (`heldIds`, #7105). */
 type Held = { readonly c: readonly string[]; readonly m: readonly (readonly string[])[]; readonly r: Readonly<Record<string, readonly [number, string]>>; readonly o?: readonly string[]; /** Each style's kind and name, by id (#678). */ readonly s?: Readonly<Record<string, string>> };
 
-/** Leave the stamp beside the brand `mark` names (`brandMark`), after a write: in parts, as the value record is, its index last.
- *  `known` is `WriteNotes.values`, never a read of the file. */
-export const stampHeld = async (root: SharedDataPort, mark: string, known: FileValues | null, tick?: () => Promise<void>, /** #678 */ kept?: Apart): Promise<void> => {
-  root.setSharedPluginData(NS, HELD_KEY, '');
-  if (!known || !mark) { await clearPutDown(root, HELD_KEY, tick); return; }
+/** The stamp for `known`, made with the thread handed back, and then left beside the brand `mark` names in one step: a run cut off while it was being made has the one before, never none (#678). In
+ *  parts, as the value record is, its index last. `known` is `WriteNotes.values`, never a read of the file. What was put down as it ran goes after (`clearPutDown`). */
+export const heldStamp = async (known: FileValues | null, tick?: () => Promise<void>, /** #678 */ kept?: Apart): Promise<(root: SharedDataPort, mark: string) => void> => {
+  if (!known) return (root) => root.setSharedPluginData(NS, HELD_KEY, '');
   await tick?.();
   const lists = new Map<string, number>();
   const r: Record<string, [number, string]> = {};
@@ -266,11 +265,16 @@ export const stampHeld = async (root: SharedDataPort, mark: string, known: FileV
   }
   const held: Held = { c: [...known.collections], m: [...lists.keys()].map((l) => l.split('|')), r, o: Object.keys(r).filter((id) => !known.themed.has(id)), s: Object.fromEntries(known.styles) };
   const text = JSON.stringify(held);
-  let parts = 0;
-  for (let i = 0; i < text.length; i += RECORD_PART) root.setSharedPluginData(NS, partKey(parts++), text.slice(i, i + RECORD_PART));
-  root.setSharedPluginData(NS, HELD_KEY, JSON.stringify({ v: 1, parts, brand: hash(mark) }));
-  await clearPutDown(root, HELD_KEY, tick);   // all of it is in the stamp
+  return (root, mark) => {
+    root.setSharedPluginData(NS, HELD_KEY, '');
+    if (!mark) return;
+    let parts = 0;
+    for (let i = 0; i < text.length; i += RECORD_PART) root.setSharedPluginData(NS, partKey(parts++), text.slice(i, i + RECORD_PART));
+    root.setSharedPluginData(NS, HELD_KEY, JSON.stringify({ v: 1, parts, brand: hash(mark) }));
+  };
 };
+/** The stamp and its end, where no brand is saved with it. */
+export const stampHeld = async (root: SharedDataPort, mark: string, known: FileValues | null, tick?: () => Promise<void>): Promise<void> => { (await heldStamp(known, tick))(root, mark); await clearPutDown(root, HELD_KEY, tick); };
 
 type HeldValues = Pick<FileValues, 'vars' | 'collections' | 'themed' | 'styles'>;
 /** The stamp left with the saved brand `mark` names, or null: none, one left with another brand, or one that does not read. */

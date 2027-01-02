@@ -17,7 +17,7 @@ The atomic checkbox control — the painted square with its check or dash glyph 
 
 ## Anatomy
 
-Shown on the default member: selection `unchecked`, size `medium`, status `default`.
+Shown on the default variant: selection `unchecked`, size `medium`, status `default`.
 
 1. **Control** — The checkbox square; a person clicks the whole labeled row, not the square alone.
 2. **Check glyph** — The check mark, shown when the box is checked.
@@ -110,7 +110,7 @@ The atom has no copy of its own; all label, helper and error text belongs to the
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 90 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 90 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -118,7 +118,7 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `control` | frame | every member |
+| `control` | frame | every variant |
 | `control/focusRing` | instance | state=focus-visible |
 | `control/checkGlyph` | frame | selection=checked |
 | `control/checkGlyph/glyph` | instance | selection=checked |

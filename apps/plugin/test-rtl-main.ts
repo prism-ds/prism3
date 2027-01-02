@@ -480,7 +480,7 @@ console.log('\nK. every case a set can be in, from the file to the panel (review
   };
   for (const [saved, loaded, arabic, [out, inn, outHeld, inHeld]] of CASES) {
     const brandOn = loaded ? lists : without;
-    const name = `K saved brand ${saved ? 'lists' : 'doesn\'t list'} it, loaded brand ${loaded ? 'does' : 'doesn\'t'}, ${arabic ? '' : 'no '}Arabic type`;
+    const name = `K saved brand ${saved ? 'lists' : 'doesn’t list'} it, loaded brand ${loaded ? 'does' : 'doesn\'t'}, ${arabic ? '' : 'no '}Arabic type`;
     const queued = await clear();
     file(saved, arabic);
     const a = await shown(brandOn, false), b = await shown(brandOn, true);

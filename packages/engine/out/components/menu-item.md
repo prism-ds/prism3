@@ -17,7 +17,7 @@ One row of a Menu: an action, a checkbox or radio choice, or the way into a subm
 
 ## Anatomy
 
-Shown on the default member: type `action`, intent `default`.
+Shown on the default variant: type `action`, intent `default`.
 
 1. **Row** — The item: the whole row is the target. It highlights with a light neutral wash at hover, press and keyboard focus, inset from the panel with rounded corners.
 2. **Lead cell** (optional) — The check column and the leading icon, centered on the label's first line. Off when an item has neither.
@@ -134,7 +134,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 15 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 15 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -142,16 +142,16 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `row` | frame | every member |
-| `row/leadCell` | frame | every member |
-| `row/leadCell/indicatorCell` | frame | every member |
-| `row/leadCell/indicatorCell/checkGlyph` | instance | every member |
-| `row/leadCell/leadingVisual` | swap | every member |
-| `row/textCell` | frame | every member |
-| `row/textCell/label` | text | every member |
-| `row/textCell/description` | text | every member |
-| `row/trailCell` | frame | every member |
-| `row/trailCell/shortcut` | text | every member |
+| `row` | frame | every variant |
+| `row/leadCell` | frame | every variant |
+| `row/leadCell/indicatorCell` | frame | every variant |
+| `row/leadCell/indicatorCell/checkGlyph` | instance | every variant |
+| `row/leadCell/leadingVisual` | swap | every variant |
+| `row/textCell` | frame | every variant |
+| `row/textCell/label` | text | every variant |
+| `row/textCell/description` | text | every variant |
+| `row/trailCell` | frame | every variant |
+| `row/trailCell/shortcut` | text | every variant |
 | `row/focusRing` | instance | state=focus-visible |
 | `row/chevronCell` | frame | type=submenu |
 | `row/chevronCell/chevronGlyph` | instance | type=submenu |
@@ -160,9 +160,9 @@ The token names and px values here are the ones the default brand settings give.
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -178,13 +178,13 @@ Keyed by nothing: one row covers every member.
 
 ### Type
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
-| every member | `row/textCell/label` | `type.label.md.default` |
-| every member | `row/textCell/description` | `type.body.sm.default` |
-| every member | `row/trailCell/shortcut` | `type.body.sm.default` |
+| every variant | `row/textCell/label` | `type.label.md.default` |
+| every variant | `row/textCell/description` | `type.body.sm.default` |
+| every variant | `row/trailCell/shortcut` | `type.body.sm.default` |
 
 ### Color
 

@@ -17,7 +17,7 @@ A row of cards in equal columns: products, articles, places. It takes any card, 
 
 ## Anatomy
 
-Shown on the default member: layout `grid`.
+Shown on the default variant: layout `grid`.
 
 1. **Container** — The row: the title line over the cards. It fills the width it is given and never clips, so a focus ring or a shadow on a card shows whole.
 2. **Title row** (optional) — The title line: the title, then the link at the end edge. Shown by default.
@@ -123,7 +123,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 1 member. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 1 variant. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -131,24 +131,24 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/titleRow` | frame | every member |
-| `container/titleRow/title` | text | every member |
-| `container/titleRow/end` | frame | every member |
-| `container/titleRow/end/viewAll` | instance | every member |
-| `container/items` | slot | every member |
-| `container/items/Card grid: set Columns here` | frame | every member |
-| `container/items/Card grid: set Columns here/firstCard` | instance | every member |
-| `container/items/Card grid: set Columns here/secondCard` | instance | every member |
-| `container/items/Card grid: set Columns here/thirdCard` | instance | every member |
+| `container` | frame | every variant |
+| `container/titleRow` | frame | every variant |
+| `container/titleRow/title` | text | every variant |
+| `container/titleRow/end` | frame | every variant |
+| `container/titleRow/end/viewAll` | instance | every variant |
+| `container/items` | slot | every variant |
+| `container/items/Card grid: set Columns here` | frame | every variant |
+| `container/items/Card grid: set Columns here/firstCard` | instance | every variant |
+| `container/items/Card grid: set Columns here/secondCard` | instance | every variant |
+| `container/items/Card grid: set Columns here/thirdCard` | instance | every variant |
 
 ### Spacing and size
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -159,11 +159,11 @@ Keyed by nothing: one row covers every member.
 
 ### Type
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
-| every member | `container/titleRow/title` | `type.title.lg.strong` |
+| every variant | `container/titleRow/title` | `type.title.lg.strong` |
 
 ### Color
 

@@ -303,7 +303,7 @@ harmless.
 ## Asking before an overwrite: elicitation (#4646 step 3)
 
 A choice for hand edits is `keep`, `overwrite` or `accept`. In Updates, `keep` is **Keep mine**, `overwrite` is **Use Prism3's**, and
-`accept` is **Stop listing** on every edit of the set, and **Keep mine** in a set that waits for a variant with no as-built record; the plugin's answers use the words in Updates.
+`accept` is **Stop listing** on every edit of the set, and **Keep mine** in a set that waits for a variant with no record of how Prism3 built it; the plugin's answers use the words in Updates.
 
 An `update-components` or `update-file` confirm with `handEdits: "overwrite"`, for the whole run or for one set under
 `choices.sets`, replaces hand edits with the plan (`update-file` hands its `choices` to the same update, #4994 PR A). Before the bridge sends one, it asks the person
@@ -360,8 +360,8 @@ that found nothing stale isn't asked about, and a task is made only after an acc
 `prune/…` arms hold this.
 
 **So is an update confirm's other work** (#4688, the owner's Q-A1 A on #4683). Any `update-components` or
-`update-file` confirm can also bring each variant with no as-built record to the plan, where a hand edit can't be told from
-the plan: with `noBaseline: "update"`, or with `handEdits: "overwrite"` and no `noBaseline`. With neither, its whole set waits and nothing in it is
+`update-file` confirm can also bring each variant with no record of how Prism3 built it to Prism3’s values, where a hand edit can't be told from
+Prism3’s values: with `noBaseline: "update"`, or with `handEdits: "overwrite"` and no `noBaseline`. With neither, its whole set waits and nothing in it is
 written (#7098); `noBaseline: "skip"` leaves those variants and writes the rest, and `handEdits: "accept"` keeps them as they are and records
 them. Every confirm also keeps and marks deprecated each variant the plan no longer has (the check's `drop`). The question names each set with unrecorded variants it
 brings to the plan, each set's `noBaseline` choice resolved as the plugin resolves it, and each set where it marks

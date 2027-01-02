@@ -129,7 +129,7 @@ export const filterBar = (leaves: readonly Leaf[], show: Show, mode: string, onS
   c.set(show);
   c.el.classList.remove('p3-chips-one');   // three short filters wrap, as the drawing has them, rather than stack
   box.append(c.el);
-  if (show !== 'all' && !n(show)) box.append(hook(subLine(show === 'changed' ? `Nothing here is changed in ${mode}. Every color is set for you.` : `Every color here has enough contrast in ${mode}.`), 'changed-none'));
+  if (show !== 'all' && !n(show)) box.append(hook(subLine(show === 'changed' ? `Nothing here is changed in ${mode}. Every color is Automatic.` : `Every color here has enough contrast in ${mode}.`), 'changed-none'));
   return box;
 };
 

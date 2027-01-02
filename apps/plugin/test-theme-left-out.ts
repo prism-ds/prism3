@@ -89,7 +89,7 @@ console.log('\n1. #6020: a brand the file can\'t store is refused before anythin
   const held = () => J([file.collections.length, file.vars.length, file.styles.text.length, file.rootRecord()]);
   const empty = held();
   const r = await apply(large);
-  const LINE = 'This brand is 156 kB, and Figma stores at most 100 kB for it in a file. Its icons take 154 kB. Nothing was written. Use fewer or simpler icons, then apply again.';
+  const LINE = 'This brand is 156 kB, and Figma stores at most 100 kB for it in a file. Its icons take 154 kB. Nothing was written. Use fewer or simpler icons, then run Update file again.';
   ok(r?.ok === false && r.headline === '✗ not applied' && held() === empty && file.vars.length === 0 && versions === 0,
     `#6020 new file: nothing written, no variable, style, brand or saved version (${r?.headline}, ${file.vars.length} variables, ${versions} versions)`);
   ok(r?.lines?.[0] === LINE && r.summary.startsWith(LINE), `#6020 words: the refusal gives the brand's size, the limit and what takes the room (${r?.summary})`);

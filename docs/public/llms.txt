@@ -51,7 +51,7 @@ Task guides for designers, in task order. Every write to a Figma file goes throu
 - [Build components](guides/build-components.md): choose sets in the Components area, and add them with Update file.
 - [Design right-to-left pages](guides/design-right-to-left.md): Arabic type and right-to-left form components: how to turn them on, use them in Figma, and what code does by itself.
 - [Build style guides](guides/style-guides.md): set them up in Docs, and draw them with Update file.
-- [Export tokens](guides/export-tokens.md): from the studio, from the plugin, and from any Figma file with TokenPress.
+- [Export tokens](guides/export-tokens.md): from the Studio, from the plugin, and from any Figma file with TokenPress.
 - [Use the tokens in an app](guides/use-tokens-in-an-app.md): for developers, from the download to a themed button in shadcn/ui, Tailwind, plain CSS or a Style Dictionary build.
 - [Use the agent link](guides/agent-link.md): let an AI agent drive the open plugin, its commands, and how it stays off by default.
 - [Working with AI](guides/working-with-ai.md): for a person setting an agent up: the skills, the MCP server, the files to read, and how to check what it built.

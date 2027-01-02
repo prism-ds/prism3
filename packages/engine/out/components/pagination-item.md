@@ -17,7 +17,7 @@ One cell in a pagination row: a page number, the ellipsis, three dots that stand
 
 ## Anatomy
 
-Shown on the default member: type `page`, selection `unselected`, style `border`, labeled `false`, size `medium`.
+Shown on the default variant: type `page`, selection `unselected`, style `border`, labeled `false`, size `medium`.
 
 1. **Container** — The cell: as tall as an icon button and at least as wide as it is tall, and the whole pointer target. The current page has a light gray border in the border style; another page and an unlabeled previous or next take a light neutral wash at hover and press. A labeled previous or next has no fill.
 2. **Previous glyph** — The previous cell's left chevron, the size of a button's icon.
@@ -141,7 +141,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 87 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 87 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -149,7 +149,7 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
+| `container` | frame | every variant |
 | `container/labelBox` | frame | type=page |
 | `container/labelBox/reserve` | frame | type=page |
 | `container/labelBox/reserve/labelReserve` | text | type=page |
@@ -161,9 +161,9 @@ The token names and px values here are the ones the default brand settings give.
 | `container/labelBox/underline/underlineReserve/underlineLabel` | text | style=underline |
 | `container/gapGlyph` | instance | type=ellipsis |
 | `container/previousGlyph` | instance | type=previous |
-| `container/previousText` | text | 15 of 87 members |
+| `container/previousText` | text | 15 of 87 variants |
 | `container/nextGlyph` | instance | type=next |
-| `container/nextText` | text | 15 of 87 members |
+| `container/nextText` | text | 15 of 87 variants |
 
 ### Spacing and size
 
@@ -214,7 +214,7 @@ Keyed by `size`.
 
 Keyed by `size`, `selection`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium, selection=unselected | `container/labelBox/reserve/labelReserve` | `type.label.md.emphasis` |
 | size=medium, selection=unselected | `container/labelBox/label` | `type.label.md.default` |

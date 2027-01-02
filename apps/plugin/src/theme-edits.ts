@@ -123,7 +123,11 @@ export const lookAtTheme = async (host: ThemeHost, values: FileValues | null, ne
   if (known && !known.stamped) {
     // The record names each value the last Theme wrote, and not one an older version left in a mode of its own. The next write can reach those too, so each it would change is one more nobody can vouch for.
     const write = next(), has = new Set(known.moved.flatMap((m) => m.modes.map((x) => `${m.id}|${x}`)));
-    const odd = write ? (await unvouched(host, () => { const held = restoreInput(host.root); return held && themePlans(held); }, (stand) => dryWrite(write, stand, tick), tick, undefined, true)).map((x) => (x.includes('|') ? x : `${x}|`)).filter((x) => !has.has(x)) : [];
+    const odd = write ? (await unvouched(host, () => { const held = restoreInput(host.root); return held && themePlans(held); }, (stand) => dryWrite(write, stand, tick), tick, undefined, true)).flatMap((x) => {
+      // A variable under a name Theme writes now, which the record never had, is one in every mode, so the list names it.
+      const all = x.includes('|') || values?.styles.has(x) ? undefined : values?.vars.get(x);
+      return all ? Object.keys(all).map((m) => `${x}|${m}`) : [x.includes('|') ? x : `${x}|`];
+    }).filter((x) => !has.has(x)) : [];
     if (odd.length) { sure = false; moved = [...known.moved, ...odd.map((x) => ({ id: x.slice(0, x.lastIndexOf('|')), modes: [x.slice(x.lastIndexOf('|') + 1)] }))]; }
   }
   if (!moved) {
@@ -159,7 +163,8 @@ export const editsBeside = (edits: readonly EditedHere[], written: Written, styl
   for (const { name: mode, was, yours } of e.modes) {
     // A mode Theme doesn't write, such as one a density left behind, has nothing of Prism3's to offer.
     const i = w.modes.indexOf(was), prism3 = w.values[i < 0 && w.every ? 0 : i];
-    if (!prism3 || (prism3.text === yours.text && prism3.color === yours.color)) continue;
+    // The same words are the same value, or the same link: one whose color moved under it has nothing to write here.
+    if (!prism3 || prism3.text === yours.text) continue;
     const key = JSON.stringify([yours, prism3]), same = fields.get(key);
     if (same) same.modes.push(mode); else fields.set(key, { modes: [mode], yours, prism3 });
   }

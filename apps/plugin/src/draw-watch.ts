@@ -7,7 +7,7 @@
  */
 import { apart, placeOf } from './brand-words';
 import { panelPrint, type PNode } from './doc-panel';
-import { examplesRead, type Mains } from './shown-words';
+import { exampleMark, examplesRead, type Mains } from './shown-words';
 import { paintsKey, stable, type SgNode } from './style-guide';
 
 /** On a sheet somebody changed while it was drawn, in place of its print: it matches nothing, so the sheet reads as edited. */
@@ -27,6 +27,8 @@ export interface DrawWatch {
   root?: PNode;
   /** A copy was made of `of`. */
   copy(n: unknown, of: unknown): void;
+  /** An example was just made, and says what its component does. For one that can't be laid beside its component (`test-rtl-main.ts`, F). */
+  example(n: unknown): void;
   /** The words just written on `n`, a text or a part's copy. */
   said(n: unknown): void;
   /** `n` is finished; `holder`: but for what goes in it. */
@@ -40,11 +42,12 @@ export interface DrawWatch {
   changed(made: readonly PNode[], partly?: boolean): Promise<boolean>;
 }
 export const watchDraw = (): DrawWatch => {
-  const words = new Map<PNode, string>(), pieces: { n: PNode; holder: boolean; print: string }[] = [], out = new Set<PNode>(), ours = new Set<string>(), mains: Mains = new Map();
+  const words = new Map<PNode, string>(), pieces: { n: PNode; holder: boolean; print: string }[] = [], out = new Set<PNode>(), ours = new Set<string>(), examples = new Set<string>(), mains: Mains = new Map();
   const printOf = (n: PNode, holder: boolean): Promise<string> | string => (holder ? lookOf(n) : panelPrint(n, false, mains));
   const w: DrawWatch = {
     mains,
     copy: (n, of) => { mains.set(String((n as PNode).id), of as SgNode); },
+    example: (n) => { examples.add(exampleMark(n)); },
     said: (n) => { words.set(n as PNode, saysOf(n as PNode)); },
     seal: async (n, holder = false) => { pieces.push({ n: n as PNode, holder, print: await printOf(n as PNode, holder) }); },
     dropped: (n) => { out.add(n as PNode); for (const c of (n as PNode).children ?? []) w.dropped(c); },
@@ -59,7 +62,7 @@ export const watchDraw = (): DrawWatch => {
       const ids = new Set([...ours, ...made.filter((n) => !n.removed).map((n) => String(n.id))]);
       const foreign = (n: PNode): boolean => (n.children ?? []).some((c) => !ids.has(String(c.id)) || (c.type !== 'INSTANCE' && !placeOf(c) && foreign(c)));
       // What is in a place for a brand's words is no change to the sheet (#7135).
-      return foreign(root) || examplesRead(apart(root) as unknown as SgNode, mains) !== 'same';
+      return foreign(root) || examplesRead(apart(root) as unknown as SgNode, mains, examples) !== 'same';
     },
   };
   return w;

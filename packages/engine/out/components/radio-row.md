@@ -18,7 +18,7 @@ A control for choosing exactly one from a small set of mutually exclusive, all-v
 
 ## Anatomy
 
-Shown on the default member: size `medium`, status `default`.
+Shown on the default variant: size `medium`, status `default`.
 
 1. **Content** — The control and the label, side by side and top-aligned. The row centers this box in its minimum height, and the control stays beside the label's first line.
 2. **Control** — The radio, centered on the label's first line; it follows the row's size, status and selection.
@@ -129,7 +129,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 6 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 6 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -137,13 +137,13 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `row` | frame | every member |
-| `row/content` | frame | every member |
-| `row/content/controlCell` | frame | every member |
-| `row/content/controlCell/control` | instance | every member |
-| `row/content/textStack` | frame | every member |
-| `row/content/textStack/label` | text | every member |
-| `row/content/textStack/description` | text | every member |
+| `row` | frame | every variant |
+| `row/content` | frame | every variant |
+| `row/content/controlCell` | frame | every variant |
+| `row/content/controlCell/control` | instance | every variant |
+| `row/content/textStack` | frame | every variant |
+| `row/content/textStack/label` | text | every variant |
+| `row/content/textStack/description` | text | every variant |
 
 ### Spacing and size
 
@@ -185,7 +185,7 @@ Keyed by `size`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `row/content/textStack/label` | `type.body.sm.default` |
 | size=medium | `row/content/textStack/description` | `type.body.xs.default` |

@@ -17,7 +17,7 @@ Content imagery, such as a photograph, an illustration, a product shot or a logo
 
 ## Anatomy
 
-Shown on the default member: ratio `4:3`, status `empty`.
+Shown on the default variant: ratio `4:3`, status `empty`.
 
 1. **Frame** — The media frame: a neutral fill, an aspect-ratio lock, and clipping so a dropped image stays inside. Its width is nominal (720px) and a designer resizes it; the ratio holds while the size flexes. Drop the photo on it as an image fill at the loaded state.
 2. **Marker glyph** — The centered "no image" marker, a muted glyph shown while the frame has no image. It scales with the frame, so it reads as the same proportion at any size.
@@ -122,7 +122,7 @@ The frame holds no copy. Alt text describes the function, not the picture: a sho
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 28 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 28 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -130,7 +130,7 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `frame` | frame | every member |
+| `frame` | frame | every variant |
 | `frame/markerGlyph` | glyph | status=empty |
 | `frame/loadingLayer` | instance | status=loading |
 | `frame/errorGlyph` | glyph | status=error |
@@ -139,9 +139,9 @@ The token names and px values here are the ones the default brand settings give.
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |

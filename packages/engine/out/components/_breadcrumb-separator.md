@@ -17,7 +17,7 @@ The mark between two steps of a Breadcrumbs trail, after every step but the curr
 
 ## Anatomy
 
-Shown on the default member: type `chevron`.
+Shown on the default variant: type `chevron`.
 
 1. **Frame** — The mark's box, one 16px icon square. Exactly one glyph shows in it.
 2. **Chevron glyph** — A chevron pointing toward the current page.
@@ -83,7 +83,7 @@ The separator holds no copy.
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 2 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 2 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -91,7 +91,7 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `frame` | frame | every member |
+| `frame` | frame | every variant |
 | `frame/chevronGlyph` | instance | type=chevron |
 | `frame/slashGlyph` | instance | type=slash |
 
@@ -99,9 +99,9 @@ The token names and px values here are the ones the default brand settings give.
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |

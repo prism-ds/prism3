@@ -17,7 +17,7 @@ Moves between the pages of a long, ordered list or set of results, and shows whi
 
 ## Anatomy
 
-Shown on the default member: type `numbered`, style `border`, size `medium`.
+Shown on the default variant: type `numbered`, style `border`, size `medium`.
 
 1. **Container** — The navigation landmark: one row of controls. It hugs its row; a simple pagination is built wider so its two cells sit at opposite ends.
 2. **Row** — The previous cell, the pages or the "Page 5 of 10" text, and the next cell, 4px apart.
@@ -145,7 +145,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 12 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 12 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -153,7 +153,7 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
+| `container` | frame | every variant |
 | `container/row` | frame | type=numbered or compact |
 | `container/row/previous` | instance | type=numbered or compact |
 | `container/row/items` | slot | type=numbered |
@@ -240,7 +240,7 @@ Keyed by `size`, `type`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/row/status` | `type.label.md.default` |
 | size=small | `container/row/status` | `type.label.sm.default` |

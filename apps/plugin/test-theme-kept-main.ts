@@ -7,7 +7,7 @@
  * INDEPENDENCE (docs/34): the edits, and what must still be there, are typed here and read off the file.
  *
  * Mutations, each failing here by name: the stamp marking only what a writer met (`marks` in `hand-values.ts` answering `places`) → `panel/back on`, `agent/back on`; Prism3's taken as a word about what the
- * list had no line for (`unseenIn` skipped in `stopTheme`) → `no line/stays`; `changed` or `kept` left out of an agent's answer → `agent/every name`; an edit no update would reach asked about (`quiet` false) → `panel/brand off`; `looped` not called → `loop`.
+ * list had no line for (`unseenIn` skipped in `stopTheme`) → `no line/stays`; `changed` or `kept` left out of an agent's answer → `agent/every name`; an edit no update would reach asked about (`quiet` false) → `panel/brand off`; `looped` not called → `loop`; what nothing vouches for left out of `stopTheme` (`seen?.doubt`) → `in doubt/stays`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
@@ -59,6 +59,16 @@ const agent = async (input: BrandInput, more: object = {}): Promise<Any> => {
 const RED = { r: 1, g: 0, b: 0, a: 1 }, J = JSON.stringify, NAME = 'brand/light/color/text/primary';
 const text = find(NAME), b = Object.keys(text.valuesByMode).at(-1)!, was = J(text.valuesByMode[b]), red = (): boolean => J(text.valuesByMode[b]) === J(RED);
 
+/* ── a file nobody touched goes on by itself ── */
+{
+  const asked: string[] = [];
+  for (const [what, b] of [['a density for Dark', { ...one, modeLevers: { dark: { density: 'compact' } } }], ['taken off', one], ['a mode of its own', { ...one, customModes: [{ name: 'night', base: 'dark' }] }], ['taken off again', one], ['two brands', two], ['their fonts off', { ...two, modeLevers: undefined }], ['and back', two]] as unknown as [string, BrandInput][]) {
+    const r = await send({ type: 'apply-theme', input: b }, 'apply-result');
+    if (r?.ok !== true || /Kept your change/.test(r.summary)) asked.push(`${what}: ${r?.headline}`);
+  }
+  ok(!asked.length && J((await listed(two))?.list) === '[]', `untouched: no update asks or keeps anything, through a density, a mode and a brand put on and taken off (${asked.join('; ')})`);
+}
+
 /* ── a brand taken off, and put back ── */
 text.valuesByMode[b] = { ...RED };
 const p1 = await listed(two), p2 = await send({ type: 'apply-theme', input: one }, 'apply-result');
@@ -69,6 +79,17 @@ const a1 = await agent(one), a2 = await agent(two);
 ok(a1?.ok === true && a2?.ok === true && red() && String(a2.result?.verdict?.summary).includes(NAME), `agent/back on: sent one brand, then two, it leaves the edit and names it (${a1?.ok}, ${a2?.ok}, ${red()})`);
 const p5 = await update(two, 'overwrite');
 ok(p5?.ok === true && J(text.valuesByMode[b]) === was && J((await listed(two))?.list) === '[]', `panel/Prism3’s: and it can still be put back (${p5?.ok}, ${J(text.valuesByMode[b]) === was})`);
+
+/* ── a value nothing says anything of ── */
+{
+  await update(one);
+  text.valuesByMode[b] = { ...RED };
+  const data = (file as Any).rootData as Map<string, string>;
+  for (const k of [...data.keys()]) if (/^prism3\/theme(Held|Coming)/.test(k)) data.delete(k);
+  const d1 = await update(one), d2 = await update(two);
+  ok(d1?.ok === true && d2?.ok === true && red() && d2.summary.includes(NAME), `in doubt/stays: in a file whose record never named the place, it is kept and named when the brand is back (${d1?.ok}, ${d2?.ok}, ${red()})`);
+  await update(two, 'overwrite');
+}
 
 /* ── every name ── */
 const shades = file.vars.filter((v: Any) => /^core\/palette\/primary\/\d/.test(plain(v))).slice(0, 9) as Any[], at = (v: Any): string => Object.keys(v.valuesByMode)[0]!;

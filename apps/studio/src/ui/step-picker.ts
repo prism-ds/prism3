@@ -194,7 +194,7 @@ export const stepPicker = (o: StepPickerOpts): { el: HTMLElement; focusCurrent: 
   });
 
   drawSteps();
-  if (o.autoShade) hint.prepend(o.overridden ? `Changed by you. Automatic is ${o.autoShade}. ` : `${o.autoShade}, set for you. `);   // DRAFT (#5484)
+  if (o.autoShade) hint.prepend(o.overridden ? `Changed by you. Automatic is ${o.autoShade}. ` : `Automatic: ${o.autoShade}. `);   // #5484, approved by the owner, 2027-01-01
   el.append(head, hint, tools, grid, ...(o.token ? [tokenLine(o.token)] : []));
   return {
     el,

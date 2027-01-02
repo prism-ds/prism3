@@ -4709,62 +4709,62 @@
         "instant": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.65}",
-          "$description": "motion duration instant — 65ms (tempo: relaxed)"
+          "$description": "motion duration instant — 65ms (speed: relaxed)"
         },
         "fast": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.130}",
-          "$description": "motion duration fast — 130ms (tempo: relaxed)"
+          "$description": "motion duration fast — 130ms (speed: relaxed)"
         },
         "normal": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.260}",
-          "$description": "motion duration normal — 260ms (tempo: relaxed)"
+          "$description": "motion duration normal — 260ms (speed: relaxed)"
         },
         "moderate": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.390}",
-          "$description": "motion duration moderate — 390ms (tempo: relaxed)"
+          "$description": "motion duration moderate — 390ms (speed: relaxed)"
         },
         "slow": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.650}",
-          "$description": "motion duration slow — 650ms (tempo: relaxed)"
+          "$description": "motion duration slow — 650ms (speed: relaxed)"
         },
         "slower": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.1040}",
-          "$description": "motion duration slower — 1040ms (tempo: relaxed)"
+          "$description": "motion duration slower — 1040ms (speed: relaxed)"
         },
         "long": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.1170}",
-          "$description": "motion duration long — 1170ms (tempo: relaxed)"
+          "$description": "motion duration long — 1170ms (speed: relaxed)"
         },
         "longer": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.1430}",
-          "$description": "motion duration longer — 1430ms (tempo: relaxed)"
+          "$description": "motion duration longer — 1430ms (speed: relaxed)"
         },
         "longest": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.1690}",
-          "$description": "motion duration longest — 1690ms (tempo: relaxed)"
+          "$description": "motion duration longest — 1690ms (speed: relaxed)"
         },
         "slowest": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.1950}",
-          "$description": "motion duration slowest — 1950ms (tempo: relaxed)"
+          "$description": "motion duration slowest — 1950ms (speed: relaxed)"
         },
         "spin": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.800}",
-          "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every tempo"
+          "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every speed"
         },
         "sweep": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.1600}",
-          "$description": "motion duration sweep — 1600ms per pass of an indeterminate progress bar's segment across its track, the same at every tempo"
+          "$description": "motion duration sweep — 1600ms per pass of an indeterminate progress bar's segment across its track, the same at every speed"
         }
       },
       "duration-reduced": {
@@ -4833,27 +4833,27 @@
         "show": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.400}",
-          "$description": "delay show — 400ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every tempo"
+          "$description": "delay show — 400ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every speed"
         },
         "min-show": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.500}",
-          "$description": "delay min-show — 500ms, the least time a shown busy indicator stays, so it does not flash; the same at every tempo"
+          "$description": "delay min-show — 500ms, the least time a shown busy indicator stays, so it does not flash; the same at every speed"
         },
         "hide": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.300}",
-          "$description": "delay hide — 300ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every tempo"
+          "$description": "delay hide — 300ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every speed"
         },
         "skip": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.300}",
-          "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every tempo"
+          "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every speed"
         },
         "hold": {
           "$type": "duration",
           "$value": "{hds.motion.duration-ms.2000}",
-          "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every tempo"
+          "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every speed"
         }
       },
       "easing": {
