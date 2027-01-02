@@ -1313,6 +1313,8 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
    one is cut at the column, not let push its row over. */
 .p3-fontpair { display: grid; grid-template-columns: calc(var(--p3-space-400) + var(--p3-space-200)) minmax(0, 1fr); gap: var(--p3-space-200); align-items: start; }
 .p3-fontpair-ag { min-width: 0; overflow: hidden; white-space: nowrap; font-size: var(--p3-space-400); line-height: var(--p3-lh-compact); }
+/* The "not saved" line wraps in its column: at 380 and under, one line of it runs off the panel. */
+.p3-fontpair .p3-face-stat { white-space: normal; }
 .p3-foldbox { position: relative; }
 /* The line overhangs its own padding, so the title sits where a lever's name would and the press target stays tall. */
 .p3-boxfold { width: 100%; border-width: 0; justify-content: flex-start; gap: var(--p3-space-100); padding-inline: 0; padding-block: var(--p3-space-100); margin: calc(-1 * var(--p3-space-100)) 0; }

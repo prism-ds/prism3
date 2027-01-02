@@ -39261,6 +39261,26 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     }
   }
 }
+// A name held and marked at the narrowest widths: its line wraps and nothing runs off the panel. MUTATION → by name: the
+// line held on one row (chrome.css) → `the line is whole`.
+for (const w of [320, 380]) {
+  const where = `5484-fonts figma light ${w}, a marked name`;
+  const { ctx, page } = await open({ host: 'figma', theme: 'light', w, h: 900 });
+  try {
+    await postMsg(page, { type: 'font-list', families: ['Georgia', 'Inter'], styles: [4, 18] });
+    await goPlace(page, 'type', true);
+    const input = page.locator('[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-input"]');
+    await input.focus();
+    await hooks.fill(input, 'Rob');
+    await input.press('Tab');
+    await page.waitForTimeout(350);
+    const got = await page.evaluate(() => { const pane = document.querySelector('[data-p3="levers-pane"]'), line = document.querySelector('[data-p3="font-pair-unsaved"]');
+      return { over: pane.scrollWidth - pane.clientWidth, past: line ? Math.round(line.getBoundingClientRect().right - pane.getBoundingClientRect().right) : null }; });
+    ok(got.over <= 0 && got.past !== null && got.past <= 0, `${where}: #5484 the line is whole and the panel does not scroll sideways (${JSON.stringify(got)})`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // Before any font list, in the plugin: a typed name waits for Enter and is not called missing.
 {
   const where = '5484-fonts figma light 380, no font list';
