@@ -38883,14 +38883,20 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
       // MUTATION → by name: the closed line's mark left out (type.ts) → `a missing code font`.
       // Reset is a press away from the field: what was typed is dropped, not written after it. MUTATION → by name:
       // `restoreInput` not counted (store.ts) → `Reset`.
+      // Headings is the same before and after the Reset (only Body is changed since the last one), so only the
+      // replacement drops the draft.
       step = 'Reset';
+      await hooks.click(page.locator('[data-p3="bar-reset"]'));
+      await page.waitForTimeout(500);
+      await give('body', 'Tahoma');
+      const headWas = (await rows())[0].value;
       await headInput.focus();
       await hooks.fill(headInput, 'Courier New');
       await hooks.click(page.locator('[data-p3="bar-reset"]'));
       await page.waitForTimeout(500);
       const reset = (await persisted(page))?.typography?.families ?? {};
       const after5 = await rows();
-      ok(reset.display !== 'Courier New' && reset.title !== 'Courier New' && after5[0].value !== 'Courier New', `${where}: #5484 Reset drops a name not saved (${JSON.stringify([reset, after5.map((r) => r.value)])})`);
+      ok(reset.display !== 'Courier New' && reset.title !== 'Courier New' && reset.body !== 'Tahoma' && after5[0].value === headWas, `${where}: #5484 Reset drops a name not saved (${JSON.stringify([reset, after5.map((r) => r.value)])})`);
       step = 'a missing code font';
       await page.evaluate(() => window.__prism3TestEdit('typography.families.code', 'Nofont Mono'));
       await page.waitForTimeout(250);
@@ -38996,17 +39002,29 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await settled();
     // Another brand, the same example loaded again: it has the same font and the same id, and holds no typed name.
     // MUTATION → by name: the draft's key without the replacement count (type.ts) → `another brand`.
+    // The example is loaded, a name typed on it and left, and the same example loaded again: the saved font is the same on
+    // both sides, so only the replacement tells the two apart.
     step = 'another brand';
-    await hooks.click(page.locator('[data-p3="rail-start"]'));
-    if (!(await page.locator('[data-p3="start-example"]').first().isVisible())) await hooks.click(page.locator('[data-p3="start-another"]'));
-    await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'prism3' }));
-    await page.waitForTimeout(200);
-    if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
-    await goPlace(page, 'type', true);
-    await hooks.need(page, '[data-p3="font-pair"]');
+    const loadPrism = async () => {
+      await hooks.click(page.locator('[data-p3="rail-start"]'));
+      if (!(await page.locator('[data-p3="start-example"]').first().isVisible())) await hooks.click(page.locator('[data-p3="start-another"]'));
+      await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'prism3' }));
+      await page.waitForTimeout(200);
+      if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+      await goPlace(page, 'type', true);
+      await hooks.need(page, '[data-p3="font-pair"]');
+      await settled();
+    };
+    await loadPrism();
+    const first = await read();
+    await type('Rob');
+    await input.press('Tab');
     await settled();
+    const marked = await read();
+    await loadPrism();
     const fresh = await read();
-    ok(fresh.value !== 'Rob' && fresh.note === null && fresh.brand === was, `${where}: #5484 another brand holds no name typed for the last one (${JSON.stringify(fresh)})`);
+    ok(marked.value === 'Rob' && marked.note === MISSING && fresh.value === first.value && fresh.note === null && fresh.brand === first.brand,
+      `${where}: #5484 another brand holds no name typed for the last one (${JSON.stringify([first, marked, fresh])})`);
 
     step = 'a redraw while typing';
     await type('Georgia');
