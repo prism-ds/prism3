@@ -438,7 +438,7 @@
     },
     "checkbox-control": {
       "members": 90,
-      "sha256": "1193cac64bef8659c801a6788295147a79f770217cc6aa73bea769a5e3122538",
+      "sha256": "d0d34dfbbbe44432a983640f792d7ab8696a2167d73b33ffcbcc137c7cc5c243",
       "properties": []
     },
     "checkbox-row": {
@@ -461,7 +461,7 @@
     },
     "radio-control": {
       "members": 60,
-      "sha256": "0c78661c9a1c3b49a2ccaa5f1f33342a3d13cab0c919ee77c08261a8552da6f7",
+      "sha256": "29de5d8e16c2b2554338b8447d71d5917b6627005fdd8a7750550fb7d659fd3e",
       "properties": []
     },
     "radio-row": {

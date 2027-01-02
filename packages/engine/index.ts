@@ -47,7 +47,7 @@ export {
   ACHROMATIC_C, composite, contrast, fitSrgb, floorRatio, formatRatio, hex, hexToRgb, oklchToRgb, rgbToOklch, storedOklch,
 } from './color';
 export type { RGB } from './color';
-export { addBrand, addBrandAsModes, brandHighContrastModes, brandModeName, brandModeSlug, brandPaletteName, fileBrandSlug, modesAsBrands } from './brand-mode';
+export { addBrand, addBrandAsModes, brandHighContrastModes, brandModeName, brandModeSlug, brandPaletteName, droppedSet, fileBrandSlug, modesAsBrands } from './brand-mode';
 export type { BrandModes, DroppedField, ModeSetting } from './brand-mode';
 export { shadowColorIn } from './theme-shadow';
 export { scriptSizesOf, scriptWeightIn, scriptsOf } from './script-type';
@@ -76,7 +76,7 @@ export { durationTargetsFor, easingSourceOf, patternsReachedBy, presetAdvisories
 export type { EasingSource, PresetAdvisory, SlotTarget } from './motion-editor';
 // The motion previews (#4571 PR 3): a spring as the CSS `linear()` curve a preview plays it on, the patterns' track key.
 export { springLinearEasing } from './spring';
-export { MOTION_PATTERNS, PATTERNS_WITHOUT_COMPONENT, reducedKindOf, trackKey, motionRepairWords } from './motion-patterns';
+export { MOTION_PATTERNS, PATTERNS_WITHOUT_COMPONENT, reducedKindOf, trackKey, motionRepairWords, motionRepairLooks } from './motion-patterns';
 // The track editor (#4571 PR 5): what a track override may set, from the lists `resolvePatterns` checks.
 export { trackTargets } from './motion-editor';
 export { motionOnPhone, phoneSlotTargets } from './motion-editor';

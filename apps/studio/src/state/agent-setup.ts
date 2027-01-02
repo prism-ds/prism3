@@ -66,6 +66,9 @@ export const AGENT_COPY = {
   standby: 'Another Prism3 window has the agent link on in this file and takes the commands sent through it. This one takes over if that one stops.',
 } as const;
 
+/** Q-AG7 A: whose brand the Theme row holds. */
+export const fromAgent = (name: string): string => `${name}, from your agent`;
+
 /** "just now", "2 min ago". */
 export const agoOf = (at: string, now: number): string => {
   const min = Math.floor((now - Date.parse(at)) / 60000);

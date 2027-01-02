@@ -977,7 +977,7 @@ const BRAND_LEVERS_CONTROLS = ['[data-p3="brand-name"]', '[data-p3="brand-namesp
 /** Type in the two panes (S6.2): the controls its levers must render, by hook (Faces: the library's Add face, the
  *  face for each text type, the closed groups; the way on to Shape). The lent legacy region is `INSPECT_LEGACY`'s. */
 const TYPE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="face-add-input"]', '[data-p3="face-add"]', '[data-p3="family-select"]',
-  '[data-p3="family-all-apply"]', '[data-p3="box-fold"]', '[data-p3="type-continue"]'];
+  '[data-p3="family-all-apply"]', '[data-p3="box-fold"]', '[data-p3="font-pair-input"]', '[data-p3="type-continue"]'];
 /** Shape & depth in the two panes (S7; #4812 merged Depth's in): the controls its levers must render, by hook (Density's
  *  chips and the way to Components, Radius' slider and Control shape's line, Base radius' picker, the shadow softness
  *  and the two tint sliders, every one shown since #4812, and the way on to Motion). */
@@ -990,7 +990,7 @@ const MOTION_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="tempo-snapp
   '[data-p3="preset-tweak-details"]', '[data-p3="motion-details"]', '[data-p3="motion-continue"]'];
 /** #5484 (Q-MO7 A): and what All details draws in their place. */
 const MOTION_DETAILS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="motion-details-back"]', '[data-p3="preset-pick"]', '[data-p3="preset-exit-toggle"]', '[data-p3="easing-pick"]', '[data-p3="curve-add"]',
-  '[data-p3="motion-track-pattern"]', '[data-p3="motion-track-preset"]', '[data-p3="motion-track-reduced"]'];
+  '[data-p3="motion-track-pattern"]', '[data-p3="motion-track-preset"]', '[data-p3="motion-track-reduced"]', '[data-p3="motion-track-after"]'];
 /** Components in the two panes (#2700): the levers pane is the list, so it renders a row's name (which focuses its family)
  *  and a family's fold on both hosts. The Button options moved to the preview pane with the Buttons family; the plugin's
  *  boxes and Build are section 26's and the focus sweep's. */
@@ -10058,7 +10058,7 @@ for (const host of ['web', 'figma']) {
       });
       const lib = [...pane.querySelectorAll('[data-p3="face-row"]')].map((row) => ({ slug: row.dataset.slug, first: row.querySelector('.p3-fill-name')?.firstElementChild?.className ?? null,
         tok: row.querySelector('.p3-fill-name')?.dataset.role ?? null, drawn: !!row.querySelector('.p3-fill-tok') }));
-      const lsecs = [...pane.querySelectorAll('[data-p3="lever-section"]')].slice(0, 2);
+      const lsecs = [...pane.querySelectorAll('[data-p3="lever-section"]')].slice(1, 3);   // after Fonts (#5484)
       const prev = [...document.querySelectorAll('[data-p3="type-style-guide"] .psec')].find((x) => x.querySelector('.psec-t')?.textContent === 'Font families');
       return {
         blocks: ['lever-typography-typeface-library', 'lever-typography-families'].map((hk) => pane.querySelectorAll(`[data-p3="${hk}"]`).length),
@@ -10089,7 +10089,7 @@ for (const host of ['web', 'figma']) {
     // and the remove button are drawn without any fold: neither of the two sections TY1 A made holds a Show advanced, and
     // Apply to all sits in the family section, in no fold's body.
     const fam = await page.evaluate(() => {
-      const secs = ['#p3-lsec-type-0', '#p3-lsec-type-1'].map((id) => document.querySelector(id));
+      const secs = ['#p3-lsec-type-1', '#p3-lsec-type-2'].map((id) => document.querySelector(id));
       const all = document.querySelector('[data-p3="family-all-apply"]');
       return { titles: secs.map((x) => x?.querySelector('.p3-lsec-title')?.textContent ?? null), folds: secs.reduce((a, x) => a + (x ? x.querySelectorAll('.p3-advrow, [aria-controls^="p3-advb"]').length : 99), 0),
         all: !!all && !!secs[1]?.contains(all), inFold: !!all?.closest('.p3-advbody'),
@@ -10410,6 +10410,8 @@ for (const host of ['web', 'figma']) {
   const SUITES = [
     'apps/studio/test-smoke.mjs', 'apps/studio/test-site-headers.mjs', 'apps/studio/test-picture-paint.mjs', 'apps/studio/test-docs-search-panel.mjs', 'apps/studio/fixture-hooks-stall.mjs', 'apps/studio/fixture-live-css-sweep.mjs', 'apps/studio/test-export-parity.mjs', 'apps/studio/lint-live-css.mjs', 'apps/studio/test-shipped-css.mjs', 'apps/studio/test-plays-the-data.ts',
     'apps/plugin/test-start-screen.mjs', 'apps/plugin/test-build-verdict.mjs', 'apps/plugin/test-style-guides-page.mjs', 'apps/plugin/test-agent-bridge.ts', 'apps/plugin/test-start-here.ts', 'apps/plugin/test-open-speed.ts',
+    // #6786: the browser the write-flow tables share (`test-write-flows-*.ts`).
+    'apps/plugin/flow-world.ts',
   ];
   const EXEMPT = {
     'apps/studio/test-chrome.mjs': 'this file, linted above',
@@ -10820,7 +10822,7 @@ console.log(`\nType (S6.3)\n${'='.repeat(78)}`);
  *  font family sections with Font families). */
 // #3079 (owner decision 2026-11-18 A): Scale, then Text types (the cards), then Every text type; the cards reveal the
 // preview's Scale and Every text type its Weights and styles.
-const TYPE_PAIRS = [['Typeface library', 'Font families'], ['Font family for each text type', 'Font families'], ['Scale', 'Scale'], ['Weights', 'Weights and styles'], ['Text types', 'Scale'], ['Every text type', 'Weights and styles']];
+const TYPE_PAIRS = [['Fonts', 'Font families'], ['Typeface library', 'Font families'], ['Font family for each text type', 'Font families'], ['Scale', 'Scale'], ['Weights', 'Weights and styles'], ['Text types', 'Scale'], ['Every text type', 'Weights and styles']];
 /** The S6.3 sections' descriptions, DRAFT, literal (the preview's paired section says the same, Q23). */
 // #3079: the levers' own copy (DRAFT); the preview keeps its sections' copy, so Scale's two descriptions now differ.
 const TYPE_S63_COPY = {
@@ -11989,8 +11991,8 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
       }, i);
       return { f, j };
     };
-    const ja = await jumpTo(2);
-    ok(Math.abs(ja.j.rel) <= 2 && ja.j.focus === 'p3-lsec-type-2', `QA-B17: the Scale jump link lands its section at the top of the levers pane, and focuses it (${JSON.stringify(ja.j)})`);
+    const ja = await jumpTo(3);
+    ok(Math.abs(ja.j.rel) <= 2 && ja.j.focus === 'p3-lsec-type-3', `QA-B17: the Scale jump link lands its section at the top of the levers pane, and focuses it (${JSON.stringify(ja.j)})`);
     ok(ja.f.g.steps === 1 && ja.f.g.between >= 2, `QA-B17: without reduced motion a jump link makes one scroll and is drawn through positions on its way (${ja.f.g.steps} scroll(s), drawn ${JSON.stringify(ja.f.g.drawn)})`);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const jb = await jumpTo(3);
@@ -13181,6 +13183,20 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       `${where}: a slide offers its distance as a token only, the engine's marked, with no number to type and no start scale (${JSON.stringify(panel.distance.slice(0, 3))})`);
     ok(JSON.stringify(panel.reduced.map((o) => o.t)) === '["fade","keep","off (default)"]' && panel.reduced.find((o) => o.on)?.v === 'off',
       `${where}: the reduced kinds, the engine's own (off: the toast also fades) marked (${JSON.stringify(panel.reduced)})`);
+    // Q-MH1 A (#1756): when the track starts, a named step with the time it takes, at once by default.
+    const starts = await own('motion-track-after').locator('option').allTextContents();
+    ok(starts[0] === 'At once' && starts.includes('After a stagger · 40ms') && starts.includes('After the normal duration · 200ms'),
+      `#1756 ${host}: a track offers to start at once, after a stagger or after a duration step (${starts.slice(0, 3).join(' | ')})`);
+    if (host === 'web') {
+      await hooks.selectOption(own('motion-track-after'), 'duration.normal');
+      await waitPersisted(page, (x) => !!x.motionPersonality?.patterns);
+      const a1 = await persisted(page);
+      const said = await page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] .mo-tl-ms').textContent();
+      ok(JSON.stringify(a1?.motionPersonality?.patterns) === '{"toast/enter":{"toast.transform":{"after":"duration.normal"}}}' && /200/.test(said),
+        `#1756 web: a start writes the one track, and its timeline row waits 200ms (${JSON.stringify(a1?.motionPersonality ?? null)}; ${said})`);
+      await hooks.click(own('motion-track-reset'));
+      await waitPersisted(page, (x) => !x.motionPersonality?.patterns);
+    }
     // #6777: a scale's start size is picked from the short list, the engine's marked, never typed.
     await openTrack(page, 'dialog/enter', 'panel.transform');
     const sizes = await page.locator('[data-p3="motion-track-panel"][data-motion-track="panel.transform"] [data-p3="motion-track-scale"] option').allTextContents();
@@ -13268,7 +13284,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       return { n: box.querySelectorAll('select, input').length, enabled: document.querySelectorAll('[data-p3="motion-track-panel"] :is(select, input):not(:disabled)').length,
         line: document.querySelector('[data-p3="tracks-brand-wide"]')?.textContent ?? null, choose: !document.querySelector('[data-p3="motion-track-pattern"]').disabled };
     });
-    ok(dk.n === 3 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are the same in every mode. Switch to Light to edit them.',
+    ok(dk.n === 4 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are the same in every mode. Switch to Light to edit them.',
       `#4571 ${host}: previewing Dark, every track control is disabled under one line (${JSON.stringify(dk)})`);
     if (host === 'web') {
       const dd = await page.evaluate(() => document.querySelector('[data-p3="motion-track-distance"]')?.value ?? null);
@@ -14069,7 +14085,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     const got = await marks();
     ok(JSON.stringify(got) === '[["toast.opacity",null],["toast.transform","changed"]]', `#5484 ${host}: a distance edit marks its row "changed", and only its row (${JSON.stringify(got)})`);
     const arrows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-tracks"] select')].map((e) => [e.dataset.p3, !!e.parentElement.querySelector(':scope > svg')]));
-    ok(arrows.length === 6 && arrows.every(([, a]) => a), `#5484 ${host}: the track's own selects have their arrow too (${JSON.stringify(arrows)})`);
+    ok(arrows.length === 8 && arrows.every(([, a]) => a), `#5484 ${host}: the track's own selects have their arrow too (${JSON.stringify(arrows)})`);
   } catch (e) {
     ok(false, `#5484 ${host} distance: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
@@ -17730,7 +17746,7 @@ const EXPECT_HEADINGS = {
     // its lever's name; "Font families" is gone from the levers.
     // #3079 (owner decision 2026-11-18 A): Scale, one card per text type (each card's name an L2, its menus and rows L3),
     // then Every text type; read with every closed group open.
-    L1: ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types', 'Every text type'],
+    L1: ['Fonts', 'Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types', 'Every text type'],
     L2: ['Type scale', 'Headings scale between mobile and desktop', 'Display', 'Largest display size', 'Title', 'Body', 'Label', 'Caption',
       'Caption sizes', 'Eyebrow', 'Code', 'Underlined link styles', 'Underline thickness and offset', 'Line height', 'Letter spacing'],
     L3: ['Set every text type to', 'Min viewport, px', 'Max viewport, px', 'Line height', 'Letter spacing', 'Weights Display comes in'],
@@ -28023,7 +28039,7 @@ if (runs('3911')) {
 if (runs('3079')) {
 console.log(`\nType around the text types (#3079)\n${'='.repeat(78)}`);
 {
-  const SECTIONS = ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types'];
+  const SECTIONS = ['Fonts', 'Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types'];
   const CARDS = ['display', 'title', 'body', 'label', 'caption', 'eyebrow', 'code'];
   const LH = ['1.05', '1.15', '1.25', '1.40', '1.50', '1.65', '1.75'];
   const LH_TOK = ['tight', 'snug', 'compact', 'cozy', 'normal', 'relaxed', 'loose'].map((r) => `line-height-role.${r}`);
@@ -29654,7 +29670,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // Typed: [name, second line, status word, checkbox, held, ⋯]. Theme unchecked with no word (no recount measured it) and
     // no ⋯; Components' order (Banner before Badge), Banner's "+ …", Tag's check line. Tag is due on
     // the brand's settings, the usual reason, so its row names none (#5867).
-    const wantRows = [['Variables and styles', 'Prism3 can’t see edits to variables or styles yet.', null, 'false', false, false], ['Banner', '+ Link, Flush icon button, Title', 'Added', 'true', false, true],
+    const wantRows = [['Variables and styles', '', null, 'false', false, false], ['Banner', '+ Link, Flush icon button, Title', 'Added', 'true', false, true],
       ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 variants change', null, 'true', false, true]];
     ok(JSON.stringify(o.rows) === JSON.stringify(wantRows), `${where}: open: each row's name, its line, its status word, its checkbox and its ⋯ (${JSON.stringify(o.rows)})`);
     ok(o.rowH.length === 4 && o.rowH.every((x) => x >= 48), `${where}: open: every row is 48px tall at least (#5867) (${JSON.stringify(o.rowH)})`);
@@ -30166,6 +30182,15 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const n0 = await s2Read(page);
     ok(n0.themeRow && n0.chevron === null,
       `${where}: #5198 no record yet: Theme is due and its row is drawn, with no chevron (Q5198.5 A) (${JSON.stringify([n0.themeRow, n0.chevron])})`);
+    // #678: a file Set up file never ran on, with a theme and no record. Mutation: null asked about only once the file is set up → this arm.
+    await postMsg(page, { ...S2_FILE, setUp: false });
+    await postMsg(page, { type: 'theme-edits', list: null });
+    await settle(page);
+    const unset = await page.evaluate(() => document.querySelector('.p3-upd-pick[data-id="theme"] [data-p3="update-theme-edits"]')?.textContent ?? null);
+    ok(!!unset?.startsWith('Prism3 can’t tell whether somebody changed a variable or a style here.'), `${where}: #678 can't tell, not set up: the Theme row says so there too (${JSON.stringify(unset)})`);
+    await postMsg(page, { type: 'theme-edits', list: [] });
+    await postMsg(page, S2_FILE);
+    await settle(page);
     await closeDrawer();
     step = 'up to date';
     await due({ theme: false, themeDetail: S2_DETAIL });
@@ -30173,19 +30198,44 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const u0 = await s2Read(page);
     ok(u0.themeRow && u0.themeWord === 'Up to date' && u0.chevron === null,
       `${where}: #5198 Theme up to date: its row reads "Up to date" with no chevron, a detail beside it or not (Q5198.7 A) (${JSON.stringify([u0.themeWord, u0.chevron])})`);
-    // #678 (Q-HE4 A): the row says what Prism3 can't see, and, once ticked, that every variable is written; its checkbox is
-    // described by it. The words are typed here (DRAFT). MUTATION: the line drawn only for a theme that is due, or its
-    // ticked half dropped → this arm, by name.
-    const unseen = () => page.evaluate(() => { const r = document.querySelector('.p3-upd-pick[data-id="theme"]'), n = r?.querySelector('[data-p3="update-theme-unseen"]'), b = r?.querySelector('[role="checkbox"]');
-      return [n?.checkVisibility() ? n.textContent : null, !!n && b?.getAttribute('aria-describedby') === n.id, b?.getAttribute('aria-checked') ?? null]; });
-    const v0 = await unseen();
-    await hooks.click(page.locator('.p3-upd-pick[data-id="theme"] [role="checkbox"]'));
+    // #678 (Q-HE4 A): what somebody changed in the theme. Nothing found: nothing said. Edits: the badge, the press and the list a component's row has, and, once
+    // ticked, that the update writes over them; its checkbox is described by that. Can't tell: it says so. The words are typed here (DRAFT).
+    // Mutations: `themeEdits` not handed to the drawer → `edits listed`; null read as none → `can't tell`; `list.append(edits.list)` dropped → `edits open`.
+    const themeEdits = () => page.evaluate(() => { const r = document.querySelector('.p3-upd-pick[data-id="theme"]'), n = r?.querySelector('[data-p3="update-theme-edits"]'), b = r?.querySelector('[role="checkbox"]'), box = document.querySelector('[data-p3="update-edits"][data-id="theme"]'), bd = document.querySelector('[data-p3="update-body"]');
+      return { badge: r?.querySelector('[data-p3="update-hand-badge"]')?.textContent ?? null, press: r?.querySelector('[data-key="edits=theme"]')?.textContent ?? null, note: n?.checkVisibility() ? n.textContent : null, described: !!n && b?.getAttribute('aria-describedby') === n.id, on: b?.getAttribute('aria-checked') ?? null,
+        next: !!box && box.previousElementSibling === r, label: box?.querySelector('ul')?.getAttribute('aria-label') ?? null, items: [...(box?.querySelectorAll('[data-p3="update-edit"]') ?? [])].map((li) => [li.querySelector('.p3-upd-editname').textContent, ...[...li.querySelectorAll('.p3-upd-editline')].map((x) => [...x.children].map((c) => c.textContent).join(' | '))]),
+        presses: box ? [...box.querySelectorAll('button')].map((x) => x.textContent) : null, sideways: bd ? bd.scrollWidth - bd.clientWidth : null }; });
+    const shot = async (name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `678-${name}-${theme}-${w}.png`) }); };
+    const tick = async () => { await hooks.click(page.locator('.p3-upd-pick[data-id="theme"] [role="checkbox"]')); await settle(page); };
+    const X_EDITS = [{ id: '', member: '', variant: 'color/background/primary', fields: [{ what: 'light, hc-light', yours: '#CC1A1A', yoursColor: '#CC1A1A', prism3: 'core/palette/white', prism3Color: '#FFFFFF' }, { what: 'dark', yours: 'core/palette/neutral/800', yoursColor: '#2A2A2A', prism3: 'core/palette/neutral/950', prism3Color: '#0B0B0B' }] },
+      { id: '', member: '', variant: 'space/100', fields: [{ what: 'Default', yours: '10', prism3: '8' }] }, { id: '', member: '', variant: 'body/md/default', fields: [{ what: 'Text style' }] }];
+    await postMsg(page, { type: 'theme-edits', list: [] });
     await settle(page);
-    const v1 = await unseen();
-    if (SHOTS) await page.screenshot({ path: join(SHOTS, `678-theme-row-${theme}-${w}.png`) });
-    ok(JSON.stringify([v0, v1]) === JSON.stringify([['Prism3 can’t see edits to variables or styles yet.', true, 'false'],
-      ['Prism3 can’t see edits to variables or styles yet. This update writes all of them, replacing any edit.', true, 'true']]),
-      `${where}: #678 the Theme row says Prism3 can't see edits to variables, "Up to date" or not, and that an update with it writes all of them (${JSON.stringify([v0, v1])})`);
+    const had0 = await themeEdits();
+    await postMsg(page, { type: 'theme-edits', list: X_EDITS });
+    await settle(page);
+    const had1 = await themeEdits();
+    await shot('edits-closed');
+    ok(JSON.stringify([had0.badge, had0.press, had0.note, had1.badge, had1.press, had1.note]) === JSON.stringify([null, null, null, 'Hand-edited', 'Show 3 edits', null]),
+      `${where}: #678 edits listed: with none found the Theme row says nothing of them; with three it has the badge and "Show 3 edits", "Up to date" or not (${JSON.stringify([had0, had1])})`);
+    await hooks.click(page.locator('[data-key="edits=theme"]'));
+    await settle(page);
+    await tick();
+    const had2 = await themeEdits();
+    await shot('edits-open');
+    ok(had2.press === 'Hide 3 edits' && had2.next && had2.label === '3 edits: Variables and styles' && had2.on === 'true' && had2.described && had2.note === 'This update replaces 3 edits. The version it saves first is the way back.' && JSON.stringify(had2.presses) === '[]' && had2.sideways <= 0
+      && JSON.stringify(had2.items) === JSON.stringify([['color/background/primary', 'light, hc-light | Yours: #CC1A1A | Prism3’s: core/palette/white', 'dark | Yours: core/palette/neutral/800 | Prism3’s: core/palette/neutral/950'], ['space/100', 'Default | Yours: 10 | Prism3’s: 8'], ['body/md/default', 'Text style']]),
+      `${where}: #678 edits open: each variable and style, its modes, yours beside Prism3's, and, ticked, that the update replaces them (${JSON.stringify(had2)})`);
+    await postMsg(page, { type: 'theme-edits', list: null });
+    await settle(page);
+    const had3 = await themeEdits();
+    await shot('edits-unsure');
+    await tick();
+    const had4 = await themeEdits();
+    ok(JSON.stringify([had3.badge, had3.press, had3.note, had4.note]) === JSON.stringify([null, null, 'Prism3 can’t tell whether somebody changed a variable or a style here. This update writes all of them, replacing any edit.', 'Prism3 can’t tell whether somebody changed a variable or a style here.']),
+      `${where}: #678 can't tell: the row says so, and, ticked, that the update writes them all (${JSON.stringify([had3, had4])})`);
+    await postMsg(page, { type: 'theme-edits', list: [] });
+    await tick();
     await closeDrawer();
     // Another brand, then the boot's again: the tick above is kept through a close (#6631), and these arms start clean.
     for (const input of [{ ...BOOT_INPUT, id: 'between-cases' }, BOOT_INPUT]) { await postMsg(page, { type: 'restore-input', input }); await settle(page); }
@@ -36014,7 +36064,7 @@ const FLOOR_LINE_5185 = 'The background the 47 colors below are checked against.
 const FLOOR_NOT_5185 = 'Primary text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const FLOOR_NOT_SUBTLE_5185 = 'Primary and subtle text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
 const UNDERLINE_5185 = { line: 'underline', thickness: '0.65px', offset: '3.25px' };   // 0.05em and 0.25em of 13px
-const TYPE_JUMPS_5185 = ['Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types', 'Every text type'];
+const TYPE_JUMPS_5185 = ['Fonts', 'Typeface library', 'Font family for each text type', 'Scale', 'Weights', 'Text types', 'Every text type'];
 const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
 const where = '5185 web light 1280';
 try {
@@ -36128,7 +36178,7 @@ try {
   ok(JSON.stringify(titled) === JSON.stringify(TYPE_JUMPS_5185), `${where}: #5185 each jump link's target is the section of that title — read ${JSON.stringify(titled)}`);
   await hooks.click(page.locator('[data-p3="type-jump-link"]', { hasText: 'Scale' }));
   const focused = await page.evaluate(() => document.activeElement?.id ?? null);
-  ok(focused === 'p3-lsec-type-2', `${where}: #5185 the Scale link moves focus to the Scale section — focus on ${JSON.stringify(focused)}`);
+  ok(focused === 'p3-lsec-type-3', `${where}: #5185 the Scale link moves focus to the Scale section — focus on ${JSON.stringify(focused)}`);
   ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
 } catch (e) {
   ok(false, `${where}: the case stopped — ${stopped(e)}`);
@@ -38882,6 +38932,375 @@ for (const [host, theme, w, brand] of [['web', 'light', 1280, null], ['figma', '
 }
 } // 5484-tiles
 
+if (runs('5484-fonts')) {
+console.log(`\n#5484 — Headings and Body, the two fonts first on Type (Q-CT6)\n${'='.repeat(78)}`);
+// EXPECTED is typed: Prism3's faces and which text types each row sets. What a name writes is read from the stored brand.
+// MUTATIONS → by name (type.ts): Eyebrow back in the Headings row → `say their font and what they set`;
+// `write` setting a type that follows → `that follow are left following`; the families fold dropped → `starts closed`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-fonts ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900, query: host === 'web' ? '?p3-test-hooks' : '' });
+  let step = 'opening';
+  try {
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="font-pair"]')].map((r) => ({
+      pair: r.dataset.pair, value: r.querySelector('input').value, holder: r.querySelector('input').placeholder, types: r.querySelector('[data-p3="font-pair-types"]').textContent,
+      face: r.querySelector('.p3-fontpair-ag').style.fontFamily })));
+    await goPlace(page, 'type', true);
+    await hooks.need(page, '[data-p3="font-pair"]');
+    const was = await rows();
+    ok(JSON.stringify(was.map((r) => [r.pair, r.value, r.holder, r.types])) === '[["headings","DM Sans","","Display, Title"],["body","Inter","","Body, Label, Caption, Eyebrow"]]',
+      `${where}: #5484 Headings and Body say their font and what they set (${JSON.stringify(was)})`);
+    const fold = await page.evaluate(() => ({ open: document.querySelector('[data-p3="section-fold"][data-key="type-families"]')?.getAttribute('aria-expanded'),
+      shown: [...document.querySelectorAll('[data-p3="family-row"]')].filter((n) => n.checkVisibility()).length }));
+    ok(fold.open === 'false' && fold.shown === 0, `${where}: #5484 the menu for each text type starts closed (${JSON.stringify(fold)})`);
+    // Both rows' labels and fields start at one left edge, whatever their specimens' widths: read as drawn, then with one
+    // specimen made very wide and the other very narrow. MUTATION → by name: the specimen's column sized to its face
+    // (chrome.css) → `one left edge`.
+    const edges = (widen) => page.evaluate((w) => {
+      const pairs = [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="font-pair"]')];
+      if (w) pairs.forEach((r, i) => { r.querySelector('.p3-fontpair-ag').textContent = i ? 'i' : 'WWWWWW'; });
+      return { lefts: pairs.flatMap((r) => [r.querySelector('label'), r.querySelector('input')]).map((n) => Math.round(n.getBoundingClientRect().left * 10) / 10),
+        clear: pairs.every((r) => r.querySelector('.p3-fontpair-ag').getBoundingClientRect().right <= r.querySelector('input').getBoundingClientRect().left) };
+    }, widen);
+    const drawn = await edges(false), forced = await edges(true);
+    ok([drawn, forced].every((e) => e.lefts.length === 4 && new Set(e.lefts).size === 1 && e.clear),
+      `${where}: #5484 Headings and Body share one left edge, whatever the face (${JSON.stringify({ drawn: drawn.lefts, forced: forced.lefts, clear: [drawn.clear, forced.clear] })})`);
+    const give = async (pair, name) => {
+      const input = page.locator(`[data-p3="font-pair"][data-pair="${pair}"] [data-p3="font-pair-input"]`);
+      await hooks.fill(input, name);
+      await input.press('Enter');
+      await page.waitForTimeout(250);
+    };
+    step = 'a heading font';
+    await give('headings', 'Georgia');
+    // The web keeps the brand where the test reads it; the panel's is read off the rows, which redraw from the brand.
+    const head = (await persisted(page))?.typography?.families ?? null;
+    const now = await rows();
+    ok(now[0].value === 'Georgia' && now[1].value === 'Inter' && (host !== 'web' || (['display', 'title'].every((g) => head?.[g] === 'Georgia') && head.body !== 'Georgia' && head.eyebrow !== 'Georgia')),
+      `${where}: #5484 a Headings font is written to Display and Title alone (${JSON.stringify({ head, now: now.map((r) => r.value) })})`);
+    if (host === 'web') {
+      // MUTATIONS → by name (type.ts): the selection not restored after a redraw → `Tab from Headings`; `.p3-fontpair`
+      // left out of the section filter → `a search shows`; the emptied field written → `an emptied field`.
+      step = 'Tab from Headings';
+      const headInput = page.locator('[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-input"]');
+      await hooks.fill(headInput, 'Courier');
+      await headInput.press('Tab');
+      await page.waitForTimeout(300);
+      await page.keyboard.type('Roboto');
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(300);
+      const tabbed = (await persisted(page))?.typography?.families ?? {};
+      ok(tabbed.body === 'Roboto' && tabbed.eyebrow === 'Roboto' && tabbed.display === 'Courier', `${where}: #5484 Tab from Headings, then typing, gives Body what was typed (${JSON.stringify(tabbed)})`);
+      step = 'an emptied field';
+      await give('body', '');
+      const kept = (await persisted(page))?.typography?.families ?? {};
+      ok(kept.body === 'Roboto' && (await rows())[1].value === 'Roboto', `${where}: #5484 an emptied field writes nothing and says the brand's font again (${JSON.stringify([kept.body, (await rows())[1].value])})`);
+      step = 'a search';
+      await hooks.click(page.locator('[data-p3="search-open"]'));
+      await hooks.fill(page.locator('[data-p3="search-input"]'), 'headings');
+      const found = await page.locator('[data-p3="font-pair"]').first().isVisible();
+      await hooks.fill(page.locator('[data-p3="search-input"]'), '');
+      await page.keyboard.press('Escape');
+      ok(found, `${where}: #5484 a search shows the Headings row it counts`);
+      // An eyebrow with no font of its own follows Label and a caption follows Body, so a Body font leaves both following.
+      step = 'types that follow';
+      await page.evaluate(() => window.__prism3TestEdit('typography.families.eyebrow', undefined));
+      await page.evaluate(() => window.__prism3TestEdit('typography.families.caption', undefined));
+      await page.waitForTimeout(250);
+      await give('body', 'Tahoma');
+      const own = (await persisted(page))?.typography?.families ?? {};
+      ok(own.body === 'Tahoma' && own.label === 'Tahoma' && own.caption === undefined && own.eyebrow === undefined, `${where}: #5484 types that follow are left following when Body changes (${JSON.stringify(own)})`);
+      // MUTATION → by name: the closed line's mark left out (type.ts) → `a missing code font`.
+      // Reset is a press away from the field: what was typed is dropped, not written after it. MUTATION → by name:
+      // `restoreInput` not counted (store.ts) → `Reset`.
+      // Headings is the same before and after the Reset (only Body is changed since the last one), so only the
+      // replacement drops the draft.
+      step = 'Reset';
+      await hooks.click(page.locator('[data-p3="bar-reset"]'));
+      await page.waitForTimeout(500);
+      await give('body', 'Tahoma');
+      const headWas = (await rows())[0].value;
+      await headInput.focus();
+      await hooks.fill(headInput, 'Courier New');
+      await hooks.click(page.locator('[data-p3="bar-reset"]'));
+      await page.waitForTimeout(500);
+      const reset = (await persisted(page))?.typography?.families ?? {};
+      const after5 = await rows();
+      ok(reset.display !== 'Courier New' && reset.title !== 'Courier New' && reset.body !== 'Tahoma' && after5[0].value === headWas, `${where}: #5484 Reset drops a name not saved (${JSON.stringify([reset, after5.map((r) => r.value)])})`);
+      step = 'a missing code font';
+      await page.evaluate(() => window.__prism3TestEdit('typography.families.code', 'Nofont Mono'));
+      await page.waitForTimeout(250);
+      const missing = await page.evaluate(() => { const b = document.querySelector('[data-p3="section-fold"][data-key="type-families"]'), m = b?.querySelector('[data-p3="fold-missing"]');
+        return { open: b?.getAttribute('aria-expanded'), mark: m?.textContent?.trim() ?? '', shown: !!m?.checkVisibility(), name: b?.getAttribute('aria-label') ?? '' }; });
+      ok(missing.open === 'false' && missing.shown && missing.mark.endsWith('Not installed') && missing.name.endsWith(missing.mark),
+        `${where}: #5484 a missing code font is marked on the closed line (${JSON.stringify(missing)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// In the plugin, leaving the field saves only a name Figma has (owner, 2026-01-01: A), at 380. EVERY WAY OUT of the field,
+// and everything that redraws the panel under it, against what should happen. EXPECTED is typed: the host's list, the name
+// typed, and what the brand (read off the Display menu), the field and the line under it then hold.
+// MUTATIONS → by name (type.ts): the field's `change` deciding again → `a redraw while typing`; the drafts cleared with the
+// page → `the page changes`; a press away settled before it is released → `a press on a closed line`; any name saved on
+// leaving → `Tab`; `enter` treated as leaving → `Enter`.
+{
+  const where = '5484-fonts figma light 380, every way out';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 380, h: 900 });
+  let step = 'opening';
+  try {
+    await goPlace(page, 'type', true);
+    await hooks.need(page, '[data-p3="font-pair"]');
+    const input = page.locator('[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-input"]');
+    const FOLD = '[data-p3="section-fold"][data-key="type-families"]';
+    const read = () => page.evaluate((f) => {
+      const row = document.querySelector('[data-p3="font-pair"][data-pair="headings"]'), field = row.querySelector('input'), note = row.querySelector('[data-p3="font-pair-unsaved"]');
+      return { value: field.value, note: note?.textContent?.trim() ?? null, tied: !!note && (field.getAttribute('aria-describedby') ?? '').split(' ').includes(note.id),
+        said: document.querySelector('[data-p3="font-pair-said"]')?.textContent ?? '', brand: document.querySelector('[data-p3="family-select"][data-group="display"]')?.value ?? null,
+        focused: document.activeElement === field, open: document.querySelector(f)?.getAttribute('aria-expanded') };
+    }, FOLD);
+    const settled = () => page.waitForTimeout(350);
+    const hostList = async () => { await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'font-list', families: ['Georgia', 'Inter', 'Inter Tight', 'Roboto'], styles: [4, 18, 18, 36] } }, '*')); await settled(); };
+    const MISSING = 'Not in this Figma. Press Enter to save it anyway.';
+    const WAITING = 'Not saved. Press Enter to save it.';
+    const type = async (name) => { await input.focus(); await hooks.fill(input, name); };
+
+    step = 'the list arrives while typing';
+    const was = (await read()).brand;
+    await type('Rob');
+    await hostList();
+    const arrived = await read();
+    ok(arrived.value === 'Rob' && arrived.focused && arrived.note === null && arrived.said === '' && arrived.brand === was,
+      `${where}: #5484 the list arriving while a name is typed saves, marks and says nothing (${JSON.stringify(arrived)})`);
+    await input.press('Escape');
+    await input.press('Escape');
+    await input.press('Tab');
+    await settled();
+
+    // Each way out, from the brand at Georgia, with `typed` in the field. EXPECTED: what the brand then holds for Display,
+    // what the field shows, and the line under it.
+    const WAYS = [
+      ['Tab', 'Rob', () => input.press('Tab'), 'Georgia', 'Rob', MISSING],
+      ['Shift+Tab', 'Rob', () => input.press('Shift+Tab'), 'Georgia', 'Rob', MISSING],
+      ['a press on the other field', 'Rob', () => hooks.click(page.locator('[data-p3="font-pair"][data-pair="body"] [data-p3="font-pair-input"]')), 'Georgia', 'Rob', MISSING],
+      ['a press on a closed line', 'Rob', () => hooks.click(page.locator(FOLD)), 'Georgia', 'Rob', MISSING],
+      ['the page changes', 'Rob', async () => {
+        await hooks.click(page.locator('[data-p3="tab-select"]'));
+        await goPlace(page, 'color-palettes');
+        await settled();
+        await goPlace(page, 'type', true);
+      }, 'Georgia', 'Rob', MISSING],
+      ['Tab with a Figma name in another case', 'roboto', () => input.press('Tab'), 'Roboto', 'Roboto', null],
+      ['a press away with a whole Figma name', 'Inter Tight', () => hooks.click(page.locator(FOLD)), 'Inter Tight', 'Inter Tight', null],
+      ['Enter', 'Foo Sans', () => input.press('Enter'), 'Foo Sans', 'Foo Sans', null],
+      ['a pick from the list', 'Rob', async () => { await input.press('ArrowDown'); await input.press('Enter'); }, 'Roboto', 'Roboto', null],
+      ['Escape twice', 'Rob', async () => { await input.press('Escape'); await input.press('Escape'); await input.press('Tab'); }, 'Georgia', 'Georgia', null],
+      ['an emptied field', '', () => input.press('Tab'), 'Georgia', 'Georgia', null],
+    ];
+    for (const [way, typed, leave, brand, value, note] of WAYS) {
+      step = way;
+      // From Georgia, saved: the fold closed again, and nothing held from the way before.
+      await type('Georgia');
+      await input.press('Enter');
+      await settled();
+      if ((await read()).open === 'true') await hooks.click(page.locator(FOLD));
+      await type(typed);
+      await leave();
+      await settled();
+      const got = await read();
+      const said = note === null ? '' : `Headings: ${note}`;
+      ok(got.brand === brand && got.value === value && got.note === note && got.said === said && (note === null || got.tied) && (way !== 'a press on a closed line' || got.open === 'true'),
+        `${where}: #5484 ${way}: the brand holds ${brand}, the field ${value}, ${note === null ? 'with no line' : 'marked'} (${JSON.stringify(got)})`);
+    }
+
+    // A finger scrolling cancels its pointer: not a press away. MUTATION → by name: a cancelled pointer settled like a
+    // released one → `a scroll`.
+    step = 'a scroll';
+    await type('Georgia');
+    await input.press('Enter');
+    await settled();
+    await type('Rob');
+    await page.evaluate(() => { const at = document.querySelector('[data-p3="levers-pane"]');
+      at.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+      window.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerType: 'touch' })); });
+    await settled();
+    const scrolled = await read();
+    ok(scrolled.brand === 'Georgia' && scrolled.value === 'Rob' && scrolled.note === null && scrolled.focused, `${where}: #5484 a scroll saves and marks nothing (${JSON.stringify(scrolled)})`);
+    await input.press('Tab');
+    await settled();
+    // Another brand, the same example loaded again: it has the same font and the same id, and holds no typed name.
+    // MUTATION → by name: the draft's key without the replacement count (type.ts) → `another brand`.
+    // The example is loaded, a name typed on it and left, and the same example loaded again: the saved font is the same on
+    // both sides, so only the replacement tells the two apart.
+    step = 'another brand';
+    const loadPrism = async () => {
+      await hooks.click(page.locator('[data-p3="rail-start"]'));
+      if (!(await page.locator('[data-p3="start-example"]').first().isVisible())) await hooks.click(page.locator('[data-p3="start-another"]'));
+      await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'prism3' }));
+      await page.waitForTimeout(200);
+      if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+      await goPlace(page, 'type', true);
+      await hooks.need(page, '[data-p3="font-pair"]');
+      await settled();
+    };
+    await loadPrism();
+    const first = await read();
+    await type('Rob');
+    await input.press('Tab');
+    await settled();
+    const marked = await read();
+    await loadPrism();
+    const fresh = await read();
+    ok(marked.value === 'Rob' && marked.note === MISSING && fresh.value === first.value && fresh.note === null && fresh.brand === first.brand,
+      `${where}: #5484 another brand holds no name typed for the last one (${JSON.stringify([first, marked, fresh])})`);
+
+    step = 'a redraw while typing';
+    await type('Georgia');
+    await input.press('Enter');
+    await settled();
+    await type('Inter');
+    await hostList();
+    const redrawn = await read();
+    ok(redrawn.brand === 'Georgia' && redrawn.value === 'Inter' && redrawn.focused && redrawn.note === null && redrawn.said === '',
+      `${where}: #5484 a redraw while typing saves, marks and says nothing (${JSON.stringify(redrawn)})`);
+    step = 'Tab after the redraw';
+    await input.press('End');
+    await page.keyboard.type(' Ti');
+    await hostList();
+    await input.press('Tab');
+    await settled();
+    const later = await read();
+    ok(later.brand === 'Georgia' && later.value === 'Inter Ti' && later.note === MISSING && later.tied, `${where}: #5484 after a redraw, Tab with no further key still marks the name (${JSON.stringify(later)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// EVERY WAY THE BRAND IS REPLACED OR REWRITTEN FROM OUTSIDE THE FIELD, against each state of the field. A typed name that
+// isn't saved lives only as long as the brand is open and untouched: no row may keep the name or write it. `typing` rows
+// are the ones that can happen while the field has the focus; the rest need a press elsewhere first, which marks it. A
+// typing row types a Figma name, which a press away WOULD save, so a replacement that counts too late is caught.
+// MUTATIONS → by name: the count left out of `restoreInput`, `loadInput`, `editWithUndo` (store.ts), or `dropTypedNames`
+// out of `resetBrand` (main.ts) or the add button (brand.ts) → the rows that go through it.
+{
+  const FIELD = '[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-input"]';
+  const other = { ...BOOT_INPUT, id: 'from-the-file' };
+  for (const [way, states] of [['Reset to last save', ['typing', 'marked']], ['Undo reset', ['typing', 'marked']], ['Undo load', ['typing', 'marked']],
+    ['a restore from the file', ['typing', 'marked']], ['an agent’s write', ['typing', 'marked']], ['the same example opened again', ['marked']], ['a blank brand started', ['marked']],
+    ['a brand added', ['marked']], ['a brand removed', ['marked']], ['Undo remove', ['marked']]]) {
+    for (const state of states) {
+      const where = `5484-fonts figma light 380, ${way}, ${state}`;
+      const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 380, h: 900 });
+      let step = 'opening';
+      try {
+        const settled = () => page.waitForTimeout(350);
+        const input = page.locator(FIELD);
+        const onType = async () => { await goPlace(page, 'type', true); await hooks.need(page, '[data-p3="font-pair"]'); await settled(); };
+        const enter = async (field, name) => { await field.focus(); await hooks.fill(field, name); await field.press('Enter'); await settled(); };
+        const edit = () => enter(page.locator('[data-p3="font-pair"][data-pair="body"] [data-p3="font-pair-input"]'), 'Tahoma');
+        const press = async (hook) => { await hooks.click(page.locator(`[data-p3="${hook}"]`).first()); await settled(); };
+        const answer = async () => { await postMsg(page, { type: 'saved-input', input: BOOT_INPUT }); await settled(); };
+        const start = async (role) => {
+          await press('rail-start');
+          if (!(await page.locator(`[data-p3="${role}"]`).first().isVisible())) await press('start-another');
+          await hooks.click(role === 'start-example' ? page.locator('[data-p3="start-example"]').filter({ hasText: 'prism3' }) : page.locator(`[data-p3="${role}"]`));
+          await settled();
+          if (await page.locator('[data-p3="start-guard-discard"]').count()) await press('start-guard-discard');
+        };
+        const brandPage = () => goPlace(page, 'brand');
+        const removeBrand = async () => { await brandPage(); await press('file-brand-remove'); await press('file-brand-confirm-go'); };
+        const prep = {
+          'Reset to last save': edit,
+          'Undo reset': async () => { await edit(); await press('bar-reset'); await answer(); },
+          'Undo load': async () => { await edit(); await start('start-example'); await onType(); },
+          'a brand removed': () => {}, 'Undo remove': async () => { await removeBrand(); await onType(); },
+        }[way];
+        const change = {
+          'Reset to last save': async () => { await press('bar-reset'); },
+          'Undo reset': () => press('undo-reset'), 'Undo load': () => press('undo-load'), 'Undo remove': () => press('undo-load'),
+          'a restore from the file': async () => { await postMsg(page, { type: 'restore-input', input: other }); await settled(); },
+          'an agent’s write': async () => { await postMsg(page, { type: 'agent-started', id: 'a1', cmd: 'apply-theme', busy: true }); await postMsg(page, { type: 'restore-input', input: other, sent: 1 }); await settled(); },
+          'the same example opened again': () => start('start-example'), 'a blank brand started': () => start('start-blank'),
+          'a brand added': async () => { await brandPage(); await press('file-brand-add'); }, 'a brand removed': removeBrand,
+        }[way];
+        await postMsg(page, { type: 'font-list', families: ['Georgia', 'Inter', 'Inter Tight', 'Roboto'], styles: [4, 18, 18, 36] });
+        if (way === 'the same example opened again') await start('start-example');
+        await onType();
+        await prep?.();
+        await onType();
+        const typed = state === 'typing' ? 'Roboto' : 'Rob';
+        await input.focus();
+        await hooks.fill(input, typed);
+        if (state === 'marked') await input.press('Tab');
+        await settled();
+        const read = () => page.evaluate((f) => { const field = document.querySelector(f);
+          return { value: field?.value ?? null, marked: !!document.querySelector('[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-unsaved"]'),
+            brand: document.querySelector('[data-p3="family-select"][data-group="display"]')?.value ?? null, focused: document.activeElement === field }; }, FIELD);
+        const before = await read();
+        ok(before.value === typed && before.marked === (state === 'marked') && before.focused === (state === 'typing') && before.brand !== typed,
+          `${where}: #5484 premise, the name is in the field, ${state}, and not saved (${JSON.stringify(before)})`);
+        step = way;
+        await change();
+        // Reset in the plugin waits on the file: the name must not be written while it does.
+        const waiting = way === 'Reset to last save' ? await read() : null;
+        if (waiting) await answer();
+        await onType();
+        const after = await read();
+        await input.focus();
+        await input.press('Enter');
+        await settled();
+        const entered = await read();
+        ok((!waiting || waiting.brand !== typed) && after.value !== typed && !after.marked && after.brand !== typed && entered.brand !== typed,
+          `${where}: #5484 the name is gone and was not written (${JSON.stringify([waiting, after, entered])})`);
+        ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+      } catch (e) {
+        ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+      } finally { await ctx.close(); }
+    }
+  }
+}
+// A name held and marked at the narrowest widths: its line wraps and nothing runs off the panel. MUTATION → by name: the
+// line held on one row (chrome.css) → `the line is whole`.
+for (const w of [320, 380]) {
+  const where = `5484-fonts figma light ${w}, a marked name`;
+  const { ctx, page } = await open({ host: 'figma', theme: 'light', w, h: 900 });
+  try {
+    await postMsg(page, { type: 'font-list', families: ['Georgia', 'Inter'], styles: [4, 18] });
+    await goPlace(page, 'type', true);
+    const input = page.locator('[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-input"]');
+    await input.focus();
+    await hooks.fill(input, 'Rob');
+    await input.press('Tab');
+    await page.waitForTimeout(350);
+    const got = await page.evaluate(() => { const pane = document.querySelector('[data-p3="levers-pane"]'), line = document.querySelector('[data-p3="font-pair-unsaved"]');
+      return { over: pane.scrollWidth - pane.clientWidth, past: line ? Math.round(line.getBoundingClientRect().right - pane.getBoundingClientRect().right) : null }; });
+    ok(got.over <= 0 && got.past !== null && got.past <= 0, `${where}: #5484 the line is whole and the panel does not scroll sideways (${JSON.stringify(got)})`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Before any font list, in the plugin: a typed name waits for Enter and is not called missing.
+{
+  const where = '5484-fonts figma light 380, no font list';
+  const { ctx, page } = await open({ host: 'figma', theme: 'light', w: 380, h: 900 });
+  try {
+    await goPlace(page, 'type', true);
+    const input = page.locator('[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-input"]');
+    await input.focus();
+    await hooks.fill(input, 'Rob');
+    await input.press('Tab');
+    await page.waitForTimeout(350);
+    const got = await page.evaluate(() => { const r = document.querySelector('[data-p3="font-pair"][data-pair="headings"]');
+      return { value: r.querySelector('input').value, note: r.querySelector('[data-p3="font-pair-unsaved"]')?.textContent?.trim() ?? null, brand: document.querySelector('[data-p3="family-select"][data-group="display"]').value }; });
+    ok(got.value === 'Rob' && got.note === 'Not saved. Press Enter to save it.' && got.brand !== 'Rob', `${where}: #5484 with no font list yet, a typed name is kept and not called missing (${JSON.stringify(got)})`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-fonts
+
 if (runs('5484-local-fonts')) {
 console.log(`\n#5484 — on the web, a press lists this computer's fonts for the type-to-search fields (Q-CT27 A)\n${'='.repeat(78)}`);
 // The browser's Local Font Access call is stood in for, with a typed answer: Chromium here gives none. EXPECTED is typed:
@@ -38909,6 +39328,10 @@ for (const [host, kind] of [['web', 'listed'], ['web', 'refused'], ['web', 'none
     // MUTATIONS → by name (type.ts, local-fonts.ts): the browser asked as the row is drawn → `not asked before the press`;
     // what is typed dropped by the redraw → `keeps what is typed`; no focus move → `focus goes to the field`.
     ok((await page.evaluate(() => window.__fontAsks)) === 0, `${where}: #5484 the browser is not asked before the press`);
+    // The press is in Fonts, under the fields it fills, and seen without opening anything.
+    const placed = await page.evaluate(() => { const b = document.querySelector('[data-p3="local-fonts-ask"]'), last = [...document.querySelectorAll('[data-p3="font-pair"]')].at(-1);
+      return { shown: !!b?.checkVisibility(), below: !!b && !!last && b.getBoundingClientRect().top >= last.getBoundingClientRect().bottom, same: !!b && !!last && b.closest('.p3-lsec') === last.closest('.p3-lsec') }; });
+    ok(placed.shown && placed.below && placed.same, `${where}: #5484 the press sits in Fonts, under Headings and Body (${JSON.stringify(placed)})`);
     const field = page.locator('[data-p3="face-add-input"]');
     const said = () => page.evaluate(() => { const r = document.querySelector('[data-p3="local-fonts-said"]'), a = document.activeElement;
       return { said: r?.textContent ?? null, live: r?.getAttribute('aria-live') ?? null, focus: a?.dataset?.p3 ?? a?.tagName }; });
@@ -38928,6 +39351,19 @@ for (const [host, kind] of [['web', 'listed'], ['web', 'refused'], ['web', 'none
       await page.waitForTimeout(300);
       ok((await field.inputValue()) === 'Rob', `${where}: #5484 a slow answer keeps what is typed (${await field.inputValue()})`);
       await hooks.fill(field, '');
+      // The same for a name half typed in Headings.
+      step = 'typing in Headings while it waits';
+      await page.reload();
+      await page.evaluate(FAKE, kind);
+      await goPlace(page, 'type');
+      await hooks.click(ask);
+      const head = page.locator('[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-input"]');
+      await head.focus();
+      await hooks.fill(head, 'Zil');
+      await page.evaluate(() => window.__answerFonts());
+      await page.waitForTimeout(300);
+      const half = await page.evaluate(() => ({ value: document.activeElement?.value ?? null, focus: document.activeElement?.dataset?.p3 ?? null }));
+      ok(half.value === 'Zil' && half.focus === 'font-pair-input', `${where}: #5484 an answer keeps a name half typed in Headings (${JSON.stringify(half)})`);
       // Again from the start, with focus left on the press.
       step = 'focus';
       await page.reload();
@@ -38940,8 +39376,23 @@ for (const [host, kind] of [['web', 'listed'], ['web', 'refused'], ['web', 'none
     await page.evaluate(() => window.__answerFonts());
     await page.waitForTimeout(300);
     const done = await said();
-    ok(done.focus === (kind === 'listed' ? 'face-add-input' : 'local-fonts-ask') && done.said === (kind === 'listed' ? '2 fonts on this computer listed. The list stays in this browser.' : 'The browser didn’t share its fonts. Type the name instead.'),
+    ok(done.focus === (kind === 'listed' ? 'font-pair-input' : 'local-fonts-ask') && done.said === (kind === 'listed' ? '2 fonts on this computer listed. The list stays in this browser.' : 'The browser didn’t share its fonts. Type the name instead.'),
       `${where}: #5484 focus goes to ${kind === 'listed' ? 'the field' : 'the press'} and the answer is announced (${JSON.stringify(done)})`);
+    // MUTATION → by name: a pair's field left on Figma's list (type.ts) → `Headings and Body`.
+    if (kind === 'listed') {
+      const pairs = [];
+      for (const pair of ['headings', 'body']) {
+        const input = page.locator(`[data-p3="font-pair"][data-pair="${pair}"] [data-p3="font-pair-input"]`);
+        await input.focus();
+        await hooks.fill(input, 'a');
+        pairs.push(await page.evaluate((p) => { const r = document.querySelector(`[data-p3="font-pair"][data-pair="${p}"]`);
+          return { options: [...r.querySelectorAll('[data-p3="font-pair-option"]')].map((n) => n.textContent), list: r.querySelector('[data-p3="font-pair-list"]')?.getAttribute('aria-label') ?? null }; }, pair));
+        await input.press('Escape');
+        await input.press('Escape');
+      }
+      ok(pairs.every((x) => JSON.stringify(x.options) === '["Avenir Next","Zilla Slab"]' && x.list === 'Fonts on this computer'), `${where}: #5484 Headings and Body search this computer's fonts (${JSON.stringify(pairs)})`);
+      await openFolds(page);
+    }
     await hooks.fill(field, 'a');
     const got = await page.evaluate(() => ({ options: [...document.querySelectorAll('[data-p3="face-font-option"]')].map((n) => n.textContent),
       list: document.querySelector('[data-p3="face-font-list"]')?.getAttribute('aria-label') ?? null,
@@ -44897,6 +45348,23 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
       await smallPut(page, { ...SMALL_INFO, id: 'test-said' });
       await smallDrop(page, 'test-kept');
       await stays([null, 'message-more', false, '1 more'], `${wide}: replaced: the stack opened for a card shuts when it goes`);
+      // The second review. MUTATIONS: the shutting line run after the opening one → `moved on`; `openedFor` kept on a press of
+      // "1 more" → `opened again`.
+      const other = { ...SMALL_INFO, id: 'test-said', actions: [{ label: 'See', hook: 'card-act' }] };
+      await clear(); await smallPut(page, SMALL_INFO, other, kept);
+      await from(mine('test-kept', 'card-act'));
+      await smallPut(page, worse);
+      await page.locator(mine('test-said', 'card-act')).focus();
+      await smallDrop(page, 'test-kept');
+      await stays(['test-said', 'card-act', false, 'Show less'], `${wide}: moved on: the card that has focus still shows when the one the stack opened for goes`);
+      await clear(); await smallPut(page, SMALL_INFO, kept);
+      await from(mine('test-kept', 'card-act'));
+      await smallPut(page, other);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await page.locator('[data-p3="message-more"]').focus();
+      await smallDrop(page, 'test-kept');
+      await stays([null, 'message-more', false, 'Show less'], `${wide}: opened again by a press: it stays open when the first card goes`);
       await clear(); await smallPut(page, SMALL);
       await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
       await hooks.click(page.locator('[data-p3="card-dismiss"]')); await settle(page);
@@ -45638,7 +46106,7 @@ console.log(`\n#5484 — every Color and Type setting can be reached, ${host}, $
 }
 // A total typed here, so the list can't shrink without this line changing too.
 const COUNT = new Set(STAGES.flatMap((s) => [...(s.settings ?? []), ...(s.shades ?? [])].map(([name]) => name))).size;
-ok(COUNT === 513, `#5484 the list holds every Color and Type setting there was on 2026-12-24, but the two tertiary text colors the owner removed (#6693), plus an added brand color's hex (#6787) and the two focus rings (#1966) (${COUNT})`);
+ok(COUNT === 515, `#5484 the list holds every Color and Type setting there was on 2026-12-24, but the two tertiary text colors the owner removed (#6693), plus an added brand color's hex (#6787), the two focus rings (#1966) and the Headings and Body fonts (#5484) (${COUNT})`);
 } // 5484-settings
 }
 

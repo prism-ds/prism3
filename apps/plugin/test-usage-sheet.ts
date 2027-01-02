@@ -1,5 +1,5 @@
 /**
- * THE TWO USAGE SHEETS (#4488, PR 6): what Overview and Guidance say (`usage-plan.ts`) and how they're drawn
+ * THE USAGE SHEETS (#4488, PR 6; #7135): what Overview, Variants and Guidance say (`usage-plan.ts`) and how they're drawn
  * (`usage-sheet.ts`), over a brand's committed emission and the engine's own component plans (`plan-set.ts`). Titles, order
  * and widths are typed by hand from the drawing approved on #4488. The host lays nothing out, so where a number lands isn't
  * checked here: `test-doc-panel.ts` holds the markers' places, which both drawings share (`part-markers.ts`).
@@ -8,7 +8,9 @@
  *
  * Mutations, each failing the line named:
  *   leave out `note(overview, W.changed, …)`                    → `words/<def>`, every component
- *   draw no States where the set has no property for them       → `words/checkbox-row`, `radio-row`, `switch-row`
+ *   say the states in words where a part inside has them        → `plan/a set whose part inside has the states`
+ *   leave the part inside as it is, or keep one it won't set    → `inside/checkbox-row`, `inside/a state the part lacks`
+ *   give a set its parts' states where it says it has none      → `plan/a set that has no states`
  *   list only the properties the set carries, or leave out one with a single value, or when it is chosen → `words/…`
  *   leave out the parts that go on and off, or the slots         → `rows/a part that goes on and off`
  *   leave a size's height out, or a row's empty value unwritten  → `sizes/each caption`, `rows/one with no value`
@@ -25,20 +27,31 @@
  *   draw a size the set lacks as the default                    → `sizes/one turned off`
  *   skip a part whose font won't load                           → `fonts/no word is lost`
  *   leave the sheets' frames out of what a refusal takes back   → `refused/…`
+ *   leave a state, a value or the inverse surface off a grid    → `draw/States: each…`, `every/each table`
+ *   draw a Variants sheet with nothing on it, or leave one out  → `every/no planned word is left undrawn`, `every/Variants is there`
+ *   never move a property down                                  → `table/…`, `every/each table is 1560 wide`
+ *   draw every cell's four lines                                → `draw/a line between all cells`
+ *   type how many variants there are                            → `table/In this set`
+ *   take a right-to-left example from the left-to-right set     → `rtl/…: every example is the right-to-left set’s`
+ *   leave the script's mode, or the sample Arabic, off a copy   → `rtl/…: in Arabic`
+ *   draw the section where the file has no such set             → `rtl/the set isn’t in the file`
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
+import { EXAMPLE_BRANDS_JSON, brandTheme, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
-import { themedFile, wholeFile, type DocsHost } from './docs-shim';
-import { setInDocs } from './plan-set';
+import { arabicFiles, themedFile, wholeFile, type DocsHost } from './docs-shim';
+import { setInDocs, turnedInDocs } from './plan-set';
 import { DOC_BLOCK_DEFS, ensureDocBlock } from './src/doc-block';
 import { drawOlderPanel, linkLine, planOlderPanel } from './older-usage-panel';
 import { codeRuns, familyRef, leadsPanel, panelFamily, usageModes, wholeDraw } from './src/doc-panel';
 import { badgePart, ensureDocsParts, headerPart, rowPart, sectionPart, stagePart, textPart } from './src/docs-parts';
 import { linkedDefs, planUsage, type UsagePlan } from './src/usage-plan';
 import { drawUsage, memberFor, usageExamples, type UsageContext } from './src/usage-sheet';
+import { arrange } from './src/variant-table';
+import { RTL_SAMPLES } from './src/rtl-samples';
+import { RTL_CHOICES } from '@prism3/engine/components';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 let failed = 0, count = 0;
@@ -85,7 +98,7 @@ const missingFrom = (id: string): string[] => {
     case 'Chips': {
       const x = b.label === 'States' ? sections.find((q) => q.id === 'states') : undefined, row = b.label === 'States' ? undefined : property(b.label);
       // A state has an example, a place in the States row, or is said to be in code only.
-      const has = x ? [...(x.stages ?? []).flatMap((g) => g.examples.map((e) => e.caption)), ...x.rows.flatMap((r) => (r.text ?? '').split(' · ')), ...(x.line.endsWith(' in code only.') ? x.line.replace(/ exists? in code only\.$/, '').toLowerCase().split(/, | and /) : [])] : row?.values.map(bare) ?? [];
+      const has = x ? [...(x.stages ?? []).flatMap((g) => g.examples.map((e) => e.caption)), ...(x.table?.rows ?? []).flatMap((a) => a.values.map((v) => v.replace(/-/g, ' '))), ...x.rows.flatMap((r) => (r.text ?? '').split(' · ')), ...(/([^.]*) exists? in code only\./.exec(x.line)?.[1].trim().toLowerCase().split(/, | and /) ?? [])] : row?.values.map(bare) ?? [];
       for (const c of b.chips) if (!has.includes(chip(c))) out.push(`${b.label}: ${c}`);
       if (b.note && !row?.rest.includes(b.note)) out.push(`${b.label}: ${b.note}`);
       break;
@@ -114,14 +127,15 @@ for (const d of componentDefs) {
 {
   const p = planUsage(def('button'), { modes: ['light', 'dark'], names, rtl: (id) => id === 'button' });
   is(p.sheets.map((s) => [s.id, s.notes.map((n) => n.title), s.sections.map((x) => x.title)]), [
-    ['overview', ['About', 'When to use', 'When not to use', 'Last changed'], ['At a glance', 'Anatomy', 'Sizes', 'States', 'Properties', 'In this family', 'Built from', 'Used in', 'Related']],
+    ['overview', ['About', 'When to use', 'When not to use', 'Last changed'], ['At a glance', 'Anatomy', 'Properties', 'In this family', 'Built from', 'Used in', 'Related']],
+    ['variants', ['In this set'], ['Sizes', 'States', 'Right to left']],
     ['guidance', ['How to use it', 'Right to left'], ['Do and Don’t', 'Accessibility', 'Content']],
-  ], 'plan/Button: the approved drawing’s two sheets, in its order');
-  ok(p.sheets[1].notes[1].text.includes('Use `rtl/button` on right-to-left pages.'), 'plan/right to left: the set to use is named where the brand has one');
+  ], 'plan/Button: the approved drawings’ three sheets, in their order');
+  ok(p.sheets[2].notes[1].text.includes('Use `rtl/button` on right-to-left pages.'), 'plan/right to left: the set to use is named where the brand has one');
   const glance = p.sheets[0].sections[0];
   is(glance.stages!.map((s) => [s.mode ?? 'inverse', s.examples.map((e) => e.caption)]), [['light', ['filled, light', 'outline, light', 'text, light']], ['dark', ['filled, dark', 'outline, dark', 'text, dark']], ['inverse', ['filled, inverse', 'outline, inverse', 'text, inverse']]], 'plan/At a glance: each appearance in Light, in Dark and on the inverse surface');
-  is(p.sheets[0].sections[4].rows.find((r) => r.name === 'size')?.text, 'small · medium (default) · large. Chosen once, when placed.', 'plan/a size row runs small to large, with the default marked');
-  is(p.sheets[0].sections[3].line, 'Inactive exists in code only.', 'plan/States: the one no variant shows is said to be in code only');
+  is(p.sheets[0].sections[2].rows.find((r) => r.name === 'size')?.text, 'small · medium (default) · large. Chosen once, when placed.', 'plan/a size row runs small to large, with the default marked');
+  is(p.sheets[1].sections[1].line, 'Each appearance in each state, on both surfaces. Inactive exists in code only.', 'plan/States: what the grid shows, and the one no variant shows is said to be in code only');
   ok(planUsage(def('button'), { modes: [], names }).sheets[0].sections[0].stages!.length === 2, 'plan/a file with no color modes has one plain stage and the inverse one');
   ok(p.hash !== planUsage(def('button'), { modes: ['light'], names }).hash, 'plan/its hash moves with what it says');
   is(planUsage(def('divider'), { names }).sheets[0].sections.find((x) => x.id === 'properties')!.rows.find((r) => r.name === 'labeled')?.text, 'off (default) · on. Chosen once, when placed.', 'plan/a yes or no value reads as on and off');
@@ -133,8 +147,14 @@ for (const d of componentDefs) {
   is([rows('button').width, rows('text-field').style, rows('popover').placement], ['auto (default) · full. Not a property in Figma. Chosen once, when placed.', 'outline, the only one. Not a property in Figma. Chosen once, when placed.', 'bottom, the only one. Chosen once, when placed.'], 'rows/a property the set lacks, and one with a single value, are listed and say so');
   is(rows('button').surface, 'default · inverse. Chosen once, when placed.', 'rows/a value named default isn’t marked twice');
   is([rows('button')['leading icon'], rows('popover').header, rows('popover').footer, rows('text-field').message], ['off (default) · on, and another component can take its place', 'off · on (default)', 'off (default) · on', 'off (default) · on'], 'rows/a part that goes on and off, with its default, and a slot whose component can be swapped');
-  const states = planUsage(def('switch-row'), { names }).sheets[0].sections.find((x) => x.id === 'states');
-  is([states?.line, states?.rows, states?.stages], ['Not a property in Figma.', [{ name: 'States', text: 'rest · hover · pressed · pending · focus visible · disabled · read only' }], undefined], 'rows/a set with no state property names its states in words');
+  // Nothing in Figma has them where the part inside doesn't show its states either.
+  const bare = structuredClone(def('switch-row')) as Any;
+  bare.anatomy.parts.control.nesting.kind = 'nest-fixed';
+  const states = planUsage(bare, { names }).sheets[0].sections.find((x) => x.id === 'states');
+  is([states?.line, states?.rows, states?.stages], ['Not a property in Figma.', [{ name: 'States', text: 'rest · hover · pressed · pending · focus visible · disabled · read only' }], undefined], 'rows/a set with no states in Figma, its own or a part’s, names them in words');
+  const inside = planUsage(def('switch-row'), { names, rtl: (id) => id === 'switch-row' });
+  is([inside.sheets[0].sections.some((x) => x.id === 'states'), inside.sheets[1].sections.slice(1).map((x) => x.line)], [false, ['Each selection in each state. Pending and read only exist in code only. In code, a disabled one’s label dims too.', 'The rtl/switch-row set, in rest and disabled. The other states look as they do left to right.']], 'plan/a set whose part inside has the states shows them on Variants, and says what is in code only');
+  ok(['pagination', 'breadcrumbs'].every((id) => !planUsage(def(id), { names }).sheets.some((s) => s.sections.some((x) => x.id === 'states'))), 'plan/a set that has no states of its own doesn’t show its items’');
 }
 
 {
@@ -176,20 +196,29 @@ const colorOf = (n: Any, h = F.host): string | undefined => h.vars.find((v) => v
   const links = Object.fromEntries(linkedDefs(plan).map((d) => [d, `set:${d}`]));
   const color = F.host.cols.find((c) => c.name === 'color')!;
   const d = await drawUsage(F.host.api, F.parts, set, plan, ctx({ links }));
-  const f = d.frame as Any, [overview, guidance] = f.children as Any[];
-  is([f.name, f.layoutMode, f.itemSpacing, f.fills], ['Buttons usage', 'HORIZONTAL', 200, []], 'draw/one frame holds both, side by side, with no color of its own');
-  is([overview, guidance].map((s) => [s.name, s.width]), [['Overview', 2200], ['Guidance', 2200]], 'draw/two sheets, 2200 wide');
-  is([overview, guidance].map((s) => colorOf(s)), ['color/background/primary', 'color/background/primary'], 'draw/the brand’s page color, bound');
+  const f = d.frame as Any, [overview, variants, guidance] = f.children as Any[];
+  is([f.name, f.layoutMode, f.itemSpacing, f.fills], ['Buttons usage', 'HORIZONTAL', 200, []], 'draw/one frame holds them, side by side, with no color of its own');
+  is(f.children.map((s: Any) => [s.name, s.width]), [['Overview', 2200], ['Variants', 2200], ['Guidance', 2200]], 'draw/three sheets, 2200 wide');
+  is(f.children.map((s: Any) => colorOf(s)), ['color/background/primary', 'color/background/primary', 'color/background/primary'], 'draw/the brand’s page color, bound');
   is(d.misses, [], 'draw/nothing missed');
   const stages = overview.findAll((n: Any) => n.name === 'Stage') as Any[];
   is(stages.slice(0, 3).map((s) => color.modes.find((m) => m.modeId === s.explicitVariableModes[color.id])?.name ?? null), ['light', 'dark', null], 'draw/Light and Dark: a stage pinned to each, and the inverse one follows the page');
   is(stages.slice(0, 3).map((s) => colorOf(s)), ['color/foreground/primary', 'color/foreground/primary', 'color/inverse/background/primary'], 'draw/each stage on its own ground');
   const shown = (s: Any): string[] => s.children.filter((x: Any) => x.name === 'Example').map((x: Any) => x.children[0].mainComponent?.name ?? '');
   is(stages.slice(0, 3).map((s) => shown(s).map((n) => /appearance=(\w+), surface=(\w+)/.exec(n)!.slice(1).join(' '))), [['filled default', 'outline default', 'text default'], ['filled default', 'outline default', 'text default'], ['filled inverse', 'outline inverse', 'text inverse']], 'draw/examples: real instances of the variants asked for');
-  const states = overview.findAll((n: Any) => n.name === 'States')[0].findAll((n: Any) => n.name === 'Stage')[0];
-  is(shown(states).map((n) => /state=([\w-]+)/.exec(n)![1]), ['rest', 'hover', 'pressed', 'pending', 'focus-visible', 'disabled'], 'draw/States: one of each');
+  const table = variants.findAll((n: Any) => n.name === 'States')[0].findAll((n: Any) => n.name === 'Table')[0], STATES = ['rest', 'hover', 'pressed', 'pending', 'focus-visible', 'disabled'];
+  const rows = table.findAll((n: Any) => n.name === 'Row') as Any[], cells = (r: Any): Any[] => r.children.filter((c: Any) => c.name === 'Example');
+  is(rows.map((r) => cells(r).map((c) => /appearance=(\w+), surface=(\w+).*state=([\w-]+)/.exec(c.children[0].mainComponent.name)!.slice(1).join(' '))), STATES.map((s) => ['default', 'inverse'].flatMap((on) => ['filled', 'outline', 'text'].map((a) => `${a} ${on} ${s}`))), 'draw/States: each appearance in each state, on both surfaces');
+  is(texts(table).filter((t) => t !== 'Button'), ['surface: default', 'surface: inverse', 'filled', 'outline', 'text', 'filled', 'outline', 'text', 'rest', 'hover', 'pressed', 'pending', 'focus visible', 'disabled'], 'draw/States: names over the columns and left of the rows, each group saying its property');
+  ok(rows.every((r) => cells(r).map((c) => colorOf(c)).join() === [...Array(3).fill('color/foreground/primary'), ...Array(3).fill('color/inverse/background/primary')].join()), 'draw/States: the right half is on the inverse ground');
+  const sides = (c: Any): string => ['Top', 'Right', 'Bottom', 'Left'].filter((x) => c[`stroke${x}Weight`]).map((x) => x[0]).join(''), boundTo = (id: string | undefined): string | undefined => F.host.vars.find((v) => v.id === id)?.name.split('/').slice(1).join('/');
+  is(rows.slice(0, 2).map((r) => cells(r).map(sides)), [['TRBL', ...Array(5).fill('TRB')], ['RBL', ...Array(5).fill('RB')]], 'draw/a line between all cells and around them, never two side by side');
+  const one = cells(rows[0])[0];
+  is([one.dashPattern, boundTo(one.strokes[0].boundVariables.color.id), boundTo(one.boundVariables.strokeTopWeight?.id), boundTo(one.boundVariables.paddingLeft?.id)], [[4, 4], 'color/border/primary', 'border-width/hairline', 'space/200'], 'draw/the line and the space beside an example are the brand’s');
+  ok(table.width === 1560 && rows.every((r) => r.children.reduce((n: number, c: Any) => n + c.width, 0) === 1560) && new Set(rows.flatMap((r) => cells(r).map((c) => c.height))).size === 1, 'draw/the table fills the column, and its rows are one height');
+  ok(texts(variants).includes('576 variants: 3 appearances, 2 surfaces, 2 insets, 3 sizes, 6 states, leading icon, trailing icon.\nNot shown here: inset, leading icon, trailing icon.'), 'draw/In this set: counted from the set, and what no table shows is named');
   const tabs = (s: Any): string[] => s.findAll((n: Any) => /^Tab \d+$/.test(n.name) && n.visible).map((t: Any) => `${t.children[0].visible ? '●' : ''}${t.children[1].characters}`);
-  is([tabs(overview), tabs(guidance)], [['●Overview', 'Guidance'], ['Overview', '●Guidance']], 'draw/tabs name the two sheets, and the dot is on this one');
+  is(f.children.map(tabs), [['●Overview', 'Variants', 'Guidance'], ['Overview', '●Variants', 'Guidance'], ['Overview', 'Variants', '●Guidance']], 'draw/tabs name the three sheets, and the dot is on this one');
   const linked = layers(f).filter((n) => n._own?._links?.length).flatMap((n) => n._own._links.map((l: Any) => [String(n.characters).slice(l.start, l.end), l.to.value]));
   ok(linked.some(([t, v]) => t === 'Button.Neutral' && v === 'set:button-neutral') && linked.some(([t, v]) => t === 'Icon button' && v === 'set:icon-button'), 'draw/a family’s names and Related’s link to their sets');
   const avoid = layers(overview).find((n) => n.type === 'TEXT' && String(n.characters).startsWith('The target is a different'))!;
@@ -307,15 +336,113 @@ const undrawn = (plan: UsagePlan, frame: Any): string[] => {
   return out;
 };
 
+// ── every value in every state (#7135) ──
+{
+  const ax = (prop: string, n: number): Any => ({ prop, values: Array.from({ length: n }, (_, i) => `${prop}${i}`) }), way = (cols: Any[], rows: Any[], widest: number): unknown => { const a = arrange({ cols, rows }, widest, 1560); return [a.cols.map((x) => x.prop), a.rows.map((x) => x.prop), a.widths]; };
+  const two = ax('surface', 2), three = ax('look', 3), four = ax('look', 4), six = ax('state', 6), sizes = ax('size', 3);
+  is(way([two, three], [six], 104), [['surface', 'look'], ['state'], [233, 233, 233, 233, 233, 235]], 'table/a button: three appearances on each surface fill the column, equal but for what is left over');
+  is(way([four], [six], 320), [['look'], ['state'], [350, 350, 350, 350]], 'table/a field’s four statuses just fit');
+  is(way([ax('look', 5)], [six], 320), [[], ['look', 'state'], [1240]], 'table/a fifth doesn’t: the statuses are groups of rows around the states');
+  is(way([two, four], [six], 320), [['surface'], ['look', 'state'], [620, 620]], 'table/on two surfaces they go down too, and the inverse surface stays the right half');
+  is(way([two, four], [six], 700), [[], ['surface', 'look', 'state'], [1080]], 'table/a piece too wide for half: the surfaces go down last');
+  is([way([sizes], [], 320), way([sizes], [], 800)], [[['size'], [], [520, 520, 520]], [[], ['size'], [1400]]], 'table/sizes across, and down where a piece is as wide as a question with its tiles');
+}
+/** A variant's name, read as its values. */
+const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.split(', ').map((x) => x.split('=')));
+{
+  // Against the set itself, for every component: nothing here reads the plan.
+  const wrong: string[] = [], odd: string[] = [], unsaid: string[] = [], wide: string[] = []; let grids = 0;
+  for (const x of leads) {
+    const set = setInDocs(F.host, F.page, x.id, F.brand), all = set.children.map((m: Any) => valuesOf(m.name)) as Record<string, string>[], many = (k: string): string[] => [...new Set(all.map((v) => v[k]))].filter(Boolean);
+    for (const m of set.children) m._own.width = 320;
+    const plan = planUsage(x, { modes, names }), f = (await drawUsage(F.host.api, F.parts, set, { ...plan, sheets: plan.sheets.filter((y) => y.id === 'variants') }, ctx())).frame as Any, has = f.children.length === 1;
+    if (has !== (many('size').length > 1 || many('state').length > 1)) odd.push(x.id);
+    const shown = f.findAll((n: Any) => n.name === 'States')[0]?.findAll((n: Any) => n.name === 'specimen').map((n: Any) => valuesOf(n.mainComponent.name)) as Record<string, string>[] | undefined;
+    if (many('state').length > 1) {
+      grids++;
+      const look = Object.keys(all[0]).find((k) => !['size', 'surface', 'inset', 'width', 'state'].includes(k) && many(k).length > 1 && !(x.figmaProperties?.slotAxes ?? []).some((s) => s.name === k || s.figmaName === k)) ?? 'state', key = (v: Record<string, string>): string => [v[look], v.state, v.surface].join(' ');
+      const want = [...new Set(all.map(key))].sort(), got = (shown ?? []).map(key).sort();
+      if (JSON.stringify(want) !== JSON.stringify(got)) wrong.push(`${x.id}: ${got.length} of ${want.length}`);
+    }
+    for (const t of f.findAll((n: Any) => n.name === 'Table')) { if (t.width !== 1560) wide.push(x.id); for (const c of t.findAll((n: Any) => n.name === 'Example')) if (c.width < 336) wide.push(x.id); }
+    // What the sheet says it leaves out, against the variants its tables hold: none of these is read from the plan.
+    if (has) {
+      const on = f.findAll((n: Any) => n.name === 'specimen').map((n: Any) => valuesOf(n.mainComponent.name)) as Record<string, string>[], left = Object.keys(all[0]).filter((k) => new Set(on.map((v) => v[k])).size < many(k).length), line = texts(f).join('\n').match(/Not shown here: (.*)\./)?.[1].split(', ') ?? [];
+      const parts = Object.entries((set.componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue?: unknown }>).filter(([, d]) => d.type === 'BOOLEAN' && !d.defaultValue).map(([k]) => k.replace(/#.*$/, '').replace(/^↳\s*/, ''));
+      const flat2 = (xs: string[]): string => [...new Set(xs.map(flat))].sort().join();
+      if (flat2([...left, ...parts]) !== flat2(line)) unsaid.push(`${x.id}: says ${line.join(', ')}; leaves out ${[...left, ...parts].join(', ')}`);
+    }
+    set.remove(); f.remove();
+  }
+  is(unsaid, [], 'every/each sheet names exactly the properties and parts none of its examples shows');
+  is(odd, [], 'every/Variants is there for each set with more than one size or state, and for no other');
+  ok(grids > 0 && !wrong.length, `every/each table holds every value in every state its set has, once, on each surface (${wrong.join('; ') || grids})`);
+  is([...new Set(wide)], [], 'every/each table is 1560 wide, and a field fits in every cell');
+}
+{
+  // Counted from the set, whatever the definition says.
+  const set = setInDocs(F.host, F.page, 'text-field', F.brand, (n) => !n.includes('size=large') && !n.includes('status=success')), f = (await drawUsage(F.host.api, F.parts, set, planUsage(def('text-field'), { modes, names }), ctx())).frame as Any;
+  ok(texts(f).some((t) => t.startsWith('42 variants: 3 statuses, 2 sizes, 7 states.')), 'table/In this set: a size and a status taken out are not counted');
+  ok(!texts(f.children[1]).includes('success'), 'table/and the status has no column');
+  set.remove(); f.remove();
+}
+
+// ── right to left (#5510, #7135) ──
+{
+  const plain = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).aurora, arabic = { ...plain, id: 'aurora-arabic', typography: { ...plain.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: Object.keys(RTL_CHOICES) } as unknown as BrandInput, files = arabicFiles(brandTheme(arabic as never));
+  const host = wholeFile((f) => files[f] ?? JSON.parse(readFileSync(join(HERE, '../../packages/engine/out/figma/aurora', f), 'utf8'))), page = host.page('Fields'), parts = host.page('↳ File Components'), script = host.cols.find((c) => c.name === 'script')!, modeId = script.modes.find((m) => m.name === 'arabic')!.modeId;
+  host.current = page; await ensureDocsParts(host.api, parts, PARTS);
+  const m = await usageModes(host.api), rtl = (id: string): boolean => id in RTL_CHOICES, draw = async (id: string, has = true): Promise<{ f: Any; turned: Any; misses: string[] }> => {
+    const set = setInDocs(host, page, id, arabic), turned = has ? turnedInDocs(host, page, `rtl/${id}`, arabic) : undefined;
+    const d = await drawUsage(host.api, parts, set, planUsage(def(id), { modes: m.modes, names, rtl }), { modes: m.pin, links: {}, brand: 'Aurora', ...(turned ? { turned: { set: turned, pin: { collection: script, modeId } } } : {}) });
+    return { f: d.frame, turned, misses: d.misses };
+  };
+  const secOf = (f: Any): Any => f.findAll((n: Any) => n.name === 'Right to left' && n.type === 'FRAME')[0];
+  for (const id of Object.keys(RTL_CHOICES).filter((x) => leadsPanel(x))) {
+    const { f, turned, misses } = await draw(id), sec = secOf(f), copies = sec?.findAll((n: Any) => n.name === 'specimen') as Any[] | undefined, all = turned.children.map((c: Any) => valuesOf(c.name)) as Record<string, string>[];
+    // A row's states are on the part inside it (Q3 C), and its look there.
+    const inner = (copies ?? []).map((c) => c.findAll((n: Any) => n.componentProperties?.state)[0]?.componentProperties);
+    if (!('state' in all[0]) && def(id).states.length) is([...new Set(inner.map((v) => `${v.selection.value} ${v.state.value}`))], ['rest', 'disabled'].flatMap((state) => (def((def(id).anatomy!.parts as Any).control.nests).variants as Any).selection.map((l: string) => `${l} ${state}`)), `rtl/${id}: each selection in the two states a right-to-left part has, set on that part`);
+    else {
+      const look = Object.keys(all[0]).find((k) => !['size', 'state'].includes(k) && new Set(all.map((v) => v[k])).size > 1)!, key = (v: Record<string, string>): string => `${v[look]} ${v.state}`;
+      is([...new Set((copies ?? []).map((c) => key(valuesOf(c.mainComponent.name))))].sort(), [...new Set(all.map(key))].sort(), `rtl/${id}: each ${look} in each state its right-to-left set has`);
+    }
+    ok(!!copies?.length && copies.every((c) => c.mainComponent.parent === turned), `rtl/${id}: every example is the right-to-left set’s`);
+    const english = (copies ?? []).flatMap((c) => texts(c)).filter((t) => /[A-Za-z]{3}/.test(t));
+    ok(!!copies?.length && copies.every((c) => c.explicitVariableModes[script.id] === modeId) && !english.length, `rtl/${id}: in Arabic, in its script’s mode (${english.join(', ') || 'no English left'})`);
+    ok(f.children[1].children[1].children[1].children.at(-1) === sec && !misses.length, `rtl/${id}: the section is the last on Variants, with nothing missed (${misses.join('; ')})`);
+  }
+  const { f } = await draw('text-field'), line = texts(secOf(f));
+  ok(line.includes('The rtl/text-field set. It has rest, filled and disabled; the other states look as they do left to right.') && texts(f).some((t) => t.includes('\n36 more in rtl/text-field.')), 'rtl/the section says which set and states these are, and the count names it too');
+  const none = await draw('text-field', false);
+  ok(!secOf(none.f) && none.f.children.length === 3 && !none.misses.length && !texts(none.f).some((t) => t.includes('more in rtl/')), 'rtl/the set isn’t in the file: no section, and nothing missed');
+  const has = (id: string, r?: (x: string) => boolean | undefined): string[] => { const v = planUsage(def(id), { names, rtl: r }).sheets.find((s) => s.id === 'variants')!; return [...v.notes.slice(1).flatMap((n) => n.text), ...v.sections.map((s) => s.title)]; };
+  is(has('button', () => false), ['It has no set of its own. What changes is on Guidance.', 'Sizes', 'States'], 'rtl/Button, which has no such set, says where to read what changes');
+  is([has('button'), has('button', () => undefined), has('text-field')], [['Sizes', 'States'], ['Sizes', 'States'], ['Sizes', 'States']], 'rtl/a brand with no Arabic has none of it');
+  ok(Object.values(RTL_SAMPLES).every((t) => !/[A-Za-z]/.test(t)), 'rtl/the samples hold no Latin letters');
+}
+
 // ── what they cost, beside the panel they took the place of ──
 {
   const O = fileOf('harbor'), lib = O.host.page('Library');
   for (const id of DOC_BLOCK_DEFS) setInDocs(O.host, lib, id, O.brand);
   await ensureDocBlock(O.host.api, O.parts);
   O.host.current = O.page;
-  const sum = { sheets: [0, 0, 0], panel: [0, 0, 0] }, over: string[] = [], lost: string[] = [], heavy: string[] = [], missed: string[] = [];
+  const sum = { sheets: [0, 0, 0], panel: [0, 0, 0], variants: [0, 0, 0] }, dear: string[] = [], over: string[] = [], lost: string[] = [], heavy: string[] = [], missed: string[] = [];
   for (const x of leads) {
-    const s = setInDocs(F.host, F.page, x.id, F.brand), a = F.host.writes + F.host.reads, w0 = F.host.writes, plan = planUsage(x, { modes, names }), d = await drawUsage(F.host.api, F.parts, s, plan, ctx());
+    const s = setInDocs(F.host, F.page, x.id, F.brand), whole = planUsage(x, { modes, names }), at = whole.sheets.findIndex((y) => y.id === 'variants');
+    // The panel had no Variants, so that sheet is drawn by itself and held to a ceiling of its own.
+    if (at >= 0) {
+      const only = { ...whole, sheets: [whole.sheets[at]] }, w2 = F.host.writes, v = await drawUsage(F.host.api, F.parts, s, only, ctx()), f = v.frame as Any, wrote = F.host.writes - w2;
+      const own = f.findAll((n: Any) => !F.host.instanceAbove(n, false)).length, n = f.findAll((y: Any) => y.name === 'specimen').length;
+      lost.push(...undrawn(only, f).map((w) => `${x.id}: ${w}`));
+      if (v.misses.length) missed.push(`${x.id}: ${v.misses.join('; ')}`);
+      // A place, a copy and a share of the names around them: typed from the largest grids, with a little over.
+      if (own > 40 + 4 * n || wrote > 300 + 45 * n) dear.push(`${x.id}: ${own} layers and ${wrote} writes for ${n} examples`);
+      sum.variants[0] += own; sum.variants[1] += wrote; sum.variants[2] += n;
+      f.remove();
+    }
+    const a = F.host.writes + F.host.reads, w0 = F.host.writes, plan = { ...whole, sheets: whole.sheets.filter((y) => y.id !== 'variants') }, d = await drawUsage(F.host.api, F.parts, s, plan, ctx());
     await d.mark();
     const calls = F.host.writes + F.host.reads - a, writes = F.host.writes - w0, n = layers(d.frame).length;
     lost.push(...undrawn(plan, d.frame).map((w) => `${x.id}: ${w}`));
@@ -331,12 +458,38 @@ const undrawn = (plan: UsagePlan, frame: Any): string[] => {
   }
   is(missed, [], `every/all ${leads.length} components draw with nothing missed`);
   is(lost.slice(0, 5), [], 'every/no planned word is left undrawn');
-  is(over, [], 'cost/no component’s sheets take more layers or more calls to Figma than its panel');
+  is(over, [], 'cost/no component’s Overview and Guidance take more layers or more calls to Figma than its panel');
   // Reads outnumber writes about fifteen to one, so writes are held apart. The ceilings are typed: most components make more than their
   // panel, Icon button the most more, at 1.75 times with Built from, Used in and the four places for a brand's words (#7135).
   is(heavy, [], 'cost/no component writes more than 1.8 times what its panel did');
   ok(sum.sheets[2] <= sum.panel[2] * 1.15, `cost/all of them together write at most 1.15 times what the panels did (${sum.sheets[2]}; the panels, ${sum.panel[2]})`);
+  is(dear, [], 'cost/no Variants sheet takes more than its ceiling, by how many examples it has');
+  console.log(`    Variants: ${sum.variants[0]} layers and ${sum.variants[1]} writes for ${sum.variants[2]} examples`);
   console.log(`    ${leads.length} components: sheets ${sum.sheets[0]} layers, ${sum.sheets[1]} calls; panels ${sum.panel[0]} layers, ${sum.panel[1]} calls`);
+}
+
+{
+  // STATES FROM THE PART INSIDE (Q3 C): every component whose set has none and whose part shows them, asked of the definitions.
+  const P = fileOf('harbor');
+  P.host.current = P.page;
+  await ensureDocsParts(P.host.api, P.parts, PARTS);
+  const own = await usageModes(P.host.api), as = ctx({ modes: own.pin });
+  const whose = componentDefs.filter((d) => leadsPanel(d.id) && d.states.length && !d.figmaProperties?.stateAxis && Object.values((d.anatomy?.parts ?? {}) as Record<string, Any>).some((p) => p.nesting?.kind === 'nest-exposed' && p.nesting.expose.includes('state')));
+  ok(whose.length > 0, `inside/there are components whose part has their states (${whose.length})`);
+  for (const x of whose) {
+    const set = setInDocs(P.host, P.page, x.id, P.brand), d = await drawUsage(P.host.api, P.parts, set, planUsage(x, { modes, names }), as);
+    const part = Object.values(x.anatomy!.parts as Record<string, Any>).find((p) => p.nesting?.kind === 'nest-exposed')!, inner = def(part.nests), looks = (inner.variants as Any).selection as string[];
+    const at = (d.frame as Any).findAll((n: Any) => n.name === 'States' && n.type === 'FRAME')[0].findAll((n: Any) => n.name === 'Row') as Any[];
+    const on = at.map((r) => r.children.filter((c: Any) => c.name === 'Example').map((c: Any) => { const v = c.findAll((n: Any) => n.componentProperties?.state)[0].componentProperties; return `${v.selection.value} ${v.state.value}`; }));
+    is([on, d.misses], [inner.figmaProperties!.stateAxis!.values.map((s) => looks.map((l) => `${l} ${s}`)), []], `inside/${x.id}: each look in each state, set on the part inside`);
+    (d.frame as Any).remove(); set.remove();
+  }
+  // A part Figma won't set leaves its cell empty: an example in another state than its name says would be wrong.
+  const set = setInDocs(P.host, P.page, 'checkbox-row', P.brand);
+  for (const n of set.findAll((n: Any) => n.componentProperties?.state)) { const to = n._own._variantOf; n._own._variantOf = (self: Any, v: Any) => { if (v.state === 'hover') throw new Error('in setProperties: Unable to find a variant with those property values'); to(self, v); }; }
+  const d = await drawUsage(P.host.api, P.parts, set, planUsage(def('checkbox-row'), { modes, names }), as);
+  const rows = (d.frame as Any).findAll((n: Any) => n.name === 'States' && n.type === 'FRAME')[0].findAll((n: Any) => n.name === 'Row') as Any[];
+  is([rows.map((r) => r.children.filter((c: Any) => c.name === 'Example' && c.children.length).length), d.misses], [[3, 0, 3, 3, 3], ['unchecked', 'checked', 'indeterminate'].map((v) => `the part inside checkbox-row has no selection ${v}, state hover`)], 'inside/a state the part lacks has no example, and is named');
 }
 
 console.log(failed ? `\n${failed} FAILED of ${count}` : `\n✅ ALL PASS — ${count} assertions executed`);

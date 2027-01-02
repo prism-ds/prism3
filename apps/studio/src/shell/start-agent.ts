@@ -12,6 +12,15 @@ export type AgentLend = {
 };
 
 let open = false;
+/** Q-AG3 B: this person took the message from this card, so Updates opens for their agent's first write, once. */
+let awaited = false;
+/** It has opened, or been passed up, since the link was switched on: a second copy doesn't start it again. */
+let used = false;
+export const agentOpensUpdates = (): boolean => { const was = awaited; awaited = false; used ||= was; return was; };
+/** The link went off, so the agent this card sent for is gone. */
+export const agentLinkOff = (): void => { awaited = false; used = false; };
+/** A brand was chosen by hand and the person went on with it: no agent is being waited for. */
+export const agentNotAwaited = (): void => { awaited = false; };
 /** Whether the last copy reached the clipboard; null before one. */
 let copied: boolean | null = null;
 export const agentSetupOpen = (): boolean => open;
@@ -59,7 +68,7 @@ const messageBox = (): HTMLTextAreaElement => {
   box.setAttribute('aria-label', AGENT_COPY.message);
   return box;
 };
-const copy = (redraw: () => void): void => { void copyText(AGENT_MESSAGE).then((done) => { copied = done; redraw(); }); };
+const copy = (redraw: () => void): void => { awaited = !used; void copyText(AGENT_MESSAGE).then((done) => { copied = done; redraw(); }); };
 
 /** The card on Start, under the brand color (Q-AG1 A). */
 export const agentCard = (lend: AgentLend, redraw: () => void): HTMLElement => {

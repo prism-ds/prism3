@@ -6,7 +6,7 @@
  * A REFUSAL IS THE ENGINE'S OWN WORDS. `addBrand` throws when the brand is the file's own, and `brandTheme` throws
  * when the result does not compile; either message is returned as it came, behind one line of context (`START_COPY.addRefused`).
  */
-import { addBrand, type BrandInput, type BrandModes, type ModeSetting } from '@prism3/engine';
+import { addBrand, droppedSet, type BrandInput, type BrandModes, type ModeSetting } from '@prism3/engine';
 import { assertEngineTakes, engineRefusal } from './engine-takes';
 import { customModeLabel, modeLabel } from './mode-label';
 import { modeRemovalEffects } from './name-refs';
@@ -18,6 +18,7 @@ export type Added = {
   readonly input: BrandInput;
   /** The brand's name as the screen shows it. */
   readonly name: string;
+  /** Each color mode it has in the file, as the brand menu counts them: the high contrast made for it too. */
   readonly modes: readonly string[];
   /** Modes of this brand the file already held, updated in place (a second add of the same brand). */
   readonly updated: readonly string[];
@@ -29,7 +30,7 @@ export type Added = {
   readonly notKept: readonly string[];
   /** And, on a brand with no record of its last add, what its design.md set where the file had nothing. */
   readonly brought: readonly string[];
-  /** Each design.md field a brand mode cannot hold, by field, with what the file kept. */
+  /** Each field its design.md sets that a brand mode cannot hold, with what the file kept. Not its name, which its modes do keep (`withTypedName`). */
   readonly dropped: BrandModes['dropped'];
 };
 
@@ -68,8 +69,8 @@ export const addToFile = (
   const added = r.input.customModes?.find((c) => c.name === r.modes[0]?.name) as { brand?: string; brandName?: string } | undefined;
   const shown = added?.brand ? brandNameOf(added.brand, r.input) : undefined;
   const name = shown !== undefined && (added!.brandName || shown !== customModeLabel(added!.brand!)) ? shown : incoming.name ?? incoming.id;
-  return { added: { input: r.input, name, modes: r.modes.map((m) => m.name), updated: r.updated, recolored: r.recoloredPalettes,
-    kept: [...(keptName === undefined ? [] : [START_COPY.keptName(keptName)]), ...r.kept.map((s) => settingLine(s))], notKept: r.notKept.map((s) => settingLine(s)), brought: r.brought.map((s) => settingLine(s)), dropped: r.dropped } };
+  return { added: { input: r.input, name, modes: [...r.modes, ...r.generated].map((m) => modeLabel(m.appearance)), updated: r.updated, recolored: r.recoloredPalettes,
+    kept: [...(keptName === undefined ? [] : [START_COPY.keptName(keptName)]), ...r.kept.map((s) => settingLine(s))], notKept: r.notKept.map((s) => settingLine(s)), brought: r.brought.map((s) => settingLine(s)), dropped: droppedSet(r.dropped).filter((d) => d.field !== 'name') } };
 };
 
 /** The result screen's rows for the fields the brand's modes could not hold, one line each, in the engine's order.

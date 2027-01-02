@@ -206,14 +206,26 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     const h = halfOf(preset);
     return !!h && 'spring' in h.easing;
   };
+  // A track that starts after another (Q-MH1 A, #1756) binds that step's variable in place of its preset's delay. A
+  // reduced entry does not wait for another track.
+  const afterOf = (tr: MotionTrack, slot: 'duration' | 'duration-reduced'): { delay: string; delayMs: number } | null => {
+    if (!tr.after || slot !== 'duration') return null;
+    tree ??= buildTree(theme).tree;
+    const node = at(tree, `${root}.motion.${tr.after}`);
+    const ms = node ? msOf(deref(tree, node)?.$value) : undefined;
+    if (ms === undefined) throw new Error(`figma animation styles: track '${tr.element}.${tr.property}' starts after '${tr.after}', which has no time in milliseconds`);
+    return { delay: nsName(root, `motion/${tr.after.split('.').join('/')}`), delayMs: ms };
+  };
   const entryOf = (tr: MotionTrack, kind: AnimationEntryKind, durationSlot: 'duration' | 'duration-reduced'): AnimationEntryRow => ({
     kind, element: tr.element, preset: tr.preset,
     duration: presetVariable(root, tr.preset, durationSlot),
-    // A reduced entry keeps no delay and no spring (Q-MH6 A, #1756): a preset eased by a spring takes its default curve
-    // role's variable, and a preset with a delay binds no delay variable and is written 0.
+    // A reduced entry keeps no spring (Q-MH6 A, #1756): a preset eased by one takes its default curve role's variable.
+    // It keeps no delay either: a preset's delay is written 0 (all but `hold`), and so is the delay of a track that
+    // starts after another, whatever its preset says.
     easing: durationSlot === 'duration-reduced' && springOf(tr.preset) ? nsName(root, `motion/easing-role/${reducedEasingRole(tr.preset.split('.')[0]!, tr.preset.endsWith('.exit'))}`) : presetVariable(root, tr.preset, 'easing'),
-    delay: dropsDelay(tr.preset, durationSlot) ? '' : presetVariable(root, tr.preset, 'delay'),
-    delayMs: dropsDelay(tr.preset, durationSlot) ? 0 : delayMsOf(tr.preset),
+    delay: durationSlot === 'duration-reduced' && (tr.after || dropsDelay(tr.preset, durationSlot)) ? '' : presetVariable(root, tr.preset, 'delay'),
+    delayMs: durationSlot === 'duration-reduced' && (tr.after || dropsDelay(tr.preset, durationSlot)) ? 0 : delayMsOf(tr.preset),
+    ...afterOf(tr, durationSlot),
     ...(kind === 'slide' || kind === 'travel' ? { ...(tr.distance ? { distance: distanceOf(tr) } : {}), ...(tr.from ? { from: tr.from } : {}) } : {}),
     ...(kind === 'scale' && tr.scale !== undefined ? { scale: tr.scale } : {}),
   });

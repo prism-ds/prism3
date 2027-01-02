@@ -14,9 +14,13 @@
  *
  * AN EXAMPLE (`specimen`) is the documented set's, but not the words somebody types on it (#6886, owner decision 2026-12-29). No build
  * writes a word on one, so words its component doesn't have are a person's, on a sheet of any age (`examplesRead`). What it shows
- * otherwise, its variant and what is switched on, stays the set's.
+ * otherwise, its variant and what is switched on, stays the set's. The one exception is a right-to-left set's example, which says the sample
+ * Arabic in place of its component's words (#7135): there the sample is Prism3's, and the component's own word is a person's.
+ * And where Prism3 set the part inside an example, Checkbox's box in a state (`setPart`), that part in any other is a person's.
  */
+import { RTL_SAMPLES } from './rtl-samples';
 import { fnv, type SgNode } from './style-guide';
+import { coordPairs, currentDefId, renameCoordinate, sourceIdOf } from '@prism3/engine';
 
 /** One thing a copy shows: the `at`th instance on the sheet, what of it, and its value. `listed`: Figma lists that field there. */
 export interface Shown { readonly at: number; readonly what: string; readonly value: string; readonly listed: boolean }
@@ -50,13 +54,42 @@ const exampleMarks = (sheet: SgNode): string[] => examplesOn(sheet).map((n) => {
 const EXAMPLES_KEY = 'docExamples';
 type Data = { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void };
 export const recordExamples = (sheet: unknown): void => (sheet as Data).setSharedPluginData?.('prism3', EXAMPLES_KEY, [...new Set(exampleMarks(sheet as SgNode))].join());
-/** Whether somebody typed on an example: `edited`, its words aren't its component's; `unsure`, it can't be laid beside its component,
+/** The same for one example, as soon as its words are written: what is typed on it after that is then somebody's. */
+export const recordExample = (sheet: unknown, example: unknown): void => {
+  const had = ((sheet as Data).getSharedPluginData?.('prism3', EXAMPLES_KEY) ?? '').split(',').filter(Boolean);
+  (sheet as Data).setSharedPluginData?.('prism3', EXAMPLES_KEY, [...new Set([...had, ...exampleMarks(example as SgNode)])].join());
+};
+/** The part in a copy or a variant that has these properties as its own, the first. */
+export const partWith = (n: unknown, props: readonly string[]): SgNode | undefined =>
+  ((n as SgNode | undefined)?.findAll?.((x) => { const own = (x as SgNode).type === 'INSTANCE' ? get(x as SgNode, 'componentProperties') as Props | undefined : undefined; return !!own && props.every((p) => own[p]?.type === 'VARIANT'); }) as SgNode[] | undefined)?.[0];
+const pairsOf = (v: Readonly<Record<string, string>>): string => Object.entries(v).map((x) => x.join('=')).join(', ');
+/** On an example: what Prism3 set on the part inside it, and which component that part is. */
+const PART_KEY = 'docExamplePart';
+/** Set the part inside an example, and record it with nothing between the two. Throws where there is none or Figma won't. */
+export const setPart = (example: unknown, of: string, to: Readonly<Record<string, string>>): void => {
+  const part = partWith(example, Object.keys(to)) as unknown as { setProperties(p: Readonly<Record<string, string>>): void };
+  part.setProperties(to);
+  (example as Data).setSharedPluginData?.('prism3', PART_KEY, JSON.stringify([of, pairsOf(to)]));
+};
+/** Whether somebody changed that part. One its component no longer has went with the component. What was set and what is there are both read by the
+ *  names used now, since an update that renames a value renames it on the copies too, and the file may not have had that update yet. */
+const partChanged = (example: SgNode, main: SgNode | undefined): boolean => {
+  const raw = (example as Data).getSharedPluginData?.('prism3', PART_KEY);
+  if (!raw) return false;
+  const [of, was] = JSON.parse(raw) as [string, string], now = (v: string): string => renameCoordinate(currentDefId(of), v).key;
+  const ways = [was, now(was)].map((v) => coordPairs(v).map(([k]) => k)), keys = ways.find((w) => partWith(example, w));
+  if (!keys) return ways.some((w) => !!partWith(main, w));
+  const has = get(partWith(example, keys), 'componentProperties') as Props;
+  return now(pairsOf(Object.fromEntries(keys.map((k) => [k, String(has[k].value)])))) !== now(was);
+};
+/** Whether somebody typed on an example, or changed the part Prism3 set in it: `edited`, its words aren't its component's; `unsure`, it can't be laid beside its component,
  *  and nothing says its words are the ones drawn. */
 export const examplesRead = (sheet: SgNode, mains: Mains): Reading => {
   const all = examplesOn(sheet), marks = all.length ? exampleMarks(sheet) : [];
   const drawn = new Set(((sheet as Data).getSharedPluginData?.('prism3', EXAMPLES_KEY) ?? '').split(','));
   let out: Reading = 'same';
   for (const [i, n] of all.entries()) {
+    if (partChanged(n, mains.get(String(n.id)))) return 'edited';
     if (drawn.has(marks[i])) continue;
     const own = readCopy(n, i, mains.get(String(n.id)), false, true);
     if (own.some((s) => s.beside)) return 'edited';
@@ -69,7 +102,9 @@ export const shownOn = (sheet: SgNode, mains: Mains, bare = false): Shown[] => c
 /** One copy, read beside its component. `typed`: only its words, for an example. */
 const readCopy = (inst: SgNode, at: number, main: SgNode | undefined, bare: boolean, typed = false): (Shown & { readonly beside: boolean })[] => {
   const out: (Shown & { beside: boolean })[] = [];
-  const parent = get(main, 'parent') as SgNode | undefined, of = parent?.type === 'COMPONENT_SET' ? parent : main, defs = (get(of, 'componentPropertyDefinitions') ?? {}) as Defs, part = String(get(of, 'name')).startsWith('_Doc');
+  const parent = get(main, 'parent') as SgNode | undefined, of = parent?.type === 'COMPONENT_SET' ? parent : main, defs = (get(of, 'componentPropertyDefinitions') ?? {}) as Defs, name = String(get(of, 'name')), part = name.startsWith('_Doc'), turned = sourceIdOf(name) !== name;
+  /** What an example should say where its component says `v`. */
+  const due = (v: unknown): unknown => (typed && turned && Object.prototype.hasOwnProperty.call(RTL_SAMPLES, String(v)) ? RTL_SAMPLES[String(v)] : v);
   // A host that lists nothing had the copy read whole, by the forms before too.
   const listed = new Map<string, Set<string>>(), lists = Array.isArray(get(inst, 'overrides'));
   const say = (n: SgNode, field: string, what: string, value: unknown, b: SgNode | undefined): void => { out.push({ at, beside: !!b, what, value: JSON.stringify(value) ?? '', listed: !lists || !!listed.get(String(n.id))?.has(field) }); };
@@ -79,12 +114,12 @@ const readCopy = (inst: SgNode, at: number, main: SgNode | undefined, bare: bool
       for (const o of (get(a, 'overrides') ?? []) as { id: string; overriddenFields: readonly string[] }[]) listed.set(String(o.id), new Set([...(listed.get(String(o.id)) ?? []), ...o.overriddenFields]));
       const mine = (get(a, 'componentProperties') ?? {}) as Props;
       const usual = new Map<string, unknown>(top ? Object.entries(defs).map(([k, d]) => [idOf(k), d.defaultValue]) : Object.entries((get(b, 'componentProperties') ?? {}) as Props).map(([k, p]) => [idOf(k), p.value]));
-      for (const [k, p] of Object.entries(mine)) if ((typed ? p.type === 'TEXT' : p.type !== 'INSTANCE_SWAP') && (p.type !== 'VARIANT' || !top || part) && usual.get(idOf(k)) !== p.value) say(a, 'componentProperties', k, p.value, b);
+      for (const [k, p] of Object.entries(mine)) if ((typed ? p.type === 'TEXT' : p.type !== 'INSTANCE_SWAP') && (p.type !== 'VARIANT' || !top || part) && due(usual.get(idOf(k))) !== p.value) say(a, 'componentProperties', k, p.value, b);
       ties = new Set([...ties, ...Object.keys(mine)]);
     }
     const ref = refs(a);
     if (!top) {
-      if (a.type === 'TEXT' && !(bare && item) && !ties.has(ref.characters ?? '') && get(a, 'characters') !== get(b, 'characters')) say(a, 'characters', 'text', get(a, 'characters'), b);
+      if (a.type === 'TEXT' && !(bare && item) && !ties.has(ref.characters ?? '') && get(a, 'characters') !== due(get(b, 'characters'))) say(a, 'characters', 'text', get(a, 'characters'), b);
       if (!typed && !ties.has(ref.visible ?? '') && (get(a, 'visible') === false) !== (get(b, 'visible') === false)) say(a, 'visible', 'visible', get(a, 'visible') !== false, b);
     }
     const x = kidsOf(a), y = kidsOf(b), pair = x.length === y.length;

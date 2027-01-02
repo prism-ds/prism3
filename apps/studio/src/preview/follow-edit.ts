@@ -223,6 +223,7 @@ export const PREVIEW_HEADING: Readonly<Record<string, string>> = {
   'Foreground fills': 'Foreground',
   // Type (TY1 A, #2190): the levers' Font families section became two, each titled by its lever; both reveal the
   // preview's Font families, which keeps its title.
+  Fonts: 'Font families',
   'Typeface library': 'Font families',
   'Font family for each text type': 'Font families',
   // Type (#3079): the cards hold each text type's sizes, so they reveal the preview's Scale section; the weights behind

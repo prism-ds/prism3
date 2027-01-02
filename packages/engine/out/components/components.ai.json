@@ -5250,7 +5250,8 @@
         "implementation": [
           "Nest this from Checkbox.Row rather than redrawing the box per host",
           "Let the host row expose selection and state and follow its size, so the nested control tracks the row",
-          "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas"
+          "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas",
+          "Fill the box when it is disabled, checked or not: the disabled border can match the one at rest, so a border alone does not show that the box is out of use"
         ],
         "contentGuidelines": "The atom has no copy of its own; all label, helper and error text belongs to the row and the group that compose it."
       },
@@ -5881,7 +5882,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Outlined radio ring; dot and action color on select. Nested by a radio row; no label.",
-      "description": "The atomic radio control — the painted circle with its inner selection dot and its focus ring, and nothing else. Nested by the labeled Radio.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. A constant-weight outlined ring (no fill) at both selections that recolors on select — a neutral edge when unchecked, the action color when checked — with an inner filled circle, half the ring's diameter unless the brand sets a larger radio dot, also appearing on select, never a filled disc. Carries the two-value selection axis (unchecked / checked) whose dot is a real part gated on the coordinate, and the 2px control border.",
+      "description": "The atomic radio control — the painted circle with its inner selection dot and its focus ring, and nothing else. Nested by the labeled Radio.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. A constant-weight outlined ring (no fill, except the gray one it takes when disabled) at both selections that recolors on select — a neutral edge when unchecked, the action color when checked — with an inner filled circle, half the ring's diameter unless the brand sets a larger radio dot, also appearing on select, never a filled disc. Carries the two-value selection axis (unchecked / checked) whose dot is a real part gated on the coordinate, and the 2px control border.",
       "props": [
         {
           "name": "checked",
@@ -5906,7 +5907,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "The disabled skin — a contrast-exempt border/dot treatment. Set on the host, followed here."
+          "description": "The disabled skin — a contrast-exempt fill/border/dot treatment. Set on the host, followed here."
         },
         {
           "name": "validation",
@@ -5987,6 +5988,7 @@
           "Nest this from Radio.Row rather than redrawing the circle per host",
           "Let the host row expose selection and state and follow its size, so the nested control tracks the row",
           "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas",
+          "Fill the circle when it is disabled, selected or not: the disabled border can match the one at rest, so a border alone does not show that the radio is out of use",
           "Let the inner circle and the ring recolor carry the selection; the ring border stays constant in weight across states, taking the action color (not a thicker stroke) on select"
         ],
         "contentGuidelines": "The atom has no copy of its own; all label, helper and error text belongs to the row and the group that compose it."

@@ -45,7 +45,8 @@ import { badgeParts, badgeSum } from './state/update-file';
 import { activitySteps, fileHistory, onRunsKeptHere, runsKeptHere, kindOf, ENDING_COPY, OP_TITLE, ROW_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { startSaid, startEnded, startStepOf, NOTHING_DONE, stepsShown, type StartDone, type StartRead } from './state/start-steps';
 import { starterToAdd } from './state/starter-set';
-import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
+import { agentLinkOff, agentNotAwaited, agentOpensUpdates } from './shell/start-agent';
+import { openUpdateFile, updatesShown, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
 import type { BrandMovedLend } from './shell/brand-moved';
@@ -117,7 +118,7 @@ import {
   firstRun, setCurrentMode, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
   subscribe, invalidate, refusals, postedInput, sessionBrandWords, putInput, editWithUndo,
   type Mode,
-  bringModeNames, earlierModeNames, modesPosted,
+  bringModeNames, earlierModeNames, modesPosted, dropTypedNames,
 } from './state/store';
 import { brandWords, mergeWords } from './state/report';
 
@@ -523,7 +524,7 @@ const summaryRead = (): SummaryRead | null => {
     last: lastChange(history?.runs ?? [], history?.you ?? '', runsKeptHere()) };
 };
 const startLend = (): StartLend => ({
-  noted: (notes) => { noteUpdated(message('imported-brand-updated', [notes], closeMigratedNote)); syncErrorBar(); },
+  noted: (notes, look) => { noteUpdated(message('imported-brand-updated', [notes, look], closeMigratedNote)); syncErrorBar(); },
   ...(PRISM3_HOST === 'figma' ? { summary: { read: summaryRead, saved: () => lastApplied ?? brandState, openComponents: () => setPage('components') } } : {}),
   host: commit.isFigma ? 'figma' : 'web',
   themed: () => fileThemed,
@@ -543,7 +544,7 @@ const startLend = (): StartLend => ({
   open: () => !firstRun(),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
-  ...(PRISM3_HOST === 'figma' ? { agent: { read: () => host.agentSeen, connect: (on) => commit.setAgentLink(on), openList: () => commit.openAgentApps() } } : {}),
+  ...(PRISM3_HOST === 'figma' ? { agent: { read: () => host.agentSeen, connect: (on) => { linkPressed(on); commit.setAgentLink(on); }, openList: () => commit.openAgentApps() } } : {}),
   ...(PRISM3_HOST === 'figma' ? { steps: {
     shown: startWaits,
     read: startRead,
@@ -602,6 +603,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   const prev = host;
   host = reduce(prev, m);
   if (PRISM3_HOST === 'figma') startAgentWorks(!!host.agentWrite && SETS_UP.has(host.agentWrite.cmd));   // #6310 (Q-ST2 A)
+  // #6310 (Q-AG3 B): the one time Updates opens by itself, for a person who began from Start's card.
+  if (PRISM3_HOST === 'figma' && m.kind === 'agent-started' && m.writes && SETS_UP.has(m.cmd) && agentOpensUpdates()) openWhenNotTyping();
+  if (PRISM3_HOST === 'figma' && m.kind === 'agent-link-state' && !m.state.on) { turnedOff = false; agentLinkOff(); }
   // #2879: any answer to the restore ends "Reading this file"; the library answer opens its home below.
   if (home?.kind === 'reading' && (m.kind === 'restore-input' || m.kind === 'restore-input-error' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-library')) home = null;
   // #4469: Export manifest's answer, downloaded as it lands. DRAFT file name, for owner approval.
@@ -706,14 +710,17 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // brand the engine refuses is no last save and Reset falls back to the last load. Held or loaded, it is the file's.
   // The bar's Reset tile is drawn all the time (owner decision B), so a seed repaints it: a held read changes no brand.
   if (m.kind === 'restore-input' && (effect === 'loadBrand' || late)) { lastApplied = savedFrom(m.input); barChanged(); }
-  if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; heldSent = m.sent ?? 0; heldForStart = typedOnStart; hostChanged(); syncErrorBar(); }
+  if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; heldSent = m.sent ?? 0; heldForStart = typedOnStart; heldByAgent = byAgent && (!sameBrand || agentBrandAt === provenance); hostChanged(); syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
     const offStart = byAgent && firstRun();
     // #6614 (owner B): the pick is kept for the way back, and stays kept while the agent's brands replace each other untouched.
     const carry = byAgent && agentNote?.keep && agentNote.keep === undoLoad ? agentNote.keep : null;
     const keep = pickedOnStart ? stashForLoad(shownName(brandState), true) : carry;
+    // The same brand sent again (an override, #3394) is still whoever's it was; a new one by number is the agent's.
+    const wasAgents = agentBrandAt === provenance;
     loadBrand(storedInput(m.input), { kind: 'file' }, !sameBrand);
+    if (byAgent && !lastError && (!sameBrand || wasAgents)) agentBrandAt = provenance;
     if (!lastError && (offStart || keep)) {
       // Reset's Undo takes it back, so nothing an earlier reset left goes with it: not the right-to-left sets it took out of
       // the queue (#6776), nor a file brand that didn't open before this one arrived.
@@ -1599,6 +1606,8 @@ const keepThisTabs = (): void => {
  *  kept is offered on a card, never applied by itself. The main thread holds it (`apps/plugin/src/kept-edits.ts`). */
 let keptRead: { file: string; session: string; sets: readonly unknown[] } | null = null;
 subscribe('page', () => { if (page === 'start') recallOffers(); });
+// #6310: a brand chosen by hand and taken off Start is the person going on without an agent.
+if (PRISM3_HOST === 'figma') subscribe('page', () => { if (page !== 'start' && !firstRun() && provenance.origin.kind !== 'file') agentNotAwaited(); });
 /** Set once the kept work and the file's own brand have both been heard, and what is offered is known. */
 let keepReady = false;
 let notRead = false;
@@ -1671,6 +1680,8 @@ const showOffer = (o: Offer): void => {
 const resetBrand = (): void => {
   if (!canReset(brandState, provenance, lastApplied)) return;
   brandMenuOpen = false; pendingLoad = null;
+  // Before the press away settles: in the plugin the reset waits on the host, and a typed name must not be saved first.
+  dropTypedNames();
   if (commit.isFigma) { resetAsked = true; barChanged(); commit.requestSavedInput(); }
   else resetWith(null);
 };
@@ -2406,6 +2417,46 @@ let heldMigrated: Message | null = null;
 /** #6009: the held brand's number, which the host is told once it loads; 0 for the boot read. */
 let heldSent = 0;
 let migratedNote: Message | null = null;
+/** A control somebody types in. */
+const typesIn = (n: Element | null): n is HTMLElement => !!n && n.matches('textarea, [contenteditable="true"], input:not([type]), input[type="text"], input[type="search"], input[type="number"]');
+/** A press is on its way: the mouse is down, or a tap is being turned into one. A field loses the keyboard here, before the
+ *  press has reached its button. */
+let pressing = false;
+/** The person turned the link off and the host hasn't said so yet: a slow host doesn't open Updates (#6310). */
+let turnedOff = false;
+const linkPressed = (on: boolean): void => { turnedOff = !on; if (!on) agentLinkOff(); };
+// `main.ts` is imported with no window too (#5013).
+if (PRISM3_HOST === 'figma' && typeof window !== 'undefined') {
+  window.addEventListener('mousedown', () => { pressing = true; }, true);
+  for (const t of ['mouseup', 'dragend'] as const) window.addEventListener(t, () => { pressing = false; }, true);
+  window.addEventListener('p3-agent-link', (e) => linkPressed((e as CustomEvent<{ on: boolean }>).detail.on));
+}
+/** How long after a press the host has to answer it: one that turned the link off is heard before Updates looks. */
+const PRESS_ANSWER_MS = 500;
+/** #6310 (Q-AG3 B): Updates holds the page and takes the keyboard, so while somebody is typing it stays shut, the rail
+ *  showing the run, and opens when they leave the field. Leaving by a press waits for that press to do its own job first. */
+const openWhenNotTyping = (): void => {
+  const field = document.activeElement;
+  if (!typesIn(field)) { openUpdateFile(); return; }
+  field.addEventListener('blur', () => {
+    const since = updatesShown();
+    const look = (): void => {
+      // A second press on its way is waited for as the first was: the click runs in the same turn as `mouseup`, so a
+      // timer set there comes after it.
+      if (pressing) { window.addEventListener('mouseup', () => setTimeout(look, PRESS_ANSWER_MS), { once: true, capture: true }); return; }
+      // Opened meanwhile, or the link off: there is nothing left to open.
+      if (updatesShown() === since && !turnedOff && host.agentSeen?.on !== false) openWhenNotTyping();
+    };
+    if (!pressing) { setTimeout(look, 0); return; }
+    window.addEventListener('mouseup', () => setTimeout(look, PRESS_ANSWER_MS), { once: true, capture: true });
+  }, { once: true });
+};
+/** #6310 (Q-AG7 A): the load that put an agent's brand on screen; it names the brand in Updates until another load or an edit. */
+let agentBrandAt: typeof provenance | null = null;
+const agentBrand = (): { readonly name: string; readonly color: string } | null => (agentBrandAt === provenance && !isDirty(brandState, provenance)
+  ? { name: shownName(brandState), color: hex(oklchToRgb(fitSrgb(brandState.primary))) } : null);
+/** #6310: the held brand is one an agent wrote, not the person's own sent back after a change of color. */
+let heldByAgent = false;
 /** #6310: the held brand waits for what was typed on Start, not for an edit. */
 let heldForStart = false;
 /** #6310: what the card says of the agent's brand on screen; `keep` is the pick it replaced, or null when it replaced none. */
@@ -2439,6 +2490,7 @@ const heldRestoreLoaded = (): void => {
     if (heldMigrated) noteUpdated(heldMigrated);
     // #6009: the host is told the panel shows the file's brand, and Undo load tells it that it is off again (#6141).
     if (heldSent) {
+      if (heldByAgent) agentBrandAt = provenance;   // an agent's own, opened from the card that held it (#6310)
       commit.postBrandTaken(heldSent);
       if (undoLoad) undoLoad = { ...undoLoad, taken: heldSent };
     }
@@ -3118,10 +3170,10 @@ let updatesOffTheme = false;
 const goToStart = (): void => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), moves: dueCovers, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, waits: runWaits || loadAsked, off: writeOff(), noBrand: noBrand(), brandLoads, savedBrand: lastApplied,
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), moves: dueCovers, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, waits: runWaits || loadAsked, off: writeOff(), noBrand: noBrand(), brandLoads, savedBrand: lastApplied, agentBrand: agentBrand(),
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
-    layersGone: host.layersGone, handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,
+    layersGone: host.layersGone, themeEdits: host.themeEdits, handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,
     rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, stopLast: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.last : null; }, runNow: runNowOf,
     panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, specsKept: host.docSettings?.specs ?? null, leads: host.specLeads, specsClean: host.specsClean, earlierClean: host.earlierClean, coverKept: host.docSettings?.cover ?? null, coverClean: host.coverClean, updatesOffError: host.updatesOffError,
     // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and

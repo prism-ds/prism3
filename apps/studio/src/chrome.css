@@ -1308,6 +1308,13 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-secfold-bad { display: inline-flex; align-items: center; gap: var(--p3-space-025); color: var(--p3-bad-text); font-size: var(--p3-fs-12); }
 /* The line over the closed groups is a section title, with a title's space under it (TY2 A). */
 /* #5484 (Q-CT1 A, Type): a fold that is one line over its lever block, whose own title that line says. */
+/* #5484 (Q-CT6): Headings and Body, each a specimen beside its name field. */
+/* The specimen's column is fixed, so both rows' labels and fields share one left edge whatever the face; a very wide
+   one is cut at the column, not let push its row over. */
+.p3-fontpair { display: grid; grid-template-columns: calc(var(--p3-space-400) + var(--p3-space-200)) minmax(0, 1fr); gap: var(--p3-space-200); align-items: start; }
+.p3-fontpair-ag { min-width: 0; overflow: hidden; white-space: nowrap; font-size: var(--p3-space-400); line-height: var(--p3-lh-compact); }
+/* The "not saved" line wraps in its column: at 380 and under, one line of it runs off the panel. */
+.p3-fontpair .p3-face-stat { white-space: normal; }
 .p3-foldbox { position: relative; }
 /* The line overhangs its own padding, so the title sits where a lever's name would and the press target stays tall. */
 .p3-boxfold { width: 100%; border-width: 0; justify-content: flex-start; gap: var(--p3-space-100); padding-inline: 0; padding-block: var(--p3-space-100); margin: calc(-1 * var(--p3-space-100)) 0; }
@@ -3432,3 +3439,7 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-start-agentdoes { margin: var(--p3-space-100) 0; padding-left: var(--p3-space-300); }
 .p3-start-check { display: inline-grid; justify-items: center; margin: 0 0 var(--p3-space-150); padding: var(--p3-space-150) var(--p3-space-300); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-md); }
 .p3-start-checknumber { font-size: calc(2 * var(--p3-fs-14)); font-variant-numeric: tabular-nums; color: var(--p3-text); }
+
+/* #6310 (Q-AG7 A): the Theme row's line for an agent's brand. */
+.p3-upd-agentline { display: flex; align-items: center; gap: var(--p3-space-075); }
+.p3-upd-agentdot { width: var(--p3-space-150); height: var(--p3-space-150); }

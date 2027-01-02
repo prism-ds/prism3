@@ -21,18 +21,27 @@
  *   take back nothing after a refused write (`wholeDraw`)           → `#5898 sweep`
  *   don't tell a refused part from a missing one (`drawAnatomy`)    → `#6136 …`
  *   read the sheets as in the right-to-left block's way             → `right to left/…`
+ *   leave the right-to-left set out of what a frame shows (`showsKey`) → `Variants/a right-to-left set that arrives`
+ *   read the sample Arabic as somebody's words (`due`, `shown-words.ts`) → `Variants/its component's words change`
+ *   read a right-to-left example's words as Prism3's whatever they say → `Variants/words typed on a right-to-left example`
+ *   draw over an edited sheet once its right-to-left set is built (`followTurned`) → `Variants/one somebody wrote on is left`
+ *   leave out `partChanged` (`shown-words.ts`)                         → `Variants/a box somebody set`
+ *   compare that part's values as they were written (`partChanged`)      → `Variants/a box whose value an update renamed`
+ *   read the sheets with `panelRead` there, which takes a brand's words for an edit → `Variants/a brand's own words stay`
+ *   drop `back` from what a draw answers (`usage-draw.ts`)           → `moved back/the sheets a right-to-left set has drawn again`
+ *   draw one whose component's updates are off                         → `Variants/a component whose updates are off`
  *   write links on sheets without asking whether they were edited   → `late links/sheets somebody edited`
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
+import { COMPONENT_RENAMES, EXAMPLE_BRANDS_JSON, brandTheme, type BrandInput, type ComponentRename } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
-import { wholeFile, type DocsHost } from './docs-shim';
-import { setInDocs } from './plan-set';
+import { arabicFiles, wholeFile, type DocsHost } from './docs-shim';
+import { setInDocs, turnedInDocs } from './plan-set';
 import { DOC_PANEL_NS, leadsPanel, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelItems, panelPrint, printV5, readPanelTag, recordBarePrints, rerecordDocPanels, usageModes, writePanelTag } from './src/doc-panel';
 import { sheetsRead, usageUnedited, writtenPlaces } from './src/usage-read';
-import { docPanelDue, drawDocPanel, leftLine, linkLate } from './src/usage-draw';
+import { docPanelDue, drawDocPanel, followTurned, leftLine, linkLate } from './src/usage-draw';
 import { planUsage } from './src/usage-plan';
 import { earlierBox, isEarlierDocs, settleEarlier, settleSheets } from './src/sheet-place';
 import { earlierIn } from './src/earlier-docs';
@@ -44,6 +53,7 @@ import { STAMP_KEY } from './src/write-components';
 import { mainsOf, shownOn } from './src/shown-words';
 import { USAGE_EDITS, editedPanels, panelsCleanCount } from './src/panel-census';
 import { persistInput } from './src/persist-figma';
+import { writeUpdatesOff } from './src/updates-off';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 let failed = 0, count = 0;
@@ -95,10 +105,25 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   const f = await file(); await f.draw();
   f.set.x = 2000;
   is([await f.due(), await movedSetsOf(new Map([['divider', f.set]]), async (id) => f.page.children.find((n: Any) => n.id === id) ?? null)], [1, ['divider']], 'moved/a set dragged away from its sheets is due');
-  await f.draw();
+  const BACK = ['The usage sheet for divider is back under its set. Somebody had moved one of the two'];
+  const followed = await f.draw();
   is([at(f.sheets()), await f.due()], [[2000, 760], 0], 'moved/and they follow it');
   f.sheets().y = 5000;
   is(await f.due(), 1, 'moved/so is one whose sheets were dragged');
+  // #7106: the run says it put them back. Mutation: `sheetsMovedByHand` giving false (`set-moved.ts`) → these; giving true → `moved back/not said again`.
+  const dragged = await f.draw();
+  is([panelItems(followed), panelItems(dragged), at(f.sheets())], [BACK, BACK, [2000, 760]], '#7106 moved back/the run says so, whichever of the two was moved');
+  is(panelItems(await f.draw()), [], '#7106 moved back/not said again, where nothing was moved');
+  // #7218's review: the set and its sheets moved to another page by a run, which leaves the mark of the page before. Mutation: `a.parent === idOf(set.parent)` out of `sheetsMovedByHand` → this.
+  const g = await file(); await g.draw();
+  const other = g.host.page('↳ Elsewhere'), moved0 = g.sheets();
+  for (const n of [g.set, moved0]) other.appendChild(n);
+  moved0.y = 5000;
+  is(panelItems(await g.draw()), [], '#7106 moved back/on another page, where a run put the two');
+  // One another set reaches is out of its place by nobody's hand.
+  box(f, 'badge', 2000, 900, 500, 300, 'COMPONENT_SET');
+  const reached = await f.draw();
+  is([panelItems(reached), at(f.sheets())[1] > 760], [[], true], '#7106 moved back/one a set reaches moves with nothing said of anybody');
 }
 {
   // The header names the brand, so one that was renamed has every component's sheets due.
@@ -532,6 +557,112 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
     s?.remove(); set.remove();
   }
   ok(n > 30 && !wrong.length, `#6887 fresh/none of ${n} components’ new sheets reads as somebody’s (${wrong.join(', ') || 'none'})`);
+}
+// ── Variants (#7135) ──
+{
+  // The part Prism3 set in an example is Prism3's as it set it, and a person's in any other state (Q3 C).
+  const f = await file('checkbox-row'), box = (e: Any): Any => e.findAll((n: Any) => n.componentProperties?.state)[0];
+  await f.draw();
+  const states = (): Any[] => f.sheets().children.find((n: Any) => n.name === 'Variants').findAll((n: Any) => n.name === 'States' && n.type === 'FRAME')[0].findAll((n: Any) => n.name === 'specimen');
+  is([new Set(states().map((e) => box(e).componentProperties.state.value)).size > 1, await sheetsRead(f.sheets())], [true, 'same'], 'Variants/the boxes Prism3 set read as nobody’s');
+  const again = await f.draw();
+  is([again.replaced, again.kept.length], [1, 0], 'Variants/and the next draw replaces them');
+  {
+    // An update renames a value, or the property, on the component and on every copy. Before the file has that update, its copies have the old name.
+    const list = COMPONENT_RENAMES as ComponentRename[], had = list.length, boxes = (): Any[] => states().map((e) => e.findAll((n: Any) => n.componentProperties?.selection)[0]), reads: string[] = [];
+    const rename = (from: string, to: string, value?: [string, string]): void => { for (const b of boxes()) b._asInstance(b.mainComponent, Object.fromEntries(Object.entries(b.componentProperties as Record<string, Any>).map(([k, p]) => (k === from ? [to, value && p.value === value[0] ? { ...p, value: value[1] } : p] : [k, p])))); };
+    list.push({ def: 'checkbox-control', kind: 'value', axis: 'selection', from: 'unchecked', to: 'off', issue: 1 }); reads.push(await sheetsRead(f.sheets()));
+    rename('selection', 'selection', ['unchecked', 'off']); reads.push(await sheetsRead(f.sheets()));
+    list.push({ def: 'checkbox-control', kind: 'axis', from: 'state', to: 'phase', issue: 1 }); reads.push(await sheetsRead(f.sheets()));
+    rename('state', 'phase'); reads.push(await sheetsRead(f.sheets()));
+    const one = f.sheets().findAll((n: Any) => n.componentProperties?.phase)[0]; one._asInstance(one.mainComponent, { ...one.componentProperties, phase: { type: 'VARIANT', value: 'hover' } }); reads.push(await sheetsRead(f.sheets()));
+    list.length = had;
+    is(reads, ['same', 'same', 'same', 'same', 'edited'], 'Variants/a box whose value an update renamed, or its property, is still Prism3’s, before that update and after, and a person’s change to it is still theirs');
+    f.sheets().remove(); await f.draw();
+  }
+  for (const [what, at, to] of [['in another state', 0, { state: 'hover' }], ['back as its component has it', 7, { selection: 'unchecked', state: 'rest' }]] as const) {
+    box(states()[at]).setProperties(to);
+    const o = await f.draw();
+    is([o.replaced, o.kept.length], [0, 1], `Variants/a box somebody set ${what}: the sheets are set aside whole`);
+  }
+}
+{
+  const plain = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor, brand = { ...plain, id: 'harbor-arabic', typography: { ...plain.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field'] } as unknown as BrandInput, files = arabicFiles(brandTheme(brand as never));
+  const rtl = (id: string): boolean => id === 'text-field';
+  const field = async (): Promise<F & { arrive(): Any; follow(): Promise<Any>; variants(): Any; kept(): Any[] }> => {
+    const host = wholeFile((f) => files[f] ?? JSON.parse(readFileSync(join(HERE, '../../packages/engine/out/figma/harbor', f), 'utf8'))), page = host.page('↳ Text field'), parts = host.page('↳ File Components');
+    host.current = page;
+    const set = setInDocs(host, page, 'text-field', brand); Object.assign(set._own, { x: 100, y: 200, width: 900, height: 400 });
+    const api = laid(host.api), opts = { names, rtl }, sheets = (): Any => page.children.find((n: Any) => readPanelTag(n)?.state === 'live');
+    return { host, page, parts, api, set, sheets, draw: () => drawDocPanel(api, set, def('text-field'), opts), due: async () => docPanelDue(api, set, planUsage(def('text-field'), { modes: (await usageModes(api)).modes, ...opts })),
+      arrive: () => { const t = turnedInDocs(host, page, 'rtl/text-field', brand); Object.assign(t._own, { x: -2000, y: 200, width: 900, height: 400 }); return t; }, follow: () => followTurned(api, 'rtl/text-field', opts),
+      variants: () => sheets().children.find((n: Any) => n.name === 'Variants'), kept: () => page.findAll((n: Any) => readPanelTag(n)?.state === 'kept') };
+  };
+  const sec = (f: { variants(): Any }): Any => f.variants().findAll((n: Any) => n.name === 'Right to left' && n.type === 'FRAME')[0], words = (n: Any): Any[] => n.findAll((t: Any) => t.type === 'TEXT'), own = (f: F, t: Any, to: string): void => { f.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = to; };
+  {
+    const f = await field(); await f.draw();
+    is([await f.due(), !!sec(f)], [0, false], 'Variants/drawn before its right-to-left set is there: no section, and not due for ever');
+    f.arrive();
+    is(await f.due(), 1, 'Variants/a right-to-left set that arrives makes the sheets due');
+    const o = await f.follow();
+    is([o?.drawn?.replaced, o?.drawn?.kept, !!sec(f), await f.due(), await sheetsRead(f.sheets()), await f.follow()], [1, [], true, 0, 'same', null], 'Variants/and they’re drawn again with it, read as nobody’s, and only once');
+    is([(await f.draw()).replaced, f.kept().length], [1, 0], 'Variants/the next draw replaces them: the sample Arabic is no edit');
+  }
+  {
+    // An update changes a word of the component: what the sheet says in Arabic is still Prism3's.
+    const f = await field(), t = f.arrive(); await f.draw();
+    for (const x of t.findAll((n: Any) => n.type === 'TEXT' && n.characters === 'Label')) x._own.characters = 'Selected option';
+    for (const s of sec(f).findAll((n: Any) => n.name === 'specimen')) for (const x of words(s)) if (x.characters === 'التسمية') x._own.characters = 'الخيار المحدد';
+    is(await sheetsRead(f.sheets()), 'same', 'Variants/its component’s words change: an example that follows them is no edit');
+  }
+  for (const [what, to] of [['their own Arabic', 'البريد'], ['the component’s English', 'Label']] as const) {
+    const f = await field(); f.arrive(); await f.draw();
+    own(f, words(sec(f).findAll((n: Any) => n.name === 'specimen')[0]).find((t: Any) => t.characters === 'التسمية'), to);
+    const o = await f.draw();
+    is([o.replaced, o.kept.length, f.kept().length], [0, 1, 1], `Variants/words typed on a right-to-left example, ${what}, are kept with the sheet`);
+  }
+  const notes: [string, (f: Awaited<ReturnType<typeof field>>) => void][] = [
+    ['a word in the table', (f) => own(f, words(f.variants()).find((t: Any) => t.characters === 'focus visible'), 'keyboard focus')],
+    ['the count', (f) => own(f, words(f.variants()).find((t: Any) => String(t.characters).startsWith('84 variants')), 'Ask the brand team.')],
+    ['a note added beside the table', (f) => { const t = f.host.node('TEXT'); Object.assign(t._own, { name: 'note', characters: 'Ours' }); f.variants()._kids.push(t); t._setParent(f.variants()); }],
+    ['an example taken out', (f) => f.variants().findAll((n: Any) => n.name === 'specimen')[5].remove()],
+    ['the sheet moved out', (f) => { const v = f.variants(); f.page.appendChild(v); }],
+  ];
+  for (const [what, edit] of notes) {
+    const f = await field(); f.arrive(); await f.draw(); edit(f);
+    const o = await f.draw();
+    is([o.replaced, o.kept.length], [0, 1], `Variants/${what}: the sheets are set aside whole`);
+  }
+  {
+    const f = await field(); await f.draw(); own(f, words(f.variants()).find((t: Any) => t.characters === 'hover'), 'pointer over');
+    const was = f.sheets().id; f.arrive();
+    is([await f.follow(), f.sheets().id === was, f.kept().length], [{ due: 'text-field' }, true, 0], 'Variants/one somebody wrote on is left as it is when its right-to-left set is built, and the component is due');
+  }
+  {
+    // A brand's own words are no edit of the sheet: it's drawn again with the right-to-left set, and they stay.
+    const f = await field(); await f.draw();
+    const own = f.sheets().findAll((n: Any) => n.name === 'Brand words: About')[0].children[0], key = Object.keys(own.componentProperties).find((k) => k.split('#')[0] === 'Description')!;
+    for (const t of words(own)) f.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`);
+    own.setProperties({ [key]: 'How our brand uses a field.' }); f.arrive();
+    const o = await f.follow();
+    is([o?.drawn?.replaced, !!sec(f), words(f.sheets()).filter((t: Any) => t.characters === 'How our brand uses a field.').length, f.kept().length], [1, true, 1, 0], 'Variants/a brand’s own words stay when its right-to-left set is built, and the sheets are drawn again with it');
+    const both = (): unknown[] => [!!f.variants().findAll((n: Any) => n.name === 'States')[0], !!sec(f), words(f.sheets()).filter((t: Any) => t.characters === 'How our brand uses a field.').length, f.kept().length], read = [await sheetsRead(f.sheets()), await f.due()];
+    const again = await f.draw();
+    is([read, both(), again.replaced, again.kept, await sheetsRead(f.sheets())], [['same', 0], [true, true, 1, 0], 1, [], 'same'], 'Variants/a brand’s words and Variants on one component: read as nobody’s edit, not due, and drawn again with both there');
+  }
+  {
+    // #7135 with #7106: the sheets somebody dragged are drawn again by a build, not by Update file, and it says they went back.
+    const f = await field(); await f.draw(); f.sheets().y = 5000; f.arrive();
+    const o = await f.follow();
+    is([panelItems(o?.drawn), at(f.sheets()), !!sec(f)], [['The usage sheet for text-field is back under its set. Somebody had moved one of the two'], [100, 760], true], '#7106 moved back/the sheets a right-to-left set has drawn again say so too');
+    const g = await field(); await g.draw(); g.arrive();
+    is(panelItems((await g.follow())?.drawn), [], '#7106 moved back/and say nothing where nobody moved them');
+  }
+  {
+    const f = await field(); await f.draw(); writeUpdatesOff(f.set, 'designer');
+    const was = f.sheets().id; f.arrive();
+    is([await f.follow(), f.sheets().id === was], [null, true], 'Variants/a component whose updates are off is left alone when its right-to-left set is built');
+  }
 }
 console.log(failed ? `\n${failed} FAILED of ${count}` : `\n✅ ALL PASS — ${count} assertions executed`);
 if (failed) process.exit(1);
