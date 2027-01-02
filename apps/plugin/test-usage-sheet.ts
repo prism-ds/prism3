@@ -31,6 +31,10 @@
  *   draw a Variants sheet with nothing on it, or leave one out  → `every/no planned word is left undrawn`, `every/Variants is there`
  *   never move a property down                                  → `table/…`, `every/each table is 1560 wide`
  *   draw every cell's four lines                                → `draw/a line between all cells`
+ *   move no row, or say nothing of what else is different          → `rules/…`
+ *   switch a part where no layer shows it                          → `every/each value of each property`, `rules/a part the default doesn’t have`
+ *   switch a part on beside the others, or leave one out           → `rules/each part…`, `every/each value of each property`
+ *   leave a part's row plain, or tint one that is on by default    → `every/a cell is tinted`
  *   type how many variants there are                            → `table/In this set`
  *   take a right-to-left example from the left-to-right set     → `rtl/…: every example is the right-to-left set’s`
  *   leave the script's mode, or the sample Arabic, off a copy   → `rtl/…: in Arabic`
@@ -49,7 +53,8 @@ import { codeRuns, familyRef, leadsPanel, panelFamily, usageModes, wholeDraw } f
 import { badgePart, ensureDocsParts, headerPart, rowPart, sectionPart, stagePart, textPart } from './src/docs-parts';
 import { linkedDefs, planUsage, type UsagePlan } from './src/usage-plan';
 import { drawUsage, memberFor, usageExamples, type UsageContext } from './src/usage-sheet';
-import { arrange } from './src/variant-table';
+import { arrange, scaleOf, tableOn } from './src/variant-table';
+import { partsOf, propertyOf } from './src/other-variants';
 import { RTL_SAMPLES } from './src/rtl-samples';
 import { RTL_CHOICES } from '@prism3/engine/components';
 
@@ -128,7 +133,7 @@ for (const d of componentDefs) {
   const p = planUsage(def('button'), { modes: ['light', 'dark'], names, rtl: (id) => id === 'button' });
   is(p.sheets.map((s) => [s.id, s.notes.map((n) => n.title), s.sections.map((x) => x.title)]), [
     ['overview', ['About', 'When to use', 'When not to use', 'Last changed'], ['At a glance', 'Anatomy', 'Properties', 'In this family', 'Built from', 'Used in', 'Related']],
-    ['variants', ['In this set'], ['Sizes', 'States', 'Right to left']],
+    ['variants', ['In this set'], ['Sizes', 'States', 'Optional parts', 'Inset', 'Right to left']],
     ['guidance', ['How to use it', 'Right to left'], ['Do and Don’t', 'Accessibility', 'Content']],
   ], 'plan/Button: the approved drawings’ three sheets, in their order');
   ok(p.sheets[2].notes[1].text.includes('Use `rtl/button` on right-to-left pages.'), 'plan/right to left: the set to use is named where the brand has one');
@@ -153,7 +158,7 @@ for (const d of componentDefs) {
   const states = planUsage(bare, { names }).sheets[0].sections.find((x) => x.id === 'states');
   is([states?.line, states?.rows, states?.stages], ['Not a property in Figma.', [{ name: 'States', text: 'rest · hover · pressed · pending · focus visible · disabled · read only' }], undefined], 'rows/a set with no states in Figma, its own or a part’s, names them in words');
   const inside = planUsage(def('switch-row'), { names, rtl: (id) => id === 'switch-row' });
-  is([inside.sheets[0].sections.some((x) => x.id === 'states'), inside.sheets[1].sections.slice(1).map((x) => x.line)], [false, ['Each selection in each state. Pending and read only exist in code only. In code, a disabled one’s label dims too.', 'The rtl/switch-row set, in rest and disabled. The other states look as they do left to right.']], 'plan/a set whose part inside has the states shows them on Variants, and says what is in code only');
+  is([inside.sheets[0].sections.some((x) => x.id === 'states'), inside.sheets[1].sections.filter((x) => x.id === 'states' || x.id === 'rtl').map((x) => x.line)], [false, ['Each selection in each state. Pending and read only exist in code only. In code, a disabled one’s label dims too.', 'The rtl/switch-row set, in rest and disabled. The other states look as they do left to right.']], 'plan/a set whose part inside has the states shows them on Variants, and says what is in code only');
   ok(['pagination', 'breadcrumbs'].every((id) => !planUsage(def(id), { names }).sheets.some((s) => s.sections.some((x) => x.id === 'states'))), 'plan/a set that has no states of its own doesn’t show its items’');
 }
 
@@ -216,7 +221,7 @@ const colorOf = (n: Any, h = F.host): string | undefined => h.vars.find((v) => v
   const one = cells(rows[0])[0];
   is([one.dashPattern, boundTo(one.strokes[0].boundVariables.color.id), boundTo(one.boundVariables.strokeTopWeight?.id), boundTo(one.boundVariables.paddingLeft?.id)], [[4, 4], 'color/border/primary', 'border-width/hairline', 'space/200'], 'draw/the line and the space beside an example are the brand’s');
   ok(table.width === 1560 && rows.every((r) => r.children.reduce((n: number, c: Any) => n + c.width, 0) === 1560) && new Set(rows.flatMap((r) => cells(r).map((c) => c.height))).size === 1, 'draw/the table fills the column, and its rows are one height');
-  ok(texts(variants).includes('576 variants: 3 appearances, 2 surfaces, 2 insets, 3 sizes, 6 states, leading icon, trailing icon.\nNot shown here: inset, leading icon, trailing icon.'), 'draw/In this set: counted from the set, and what no table shows is named');
+  ok(texts(variants).includes('576 variants: 3 appearances, 2 surfaces, 2 insets, 3 sizes, 6 states, leading icon, trailing icon.'), 'draw/In this set: counted from the set, and nothing is left out');
   const tabs = (s: Any): string[] => s.findAll((n: Any) => /^Tab \d+$/.test(n.name) && n.visible).map((t: Any) => `${t.children[0].visible ? '●' : ''}${t.children[1].characters}`);
   is(f.children.map(tabs), [['●Overview', 'Variants', 'Guidance'], ['Overview', '●Variants', 'Guidance'], ['Overview', 'Variants', '●Guidance']], 'draw/tabs name the three sheets, and the dot is on this one');
   const linked = layers(f).filter((n) => n._own?._links?.length).flatMap((n) => n._own._links.map((l: Any) => [String(n.characters).slice(l.start, l.end), l.to.value]));
@@ -347,16 +352,32 @@ const undrawn = (plan: UsagePlan, frame: Any): string[] => {
   is(way([two, four], [six], 700), [[], ['surface', 'look', 'state'], [1080]], 'table/a piece too wide for half: the surfaces go down last');
   is([way([sizes], [], 320), way([sizes], [], 800)], [[['size'], [], [520, 520, 520]], [[], ['size'], [1400]]], 'table/sizes across, and down where a piece is as wide as a question with its tiles');
 }
+{
+  // The rules, on sets made up here.
+  const on = (all: Record<string, string>[], switches: { name: string; on: boolean }[] = []): Any => ({ base: all[0], all, switches }), tab = (x: Any): Any => x.tables[0];
+  const text = on([{ look: 'filled', inset: 'none' }, { look: 'text', inset: 'none' }, { look: 'text', inset: 'flush' }]);
+  is([tab(propertyOf(text, 'inset')).where, propertyOf(text, 'inset')!.line], [{ look: 'text' }, 'Shown on look text, the nearest to the default that has every one.'], 'rules/a value the default lacks moves the whole row to where each is');
+  const split = on([{ by: 'a', style: 'black' }, { by: 'a', style: 'white' }, { by: 'b', style: 'blue' }]), near = tab(propertyOf(split, 'style')).cols[0];
+  is(near.values.map((v: string) => [near.cases[v].name, near.cases[v].where]), [['black', { style: 'black' }], ['white', { style: 'white' }], ['blue · b', { style: 'blue', by: 'b' }]], 'rules/no place has them all: each at its nearest, and its name says what else is different');
+  is([propertyOf(on([{ a: '1' }]), 'a'), propertyOf(on([{ a: '1' }]), 'gone'), partsOf(on([{ a: '1' }]), undefined)], [null, null, null], 'rules/nothing to choose or switch: no table');
+  const p = partsOf(on([{ size: 'm', lead: 'false' }, { size: 's', lead: 'true' }], [{ name: 'head', on: true }, { name: '↳ close', on: false }]), 'size')!, rows = tab(p).rows[0];
+  is(rows.values.map((v: string) => { const c = rows.cases[v]; return [c.name, c.where, c.on, !!c.tint]; }), [['lead: on', { lead: 'true' }, {}, true], ['head: off', {}, { head: false }, false], ['close: on', {}, { head: true, '↳ close': true }, true], ['all on', { lead: 'true' }, { head: true, '↳ close': true }, true]], 'rules/each part the other way by itself, one inside another with it, then all on');
+  const far = tab(partsOf(on([{ tone: 'info', edge: 'a' }, { tone: 'neutral', edge: 'a' }], [{ name: 'dot', on: false, at: { tone: 'neutral', edge: 'a' } }] as Any), undefined)!).rows[0];
+  is([far.cases['0'].name, far.cases['0'].where, far.cases['0'].on], ['dot: on · neutral', { tone: 'neutral' }, { dot: true }], 'rules/a part the default doesn’t have is shown on the nearest variant that has it');
+  const big = on([{ v: 'a' }]), tall = (h: number): number => scaleOf(tableOn(big.base, { cols: [{ prop: 'v', values: ['a'] }], rows: [] }, () => ({ height: h, width: 10 } as Any)));
+  is([tall(320), tall(640)], [1, 0.5], 'rules/a piece taller than 320 is drawn at the scale that makes it so');
+}
 /** A variant's name, read as its values. */
 const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.split(', ').map((x) => x.split('=')));
 {
   // Against the set itself, for every component: nothing here reads the plan.
-  const wrong: string[] = [], odd: string[] = [], unsaid: string[] = [], wide: string[] = []; let grids = 0;
+  const wrong: string[] = [], odd: string[] = [], unsaid: string[] = [], untrue: string[] = [], wide: string[] = []; let grids = 0;
   for (const x of leads) {
     const set = setInDocs(F.host, F.page, x.id, F.brand), all = set.children.map((m: Any) => valuesOf(m.name)) as Record<string, string>[], many = (k: string): string[] => [...new Set(all.map((v) => v[k]))].filter(Boolean);
     for (const m of set.children) m._own.width = 320;
     const plan = planUsage(x, { modes, names }), f = (await drawUsage(F.host.api, F.parts, set, { ...plan, sheets: plan.sheets.filter((y) => y.id === 'variants') }, ctx())).frame as Any, has = f.children.length === 1;
-    if (has !== (many('size').length > 1 || many('state').length > 1)) odd.push(x.id);
+    const switched = Object.entries((set.componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue?: unknown }>).filter(([, d]) => d.type === 'BOOLEAN');
+    if (has !== (switched.length > 0 || Object.keys(all[0]).some((k) => many(k).length > 1))) odd.push(x.id);
     const shown = f.findAll((n: Any) => n.name === 'States')[0]?.findAll((n: Any) => n.name === 'specimen').map((n: Any) => valuesOf(n.mainComponent.name)) as Record<string, string>[] | undefined;
     if (many('state').length > 1) {
       grids++;
@@ -364,18 +385,25 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
       const want = [...new Set(all.map(key))].sort(), got = (shown ?? []).map(key).sort();
       if (JSON.stringify(want) !== JSON.stringify(got)) wrong.push(`${x.id}: ${got.length} of ${want.length}`);
     }
-    for (const t of f.findAll((n: Any) => n.name === 'Table')) { if (t.width !== 1560) wide.push(x.id); for (const c of t.findAll((n: Any) => n.name === 'Example')) if (c.width < 336) wide.push(x.id); }
-    // What the sheet says it leaves out, against the variants its tables hold: none of these is read from the plan.
+    for (const t of f.findAll((n: Any) => n.name === 'Table')) { if (t.width !== 1560) wide.push(x.id); for (const c of t.findAll((n: Any) => n.name === 'Example')) if (c.width < 336 * (c.children[0]?._own.zoomed ?? 1)) wide.push(x.id); }
+    // Nothing is left out: each value of each property is on some example, each part that switches is switched once by itself, where the variant has it, and each example is
+    // what its name says. All read off the set and the copies.
     if (has) {
-      const on = f.findAll((n: Any) => n.name === 'specimen').map((n: Any) => valuesOf(n.mainComponent.name)) as Record<string, string>[], left = Object.keys(all[0]).filter((k) => new Set(on.map((v) => v[k])).size < many(k).length), line = texts(f).join('\n').match(/Not shown here: (.*)\./)?.[1].split(', ') ?? [];
-      const parts = Object.entries((set.componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue?: unknown }>).filter(([, d]) => d.type === 'BOOLEAN' && !d.defaultValue).map(([k]) => k.replace(/#.*$/, '').replace(/^↳\s*/, ''));
-      const flat2 = (xs: string[]): string => [...new Set(xs.map(flat))].sort().join();
-      if (flat2([...left, ...parts]) !== flat2(line)) unsaid.push(`${x.id}: says ${line.join(', ')}; leaves out ${[...left, ...parts].join(', ')}`);
+      const copies = f.findAll((n: Any) => n.name === 'specimen') as Any[], on = copies.map((n) => valuesOf(n.mainComponent.name)) as Record<string, string>[];
+      const bare = Object.keys(all[0]).filter((k) => new Set(on.map((v) => v[k])).size < many(k).length);
+      const flipped = (k: string, d: { defaultValue?: unknown }): boolean => copies.some((c) => c.componentProperties[k].value !== d.defaultValue && c.findAll((n: Any) => n.componentPropertyReferences?.visible === k).length > 0 && switched.filter(([o, e]) => o !== k && !(k.startsWith('↳') && !o.startsWith('↳')) && c.componentProperties[o].value !== e.defaultValue).length === 0);
+      bare.push(...switched.filter(([k, d]) => !flipped(k, d)).map(([k]) => k));
+      if (bare.length || texts(f).some((t) => t.includes('Not shown here'))) unsaid.push(`${x.id}: ${bare.join(', ')}`);
+      for (const c of f.findAll((n: Any) => n.name === 'Example' && n.children.length)) {
+        const off = switched.some(([k, d]) => !d.defaultValue && c.children[0].componentProperties[k].value), slot = Object.entries(valuesOf(c.children[0].mainComponent.name)).some(([k, v]) => v === 'true' && all[0][k] === 'false');
+        if ((colorOf(c) === 'color/foreground/brand-subtle') !== (off || slot)) untrue.push(x.id);
+      }
     }
     set.remove(); f.remove();
   }
-  is(unsaid, [], 'every/each sheet names exactly the properties and parts none of its examples shows');
-  is(odd, [], 'every/Variants is there for each set with more than one size or state, and for no other');
+  is(unsaid, [], 'every/each value of each property is shown, and each part switched by itself: no sheet says anything is left out');
+  is([...new Set(untrue)], [], 'every/a cell is tinted where a part that is off by default is on, and nowhere else');
+  is(odd, [], 'every/Variants is there for each set with a property to choose or a part to switch, and for no other');
   ok(grids > 0 && !wrong.length, `every/each table holds every value in every state its set has, once, on each surface (${wrong.join('; ') || grids})`);
   is([...new Set(wide)], [], 'every/each table is 1560 wide, and a field fits in every cell');
 }
@@ -413,12 +441,12 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
     ok(f.children[1].children[1].children[1].children.at(-1) === sec && !misses.length, `rtl/${id}: the section is the last on Variants, with nothing missed (${misses.join('; ')})`);
   }
   const { f } = await draw('text-field'), line = texts(secOf(f));
-  ok(line.includes('The rtl/text-field set. It has rest, filled and disabled; the other states look as they do left to right.') && texts(f).some((t) => t.includes('\n36 more in rtl/text-field.')), 'rtl/the section says which set and states these are, and the count names it too');
+  ok(line.includes('The rtl/text-field set. It has rest, filled and disabled; the other states look as they do left to right. Tinted rows are parts that are off by default.') && texts(f).some((t) => t.includes('\n36 more in rtl/text-field.')), 'rtl/the section says which set and states these are, and the count names it too');
   const none = await draw('text-field', false);
   ok(!secOf(none.f) && none.f.children.length === 3 && !none.misses.length && !texts(none.f).some((t) => t.includes('more in rtl/')), 'rtl/the set isn’t in the file: no section, and nothing missed');
   const has = (id: string, r?: (x: string) => boolean | undefined): string[] => { const v = planUsage(def(id), { names, rtl: r }).sheets.find((s) => s.id === 'variants')!; return [...v.notes.slice(1).flatMap((n) => n.text), ...v.sections.map((s) => s.title)]; };
-  is(has('button', () => false), ['It has no set of its own. What changes is on Guidance.', 'Sizes', 'States'], 'rtl/Button, which has no such set, says where to read what changes');
-  is([has('button'), has('button', () => undefined), has('text-field')], [['Sizes', 'States'], ['Sizes', 'States'], ['Sizes', 'States']], 'rtl/a brand with no Arabic has none of it');
+  is(has('button', () => false), ['It has no set of its own. What changes is on Guidance.', 'Sizes', 'States', 'Optional parts', 'Inset'], 'rtl/Button, which has no such set, says where to read what changes');
+  is([has('button'), has('button', () => undefined), has('text-field')], [['Sizes', 'States', 'Optional parts', 'Inset'], ['Sizes', 'States', 'Optional parts', 'Inset'], ['Sizes', 'States', 'Optional parts']], 'rtl/a brand with no Arabic has none of it');
   ok(Object.values(RTL_SAMPLES).every((t) => !/[A-Za-z]/.test(t)), 'rtl/the samples hold no Latin letters');
 }
 
@@ -438,7 +466,7 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
       lost.push(...undrawn(only, f).map((w) => `${x.id}: ${w}`));
       if (v.misses.length) missed.push(`${x.id}: ${v.misses.join('; ')}`);
       // A place, a copy and a share of the names around them: typed from the largest grids, with a little over.
-      if (own > 40 + 4 * n || wrote > 300 + 45 * n) dear.push(`${x.id}: ${own} layers and ${wrote} writes for ${n} examples`);
+      if (own > 40 + 5 * n || wrote > 300 + 70 * n) dear.push(`${x.id}: ${own} layers and ${wrote} writes for ${n} examples`);
       sum.variants[0] += own; sum.variants[1] += wrote; sum.variants[2] += n;
       f.remove();
     }

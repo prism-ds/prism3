@@ -123,6 +123,11 @@ export class DocsHost {
         dead(self);
       },
       _kill: () => { raw.removed = true; },
+      /** Figma's Scale tool: the layer and all it holds, by one factor. The pictures draw it (`zoomed`). */
+      rescale: (f: number) => {
+        if (!(f >= 0.01)) throw new Error('in rescale: Expected a scale of at least 0.01');
+        host.writes++; own.zoomed = (own.zoomed ?? 1) * f; own.width = Number(own.width) * f; own.height = Number(own.height) * f;
+      },
       resize: (w: number, h: number) => {
         if (!Number.isFinite(w) || !Number.isFinite(h) || w < 0.01 || h < 0.01) throw new Error('in resize: Expected a size of at least 0.01');
         host.writes++;

@@ -502,7 +502,7 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
     ['a section renamed', (_f: F, s: Any) => { s.findAll((x: Any) => x.name === 'Properties' && x.type === 'FRAME')[0].name = 'Our properties'; }],
   ] as [string, (f: F, s: Any) => void][]) {
     const f = await file(); await f.draw(); const old = f.sheets(); let done = false;
-    f.host.wait = () => { const s = f.host.pages.flatMap((p: Any) => p.findAll((x: Any) => / usage$/.test(x.name) && x !== old && x.type === 'FRAME'))[0]; if (!done && s?.children[1]?.findAll((x: Any) => x.name === 'Accessibility').length && s.children[0].findAll((x: Any) => x.name === 'Properties').length) { done = true; act(f, s); } };
+    f.host.wait = () => { const s = f.host.pages.flatMap((p: Any) => p.findAll((x: Any) => / usage$/.test(x.name) && x !== old && x.type === 'FRAME'))[0]; if (!done && s?.children.at(-1)?.findAll((x: Any) => x.name === 'Accessibility').length && s.children[0].findAll((x: Any) => x.name === 'Properties').length) { done = true; act(f, s); } };
     await f.draw(); f.host.wait = null;
     const mine = f.sheets(), o = await f.draw();
     is([done, o.kept, mine.removed], [true, ['Divider usage (edited)'], false], `#6887 new/${what} while it is drawn: the next draw keeps it`);
