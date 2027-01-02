@@ -344,6 +344,10 @@ export const leverManifest: Lever[] = [
   { key: 'motionPersonality.presets', group: 'motion', kind: 'value', label: 'Motion presets', control: 'object',
     tip: 'Each preset\'s duration, easing and delay, as a step, role, curve or spring.',
     description: 'Each motion preset\'s duration, easing and delay, set brand-wide. A slot names a step of the duration scale, an easing role, a curve or a spring, never a number, so one edit re-times every component motion that plays on that preset.' },
+  // #1756 (Q-MH7 A) — label, tip and description are DRAFT for the owner. Its home is each preset's own row, under On phones.
+  { key: 'motionPersonality.phonePresets', group: 'motion', kind: 'value', label: 'Motion presets on phones', control: 'object',
+    tip: 'Another duration step or curve for a preset on phones.',
+    description: 'What a motion preset plays on phones, below 768px wide: another step of the duration scale, or another easing role or curve. A preset you don’t set plays the same at every width. Figma plays the preset’s own timing at every width.' },
   // ---- ELEVATION ----
   { key: 'shadow.softness', group: 'elevation', kind: 'value', label: 'Shadow softness', control: 'slider', default: 1, min: 0, max: 2, step: 0.1,
     tip: 'How soft every shadow is, from crisp edges (low) to a wide blur (high).',

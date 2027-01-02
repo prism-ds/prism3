@@ -33,6 +33,7 @@
  * them is gated against real host state in `test-write-components.ts`.
  */
 import { applyHeadline, APPLY_FAILED_HEADLINE, conflictHeadline, componentHeadline, staleNote, missesLine, refsNote, refsItems, partialWriteHeadline, partialWriteNote, partialWriteItem, fromClauses, motionReplacedItem, darkTypeNote, typeLeftBehindNotes } from './src/apply-summary';
+import { missNoteOf } from './src/miss-note';
 import type { PartialWriteFacts } from './src/apply-summary';
 import { fieldStyleNote, searchFieldStyleNote } from './src/field-style-note';
 import { tagStyleNote } from './src/tag-style-note';
@@ -396,6 +397,12 @@ ok(darkTypeNote(false) === '', `#5642: a Dark with Light's type adds no line (${
 // old "kept in the file's run log" tail restored → `#4185 missesLine`.
 ok(missesLine(0) === '' && missesLine(1) === "⚠ 1 binding Prism3 couldn't make." && missesLine(363) === "⚠ 363 bindings Prism3 couldn't make.",
   `#4185 missesLine: none says nothing, one binding is singular, more are plural, and no place is promised (${JSON.stringify([missesLine(0), missesLine(1), missesLine(363)])})`);
+// A dropped binding reads DISCARDED too, and stays a binding.
+ok(missNoteOf(['label.fills -> DISCARDED (set variable, reads none)']) === "⚠ 1 binding Prism3 couldn't make.", '#6972 missNoteOf: a dropped paint is still a binding');
+// #6972: the lines a right-to-left group's build logged in real Figma are widths, not bindings.
+const SIZE = (r: number): string => `row${r}.nestFill.description -> DISCARDED (set FILL, reads FIXED)`;
+ok(missNoteOf([]) === '' && missNoteOf([SIZE(1)]) === "⚠ 1 layer size Figma didn't keep." && missNoteOf([SIZE(1), SIZE(2), 'label.fills -> UNCLAIMED']) === "⚠ 1 binding Prism3 couldn't make. ⚠ 2 layer sizes Figma didn't keep.",
+  `#6972 missNoteOf: a width Figma didn't keep is counted as a size, apart from bindings (${JSON.stringify([missNoteOf([SIZE(1)]), missNoteOf([SIZE(1), SIZE(2), 'label.fills -> UNCLAIMED'])])})`);
 
 console.log(`\nplugin apply-result headline: ${failed === 0 ? 'ALL PASS' : failed + ' FAILED'} — ${executed} assertions executed`);
 if (failed) process.exit(1);

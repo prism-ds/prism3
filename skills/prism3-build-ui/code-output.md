@@ -50,6 +50,9 @@ ignores it and shows the file's own brand. For one of those, name both in `data-
 `brand-b-dark`, `brand-b-hc-light` or `brand-b-hc-dark`. The system's dark setting doesn't reach those names.
 A file with one brand has no `data-brand` rules.
 
+The shadcn/ui and Tailwind themes answer the same `data-brand`, with shadcn's `.dark` class for dark in place of `data-theme`.
+An element inside `.dark` can change brand, and can't go back to light. Neither theme has high contrast.
+
 **A brand with its own CSS file can have other type styles.** Prism3's title styles end in `max` and Aurora's in
 `strong`, so changing the root in each name can leave a heading with no style. When you move a screen to another
 brand, check each type style against that brand's file.
