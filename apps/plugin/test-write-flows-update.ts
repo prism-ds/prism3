@@ -63,7 +63,7 @@ const updates: Flow = {
       },
       expect: {
         title: /^Stopped after Divider$/, history: 'With problems', rows: { Tag: 'Updated', Divider: 'Updated' }, due: ['link'],
-        also: [kept, ['2: the set it announced and then left reads Not run', (o) => rowWord(o.drawer, 'Link') === 'Not run', '#7242']],
+        also: [kept, ['2: the set it announced and then left reads Not run', (o) => rowWord(o.drawer, 'Link') === 'Not run']],
       },
     },
     closed: {
