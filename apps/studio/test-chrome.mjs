@@ -8112,7 +8112,7 @@ if (runs('18-s4f')) {
         const floorNames = await axNames(cdp, 'surface-floor-rows');
         floorRows.forEach((r, i) => { r.ax = floorNames[i] ?? null; });
         const names = [...tiers[mode].rows.map((r) => r.ax), ...floorNames];
-        const auto = /^Auto\b/.test(floor.text ?? '');
+        const auto = /^Automatic\b/.test(floor.text ?? '');
         if (auto) {
           const step = (/^Automatic · ([a-z0-9-]+ [0-9]+)$/.exec(floor.text ?? '') ?? [])[1] ?? null;
           const want = brand === 'prism3' && EMITTED_FLOOR[mode]?.step ? `Automatic · ${EMITTED_FLOOR[mode].step.split('.').join(' ')}` : null;
@@ -8381,7 +8381,7 @@ for (const theme of ['light', 'dark']) {
     `fills: choosing primary 700 writes the override, keeps the picker open and its focus on 700 (${JSON.stringify(after)})`);
   ok(await card() === rgbOf(palHex('primary', '700')), `fills: the preview's brand fill repaints to the emission's primary 700 ${palHex('primary', '700')} (${await card()})`);
   await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
-  await page.waitForFunction(() => /^Auto/.test(document.querySelector('[data-p3="fill-row-foreground-brand"] [data-p3="fill-pick"]')?.textContent?.trim() ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => /^Automatic/.test(document.querySelector('[data-p3="fill-row-foreground-brand"] [data-p3="fill-pick"]')?.textContent?.trim() ?? ''), null, { timeout: 5000 }).catch(() => {});
   ok(await card() === rgbOf(palHex('primary', '450')), `fills: Return to Automatic puts the brand fill back on the emission's primary 450 (${await card()})`);
   await page.keyboard.press('Escape');
   const closed = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"]'), focus: document.activeElement?.getAttribute('data-p3'), role: document.activeElement?.dataset.role }));
@@ -8824,7 +8824,7 @@ for (const host of ['web', 'plugin']) {
     ok(p1?.actionAnchorStep === 700 && p1?.modeAnchors === undefined && f1.focus === '700' && f1.open, `interactive: in Light, primary 700 writes actionAnchorStep 700 and no modeAnchors, the picker kept open on 700 (${JSON.stringify({ a: p1?.actionAnchorStep, m: p1?.modeAnchors, ...f1 })})`);
     ok(await filledRest() === rgbOf(palHex('primary', '700')), `interactive: the preview's primary Filled rest repaints to the emission's primary 700 ${palHex('primary', '700')} (${await filledRest()})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
-    await page.waitForFunction(() => /^Auto/.test(document.querySelector('[data-p3="int-pick"][data-role="interactive.primary.fill.rest"]')?.textContent?.trim() ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => /^Automatic/.test(document.querySelector('[data-p3="int-pick"][data-role="interactive.primary.fill.rest"]')?.textContent?.trim() ?? ''), null, { timeout: 5000 }).catch(() => {});
     ok((await persisted(page))?.actionAnchorStep === undefined && await filledRest() === rgbOf(palHex('primary', '450')), `interactive: Return to Automatic clears the anchor and the fill is the emission's primary 450 again (${await filledRest()})`);
     await page.keyboard.press('Escape');
     const closed = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"]'), focus: document.activeElement?.getAttribute('data-p3'), role: document.activeElement?.dataset.role }));
@@ -8841,7 +8841,7 @@ for (const host of ['web', 'plugin']) {
     ok(JSON.stringify(p2?.modeAnchors) === '{"dark":{"primary":400}}' && p2?.actionAnchorStep === undefined,
       `interactive: previewing Dark, primary 400 writes modeAnchors.dark.primary and not the light anchor (Q34) — wrote modeAnchors ${JSON.stringify(p2?.modeAnchors)}, actionAnchorStep ${p2?.actionAnchorStep}`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
-    await page.waitForFunction(() => /^Auto/.test(document.querySelector('[data-p3="int-pick"][data-role="interactive.primary.fill.rest"]')?.textContent?.trim() ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => /^Automatic/.test(document.querySelector('[data-p3="int-pick"][data-role="interactive.primary.fill.rest"]')?.textContent?.trim() ?? ''), null, { timeout: 5000 }).catch(() => {});
     ok((await persisted(page))?.modeAnchors === undefined, `interactive: Auto in Dark prunes modeAnchors (${JSON.stringify((await persisted(page))?.modeAnchors)})`);
     await page.keyboard.press('Escape');
     // A derived mode is read-only, every lever (Q59): held in its own case below, every derived mode.
@@ -8924,7 +8924,7 @@ if (runs('19')) {
       ok(w?.step === '300' && typeof w?.palette === 'string', `#5428: the ${name} row's pick writes overrides.light["${role}"] (wrote ${JSON.stringify(w)})`);
       if (role === 'disabled.on-fill') ok(!(await page.evaluate(() => document.querySelector('[data-p3="int-pick"][data-role="disabled.on-fill"]')?.dataset.follows)), '#5428: an overridden Label or mark on fill no longer says it follows Fill');
       await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
-      await page.waitForFunction((r) => /^Auto/.test(document.querySelector(`[data-p3="int-pick"][data-role="${r}"] .p3-btn-label`)?.textContent ?? ''), role, { timeout: 5000 }).catch(() => {});
+      await page.waitForFunction((r) => /^Automatic/.test(document.querySelector(`[data-p3="int-pick"][data-role="${r}"] .p3-btn-label`)?.textContent ?? ''), role, { timeout: 5000 }).catch(() => {});
       ok((await persisted(page))?.overrides?.light?.[role] === undefined, `#5428: the ${name} row's Return to Automatic clears overrides.light["${role}"] (${JSON.stringify((await persisted(page))?.overrides)})`);
       await page.keyboard.press('Escape');
     }
@@ -18339,7 +18339,7 @@ const LINK_WANT = {
   offStale: { short: null, full: true },
 };
 // Q3113.7 A: the full line in operation words ("status" is Status), with a relative age, never a command id or a clock time.
-ok(typeof LINK_TEXT === 'function' && /^Listening for agent commands \(file mailbox, every 1 s\)\. Last: Status, done, \d+ d ago\.$/.test(LINK_TEXT(LINK_STATES.listening)) && LINK_TEXT(LINK_STATES.error).includes('Inbox error: the inbox is not a JSON array.'),
+ok(typeof LINK_TEXT === 'function' && /^Listening for agent commands \(in this file, every 1 s\)\. Last: Status, done, \d+ d ago\.$/.test(LINK_TEXT(LINK_STATES.listening)) && LINK_TEXT(LINK_STATES.error).includes('Inbox error: the inbox is not a JSON array.'),
   `#2213: the formatter, called here, words each state (${typeof LINK_TEXT === 'function' ? Object.keys(LINK_STATES).map((k) => `${k}: "${LINK_TEXT(LINK_STATES[k])}"`).join('; ') : 'not loaded'})`);
 /** The boot read-back the plugin posts, so History has a run to draw the agent line above. Shape from
  *  `apps/plugin/src/messages.ts`. */
@@ -24852,7 +24852,7 @@ const sampleLines = async (page) => {
 };
 const FALLBACK_WEB = 'Instrument Serif isn’t installed on this computer, so the preview shows a similar font. Your brand still saves Instrument Serif.';
 const FIGMA_CUT = 'Instrument Serif isn’t installed on this computer, so the preview shows a similar font. It has no 600 weight, so Figma skips this style.';
-const WEIGHT_NOTE = 'Instrument Serif has 2 styles: Regular and Italic. 500 and 600 have no weight.';
+const WEIGHT_NOTE = 'Instrument Serif has 2 styles: Regular and Italic. Instrument Serif has no 500 or 600 weight.';
 const LOADED_CUT = 'Instrument Serif has no 600 weight, so this shows 400. Browsers imitate 600 by thickening 400.';
 /** Prism3's brief as it was before decision 3: display and title ask for 500 and 600, which Instrument Serif lacks. */
 const CUT_WITNESS = (() => {
@@ -36060,7 +36060,7 @@ try {
   const ctl5186 = await label5186('#p3-pick-foreground-danger');
   ok(ctl5186 === 'Danger 600', `${where}: #5186 control: another step on foreground.danger writes an Override — read ${JSON.stringify(ctl5186)}`);
   await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
-  await page.waitForFunction(() => /^Auto/.test(document.querySelector('#p3-pick-foreground-danger .p3-btn-label')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => /^Automatic/.test(document.querySelector('#p3-pick-foreground-danger .p3-btn-label')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   await page.keyboard.press('Escape');
   for (const [role, sel, want] of AUTO_5186) {
     const before = await raw5186();

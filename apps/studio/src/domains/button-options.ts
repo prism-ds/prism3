@@ -44,7 +44,7 @@ export const BUTTON_OPTIONS_COPY = {
   densityLink: 'Set it in Theme › Shape & depth › Density',   // #4812: the tab's name, approved on #4829 (2026-12-03)
   /** #2909 Q2909.4 A: the two other lines' names and links. DRAFT placeholders (Q2909.10 A). */
   weightsLabel: 'Weights',
-  weightsLink: 'Set it in Theme › Type › Weights and styles',
+  weightsLink: 'Set it in Theme › Type › Text types',
   /** #5480 (owner, option 1): Text button hover moved to Theme › Color › Interactive, so the line names both. Approved by the owner (Q5480.5 A, 2026-12-17). */
   outlineLabel: 'Outline and text hover',
   outlineLink: 'Set it in Theme › Color › Interactive',

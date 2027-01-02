@@ -208,6 +208,6 @@ export const missingCutsNote = (family: string, weights: readonly number[], font
     ?? cuts.map((c) => (c.italic ? (c.weight === 400 ? 'Italic' : `${WEIGHT_NAME[c.weight] ?? c.weight} Italic`) : WEIGHT_NAME[c.weight] ?? String(c.weight)));
   const n = names.length;
   const list = n <= 4 ? `: ${n === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[n - 1]}`}` : '';
-  const ws = missing.length === 1 ? `${missing[0]} has` : `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]} have`;
-  return `${family} has ${n} ${n === 1 ? 'style' : 'styles'}${list}. ${ws} no weight.`;
+  const ws = missing.length === 1 ? `${missing[0]}` : `${missing.slice(0, -1).join(', ')} or ${missing[missing.length - 1]}`;
+  return `${family} has ${n} ${n === 1 ? 'style' : 'styles'}${list}. ${family} has no ${ws} weight.`;   // DRAFT: for the owner, the approved shape repeated for the family
 };

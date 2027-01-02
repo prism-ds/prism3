@@ -1905,7 +1905,7 @@ const OFF_HINT = "Off until a brand loads. This file’s saved brand didn’t op
   });
 
   await post(page, { type: 'restore-input', input: REFUSED });
-  await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => /couldn’t be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   const off = await read();
   ok((off.brand ?? '').includes('refused-brand'),
     `#1989 the refused brand is the one loaded (the restore was not dropped) — brand switcher reads ${JSON.stringify(off.brand)}`);
@@ -1940,7 +1940,7 @@ const OFF_HINT = "Off until a brand loads. This file’s saved brand didn’t op
 
   // CONTROL: a brand that resolves turns them back on, and Update file posts that brand, once.
   await post(page, { type: 'restore-input', input: GOOD });
-  await page.waitForFunction(() => !/couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => !/couldn’t be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   const on = await read();
   const goOn = await readGo(page);
   ok(on.bar === null && goOn.disabled === false,
@@ -1979,7 +1979,7 @@ const OFF_HINT = "Off until a brand loads. This file’s saved brand didn’t op
   };
   const { page, errors } = await openPanel({ brand: false });
   await post(page, { type: 'restore-input', input: REFUSED });
-  await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => /couldn’t be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   await gotoTheme(page, '[data-p3="tab-brand"]');
   const before = { bar: await page.evaluate(() => !!document.querySelector('[data-p3="message-card"]') || !(document.querySelector('[data-p3="error-bar"]')?.hidden ?? true)), applyDisabled: (await readGo(page)).disabled };
   ok(before.bar && before.applyDisabled === true,
@@ -2145,7 +2145,7 @@ const OFF_HINT = "Off until a brand loads. This file’s saved brand didn’t op
     const { page, errors } = await openPanel({ brand: false });
     await capture(page);
     await post(page, { type: 'restore-input', input: { ...base, id: 'refused-brand', overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } } });
-    await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => /couldn’t be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     const off = await read(page);
     // Owner (#4222, 2026-11-19): the owner's words, "until a brand loads", for this kind too.
     ok((off.bar ?? '').includes('Update file and Clean up are off') && !(off.bar ?? '').includes('until a brand resolves'),
@@ -2180,7 +2180,7 @@ const OFF_HINT = "Off until a brand loads. This file’s saved brand didn’t op
     const { page, errors } = await openPanel({ brand: false });
     await capture(page);
     await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', ...c.edit } });
-    await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => /couldn’t be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     const off = await read(page);
     ok((off.bar ?? '').includes("This file’s brand couldn’t be opened") && (off.bar ?? '').includes(c.says),
       `#1994 ${c.label}: the card says the file's brand couldn't be opened and names what was refused — read ${JSON.stringify((off.bar ?? '').slice(0, 140))}`);
@@ -2227,7 +2227,7 @@ const OFF_HINT = "Off until a brand loads. This file’s saved brand didn’t op
     const { page, errors } = await openPanel({ brand: false });
     await capture(page);
     await post(page, { type: 'restore-input-error', message: 'saved with a newer Prism3 (v9); this plugin reads up to v3.' });
-    await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => /couldn’t be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     const off = await read(page);
     ok((off.bar ?? '').includes("This file’s brand couldn’t be opened") && (off.bar ?? '').includes('newer Prism3 (v9)'),
       `#1994 unreadable: the card says the file's brand couldn't be opened, with the host's reason — read ${JSON.stringify((off.bar ?? '').slice(0, 140))}`);
@@ -2254,7 +2254,7 @@ const OFF_HINT = "Off until a brand loads. This file’s saved brand didn’t op
     const { page, errors } = await openPanel({ brand: false });
     await capture(page);
     await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', modes: ['light', 'bogus'] } });
-    await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => /couldn’t be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     await hooks.click(page.locator('[data-p3="brand-switcher"]'), { timeout: 4000 }).catch(() => {});
     await hooks.click(page.locator('[data-p3="brand-menu-add"]'), { timeout: 4000 }).catch(() => {});   // #5345 step 2: "New brand" became "Add a brand…"
     await hooks.need(page, '[data-p3="review-page"]', { timeout: 5000 }).catch(() => {});
@@ -2274,7 +2274,7 @@ const OFF_HINT = "Off until a brand loads. This file’s saved brand didn’t op
     // reason, and nothing is posted: the theme on hand is the demo's. Mutation: `undoLastLoad` not putting
     // `restoreFailure` back → `#5979 undo to a brand that did not open: …`.
     await hooks.click(page.locator('[data-p3="bar-main"] [data-p3="undo-load"]'), { timeout: 4000 }).catch(() => {});
-    await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
+    await page.waitForFunction(() => /couldn’t be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
     const undone = await read(page);
     const tried = await tryWrites(page);
     ok((undone.bar ?? '').includes("This file’s brand couldn’t be opened") && allOff(undone) && tried.posted.length === 0,
@@ -2291,7 +2291,7 @@ const OFF_HINT = "Off until a brand loads. This file’s saved brand didn’t op
     const { page, errors } = await openPanel({ brand: false });
     await capture(page);
     await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', modes: ['light', 'bogus'] } });
-    const refused = () => page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    const refused = () => page.waitForFunction(() => /couldn’t be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     await refused();
     const first = (await read(page)).bar;
     const named = () => page.locator('[data-p3="brand-switcher"]').textContent();
@@ -2324,12 +2324,12 @@ const OFF_HINT = "Off until a brand loads. This file’s saved brand didn’t op
     await post(page, { type: 'restore-input-error', message: 'saved with a newer Prism3 (v9); this plugin reads up to v3.' });
     await page.waitForTimeout(500);
     const st = await read(page);
-    ok(!!example && allOn(st) && !/couldn't be opened/.test(st.bar ?? ''),
+    ok(!!example && allOn(st) && !/couldn’t be opened/.test(st.bar ?? ''),
       `#1994 guard: an unreadable restore after a brand was chosen leaves the writes on — chose ${JSON.stringify(example)}, ${JSON.stringify(st)}`);
     await post(page, { type: 'restore-input', input: { ...base, id: 'late-rejected', modes: ['light', 'bogus'] } });
     await page.waitForTimeout(500);
     const st2 = await read(page);
-    ok(allOn(st2) && !/couldn't be opened/.test(st2.bar ?? ''),
+    ok(allOn(st2) && !/couldn’t be opened/.test(st2.bar ?? ''),
       `#2007 guard: a rejected restore after a brand was chosen leaves the writes on too — ${JSON.stringify(st2)}`);
     // CONTROL for the no-download arms above: with nothing failed, the same forced click does download.
     const tk = await exportTokensTry(page);

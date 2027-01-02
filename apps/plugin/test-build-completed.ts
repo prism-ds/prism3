@@ -1360,7 +1360,7 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
   const v = await build('sign-in-button');
   const faces = setOf() ? textsIn(setOf()!).map((t) => `${(t.fontName as any)?.family} ${(t.fontName as any)?.style}`) : [];
   ok(faces.filter((f) => f === 'Roboto Medium').length === 36, `#6186 fallback/premise: 36 labels on the host hold Roboto Medium (${faces.filter((f) => f === 'Roboto Medium').length} of ${faces.length})`);
-  ok(v?.ok === true && !/couldn’t make/.test(v.summary) && v.headline === '✓ built 96 variants',
+  ok(v?.ok === true && !/couldn't make/.test(v.summary) && v.headline === '✓ built 96 variants',
     `#6186 fallback/clean: a fallback the component allows is no failed binding (${v?.headline}; ${v?.summary}; ${JSON.stringify(v?.causes)})`);
   ok(v?.lines?.includes("sign-in-button: Google Sans Medium isn’t installed, so 36 labels use Roboto Medium, as the component allows."),
     `#6186 fallback/line: the build says what each label uses, as Update file does (${JSON.stringify(v?.lines)})`);
