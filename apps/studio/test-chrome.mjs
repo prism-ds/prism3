@@ -25252,8 +25252,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'component-update-result', ok: false, headline: '⚠ stopped after button: 1 of 2 sets updated', summary: 'Stopped after button, as asked.', lines: ['Stopped after button, as asked.'] });
     await settle(page);
     const vs = await runView(page);
-    ok(vs.receipt?.[0] === 'warn' && vs.receipt?.[1] === 'Stopped after Button' && TOOK(1, 2).test(vs.receipt?.[2] ?? ''),
-      `${where}: #4859 a stopped run: the receipt reads "Stopped after Button" as a warning, "1 of 2 done · took m:ss" (${JSON.stringify(vs.receipt)})`);
+    ok(vs.receipt?.[0] === 'stopped' && vs.receipt?.[1] === 'Stopped after Button' && TOOK(1, 2).test(vs.receipt?.[2] ?? ''),
+      `${where}: #4859 a stopped run: the receipt reads "Stopped after Button" as stopped, not a warning (#7203), "1 of 2 done · took m:ss" (${JSON.stringify(vs.receipt)})`);
     // ── #3711 (Q-UF3 A): every set written, some left to check ──
     // The owner's run of 2026-11-12 read "Stopped at the update" though it wrote every set. The host's `completed` says
     // the update went through every set, so the step warns and the run goes on. (mutation: `main.ts` passing `false`
@@ -34498,7 +34498,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await settle(page);
     const t0 = await s4Read(page);
     // A stop leaves the sets the update never reached: Tag reads "Not run" with the dash.
-    ok(t0.receipt?.[0] === 'warn' && t0.receipt?.[1] === 'Stopped after Button' && JSON.stringify(t0.receiptRows) === JSON.stringify([['button', 'Button', 'Updated', 'check'], ['tag', 'Tag', 'Not run', 'dash']]),
+    ok(t0.receipt?.[0] === 'stopped' && t0.receipt?.[1] === 'Stopped after Button' && JSON.stringify(t0.receiptRows) === JSON.stringify([['button', 'Button', 'Updated', 'check'], ['tag', 'Tag', 'Not run', 'dash']]),
       `${where}: a stopped run's receipt: "Stopped after Button", Button Updated, Tag "Not run" with the dash (${JSON.stringify([t0.receipt, t0.receiptRows])})`);
     await hooks.click(page.locator('[data-p3="update-receipt-history"]'), WAIT);
     await settle(page);
