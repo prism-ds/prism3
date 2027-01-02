@@ -1040,6 +1040,8 @@ export type MainToUi =
   | { type: 'docs-state'; seq: number; state: DocsState | null; busy?: true; error?: string }
   /** #4882: of the layers `select-layers` named, the ones the file no longer holds. Not sent when it holds them all. */
   | { type: 'layers-gone'; ids: string[] }
+  /** #678: the variables and styles somebody changed in the theme, beside what the next update writes (`theme-edits.ts`). `null`: nothing in the file says what Prism3 left there. */
+  | { type: 'theme-edits'; list: ListedEdit[] | null }
   /** #7131: the layers `select-layers` named that are in view and selected now. Not sent where none could be, as while a run holds the file. */
   | { type: 'layers-shown'; ids: string[] }
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and

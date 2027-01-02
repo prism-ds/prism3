@@ -166,6 +166,8 @@ export type HostMessage =
   // and the Style guides tab's choices as the panel last saved them (`null` until it has). `error` when a save was refused.
   | { kind: 'docs-state'; seq: number; state: DocsState | null; busy: boolean; error: string | null }
   | { kind: 'layers-gone'; ids: string[] }
+  /** #678: the variables and styles somebody changed, or null where the host can't tell. */
+  | { kind: 'theme-edits'; list: readonly ListedEditView[] | null }
   /** #7131: the layers asked for that are in view now. */
   | { kind: 'layers-shown'; ids: readonly string[] }
   | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; sheetLeaveOut?: boolean; error: string | null }
@@ -734,7 +736,7 @@ const listOf = (x: unknown): { list?: ListedEditView[] } => {
   const hexOf = (v: unknown): string | undefined => (str(v) && /^#[0-9A-F]{6}$/i.test(v) ? v : undefined);
   const list = (Array.isArray(x) ? x as unknown[] : []).map((i): ListedEditView => {
     const e = (i ?? {}) as Record<string, unknown>;
-    return { id: str(e.id) ? e.id : '', variant: str(e.variant) ? e.variant : '', ...(str(e.layer) ? { layer: e.layer } : {}), ...(e.did === 'added' || e.did === 'removed' ? { did: e.did } : {}), ...(e.left === true ? { left: true as const } : {}), ...(str(e.member) ? { member: e.member } : {}), ...(e.whole === true ? { whole: true as const } : {}), ...(e.unchecked === true ? { unchecked: true as const } : {}),
+    return { id: str(e.id) ? e.id : '', variant: str(e.variant) ? e.variant : '', ...(str(e.layer) ? { layer: e.layer } : {}), ...(e.did === 'added' || e.did === 'removed' ? { did: e.did } : {}), ...(e.left === true ? { left: true as const } : {}), ...(str(e.member) && e.member ? { member: e.member } : {}), ...(e.whole === true ? { whole: true as const } : {}), ...(e.unchecked === true ? { unchecked: true as const } : {}),
       fields: (Array.isArray(e.fields) ? e.fields as Record<string, unknown>[] : []).filter((f) => str(f?.what)).map((f) => ({ what: f.what as string, ...(str(f.yours) ? { yours: f.yours } : {}), ...(str(f.prism3) ? { prism3: f.prism3 } : {}),
         ...(hexOf(f.yoursColor) ? { yoursColor: hexOf(f.yoursColor) } : {}), ...(hexOf(f.prism3Color) ? { prism3Color: hexOf(f.prism3Color) } : {}) })) };
   });
@@ -1077,6 +1079,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'component-manifest': (m) => ({ kind: 'component-manifest', text: str(m.text) && m.text ? m.text : null, error: str(m.error) && m.error ? m.error : null }),
   // #4881. An answer with no list is dropped (the panel keeps what it knew); ids that are not strings are dropped.
   'docs-leads': (m) => (Array.isArray(m.leads) ? { kind: 'docs-leads', leads: (m.leads as unknown[]).filter(str) } : null),
+  // #678: null is its own answer, that the host can't tell.
+  'theme-edits': (m) => (m.list === null ? { kind: 'theme-edits', list: null } : Array.isArray(m.list) ? { kind: 'theme-edits', list: listOf(m.list).list ?? [] } : null),
   // #4882: the layers asked for that the file no longer holds.
   'layers-gone': (m) => (Array.isArray(m.ids) ? { kind: 'layers-gone', ids: (m.ids as unknown[]).filter(str) } : null),
   'layers-shown': (m) => (Array.isArray(m.ids) ? { kind: 'layers-shown', ids: (m.ids as unknown[]).filter(str) } : null),   // #7131

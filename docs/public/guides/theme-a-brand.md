@@ -73,7 +73,7 @@ Renaming and removing change nothing in a Figma file until Update file. See [Whe
 
 1. In the brand menu, choose **Add a brand…**.
 2. On **Import a design.md**, choose **Upload…** and pick the file, or **Paste** the brief and choose **Add to this file**. <!-- src: apps/studio/src/state/start-review.ts@"addUse: 'Add to this file'" -->
-3. Read the result. It says which modes were added, and lists each setting the brand couldn't bring. For a brand the file already had, it also lists the colors that changed, the settings that stayed as the file has them, and any that don't work with the new version and now follow it. For a brand made in Studio, or added by an earlier version of Prism3, it also lists what was set where the file had nothing. <!-- src: apps/studio/src/shell/start-area.ts@"const addedScreen".."return out;"#0d746864 -->
+3. Read the result. It says which color modes the brand has, high contrast included, and lists each setting in its brief that the brand couldn't bring. For a brand the file already had, it also lists the colors that changed, the settings that stayed as the file has them, and any that don't work with the new version and now follow it. For a brand made in Studio, or added by an earlier version of Prism3, it also lists what was set where the file had nothing. <!-- src: apps/studio/src/shell/start-area.ts@"const addedScreen".."return out;"#0d746864 -->
 4. In the plugin, run **Update file** with **Theme** ticked to write the brand to the file.
 
 The new brand brings its primary color, grays, page colors, fonts, weights, heading sizes, corners, density, shadow and tempo. A status color comes in when its brief sets one. Another of its colors comes in when the main brand has one by the same name, or when its page is on it. <!-- src: packages/engine/brand-mode.ts@"* `addBrandAsModes(file, incoming)` is a pure".."each based on its appearance."#aa0863b1 -->
@@ -84,13 +84,13 @@ A brand with the main brand's own id can't be added. Nor can one that needs a mo
 
 ### What doesn't come with an added brand
 
-These stay as the main brand has them, and the result lists each one that differs. The list on screen is the full one; these are the main ones: <!-- src: packages/engine/brand-mode.ts@"const FIELD_FATE = {".."satisfies Record<keyof MotionPersonality"#ec49ef07 -->
+These stay as the main brand has them. The result lists each one the brand's brief sets differently. A setting it leaves out isn't listed, though the main brand's value applies to both brands. <!-- src: packages/engine/brand-mode.ts@"/** The dropped fields a design.md really set".."!d.unset);"#c3465855 --> These are the main ones: <!-- src: packages/engine/brand-mode.ts@"const FIELD_FATE = {".."satisfies Record<keyof MotionPersonality"#ec49ef07 -->
 
 - Type: the type scale, the weights each kind of text comes in, which text has an italic, heading sizes on a phone, link styles, line heights and letter spacing. You can set the last two for the brand afterward: see [Give a mode its own density or type](#give-a-mode-its-own-density-or-type).
 - Shape and layout: the base radius, breakpoints and columns.
 - Components: their styles and options, such as control shape, field style, button icons and the icon set.
 - Color rules: how disabled, outline and icon colors are picked, and a button or link color that isn't the main brand's choice.
-- Its token namespace: every brand in a file uses the main brand's. The list has `name` too, but the brand still shows its own name.
+- Its token namespace: every brand in a file uses the main brand's.
 - Motion: curves, presets and patterns of its own, and what a preset does on phones.
 - Gradients.
 

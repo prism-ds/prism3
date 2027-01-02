@@ -47,7 +47,7 @@ const plain = (s: HostSession): unknown => ({ ...s, hostFontStyles: [...s.hostFo
 /** Every kind the UI's handler receives, written out here rather than read from the code under test. */
 const KINDS = [
   'apply-result', 'component-result', 'component-update-result', 'file-setup-result', 'style-guide-result', 'component-progress', 'style-guide-progress',
-  'prune-result', 'seed-info', 'restore-input', 'restore-input-empty', 'restore-input-reading', 'restore-input-library', 'restore-input-error', 'font-list', 'doc-settings', 'component-manifest', 'docs-leads', 'sheet-pick', 'docs-state', 'layers-gone', 'layers-shown', 'saved-input', 'file-sets',
+  'prune-result', 'seed-info', 'restore-input', 'restore-input-empty', 'restore-input-reading', 'restore-input-library', 'restore-input-error', 'font-list', 'doc-settings', 'component-manifest', 'docs-leads', 'sheet-pick', 'docs-state', 'theme-edits', 'layers-gone', 'layers-shown', 'saved-input', 'file-sets',
   'hand-edits', 'hand-edits-done', 'update-check', 'update-check-progress', 'file-due', 'add-queue', 'updates-off', 'set-in-file', 'panels-clean-result',
   'agent-link-state', 'agent-started', 'agent-progress', 'agent-finished', 'refused',
   'style-guide-catalog', 'style-guide-tables', 'style-guide-table', 'style-guide-cleanup-result',
@@ -550,6 +550,8 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   // ones kept past the next reading → `docs-state: edits read again`)
   const mine = { layer: '1:2', name: 'Badge', id: 'badge' }, withEdits = { guides: { ...row, edited: [] }, usage: { ...row, edited: [mine] }, specs: { ...row, edited: [] }, cover: { ...row, edited: [] } };
   const read = step(a.next, { kind: 'docs-state', seq: 2, state: withEdits, busy: false, error: null });
+  const edited = step(read.next, { kind: 'theme-edits', list: [{ id: '', variant: 'color/text', fields: [{ what: 'dark' }] }] }), unsure = step(edited.next, { kind: 'theme-edits', list: null });
+  ok(read.next.themeEdits === undefined && edited.next.themeEdits?.length === 1 && unsure.next.themeEdits === null && same(edited.topics, ['host:update']), 'theme-edits: the last answer is held, one that can\'t tell included, and the Updates drawer repaints');
   const gone = step(read.next, { kind: 'layers-gone', ids: ['1:2'] });
   ok(same(gone.next.layersGone, ['1:2']) && same(gone.topics, ['host:docstate', 'host:update']), 'layers-gone: the deleted ones are kept, and repaint Docs and the Updates drawer, which both show layers');
   const listed = (id: string) => step(gone.next, { kind: 'update-check', previewHash: 'h', sets: [{ def: 'tag', hash: 't', members: 1, update: 1, add: 0, drop: 0, handEdited: 1, edits: 'e', noBaseline: 0, blocked: false, upToDate: false, list: [{ id, variant: 'a', fields: [] }] }], missing: [], error: null }).next.layersGone;
