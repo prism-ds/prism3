@@ -111,6 +111,7 @@ import { pageOf, setNodeOf, showSetNode } from './show-set';
 import { beforeStamps, themeData } from './older-file';
 import { asWritten, lostModesNote, renamedModesNote } from './written-modes';
 import { detailLines, keptDetailsNote, unsureDetailsNote } from './variable-details';
+import { editsBeside, stylesBy, themeEditsHere, writtenBy, type EditedHere } from './theme-edits';
 import { heldAgrees, onItsWay, readValues, valuesMoved, wordFor, type FileValues, type WriteNotes } from './file-moved';
 import { facade } from './host-facade';
 import { fontLoader } from './host-lookups';
@@ -2594,10 +2595,10 @@ const ledgerSets = async (): Promise<void> => {
  *  replaced. */
 /** #3422 Q44.1 A: the print of what Apply Theme would write for the panel's brand, for the last brand asked about. A
  *  slider's recounts each ask once (about 0.2 s of planning); the same brand asked again is free. */
-let emissionMemo: { key: string; print: string; record: ThemeRecord } | null = null;
-const emissionMemoOf = (input: BrandInput): { print: string; record: ThemeRecord } => {
+let emissionMemo: { key: string; print: string; record: ThemeRecord; plans: ThemePlans } | null = null;
+const emissionMemoOf = (input: BrandInput): { print: string; record: ThemeRecord; plans: ThemePlans } => {
   const key = serializeBrandInput(input);
-  if (emissionMemo?.key !== key) { const plans = themePlans(input); emissionMemo = { key, print: emissionOf(plans), record: recordOf(plans) }; }
+  if (emissionMemo?.key !== key) { const plans = themePlans(input); emissionMemo = { key, print: emissionOf(plans), record: recordOf(plans), plans }; }
   return emissionMemo;
 };
 const emissionNow = (input: BrandInput): string => emissionMemoOf(input).print;
@@ -2647,6 +2648,22 @@ const themeRow = async (setUp: boolean): Promise<'brand' | 'engine' | 'fonts' | 
   if (!want || !holdsInput(figma.root, want)) return 'brand';
   return themeDiffers(want) ? 'engine' : (await themeFontsNow(want))?.due ? 'fonts' : setUp ? null : 'setup';
 };
+/** #678 (owner decision Q-HE4 A): WHAT SOMEBODY CHANGED IN THE THEME, for the Theme row's list. The file is read once after each check of it the panel asks for and after each write, never for a change of
+ *  setting: the same edits are then set beside the new brand. `null` in `here`: nothing in the file says what Prism3 left there. */
+let themeLook: { here: EditedHere[] | null; runs: number } | 'due' | null = null;
+let themeLooks = 0;
+const sendThemeEdits = async (input: BrandInput | undefined): Promise<void> => {
+  if (!input || !themeLook || guard.held()) return;   // a write holds the file: the recount after it asks again
+  const look = ++themeLooks, runs = guard.runs();
+  if (themeLook === 'due' || themeLook.runs !== runs) {
+    const here = await themeEditsHere(figma, handBack()).catch(() => null);
+    if (look !== themeLooks) return;   // asked again since: the newer one answers
+    if (guard.held() || guard.runs() !== runs) { themeLook = 'due'; return; }   // a write began during the read
+    themeLook = { here, runs };
+  }
+  const { here } = themeLook, { plans } = emissionMemoOf(input);
+  postToUi({ type: 'theme-edits', list: here && editsBeside(here, writtenBy(plans), stylesBy(plans)) });
+};
 const fileDue = async (input: BrandInput | undefined, seq: number, modesWere?: unknown): Promise<void> => {
   try {
     const newer = newerFileMessage(figma.root); // #6013: nothing is due from an older build
@@ -2670,6 +2687,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number, modesWere?: u
     const differs = themeDiffers(input), waiting = differs ? null : await themeFontsNow(input);
     const theme = differs || !!waiting?.due;
     postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme, modesWere), brands: heldBrands(), ...(waiting?.fonts.length ? { themeFonts: waiting.fonts } : {}), due: dueOf(ledger, present, now, print, { ...off, ...unlistedIn(present, setsOf(brandOf(input))) }, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved, freed), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
+    await sendThemeEdits(input).catch(() => undefined);   // its own answer, so the count never waits for it
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }
@@ -4678,6 +4696,7 @@ onUiMessage((msg: UiToMain) => {
       // #2909: Update file's checklist — which sets the file holds, whether it is set up, and what is due. A read: never
       // guarded.
       if (msg.input) panelInput = msg.input;   // #3394: the brand on the panel's screen
+      themeLook = 'due';   // #678
       void fileSets(msg.input, false, msg.seq);
       return;
     case 'due-request':

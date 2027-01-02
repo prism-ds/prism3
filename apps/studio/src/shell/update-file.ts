@@ -96,7 +96,7 @@ import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeP
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
-import type { CheckedSetView, IconOfferView, MovesView, SizesOfferView } from '../write-adapter';
+import type { CheckedSetView, IconOfferView, ListedEditView, MovesView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
 import { HISTORY_COPY, RUN_COPY, type Activity, type HistoryState, type Kind, type UnseenWrite, type UpdateReading, historyWords } from './activity';
 import { mountToast } from './toast';
@@ -210,6 +210,8 @@ export type UpdateFileLend = {
     readonly agent?: AgentRunView | null;
     /** #5484: the layers a Show in Figma found no longer in the file. */
     readonly layersGone: readonly string[];
+    /** #678: the variables and styles somebody changed: null where the host can't tell, absent before it has read them. */
+    readonly themeEdits?: readonly ListedEditView[] | null;
     /** #5823: a person's write out now that is not Update file's run, or null. */
     readonly own?: AgentRunView | null;
   };
@@ -464,6 +466,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** The sets this opening asked the scoped check for, or null before it has (Q2909.8 A). */
   let checkedFor: readonly string[] | null = null;
   /** #5484: the sets whose edits are open, and the ones whose every variant is shown. */
+  const THEME = 'theme';   // the Theme row's own, among them (#678)
   const editsOpen = new Set<string>(), editsAll = new Set<string>();
   /** #3422 Q44 A: the live recount as this opening found it. Theme's default and its state read it, and the first read
    *  asks against the brand it picks, so the button's count, the Queue and the counts agree for the whole opening. */
@@ -1402,7 +1405,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const droppedLine = (id: string): HTMLElement[] => (dropped.has(id) ? [line('update-choice-dropped', dropped.get(id)!)] : []);
     /** #5484 (Q-HE3 A): what a set's row says of its edits: the press that opens them, and, open, the list drawn under the row. Each edit is
      *  the check's own (`CheckedSetView.list`). `c` undefined: a Kept edits set the check hasn't read, which the press asks for. */
-    const editsOf = (id: string, c: CheckedSetView | undefined, onPick: (c: HandEditChoice) => void): { readonly press: HTMLElement[]; readonly list: HTMLElement | null } => {
+    const editsOf = (id: string, c: Pick<CheckedSetView, 'list' | 'noBaseline'> | undefined, onPick: (c: HandEditChoice) => void, name = nameOf(id), allWords = UPDATE_COPY.editsAll): { readonly press: HTMLElement[]; readonly list: HTMLElement | null } => {
       const busy = !!r.agent || !!r.own || !!r.run;
       const all = c?.list ?? [], isOpen = editsOpen.has(id), key = `edits=${id}`, box = `p3-upd-edits-${id}`;
       if (c && !all.length && !isOpen) return { press: [], list: null };
@@ -1413,7 +1416,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         refocus = key;
         paint();
       });
-      press.setAttribute('aria-label', `${words}: ${nameOf(id)}`);
+      press.setAttribute('aria-label', `${words}: ${name}`);
       // Its words say which way it goes, so it carries no `aria-expanded` to say it twice.
       if (!isOpen) return { press: [press], list: null };
       press.setAttribute('aria-controls', box);
@@ -1424,7 +1427,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (!all.length) { wrap.append(line('update-edits-none', c ? UPDATE_COPY.editsNone : UPDATE_COPY.editsReading)); return { press: [press], list: wrap }; }
       const ul = h('ul', 'p3-upd-editlist');
       ul.setAttribute('role', 'list');
-      ul.setAttribute('aria-label', `${(bare ? UPDATE_COPY.uncheckedShow(all.length - bare, bare, false) : UPDATE_COPY.editsShow(all.length, false)).replace(/^\S+ /, '')}: ${nameOf(id)}`);
+      ul.setAttribute('aria-label', `${(bare ? UPDATE_COPY.uncheckedShow(all.length - bare, bare, false) : UPDATE_COPY.editsShow(all.length, false)).replace(/^\S+ /, '')}: ${name}`);
       const value = (whose: string, text: string, color: string | undefined): HTMLElement => {
         const v = h('span', 'p3-upd-editval', `${whose} `);
         if (color) { const sw = h('span', 'p3-upd-editsw'); sw.setAttribute('aria-hidden', 'true'); sw.style.background = color; v.append(sw); }
@@ -1483,7 +1486,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         ul.append(li);
       });
       wrap.append(ul);
-      if (some.length < by.length) wrap.append(btn('p3-btn p3-btn-ghost p3-upd-editlink', 'update-edits-all', `edits-all=${id}`, UPDATE_COPY.editsAll(by.length), () => { editsAll.add(id); refocus = `edit=${id}/${EDITS_INLINE}/0`; paint(); }));
+      if (some.length < by.length) wrap.append(btn('p3-btn p3-btn-ghost p3-upd-editlink', 'update-edits-all', `edits-all=${id}`, allWords(by.length), () => { editsAll.add(id); refocus = id === THEME ? `edits=${id}` : `edit=${id}/${EDITS_INLINE}/0`; paint(); }));
       return { press: [press], list: wrap };
     };
     const word = (role: string, text: string): HTMLElement => hook(h('span', 'p3-upd-word', text), role);
@@ -1600,19 +1603,26 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // that goes. A row left out of this update draws no lines, since nothing then changes; nor while the count is out, since
       // the brands in the one held may be from before a write.
       const brandLines = themeChanges && !countOut && !liveAtOpen?.error ? brandChangeLines(liveAtOpen?.brands ?? null, shownName(), undefined, undefined, lend.read().savedBrand).map((l) => line('update-theme-brand', l)) : [];
+      // #678 (Q-HE4 A): what somebody changed here, wherever the file holds a theme, "Up to date" included, since that word can't cover an edit.
+      // The host can't tell only where the file holds one, set up or not.
+      const found = r.themeEdits === null || !fresh || themeMatchesOf(liveAtOpen) || liveAtOpen?.themeDetail ? r.themeEdits : undefined;
       const row = pickRow({ role: 'update-row-theme', id: 'theme', tile: { row: 'theme' }, name: UPDATE_COPY.themeRow,
         line: themeState !== null && themeState !== UPDATE_COPY.themeCurrent ? hook(h('p', 'p3-sub p3-upd-setline', themeState), 'update-theme-state') : null,
-        word: state, held: !on && !!themeChanges, end: chev, extra: brandLines,
+        word: state, held: !on && !!themeChanges, end: chev, extra: brandLines, badge: found?.length ? handBadge() : null,
         box: pick('update-pick', on ? 'remove-item=theme' : 'add-item=theme', UPDATE_COPY.groupTheme, on, toggleTheme, on ? 'add-item=theme' : 'remove-item=theme') });
-      // #678 (Q-HE4 A): said wherever the file holds a theme, "Up to date" included, since that word can't cover an edit.
-      // After the row is recorded for the run, whose own row doesn't carry it; the checkbox is described by it.
-      if (!fresh || themeMatchesOf(liveAtOpen) || liveAtOpen?.themeDetail) {
-        const note = hook(h('p', 'p3-sub p3-upd-setline', on ? `${UPDATE_COPY.themeUnseen} ${UPDATE_COPY.themeWritesAll}` : UPDATE_COPY.themeUnseen), 'update-theme-unseen');
-        note.id = 'p3-upd-theme-unseen';
-        row.querySelector('.p3-upd-qtext')?.append(note);
+      // #678 (Q-HE4 A): ticked, the row says the update writes over what somebody changed. After the row is recorded for the run, whose own row doesn't carry it; the checkbox is described by it.
+      const words = found === null ? [UPDATE_COPY.themeUnsure, ...(on ? [UPDATE_COPY.themeWritesAll] : [])].join(' ') : found?.length && on ? UPDATE_COPY.useWhy(found.length, 0) : null;
+      const text = row.querySelector('.p3-upd-qtext');
+      if (words) {
+        const note = line('update-theme-edits', words);
+        note.id = 'p3-upd-theme-edits';
+        text?.append(note);
         row.querySelector('[role="checkbox"]')?.setAttribute('aria-describedby', note.id);
       }
+      const edits = found?.length ? editsOf(THEME, { list: found, noBaseline: 0 }, () => {}, UPDATE_COPY.themeRow, UPDATE_COPY.themeEditsAll) : null;
+      if (edits) text?.append(...edits.press);
       list.append(row);
+      if (edits?.list) list.append(edits.list);
       body.push(grp);
     }
 

@@ -1297,7 +1297,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   type Recorded = LiveNode & { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void };
   const recordText = (c: LiveNode): string => (c as Recorded).getSharedPluginData?.(NS, BASELINE_KEY) ?? '';
   const setRecordText = (c: LiveNode, raw: string): void => (c as Recorded).setSharedPluginData?.(NS, BASELINE_KEY, raw);
-  const holdNames = (c: LiveNode, raw: string): void => { if (raw) setRecordText(c, JSON.stringify({ ...(JSON.parse(raw) as object), asNamed: 1 })); };
+  // A record that can't be read is none, as `readBaseline` takes it: left as it is, and no reason to stop the update.
+  const holdNames = (c: LiveNode, raw: string): void => { let rec: object; try { rec = JSON.parse(raw) as object; } catch { return; } setRecordText(c, JSON.stringify({ ...rec, asNamed: 1 })); };
   // ── TURNED-OFF VARIANTS STILL AS RECORDED (#5556). A property renamed, removed, retyped or added on the set changes their
   // layers too, and the build never records them, so each would read as edited by hand. Each one as recorded now is recorded
   // again after the build. NEVER one a person changed: it is compared whole (`faceOf`, inside instances) across every wait.

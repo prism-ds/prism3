@@ -563,10 +563,12 @@ export const UPDATE_COPY = {
   groupTheme: 'Theme',
   themeRow: 'Variables and styles',
   themeChanged: 'Differs from the brand',
-  /** #678 (owner decision Q-HE4 A, 2026-12-24; DRAFT words): until Prism3 records what it wrote, an edit to a variable or a
-   *  style can't be told from its own value, so the row says so, and, ticked, that the update writes every one. */
-  themeUnseen: 'Prism3 can’t see edits to variables or styles yet.',
+  /** #678 (owner decision Q-HE4 A, 2026-12-24; DRAFT words): in a file with no record of what Prism3 wrote there, nobody can say which of its values
+   *  somebody changed, so the row says that, and, ticked, that the update writes every one. */
+  themeUnsure: 'Prism3 can’t tell whether somebody changed a variable or a style here.',
   themeWritesAll: 'This update writes all of them, replacing any edit.',
+  /** #678, DRAFT: the list's last press, where a component's says variants. */
+  themeEditsAll: (n: number): string => `Show all ${n} edits`,
   /** #6017 (DRAFT): the last Theme run left text styles out for a font it couldn't use (not installed, or no weight name Prism3 reads), and, once it is there, that they can be written. */
   themeFontsMissing: (f: readonly string[]): string => `Some text styles weren’t updated: Prism3 can’t use ${andList([...f])} here. Check that ${f.length === 1 ? 'it’s' : 'they’re'} installed`,
   themeFontsBack: (f: readonly string[]): string => `${andList([...f])} ${f.length === 1 ? 'is' : 'are'} installed now. Update the theme to use ${f.length === 1 ? 'it' : 'them'}`,
