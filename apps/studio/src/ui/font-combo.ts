@@ -1,10 +1,11 @@
 /**
  * The font type-ahead (#113): a text field that, in the plugin, filters the fonts this Figma can load. Type's Add font
  * family and Languages' Arabic font draw the same one (#5510). It is page DOM rather than a datalist, so it scrolls and
- * themes in Figma's iframe. A hint, not a constraint: a name off the list still commits. With no host fonts (the web)
- * the field stays a plain text field.
+ * themes in Figma's iframe. A hint, not a constraint: a name off the list still commits. With no fonts to list (the web,
+ * until this computer's are asked for, #5484) the field stays a plain text field.
  */
 import { h, hook } from '../shell/dom';
+import { localFonts } from '../state/local-fonts';
 
 export type FontCombo = {
   readonly el: HTMLElement;
@@ -13,14 +14,14 @@ export type FontCombo = {
 };
 
 /** Wrap `input`. `list` and `option` are the hooks; `picked` hears a name taken from the list. */
-export const fontCombo = (input: HTMLInputElement, fonts: readonly string[], o: { id: string; list: string; option: string; picked?: (name: string) => void }): FontCombo => {
+export const fontCombo = (input: HTMLInputElement, fonts: readonly string[], o: { id: string; list: string; option: string; label?: string; picked?: (name: string) => void }): FontCombo => {
   const combo = h('div', 'p3-combo');
   combo.append(input);
   if (!fonts.length) return { el: combo, key: () => false };
   const list = hook(h('div', 'p3-combo-list'), o.list);
   list.id = `${o.id}-list`;
   list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', 'Font families this Figma can load');
+  list.setAttribute('aria-label', o.label ?? 'Font families this Figma can load');
   list.hidden = true;
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-controls', list.id);
@@ -92,3 +93,15 @@ export const fontCombo = (input: HTMLInputElement, fonts: readonly string[], o: 
     },
   };
 };
+
+/** What a font field lists: the fonts this Figma can load, or, on the web, this computer's once asked for (#5484). */
+export const comboFonts = (host: readonly string[]): { names: readonly string[]; label?: string } =>
+  host.length ? { names: host } : { names: localFonts(), label: LOCAL_FONTS_COPY.listName };
+/** #5484 (Q-CT27 A): every string here is a DRAFT, pending the owner's approval. */
+export const LOCAL_FONTS_COPY = {
+  ask: 'Show fonts on this computer',
+  asking: 'Waiting for the browser to share its fonts.',
+  listName: 'Fonts on this computer',
+  listed: (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 'font' : 'fonts'} on this computer listed. The list stays in this browser.`,
+  refused: 'The browser didn’t share its fonts. Type the name instead.',
+} as const;
