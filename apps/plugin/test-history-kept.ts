@@ -223,6 +223,10 @@ section('runner, Read-back, an agent, and the size bound');
   await e.send({ type: 'history-keep', run: run(7, { op: 'update', verdict: 'Cover page drawn', canvas: 38 }) });
   ok((stored(file)?.runs?.[0] as { canvas?: number } | undefined)?.canvas === 38, `#6883 canvas: how many pages an update recolored is kept with it (${JSON.stringify(stored(file)?.runs?.[0])})`);
 
+  // #7203: a clean stop is kept as one, so its row still reads Stopped in the next window. MUTATION: `halted` dropped by `history-record.ts` → this.
+  await e.send({ type: 'history-keep', run: run(8, { op: 'update', kind: 'warn', verdict: 'stopped after button', halted: true }) });
+  ok((stored(file)?.runs?.[0] as { halted?: boolean } | undefined)?.halted === true, `#7203 halted: a run a person stopped is kept as one (${JSON.stringify(stored(file)?.runs?.[0])})`);
+
   const big = new Map<string, string>();
   const f = await launch(big, { name: 'Ana Lopez' });
   await f.send({ type: 'ui-ready' });

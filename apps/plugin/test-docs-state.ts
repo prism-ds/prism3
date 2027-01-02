@@ -30,6 +30,10 @@ const is = (got: unknown, want: Record<string, unknown>, label: string): void =>
 
 console.log('docs state: each output, and why it is out of date (#4882)');
 
+/* -- a component whose updates are off, with no sheet (#7203) -- */
+// MUTATION: `usageRow` asking `!drawn` before `f.off` again → this line.
+is(usageRow({ choice: { choice: 'all', list: [] }, leads: ['badge', 'link'], paneled: [], moved: [], off: { badge: true }, was: {}, now: () => null } as never), { choice: 'all', drawn: [], toDraw: ['link'], stale: [], off: ['badge'] }, 'usage: updates off with no sheet: said as left alone, never as to draw');
+
 /* -- style guides -- */
 const table = (key: string, more: object = {}): any => ({ key, title: key, kind: 'color', page: 'Semantic tokens', rows: 3, ...more });
 const cat: StyleGuideCatalog = { setUp: true, collections: [], notes: [], tables: [
