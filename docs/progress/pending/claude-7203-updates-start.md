@@ -14,3 +14,5 @@ unbuilt or not updated) are told from a real problem's, and the word is kept wit
 Review of #7227: Start keeps Stop while setting up when a step follows Theme; a default with no record of who set it is
 said only to stay; a run that reaches no Style guides step reads the tables again; the version's count leaves out a set the
 file holds, matched by id.
+Owner, 2027-01-01: a cleanly stopped run's mark is a plain gray stop glyph (row, details and the Queue's receipt); one with a
+real problem keeps the warning.

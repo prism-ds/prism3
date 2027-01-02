@@ -45083,13 +45083,40 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     ok(p.toast === null && p.button === rest.button && JSON.stringify(p.mark) === JSON.stringify(LOOK), `${where}: #5866 problems: a run with something to check is a card, with no toast (${JSON.stringify([p.toast, p.button, p.mark])})`);
     // #7203 (owner, 2027-01-01): History's row of a run a person stopped reads Stopped, and the button never counts it a
     // warning. MUTATION: `runStoppedClean` answering false → this arm.
+    // #7203 (owner, 2027-01-01): History's row of a run a person stopped reads Stopped, with a plain gray stop mark, there
+    // and in its details, and in the Queue's own receipt. One that also had a real problem keeps With problems and the
+    // warning mark. The gray is read against the page's other gray glyph. MUTATIONS: `runStoppedClean` answering false →
+    // `reads Stopped`; the row's mark drawn from `kind` → `gray mark`.
+    const marks = () => page.evaluate(() => {
+      const ink = (n) => (n ? [n.dataset.glyph, getComputedStyle(n).color] : null);
+      const gray = document.createElement('i'); gray.style.color = 'var(--p3-icon-2)'; document.querySelector('.p3-frame').append(gray);
+      const warn = document.createElement('i'); warn.style.color = 'var(--p3-warn-icon)'; document.querySelector('.p3-frame').append(warn);
+      const out = { gray: getComputedStyle(gray).color, warn: getComputedStyle(warn).color,
+        rows: [...document.querySelectorAll('[data-p3="activity-op"]')].map((r) => ({ verdict: r.querySelector('[data-p3="op-verdict"]')?.textContent ?? '', word: r.querySelector('[data-p3="history-run-word"]')?.textContent, mark: ink(r.querySelector('[data-p3="op-head"] .p3-op-mark svg')), head: ink(r.querySelector('.p3-upd-receipt-title svg')) })) };
+      gray.remove(); warn.remove();
+      return out;
+    });
     step = 'its History row';
+    await endsStart(page, true);
+    await endsEnd(page, 1, END_STOP);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    const queue = await page.evaluate(() => { const n = document.querySelector('[data-p3="update-receipt-verdict"] svg'); return n ? n.dataset.glyph : null; });
+    await hooks.click(page.locator('[data-p3="update-drawer"]').getByRole('tab', { name: /^History/ }), WAIT);
+    await settle(page);
+    const h = await marks();
+    await updatesClosed(page);
+    const clean = h.rows.filter((r) => /^Stopped after/.test(r.verdict));
+    ok(clean.length >= 2 && clean.every((r) => r.word === 'Stopped'), `${where}: #7203 a run a person stopped reads Stopped in History (${JSON.stringify(clean.map((r) => r.word))})`);
+    ok(h.gray !== h.warn && clean.every((r) => JSON.stringify([r.mark, r.head]) === JSON.stringify([['stop', h.gray], ['stop', h.gray]])) && queue === 'stop', `${where}: #7203 with a gray mark, on its row, its details and the Queue's receipt (${JSON.stringify([queue, h.gray, clean.map((r) => [r.mark, r.head])])})`);
+    step = 'stopped with a problem';
+    await endsStart(page, true);
+    await endsEnd(page, 1, { ...END_STOP, causes: [{ kind: 'bad', subject: 'tag', what: 'not updated', reasons: ['Figma refused the write.'] }] });
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.click(page.locator('[data-p3="update-drawer"]').getByRole('tab', { name: /^History/ }), WAIT);
     await settle(page);
-    const words = await page.evaluate(() => [...document.querySelectorAll('[data-p3="activity-op"]')].map((r) => [r.querySelector('[data-p3="op-verdict"]')?.textContent, r.querySelector('[data-p3="history-run-word"]')?.textContent]).filter(([v]) => /^Stopped after/.test(v ?? '')));
+    const broke = (await marks());
     await updatesClosed(page);
-    ok(words.length >= 2 && words.every(([, w]) => w === 'Stopped'), `${where}: #7203 a run a person stopped reads Stopped in History (${JSON.stringify(words)})`);
+    ok(broke.rows[0]?.word === 'With problems' && JSON.stringify(broke.rows[0]?.mark) === JSON.stringify(['warn', broke.warn]), `${where}: #7203 stopped with a real problem keeps With problems and the warning mark (${JSON.stringify(broke.rows[0])})`);
     step = 'stopped, with something to look at';
     await endsStart(page, true);
     await endsEnd(page, 1, { ...END_STOP, look: true });

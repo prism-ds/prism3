@@ -341,6 +341,8 @@ export const verdictWords = (verdict: string | null): string => (verdict ?? '').
 export const failedWords = (n: number): string => `${n} failed`;
 export const warningWords = (n: number): string => `${n} ${n === 1 ? 'warning' : 'warnings'}`;
 const KIND_GLYPH = { ok: 'check', warn: 'warn', bad: 'error' } as const;
+/** #7203 (owner, 2027-01-01): a run a person stopped, with nothing else wrong, wears a plain gray stop mark, not a warning. */
+const STOP_GLYPH = 'stop' as const;
 
 
 /** #4992 S4 (B12): what History holds until it is seen. `running`: writes out now other than Update file's run, which the
@@ -439,12 +441,12 @@ const kindOfResult = (r: Result): Kind => (r.refused ? 'ok' : r.kind ?? kindOf(r
 /** The state's mark (Q3113.2 A): a glyph in its status ink, or the running ring, the run's own (#5867).
  *  `words` (#5827): the words beside it, for a mark that heads lines whose own marks are dropped; it is named when they
  *  don't say the state. */
-const markOf = (state: Kind | 'run' | 'note' | 'skip', words?: string): HTMLElement => {
+const markOf = (state: Kind | 'run' | 'note' | 'skip' | 'stopped', words?: string): HTMLElement => {
   const m = h('span', state === 'run' ? 'p3-spin p3-op-mark' : 'p3-op-mark');
   m.dataset.state = state;
   m.setAttribute('aria-hidden', 'true');
   // #3326 PR 2: a note draws the info mark (Q3326.7 A), a step that never ran a dash (Q3326.8 A).
-  if (state !== 'run') m.append(glyph(state === 'note' ? 'info' : state === 'skip' ? 'dash' : KIND_GLYPH[state]));
+  if (state !== 'run') m.append(glyph(state === 'note' ? 'info' : state === 'skip' ? 'dash' : state === 'stopped' ? STOP_GLYPH : KIND_GLYPH[state]));
   if (words !== undefined && (state === 'warn' || state === 'bad')) nameMark(m, state, words);
   return m;
 };
@@ -634,7 +636,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       const sum = h('summary');
       const subj = hook(h('span', 'p3-op-cause-subj', c.subject === null ? '' : `${nameOf(c.subject)}:`), 'op-cause-subject');
       subj.hidden = c.subject === null;
-      sum.append(glyph('chevr'), markOf(kind, c.what), subj, hook(say(h('span', 'p3-op-cause-what'), c.what), 'op-cause-what'));
+      // #7203: in a clean stop every cause is the stop's own.
+      sum.append(glyph('chevr'), markOf(res.halted ? 'stopped' : kind, c.what), subj, hook(say(h('span', 'p3-op-cause-what'), c.what), 'op-cause-what'));
       const first = c.reasons[0];
       if (first !== undefined) sum.append(say(h('span', 'p3-op-cause-first', '· '), first));
       if (c.step) sum.append(h('span', 'p3-op-cause-step', c.step));
@@ -696,7 +699,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       const words = hook(h('span', 'p3-op-step-words', stepWords(st)), 'op-step-words');
       const name = hook(h('b', 'p3-op-step-name', st.title), 'op-step-name');
       const state = st.state === 'wait' || st.state === 'running' ? 'skip' : st.state;
-      const mark = markOf(state, stepWords(st));
+      const mark = markOf(res.halted && state === 'warn' ? 'stopped' : state, stepWords(st));
       if (st.lines.length) {
         const d = hook(h('details', 'p3-op-step'), 'op-step') as HTMLDetailsElement;
         d.dataset.state = st.state;
@@ -844,12 +847,12 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       return parts;
     }
     const kind = kindOfResult(res);
-    top.dataset.kind = kind;
+    top.dataset.kind = res.halted ? 'stopped' : kind;
     const verdict = res.refused ? res.summary ?? '' : verdictWords(res.verdict);
     if (verdict) {
       const title = h('p', 'p3-upd-receipt-title');
       // #6615: a refused command did nothing, so it draws no check.
-      const mark = glyph(res.refused ? 'info' : KIND_GLYPH[kind]);
+      const mark = glyph(res.refused ? 'info' : res.halted ? STOP_GLYPH : KIND_GLYPH[kind]);
       mark.setAttribute('aria-hidden', 'true');
       title.append(mark, hook(h('span', undefined, verdict), 'op-verdict'));
       top.append(title);
@@ -914,7 +917,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     el.root.dataset.kind = kind;
     if (res?.refused) el.root.dataset.refused = 'true'; else delete el.root.dataset.refused;
     el.seps[0].hidden = el.tag.hidden = !(res ? res.agent : liveOf(e.k).agent);
-    if (el.mark.firstElementChild?.getAttribute('data-state') !== kind) el.mark.replaceChildren(markOf(kind));
+    const drawn = res?.halted ? 'stopped' : kind;
+    if (el.mark.firstElementChild?.getAttribute('data-state') !== drawn) el.mark.replaceChildren(markOf(drawn));
     el.head.dataset.tone = kind;
     const line = lineOf(e);
     if (el.line.textContent !== line) el.line.textContent = line;

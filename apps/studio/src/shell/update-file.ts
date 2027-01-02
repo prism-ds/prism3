@@ -89,6 +89,7 @@
  * It names no legacy repaint tier (`test-shell-imports.ts`): it reads through `lend.read` and repaints on the host topics.
  * Every string is a DRAFT placeholder (Q2909.10 A), in `UPDATE_COPY`.
  */
+import { runStoppedClean } from '../state/run-ending';
 import { subscribe } from '../state/store';
 import { rtlEntry, type Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
@@ -325,7 +326,7 @@ type Receipt = { readonly groups: readonly { readonly title: string; readonly ro
   readonly edits: number; readonly version: string | null; /** #6883: the pages whose canvas color it set. */ readonly canvas: number;
   readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean;
   /** #5866 (Q5866.10 A): a toast says this run's end, so no card does; and whether the person stopped it. */
-  readonly toast: boolean; readonly stopped: boolean; /** #4882: Docs' own run, counted drawn, failed and not run. */ readonly docs: boolean;
+  readonly toast: boolean; readonly stopped: boolean; /** #7203: stopped with nothing else wrong, so its mark is the gray stop. */ readonly halted?: true; /** #4882: Docs' own run, counted drawn, failed and not run. */ readonly docs: boolean;
   /** #6761: it stopped to ask; it goes once the question is answered. */ readonly asked?: true };
 /** #6801: the tile and the output of each row of a Docs run. */
 const DOCS_TILE = { guides: 'style-guides', usage: 'usage-panels', specs: 'usage-panels', cover: 'setup' } as const;
@@ -1038,7 +1039,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null, edits: u?.edits ?? 0, canvas: u?.canvas ?? 0, version: u?.version ?? null,
       done: all.filter((x) => x.tone === 'ok' || x.tone === 'warn').length, total: all.length, seen: false,
       // A stopped run that also left something to look at is said twice: by the toast, and by a card.
-      toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped, docs: lastDocs, ...(u?.asked ? { asked: true as const } : {}) };
+      toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped, ...(u && runStoppedClean(u) ? { halted: true as const } : {}), docs: lastDocs, ...(u?.asked ? { asked: true as const } : {}) };
   };
   /** #5198 slice 5 (owner, 2026-12-09: "Held and Can't update are new results on it"): the run's rows for its receipt in
    *  History, in the Queue's groups as the run drew them, each with how it went as the Done receipt reads it, a row this
@@ -1058,8 +1059,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
    *  took, each row with how it went, "Show in History", and Done in the foot. */
   const receiptBody = (rc: Receipt): { body: HTMLElement[]; foot: HTMLElement[] } => {
     const head = hook(h('section', 'p3-upd-runcard p3-upd-receipt'), 'update-receipt');
-    head.dataset.kind = rc.kind;
-    const mark = glyph(KIND_MARK[rc.kind]);
+    head.dataset.kind = rc.halted ? 'stopped' : rc.kind;
+    const mark = glyph(rc.halted ? 'stop' : KIND_MARK[rc.kind]);
     mark.setAttribute('aria-hidden', 'true');
     const title = hook(h('h3', 'p3-upd-receipt-title'), 'update-receipt-verdict');
     title.append(mark, h('span', undefined, rc.verdict));
