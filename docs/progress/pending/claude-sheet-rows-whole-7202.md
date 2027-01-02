@@ -13,9 +13,11 @@ sheet left by an earlier build, stopped in the middle of a row, reads as edited,
 
 **The trap.** Figma puts a new layer on the page that is open. Making a row's texts loose would leave up to fourteen of them
 there if the plugin closed at that moment. They go in the row's own frame as they are made, so one layer is left at most, as
-before, and the next draw of that component takes it away if nobody has changed it. The row is a layer of the page for that
-moment, so the draw treats it as it does the sheet: a shape somebody puts in it stays, whatever happens to the draw, and so does
-a text they take out (the review found the first version lost both). And a color's hex is asked of the section, not of the
+before, and the next draw of that component takes it away only while nothing about it has changed: its layers, words, name,
+place, size and every look a person can set, a note, a link or an export setting on it included. In doubt it stays. The review
+found that an earlier version asked for its layers and words alone, and took a note with it. The row is a layer of the page for
+that moment, so the draw treats it as it does the sheet: a shape somebody puts in it stays, whatever happens to the draw, and so
+does a text they take out (the review found the first version lost both). And a color's hex is asked of the section, not of the
 swatch: a layer outside the sheet can show other modes.
 
 **Not measured.** Only Figma can show the time.

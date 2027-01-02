@@ -41,6 +41,7 @@
  *   draw with a text somebody took out of a waiting row       → `row/a text taken out of it`
  *   ask the row for a color's value                           → `row/a color's value`
  *   leave a stray row, or take one somebody changed           → `stray/`
+ *   ask a stray row for its layers and words alone            → `stray/`, every touch but those three
  *   read every unfinished sheet as edited                     → `unfinished/left by a closed plugin`
  *   read every unfinished sheet as untouched                  → `unfinished/with a person's`
  *   show a raw color at 0%                                    → `plan/a raw color at 0%`
@@ -583,12 +584,25 @@ console.log('\na sheet, a section or a row deleted or moved, at every point the 
     ok(points > 10 && !bad.length, `unfinished/left by a closed plugin at each of ${points} points: the next draw replaces it, and says nobody edited it${bad.length ? `: ${bad.length} wrong, first ${bad.slice(0, 2).join('; ')}` : ''}`);
     is([half, strays], [0, 1], '#7202 unfinished/no half-drawn row is ever in a sheet, and a plugin closed part way leaves one loose layer at most');
     // A row left waiting goes with the next draw, unless somebody has changed it.
-    for (const [what, change] of [['as it was left', null], ['with a shape in it', putShape], ['copied', (_w: Any, row: Any): Any => row.clone()], ['with its words changed', (w: Any, row: Any): Any => { const t = aText(row); if (t) { w.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = 'Mine.'; } return t; }]] as const) {
+    const note = (x: Any): Any => { x.annotations = [{ label: 'Ask about this' }]; return x; }, set = (k: string, v: unknown, of: (row: Any) => Any = (row) => row) => (_w: Any, row: Any): Any => { const x = of(row); if (x) x[k] = v; return x && row; };
+    const link = [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }], red = [solid(1, 0, 0)], aSwatch = (row: Any): Any => row.children.find((c: Any) => c.type === 'FRAME');
+    const TOUCHES: [string, ((w: Any, row: Any) => Any) | null][] = [
+      ['as it was left', null], ['with a shape in it', putShape], ['copied', (_w, row) => row.clone()],
+      ['with its words changed', (w, row) => { const t = aText(row); if (t) { w.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = 'Mine.'; } return t; }],
+      ['with a note on it', (_w, row) => note(row)], ['with a note on a text in it', (_w, row) => aText(row) && note(aText(row)) && row], ['with a link', set('reactions', link)], ['with a link on a text in it', set('reactions', link, aText)],
+      ['moved across', set('x', 400)], ['moved down', set('y', 30)], ['renamed', set('name', 'Mine')], ['with a text in it renamed', set('name', 'Mine', aText)],
+      ['made wider', (_w, row) => { row.resize(row.width + 40, row.height); return row; }], ['made taller, which fixes its height', set('layoutSizingVertical', 'FIXED')], ['with a text in it resized', (_w, row) => { const t = aText(row); t?.resize(300, 40); return t && row; }],
+      ['recolored', set('fills', red)], ['with a text in it recolored', set('fills', red, aText)], ['with a swatch in it recolored', set('fills', red, aSwatch)], ['locked', set('locked', true)], ['hidden', set('visible', false)], ['with a text in it hidden', set('visible', false, aText)], ['faded', set('opacity', 0.5)], ['with an export setting', set('exportSettings', [{ format: 'PNG' }])],
+      ['with its texts in another order', (_w, row) => { const ts = row.children.filter((c: Any) => c.type === 'TEXT'); if (ts.length < 2) return null; row.insertChild(row.children.length, ts[0]); return row; }],
+    ];
+    // The points where a row waits, found by the first case, which tries them all.
+    const waits: number[] = [];
+    for (const [what, change] of TOUCHES) {
       let tried = 0, wrong = 0;
-      for (let i = 0; i < 400; i++) {
+      for (const i of change ? waits : Array.from({ length: 400 }, (_, x) => x)) {
         const { w, left, reached } = await abandon(i);
         if (!reached) break;
-        const row = left && !w.old.removed ? loose(w, left).find((c) => c.type === 'FRAME') : null; if (!row) continue;
+        const row = left && !w.old.removed ? loose(w, left).find((c) => c.type === 'FRAME') : null; if (!row) continue; if (!change) waits.push(i);
         const x = change ? change(w, row) : row; if (!x) continue;
         if (what === 'copied') w.specs.appendChild(x);
         tried++;

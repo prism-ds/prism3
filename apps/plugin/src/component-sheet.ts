@@ -50,7 +50,7 @@ import { placeClear } from './file-components';
 import { facade } from './host-facade';
 import type { Box } from './part-markers';
 import { examplesRead, mainsOf, recordExamples, showSame, type Mains, type Reading } from './shown-words';
-import type { SgNode } from './style-guide';
+import { fnv, type SgNode } from './style-guide';
 import { coversMore, takeOrder } from './sheet-place';
 import { REDLINE, drawRedlines, hexFor, locate, rect, type SpecApi } from './spec-redlines';
 import { SPEC_PANEL_KEY, removeOwn } from './spec-tag';
@@ -88,16 +88,32 @@ export interface SheetResult { drawn: boolean; /** Not drawn whole: part of it w
 /** `at`: the sheet's own layer. Figma copies a layer's data with it, so one that names another layer is a copy somebody made: theirs. */
 type Tag = { id: string; name: string; key?: string; at?: string };
 const tagOf = (n: PNode): Tag | null => { try { const t = JSON.parse(n.getSharedPluginData?.(SHEET_NS, SHEET_KEY) || 'null') as Tag | null; return t?.at === undefined || t.at === String(n.id) ? t : null; } catch { return null; } };
-/** A row that isn't in its sheet yet: the component, and each layer in it, by its id, with its words. A copy's layers have ids of their own. */
-type Waiting = Tag & { has: [id: string, words: string | null][] };
-/** Whether `n` is a row a closed plugin left waiting for a sheet of this component, and nobody has changed it since. */
+/** Everything a person can set on a layer that the host lists, but its place and its size, which follow its words in a row. A size set by
+ *  hand turns `layoutSizing…` or `textAutoResize` to fixed. The row's own place and width are kept beside these (`Waiting`). */
+const LOOK = ['visible', 'locked', 'opacity', 'blendMode', 'rotation', 'isMask', 'fills', 'strokes', 'effects', 'fillStyleId', 'strokeStyleId', 'effectStyleId', 'strokeWeight', 'strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight', 'strokeAlign', 'dashPattern', 'strokeCap', 'strokeJoin', 'strokesIncludedInLayout', 'cornerRadius', 'cornerSmoothing', 'topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius',
+  'layoutMode', 'layoutWrap', 'layoutPositioning', 'layoutAlign', 'layoutGrow', 'layoutSizingHorizontal', 'layoutSizingVertical', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'primaryAxisAlignItems', 'counterAxisAlignItems', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'itemSpacing', 'counterAxisSpacing', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'itemReverseZIndex', 'constrainProportions', 'overflowDirection', 'clipsContent', 'constraints', 'layoutGrids', 'gridStyleId', 'guides',
+  'textStyleId', 'fontName', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'paragraphSpacing', 'paragraphIndent', 'listSpacing', 'textCase', 'textDecoration', 'textAlignHorizontal', 'textAlignVertical', 'textAutoResize', 'textTruncation', 'maxLines', 'leadingTrim', 'hyperlink',
+  'annotations', 'reactions', 'exportSettings', 'devStatus', 'boundVariables', 'explicitVariableModes'] as const;
+/** A layer's look, its name and its words apart. A text set two ways gives a symbol for the field, which is a difference too. */
+const lookOf = (n: PNode): string => {
+  const s = JSON.stringify(LOOK.map((k) => { try { const v = (n as unknown as Record<string, unknown>)[k]; return typeof v === 'symbol' ? 'mixed' : v; } catch { return 'refused'; } }));
+  return fnv(s, false) + fnv(s, true);
+};
+const placeOf = (n: PNode): number[] => [n.x, n.y, n.width].map(Number);
+/** A row that isn't in its sheet yet: the component, and the row and each layer in it as the draw leaves them. `bare`: its look before its
+ *  style is set, and `done`: after. A copy's layers have ids of their own. */
+type Waiting = Tag & { row: string; look: string; place: number[]; has: { id: string; name: string; words?: string; bare: string; done?: string }[] };
+/** Whether `n` is a row a closed plugin left waiting for a sheet of this component, and nothing about it has changed since. In doubt it stays:
+ *  a bare row left behind costs little, and a note on it is somebody's. */
 const strayRow = (n: PNode, of: Tag): boolean => {
   const was = n.type === 'FRAME' && !n.removed ? dataOf(n, SHEET_PIECE) : '';
   if (was[0] !== '?') return false;
   try {
     const w = JSON.parse(was.slice(1)) as Waiting, kids = n.children ?? [];
-    return sameComponent(w, of) && kids.length === w.has.length
-      && kids.every((c, i) => String(c.id) === w.has[i][0] && (c.type === 'TEXT' ? c.characters === '' || c.characters === w.has[i][1] : !c.children?.length));
+    return sameComponent(w, of) && n.name === w.row && lookOf(n) === w.look && JSON.stringify(placeOf(n)) === JSON.stringify(w.place) && kids.length === w.has.length && kids.every((c, i) => {
+      const h = w.has[i], look = lookOf(c), words = c.type === 'TEXT' ? c.characters : undefined;
+      return String(c.id) === h.id && c.name === h.name && !c.children?.length && ((look === h.bare && !words) || (look === h.done && words === h.words));
+    });
   } catch { return false; }
 };
 /** One component from two files is one component: by its key where both have one, else by its id. */
@@ -235,7 +251,10 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
   const api = facade(host, { createFrame: () => add(host.createFrame()), createText: () => { const t = add(host.createText()); if (nest) wait(t as unknown as PartNode); return t; } });
   /** The row whose texts are being made, and each layer that waits in it. Each is put in it at once. */
   let nest: PartNode | null = null;
-  const waiting = new Map<PNode, PartNode>(), wait = (x: PartNode): void => { nest!.appendChild?.(x); waiting.set(x as unknown as PNode, nest!); };
+  const waiting = new Map<PNode, PartNode>(), wait = (x: PartNode): void => { nest!.appendChild?.(x); waiting.set(x as unknown as PNode, nest!); last = x; };
+  let last: PartNode | null = null;
+  /** Each kind of layer's look as the draw leaves it, read off the first of its kind. */
+  const looks = new Map<string, string>(), lookAs = (kind: string, x: PartNode): string => { const look = looks.get(kind) ?? lookOf(x as unknown as PNode); looks.set(kind, look); return look; };
   /** Whether somebody has taken a layer out of the row it waited in. */
   const strayed = (x: PNode): boolean => { const row = waiting.get(x); return !!row && !x.removed && String((x.parent as PNode | null)?.id) !== String(row.id); };
   const k = await kitOf(api, page, miss);
@@ -487,7 +506,14 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     }
     async function line(name: string, cells: SheetCell[], w: number, into: PartNode, head = false): Promise<void> {
       const variables = await Promise.all(cells.map((c) => (c.paint && 'var' in c.paint ? on.variable(c.paint.var) : null)));
-      const row = k.frame(name, 'HORIZONTAL', { itemSpacing: GAP, padding: { t: 12, r: 0, b: 12, l: 0 } });
+      const row = k.wide(k.frame(name, 'HORIZONTAL', { itemSpacing: GAP, padding: { t: 12, r: 0, b: 12, l: 0 } }), SECTION_W), own = row as unknown as PNode;
+      /** What waits in the row, and the kind of each, whose look when it's ready the first one of the kind gives. */
+      const has: { h: Waiting['has'][number]; kind: string }[] = [];
+      const place = placeOf(own), left = (): void => own.setSharedPluginData?.(SHEET_NS, SHEET_PIECE, `?${JSON.stringify({ ...plan.component, row: name, look: lookAs('row', row), place, has: has.map(({ h, kind }) => ({ ...h, ...(looks.has(kind) ? { done: looks.get(kind) } : {}) })) } satisfies Waiting)}`);
+      const waits = <T extends PartNode>(x: PartNode, kind: string, words: string | undefined, ready: Promise<T | void>): Promise<T | void> => {
+        has.push({ h: { id: String(x.id), name: String(x.name), ...(words === undefined ? {} : { words }), bare: lookAs(words === undefined ? `bare ${kind}` : 'bare text', x) }, kind });
+        return ready.then((t) => { if (!looks.has(kind) && !own.removed && !(x as unknown as PNode).removed) { lookAs(kind, x); left(); } return t; });
+      };
       // Everything that waits, made in one go and waited for together: the texts in their styles, and a swatch in its own.
       nest = row;
       const parts = cells.map((c, i) => {
@@ -497,12 +523,16 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
         if (p && 'var' in p && !note) undrawn(c.text);
         const sw = drawn ? swatch(p!, variable) : undefined;
         if (sw) wait(sw);
-        const texts = ([[c.text, head ? 'note' : 'small', head || !i ? 'quiet' : 'ink'], [note, 'note', 'quiet']] as const).flatMap(([words, face, ink]) => (words ? [k.text(face === 'note' ? 'Note' : 'Text', breakName(words, room), face, ink)] : []));
-        return { width, room, sw, texts, words: [...(sw ? [null] : []), ...[c.text, note].flatMap((x) => (x ? [breakName(x, room)] : []))], styled: p && 'style' in p ? inStyle(sw!, p.style) : null };
+        const styled = sw && waits(sw, `swatch ${JSON.stringify(p)}`, undefined, 'style' in p! ? inStyle(sw, p.style) : Promise.resolve());
+        const texts = ([[c.text, head ? 'note' : 'small', head || !i ? 'quiet' : 'ink'], [note, 'note', 'quiet']] as const).flatMap(([said, face, ink]) => {
+          if (!said) return [];
+          const words = breakName(said, room), as = face === 'note' ? 'Note' : 'Text', ready = k.text(as, words, face, ink);
+          return [waits(last!, `${as} ${face} ${ink}`, words, ready) as Promise<PartNode>];
+        });
+        return { width, room, sw, texts, styled };
       });
       nest = null;
-      const own = row as unknown as PNode, words = parts.flatMap((c) => c.words);
-      own.setSharedPluginData?.(SHEET_NS, SHEET_PIECE, `?${JSON.stringify({ ...plan.component, has: (own.children ?? []).map((x, i) => [String(x.id), words[i]]) } satisfies Waiting)}`);
+      left();
       /** Whether somebody has deleted the row or a layer that waits in it, or taken one out. */
       const apart = (): boolean => own.removed === true || [...waiting].some(([x, r]) => r === row && (x.removed || strayed(x)));
       let ready: PartNode[][];
@@ -520,7 +550,6 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
         k.wide(cell, width);
         hold(row, cell);
       }
-      k.wide(row, SECTION_W);
       k.ruled(row);
       put(into, row);
       await seal(row);
