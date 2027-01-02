@@ -11,3 +11,6 @@ it is a question, not a change. #6596's History line was fixed in #7078; the sto
 Added on the owner's approval (2027-01-01): History's word for a run a person stopped is "Stopped", not "With problems",
 unless something else went wrong too; the button counts it a new result, not a new warning. A stop's own causes (a set left
 unbuilt or not updated) are told from a real problem's, and the word is kept with the run in the file.
+Review of #7227: Start keeps Stop while setting up when a step follows Theme; a default with no record of who set it is
+said only to stay; a run that reaches no Style guides step reads the tables again; the version's count leaves out a set the
+file holds, matched by id.
