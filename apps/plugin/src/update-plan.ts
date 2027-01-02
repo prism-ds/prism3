@@ -1312,6 +1312,14 @@ export const recordKeepsNow = async (c: unknown, name: string, t: { def: string;
   return recordKeeps(linkedSettled(t.def, m, baselineOf(m.snap), plan, layers, ledger), plan, layers);
 };
 
+/** #7225: the layers a person changed on a variant this update doesn't write, by path, with the ones accepted as its baseline. A property Prism3 renamed
+ *  since, or a link it added late, is none of theirs, as `recordKeeps` reads it. */
+export const editsOnLeft = async (c: unknown, name: string, t: { def: string; sizes?: SizesLeftOut }, plan?: AnatomyPlan, ledger?: readonly ComponentRename[]): Promise<string[]> => {
+  const read = await readMember(c, name), m = linkedSettled(t.def, read, baselineOf(read.snap), t.sizes?.off.get(coordKey(name) ?? '') ?? plan, partRenames(t.def, ledger), ledger);
+  const e = m.baseline ? baselineDiff(m.baseline, baselineOf(m.snap)) : null;
+  return e ? [...m.baseline!.accepted ?? [], ...e.changed, ...e.added] : [];
+};
+
 /** #6969: a variant as `recordedEdits` reads it, or null where its record says nothing. */
 const recordedOf = (def: string, m: HostMember, now: Baseline, edit: { changed: string[]; added: string[]; removed: string[] } | null, plan: AnatomyPlan, layers: ReadonlyMap<string, string>): Recorded | null => {
   if (!m.baseline || !m.stamp || (edit && edit.added.length + edit.removed.length)) return null;

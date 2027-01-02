@@ -77,7 +77,7 @@ import { isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type Pa
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { WHY, type Reason } from './update-reasons';
-import { uncheckedIn, uncheckedLine, drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, renamedIconsLine, type RenamedIcon, removedPropertiesLine, renamedPropertiesLine, ownDefaultsLine, ownOptionsLine, type OwnDefault, type HostSetView } from './update-plan';
+import { editsOnLeft, uncheckedIn, uncheckedLine, drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, renamedIconsLine, type RenamedIcon, removedPropertiesLine, renamedPropertiesLine, ownDefaultsLine, ownOptionsLine, type OwnDefault, type HostSetView } from './update-plan';
 import { cantMove, moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -1223,6 +1223,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const picked = new Set<string>(), pickedStart = new Set<string>();
   /** The swap properties whose default no variant shows and Figma couldn't find. */
   const lost = new Set<string>();
+  /** #7225: the layers somebody changed on a variant this run doesn't write (`ComponentUpdate.left`). */
+  const leftAlone = new Set<string>();
   /** Use Prism3's puts the file's in: for every variant, or for the ones with no record alone. */
   const keepsLibrary = (name: string): boolean => opts.handEdits !== 'overwrite' && !work.unrecorded.includes(name);
   for (const [name, e] of work.members) if (keepsLibrary(name)) e.library = true;
@@ -1253,6 +1255,16 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       for (const h of handEditCauses(stored, was.base)) if (!h.fields || h.fields.includes('main')) picked.add(at(h.path));
       for (const x of stored.accepted ?? []) picked.add(at(x));
     }
+    // #7225: the property wiring reaches the variants this run doesn't write as well. What a person changed there is read now, before the set's first write.
+    const written = new Set<unknown>(mine.map(([, c]) => c)), own = (n: LiveNode): LiveNode[] => [n, ...(n.type === 'INSTANCE' ? [] : kidsOf(n).flatMap(own))];
+    for (const c of kidsOf(live)) {
+      if (written.has(c)) continue;
+      const stored = readBaseline(c), was = since.members.get(idOf(c));
+      if (!stored) { for (const n of own(c)) leftAlone.add(idOf(n)); continue; }
+      if (was && !stored.accepted?.length && Object.values(baselineDiff(stored, was.base)).every((l) => !l.length)) continue;
+      const name = toCoord(String(c.name ?? ''));
+      for (const path of await editsOnLeft(c, name, t, plans.get(movedTo.get(name) ?? name), opts.ledger)) { const n = layerAt(c, path); if (n?.id) leftAlone.add(n.id); }
+    }
     for (const [name, , was] of mine) if (whole.has(name)) for (const x of [...Object.keys(was.base.nodes), REACTIONS_PATH]) for (const l of [work.members.get(name)!.keep, work.members.get(name)!.edited!]) l.add(x.replace(/#\d+$/, ''));
     for (const name of [...work.members.keys()]) if (!here.has(name)) { edits.report(name, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); work.members.delete(name); }
     if (setWrites) {
@@ -1265,7 +1277,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
         if (e) early.set(name, { changed: to(e.changed), added: to(e.added), removed: to(e.removed) });
         await tick?.();
       }
-      const ours = new Set<unknown>(mine.map(([, c]) => c)), unknown = new Set(uncheckedIn(p));
+      const ours = new Set<unknown>(mine.map(([, c]) => c)), unknown = new Set(uncheckedIn(p)), offIds = new Set((p.sizesOff ?? []).map((x) => x.id));
       // #6953: and on a variant this run leaves whole, which the switch would reach as well. What the check named there is somebody's, and so is
       // what its record holds as accepted: the check names nothing on one that is up to date.
       // #6979: and on a variant somebody made themselves, which the switch reaches too. An icon of their own there holds the default.
@@ -1273,7 +1285,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
         if (!ours.has(c) && !readBaseline(c) && !(c as Marked).getSharedPluginData?.(NS, STAMP_KEY)) { for (const k of theirIcons(await snapshotMember(c), swaps, live.componentPropertyDefinitions)) chosen.add(k); await tick?.(); continue; }
         // #6979: one skipped for having no record is left whole too, and nothing on it can be named, so every icon on it counts. Only one the check calls
         // that: a retired one is never written, so no choice would ever let the default go.
-        const left = ours.has(c) ? undefined : unknown.has(toCoord(String(c.name ?? ''))) ? { has: () => true, size: 1 } : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')).concat(readBaseline(c)?.accepted ?? []));
+        // #7225: the check lists no edit on a turned-off size, so each icon its record says somebody swapped counts.
+        const left = ours.has(c) ? undefined : unknown.has(toCoord(String(c.name ?? ''))) || (offIds.has(idOf(c)) && readBaseline(c)) ? { has: () => true, size: 1 } : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')).concat(readBaseline(c)?.accepted ?? []));
         if (left?.size) { for (const k of ownSwaps(c, await snapshotMember(c), left)) chosen.add(k); await tick?.(); }
       }
       for (const k of chosen) pickedStart.add(k);
@@ -1591,7 +1604,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       // A single-component def is built and updated as the build makes it: separate components, no set (#2296).
       ...(t.single ? { emitAsComponents: true } : {}),
       ...(t.scriptMode ? { scriptMode: t.scriptMode } : {}),   // #5510
-      update: { members: work.members, libraryKept: (member, path, icon, called) => { if (called === icon || !(work.whole.includes(member) || picked.has(`${member}|${path}`))) libraryKept(icon, called, member); }, retained: new Set(retained), nested: { kept, missed, drawn: (n) => isLivePanel(n as PNode) || isLiveSpecPanel(n) }, // With no member to write and none to add, there is nothing a person's edit could meet.
+      update: { members: work.members, libraryKept: (member, path, icon, called) => { if (called === icon || !(work.whole.includes(member) || picked.has(`${member}|${path}`))) libraryKept(icon, called, member); }, left: leftAlone, retained: new Set(retained), nested: { kept, missed, drawn: (n) => isLivePanel(n as PNode) || isLiveSpecPanel(n) }, // With no member to write and none to add, there is nothing a person's edit could meet.
         ...(work.members.size || p.adds.length || edits.told() ? { during: { edits, adds: new Set(p.adds), ...(t.single ? {} : { set: live }) } } : {}) },
       made: madeBefore,
     });
