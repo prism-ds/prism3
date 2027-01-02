@@ -62,7 +62,7 @@ export type StartLend = {
   /** Make the confirmed draft the working brand (and open Theme). */
   readonly use: (input: BrandInput) => void;
   /** Say what was changed to read an imported design.md (#7066, #6777). */
-  readonly noted: (notes: readonly string[]) => void;
+  readonly noted: (notes: readonly string[], look: boolean) => void;
   readonly download: (name: string, body: Packaged['body'], mime: string) => void;
   /** #5345: the guard's words when loading `choice` would replace somebody's work, or null to load at once. `adding`: on
    *  "Add a brand to this file", where any replacement asks (#5979). */
@@ -532,13 +532,15 @@ const stepsPage = (lend: StartLend): Node[] => {
     const line = hook(h('p', 'p3-review-hint', v.line), 'start-step-line');
     el.append(mark);
     if (r.running && v.state === 'running') {
-      const stop = btn('start-stop', 'Stop');
-      stop.setAttribute('aria-label', r.running.stop);
-      if (r.running.stopping) stop.setAttribute('aria-disabled', 'true');
-      stop.onclick = () => { if (!L.read().running?.stopping) L.stop(); };
+      // #7206: no Stop where there is nothing left to stop: setting the file up with no step after it, and the last set of the
+      // longer one, which is finished whatever is pressed.
+      const stop = r.running.last && !r.running.stopping ? null : btn('start-stop', 'Stop');
+      stop?.setAttribute('aria-label', r.running.stop);
+      if (r.running.stopping) stop?.setAttribute('aria-disabled', 'true');
+      if (stop) stop.onclick = () => { if (!L.read().running?.stopping) L.stop(); };
       const bar = hook(h('progress', 'p3-op-prog') as HTMLProgressElement, 'start-step-bar');
       bar.setAttribute('aria-label', STEPS_COPY.progress);
-      el.append(row('p3-start-wayhead', [name, stop]), bar, line);
+      el.append(row('p3-start-wayhead', stop ? [name, stop] : [name]), bar, line);
       return el;
     }
     const why = v.failed ? hook(h('p', 'p3-start-err', v.failed), 'start-step-failed') : null;
@@ -551,7 +553,7 @@ const stepsPage = (lend: StartLend): Node[] => {
   const paint = (): void => {
     const r = L.read(), v = startSteps(r), run = r.running;
     // What the run says as it goes changes in place: the clock, the words and the bar.
-    const shape = JSON.stringify([v.steps.map((s) => (s.state === 'running' ? [s.key] : s)), run?.stopping, run?.stop, r.off]);
+    const shape = JSON.stringify([v.steps.map((s) => (s.state === 'running' ? [s.key] : s)), run?.stopping, run?.stop, run?.last, r.off]);
     if (shape !== drawn) {
       drawn = shape;
       const held = list.contains(document.activeElement);
@@ -778,10 +780,10 @@ const importWay = (lend: StartLend): HTMLElement => {
     const r = validatePaste(paste.value);
     if ('error' in r) { showErr(refusedAs(r.error)); return; }
     showErr(null);
-    if (adding) { const refused = addIt(lend, r.input); if (refused) showErr(refused); else { draft.paste = ''; typed(); if (r.notes) lend.noted(r.notes); } return; }
+    if (adding) { const refused = addIt(lend, r.input); if (refused) showErr(refused); else { draft.paste = ''; typed(); if (r.notes) lend.noted(r.notes, !!r.look); } return; }
     const choice: StartChoice = { input: r.input, origin: { kind: 'import', label: String(r.input.id ?? 'design.md') } };
     const back: Back = { role: 'start-import' };
-    pick(lend, choice, back, (add) => { load(lend, choice, back, add); if (r.notes) lend.noted(r.notes); });
+    pick(lend, choice, back, (add) => { load(lend, choice, back, add); if (r.notes) lend.noted(r.notes, !!r.look); });
   };
   file.onchange = async () => {
     showErr(null);
@@ -794,10 +796,10 @@ const importWay = (lend: StartLend): HTMLElement => {
     if ('error' in read) { showErr({ text: read.error, why: null }); return; }
     const res = validateDesignMd(read.text);
     if ('error' in res) { showErr(refusedAs(res.error)); return; }
-    if (adding) { const refused = addIt(lend, res.input); if (refused) showErr(refused); else if (res.notes) lend.noted(res.notes); return; }
+    if (adding) { const refused = addIt(lend, res.input); if (refused) showErr(refused); else if (res.notes) lend.noted(res.notes, !!res.look); return; }
     const choice: StartChoice = { input: res.input, origin: { kind: 'import', label: String(res.input.id ?? f.name) } };
     const back: Back = { role: 'start-upload' };
-    pick(lend, choice, back, (add) => { load(lend, choice, back, add); if (res.notes) lend.noted(res.notes); });
+    pick(lend, choice, back, (add) => { load(lend, choice, back, add); if (res.notes) lend.noted(res.notes, !!res.look); });
   };
   const box = row('p3-start-under', [paste, row('p3-start-row', [imp])]);
   const open = opener('start-paste-open', START_COPY.pasteInstead, box, 'p3-startarea-paste', pasteOpen || adding || !!draft.paste.trim(), (on) => { pasteOpen = on; if (on) paste.focus(); });

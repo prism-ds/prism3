@@ -32,7 +32,8 @@ const all = {
   // #6521, DRAFT: Prism3 built no variant of it, so it is somebody's own.
   notPrism3s: (name: string) => `The set named ${name} isn't one Prism3 built, so it was left as it is. Rename it to have Prism3 build its own`,
   // #6824, DRAFT: the check a person saw no longer describes this set.
-  changed: () => 'It changed in the file since the check, so it was left as it is. Open Update file again to see what changes now',
+  // #7203, DRAFT: the variants edited since, where the check's own edits tell them apart.
+  changed: (edited: readonly string[] = []) => `It changed in the file since the check${edited.length ? ` (edited: ${edited.slice(0, 3).join('; ')}${edited.length > 3 ? ` and ${edited.length - 3} more` : ''})` : ''}, so it was left as it is. Open Update file again to see what changes now`,
   // #7086, DRAFT.
   breaksMore: () => 'After Theme ran, this update would break more in files that use this library than was listed before, so it was left as it is. Open Update file again to see the changes and decide',
   // What the file lacks for the plans.

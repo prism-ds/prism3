@@ -13,6 +13,7 @@
  *
  * DRAFT, FOR THE OWNER: every other word (`SHEET_WORDS`, `AUTHORED`), but the right-to-left section's (`RTL_WORDS`).
  */
+import { RTL_SAMPLES } from './rtl-samples';
 import type { ComponentSpec, RtlMove, RtlSide, RtlWhen } from '@prism3/engine/components';
 import { BASES, CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
 import { coordinate } from './component-facts-model';
@@ -89,11 +90,6 @@ export const RTL_WORDS = {
   /** Approved by the owner, 2027-01-01, these three (#5510): the caption over a drawing the text cursor is marked on, and the ends of a row's padding. */
   marked: 'Right to left. The line marks where typing continues', start: 'start', end: 'end',
 } as const;
-/** Sample Arabic for the right-to-left drawing, by the words Prism3 builds each layer with. DRAFT: no reader of Arabic has checked it. */
-export const RTL_SAMPLES: Readonly<Record<string, string>> = {
-  Label: 'التسمية', Placeholder: 'نص توضيحي', 'Entered text': 'نص مُدخل', 'Selected option': 'الخيار المحدد', 'This is a status message.': 'هذه رسالة حالة.', Show: 'إظهار',
-  'Checkbox label': 'تسمية الخانة', 'Radio option': 'خيار', 'Choice option': 'خيار', 'Supporting text': 'نص مساعد',
-};
 /** What a definition or a person writes, never a file. An `id` is kept on the frame somebody writes in, so never change one. DRAFT. */
 export const AUTHORED = [
   { id: 'purpose', title: 'Purpose', line: 'What this component is for.' },

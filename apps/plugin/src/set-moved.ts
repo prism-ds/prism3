@@ -83,6 +83,13 @@ export const anchorMoved = (set: MarkNode, a: Anchor, node: MarkNode | null | un
   return !near((node.x ?? 0) - (set.x ?? 0), a.dx) || !near((node.y ?? 0) - (set.y ?? 0), a.dy);
 };
 
+/** #7106: whether somebody moved a set's usage sheets or the set itself since the draw that left them, so a redraw puts the sheets back. By the mark of that draw, and only while the set is on the
+ *  page it was on then: one a run moved to its page says nothing. A sheet another set reached is out of place too, and nobody's doing. */
+export const sheetsMovedByHand = (set: MarkNode, sheet: MarkNode): boolean => {
+  const a = readSetMark(set)?.panel;
+  return !!a && a.id === idOf(sheet) && a.parent === idOf(set.parent) && (idOf(sheet.parent) !== a.parent || anchorMoved(set, a, sheet));
+};
+
 /**
  * The sets, by def id, that were moved away from their furniture. `sets` are the present sets' nodes by def id, as the
  * read found them; `lookup`

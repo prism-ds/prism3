@@ -89,12 +89,14 @@
  * It names no legacy repaint tier (`test-shell-imports.ts`): it reads through `lend.read` and repaints on the host topics.
  * Every string is a DRAFT placeholder (Q2909.10 A), in `UPDATE_COPY`.
  */
+import { runStoppedClean } from '../state/run-ending';
 import { subscribe } from '../state/store';
 import { rtlEntry, type Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
 import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, notesAfter, choicesOf, chosenOf, replaceOnly, waitsUnchecked, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, editsByVariant, EDITS_INLINE, unlistOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
+import { fromAgent } from '../state/agent-setup';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
 import type { CheckedSetView, IconOfferView, ListedEditView, MovesView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
@@ -137,6 +139,8 @@ export type UpdateFileLend = {
     readonly brandLoads: number;
     /** The file's saved brand, where the panel holds it: a brand Update file stops writing is named from it (Q-AM2 A). */
     readonly savedBrand?: BrandInput | null;
+    /** #6310 (Q-AG7 A): the brand on screen, when an agent put it there. */
+    readonly agentBrand?: { readonly name: string; readonly color: string } | null;
     readonly prune: {
       readonly busy: false | 'preview' | 'delete';
       readonly preview: { readonly count: number; readonly summary: string; readonly groups?: PruneGroups } | null;
@@ -155,6 +159,8 @@ export type UpdateFileLend = {
     readonly guides: number | null;
     /** #4882: the style guides' tables as last listed: another object once the host has listed them again. */
     readonly guidesRead?: object | null;
+    /** #7203: what the run's step kept of somebody's own, said on its finished row. */
+    readonly keptOf: (step: StepKey) => string | null;
     /** #4882: the components whose usage sheet alone is behind (`usageSheetsOf`), which Docs' Update file updates. */
     readonly usageSheets?: readonly string[];
     /** Q2909.8 A: the background pass's hand edits by set, and the scoped check's last answer (`pending` while out). */
@@ -257,6 +263,9 @@ export type UpdateFileLend = {
 /** #4864: the mounted drawer's open, for the plugin's add notice (its View updates, `open-update-file`, read by the plugin's
  *  UI entry), and since #4992 S4 for History's "Update again" too. Nothing while no Updates drawer is mounted. */
 let opener: ((docs?: boolean) => void) | null = null;
+/** How many times the drawer has been opened, by anybody: a wait to open it by itself ends once somebody has (#6310). */
+let shows = 0;
+export const updatesShown = (): number => shows;
 /** `docs` (#4882, Q-DX2 A): Docs' own Update file. The drawer opens, checks, and starts a run of the Docs rows alone. */
 export const openUpdateFile = (docs = false): void => { opener?.(docs); };
 /** #4992 S3 (board B11): the minimized strip's line while a run goes, "Updating · 4 of 7 · Veil", or null with no run.
@@ -325,7 +334,7 @@ type Receipt = { readonly groups: readonly { readonly title: string; readonly ro
   readonly edits: number; readonly version: string | null; /** #6883: the pages whose canvas color it set. */ readonly canvas: number;
   readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean;
   /** #5866 (Q5866.10 A): a toast says this run's end, so no card does; and whether the person stopped it. */
-  readonly toast: boolean; readonly stopped: boolean; /** #4882: Docs' own run, counted drawn, failed and not run. */ readonly docs: boolean;
+  readonly toast: boolean; readonly stopped: boolean; /** #7203: stopped with nothing else wrong, so its mark is the gray stop. */ readonly halted?: true; /** #4882: Docs' own run, counted drawn, failed and not run. */ readonly docs: boolean;
   /** #6761: it stopped to ask; it goes once the question is answered. */ readonly asked?: true };
 /** #6801: the tile and the output of each row of a Docs run. */
 const DOCS_TILE = { guides: 'style-guides', usage: 'usage-panels', specs: 'usage-panels', cover: 'setup' } as const;
@@ -637,6 +646,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     endLinger();
     toast.hide();
     open = true;
+    shows++;
     tab = 'queue';
     pruneAsked = false;
     panelsAsked = false; specsAsked = false; earlierAsked = false; coverAsked = false;
@@ -809,6 +819,22 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     return row;
   };
   const line = (role: string, text: string): HTMLElement => hook(h('p', 'p3-sub p3-upd-setline', text), role);
+  const agentBrandLine = (): HTMLElement[] => {
+    const b = lend.read().agentBrand;
+    if (!b) return [];
+    const dot = h('span', 'p3-dot p3-upd-agentdot');
+    dot.setAttribute('data-content', '');
+    dot.setAttribute('aria-hidden', 'true');
+    dot.style.background = b.color;
+    const p = line('update-theme-agent', '');
+    p.classList.add('p3-upd-agentline');
+    // The name keeps its own writing direction.
+    const text = h('span'), name = h('bdi', undefined, b.name);
+    const [before, after] = fromAgent('\u0000').split('\u0000');
+    text.append(before, name, after);
+    p.append(dot, text);
+    return [p];
+  };
 
   /** #3712 (the owner's Q-UD2 change to the foot): the foot looks the same in every state. Each message (why the action
    *  is off, the library changes) takes a full-width row above the buttons, and the buttons keep one row, never stacked. `lead` is a control that sits before the buttons (the hand-edits choice). */
@@ -1022,7 +1048,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const own = setOf(x);
       const lost = x.key.startsWith('due=') ? unused.get(x.ids[0]) : undefined;
       const short = x.step === 'guides' ? lend.read().docs?.noted('guides') : null;
-      return [short ? `${short}.` : '', lost ? UPDATE_COPY.choiceUnused(lost.choice) : '', own?.edits ? UPDATE_COPY.editsKept(own.edits) : '', own?.turnedOff || own?.did === 'off' ? SET_STATUS_WORD.off : ''].filter(Boolean).join(' · ') || null;
+      const kept = lend.read().keptOf(x.step);   // #7203
+      return [short ? `${short}.` : '', kept ? `${kept}.` : '', lost ? UPDATE_COPY.choiceUnused(lost.choice) : '', own?.edits ? UPDATE_COPY.editsKept(own.edits) : '', own?.turnedOff || own?.did === 'off' ? SET_STATUS_WORD.off : ''].filter(Boolean).join(' · ') || null;
     };
     // #5207: the run now draws in the Queue's groups, with its held rows and the sets it can't update; the receipt keeps
     // its own (S4's, until #5198 slice 5 redraws it): the rows the run touched, grouped by the step that wrote them.
@@ -1038,7 +1065,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null, edits: u?.edits ?? 0, canvas: u?.canvas ?? 0, version: u?.version ?? null,
       done: all.filter((x) => x.tone === 'ok' || x.tone === 'warn').length, total: all.length, seen: false,
       // A stopped run that also left something to look at is said twice: by the toast, and by a card.
-      toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped, docs: lastDocs, ...(u?.asked ? { asked: true as const } : {}) };
+      toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped, ...(u && runStoppedClean(u) ? { halted: true as const } : {}), docs: lastDocs, ...(u?.asked ? { asked: true as const } : {}) };
   };
   /** #5198 slice 5 (owner, 2026-12-09: "Held and Can't update are new results on it"): the run's rows for its receipt in
    *  History, in the Queue's groups as the run drew them, each with how it went as the Done receipt reads it, a row this
@@ -1058,8 +1085,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
    *  took, each row with how it went, "Show in History", and Done in the foot. */
   const receiptBody = (rc: Receipt): { body: HTMLElement[]; foot: HTMLElement[] } => {
     const head = hook(h('section', 'p3-upd-runcard p3-upd-receipt'), 'update-receipt');
-    head.dataset.kind = rc.kind;
-    const mark = glyph(KIND_MARK[rc.kind]);
+    head.dataset.kind = rc.halted ? 'stopped' : rc.kind;
+    const mark = glyph(rc.halted ? 'stop' : KIND_MARK[rc.kind]);
     mark.setAttribute('aria-hidden', 'true');
     const title = hook(h('h3', 'p3-upd-receipt-title'), 'update-receipt-verdict');
     title.append(mark, h('span', undefined, rc.verdict));
@@ -1400,7 +1427,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     /** What Use Prism3's replaces, once it is chosen and the check has listed the edits. A variant with no record is no edit it knows of (#7098). */
     const useLine = (id: string, c: CheckedSetView | undefined): HTMLElement[] => {
       const all = (t.kept.get(id) === 'overwrite' ? c?.list ?? [] : []).filter((e) => !e.unchecked), left = all.filter((e) => e.left).length;
-      return all.length ? [line('update-use-why', UPDATE_COPY.useWhy(all.length - left, left))] : [];
+      const over = t.kept.get(id) === 'overwrite' ? c : undefined;
+      return [...(all.length ? [line('update-use-why', UPDATE_COPY.useWhy(all.length - left, left))] : []), ...(over?.defaults?.length ? [line('update-use-stays', UPDATE_COPY.useStays(over.defaults))] : []),
+        ...(over?.unrecordedDefaults?.length ? [line('update-use-stays-unrecorded', UPDATE_COPY.useStaysUnrecorded(over.unrecordedDefaults))] : [])];
     };
     const droppedLine = (id: string): HTMLElement[] => (dropped.has(id) ? [line('update-choice-dropped', dropped.get(id)!)] : []);
     /** #5484 (Q-HE3 A): what a set's row says of its edits: the press that opens them, and, open, the list drawn under the row. Each edit is
@@ -1608,7 +1637,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const found = r.themeEdits === null || !fresh || themeMatchesOf(liveAtOpen) || liveAtOpen?.themeDetail ? r.themeEdits : undefined;
       const row = pickRow({ role: 'update-row-theme', id: 'theme', tile: { row: 'theme' }, name: UPDATE_COPY.themeRow,
         line: themeState !== null && themeState !== UPDATE_COPY.themeCurrent ? hook(h('p', 'p3-sub p3-upd-setline', themeState), 'update-theme-state') : null,
-        word: state, held: !on && !!themeChanges, end: chev, extra: brandLines, badge: found?.length ? handBadge() : null,
+        word: state, held: !on && !!themeChanges, end: chev, extra: [...agentBrandLine(), ...brandLines], badge: found?.length ? handBadge() : null,
         box: pick('update-pick', on ? 'remove-item=theme' : 'add-item=theme', UPDATE_COPY.groupTheme, on, toggleTheme, on ? 'add-item=theme' : 'remove-item=theme') });
       // #678 (Q-HE4 A): ticked, the row says the update writes over what somebody changed. After the row is recorded for the run, whose own row doesn't carry it; the checkbox is described by it.
       const words = found === null ? [UPDATE_COPY.themeUnsure, ...(on ? [UPDATE_COPY.themeWritesAll] : [])].join(' ') : found?.length && on ? UPDATE_COPY.useWhy(found.length, 0) : null;

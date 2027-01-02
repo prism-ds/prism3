@@ -567,6 +567,14 @@ const withTemplates = await build('badge');
 ok(!!withTemplates && withTemplates.ok === true && String(withTemplates.headline).startsWith('✓')
   && !(withTemplates.lines as string[]).some((l) => l.startsWith('No canvas labels') || l.startsWith('No usage sheets')),
   `templates/build clean: with the templates in the file, the same build stays ✓ (ok ${withTemplates?.ok}, "${withTemplates?.headline}", ${JSON.stringify(withTemplates?.lines)})`);
+// #7107: a build over a set somebody rearranged puts its variants back on the grid, and says how many. Mutation: `wasAt` left empty (`main.ts`) → this; every variant counted → `not said again`.
+{
+  const spot = (m: any): string => `${m.x},${m.y}`, two = (set!.children as any[]).slice(0, 2), stood = two.map(spot);
+  two.forEach((m, i) => { m.x = 3000 + i * 400; m.y = 77; });
+  const back = await build('badge'), again = await build('badge');
+  ok(JSON.stringify(two.map(spot)) === JSON.stringify(stood) && /already there, 2 moved\), axes/.test(String(back?.lines?.[0])), `#7107 rearranged/said: ${back?.lines?.[0]}`);
+  ok(!/moved/.test(String(again?.lines?.[0])), `#7107 rearranged/not said again: ${again?.lines?.[0]}`);
+}
 // #846: the build drew the usage sheets under the set, through `main.ts`'s own wiring.
 const livePanels = (badgePage?.children ?? []).filter((c) => { try { return JSON.parse(String((c as any).getSharedPluginData?.('prism3', 'docPanel') || 'null'))?.state === 'live'; } catch { return false; } });
 ok(livePanels.length === 1 && (livePanels[0] as any).x === Number(set?.x ?? 0) && (livePanels[0] as any).y >= Number(set?.y ?? 0) + Number(set?.height ?? 0),

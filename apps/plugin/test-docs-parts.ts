@@ -32,7 +32,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DocsHost, brandFile } from './docs-shim';
-import { badgePart, ensureDocsParts, examplePart, headerPart, modesPart, pinRows, pinScript, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart, type DocsPart } from './src/docs-parts';
+import { badgePart, ensureDocsParts, examplePart, followWidth, headerPart, modesPart, pinModes, pinRows, pinScript, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart, type DocsPart } from './src/docs-parts';
 
 import { COLOR, TYPE, type ColorRole } from '../studio/docs-look';
 
@@ -140,6 +140,68 @@ for (const brand of ['harbor', 'aurora']) {
   const at = (n: string): string => keys.find((k) => k.startsWith(`${n}#`))!;
   inst.setProperties(Object.fromEntries([['Name', 'on-brand'], ['Value 1', '#FFFFFF'], ['From 1', 'white'], ['Note 1', '6.79:1, needs 4.5'], ['Value 2', '#F7F7F6'], ['From 2', 'neutral/025'], ['Note 2', '5.23:1, needs 4.5']].map(([n, v]) => [at(n), v])));
   eq([host.writes - before, inst.findAll((n: Any) => n.type === 'TEXT').map((n: Any) => n.characters)], [1, ['on-brand', '#FFFFFF', 'white', '6.79:1, needs 4.5', '#F7F7F6', 'neutral/025', '5.23:1, needs 4.5']], '3: one call writes a row\'s seven words');
+}
+
+// -- #7109: what somebody set on a part a file has ------------------------------------------------------------------------
+{
+  // Mutation: `settingsOn` writing whenever the two differ (`docs-parts.ts`) → every `theirs/…`; `gone` not asked → `a mode deleted`; the record not left → every `theirs/…`.
+  const host = fileOf('harbor'), { parts } = await ensureDocsParts(host.api, host.page('↳ File Components'), DEFS), color = host.cols.find((c) => c.name === 'color')! as Any, id = color.id;
+  const rows = parts.row as Any, sw = rows.children[2].findAll((n: Any) => n.name === 'Swatch'), pin = (n: Any): string => n.explicitVariableModes?.[id], pins = (a: string, b: string): void => pinRows(rows, [{ collection: color, modes: [a, b] }]);
+  pins('color:0', 'color:1');
+  sw[0].setExplicitVariableModeForCollection(color, 'color:3');
+  pins('color:0', 'color:1');
+  const before = host.writes;
+  pins('color:0', 'color:1');
+  eq([pin(sw[0]), pin(sw[1]), host.writes - before], ['color:3', 'color:1', 0], '#7109 theirs/a mode somebody set on a swatch stays, and a second draw writes nothing');
+  pins('color:0', 'color:2');
+  eq([pin(sw[0]), pin(sw[1])], ['color:3', 'color:2'], '#7109 theirs/and the other one follows the file');
+  // The mode Prism3 pinned is deleted, and the swatch is left on another: that is nobody's choice.
+  sw[1].setExplicitVariableModeForCollection(color, 'color:3');
+  color.modes = color.modes.filter((m: Any) => m.modeId !== 'color:2');
+  pins('color:0', 'color:1');
+  eq(pin(sw[1]), 'color:1', '#7109 a mode deleted: its swatch is pinned again');
+
+  // Kept once, it stays theirs (the review of #7218). Mutations: a kept setting not recorded as theirs → the first two; `gone` asked of Prism3's value alone → the third; `done` outside the `finally` → the last.
+  color.modes = ['0', '1', '2', '3', '4'].map((i) => ({ modeId: `color:${i}`, name: `m${i}` }));
+  pins('color:0', 'color:1'); sw[1].setExplicitVariableModeForCollection(color, 'color:3'); pins('color:0', 'color:1');
+  color.modes = color.modes.filter((m: Any) => m.modeId !== 'color:1');
+  pins('color:0', 'color:2');
+  eq(pin(sw[1]), 'color:3', '#7109 theirs/still, once the mode Prism3 had there is deleted');
+  pins('color:0', 'color:3'); pins('color:0', 'color:2');
+  eq(pin(sw[1]), 'color:3', '#7109 theirs/still, once the file has come to the same mode and moved on');
+  color.modes = color.modes.filter((m: Any) => m.modeId !== 'color:3');
+  sw[1].clearExplicitVariableModeForCollection?.(color); if (pin(sw[1])) sw[1].setExplicitVariableModeForCollection(color, 'color:4');
+  pins('color:0', 'color:2');
+  eq(pin(sw[1]), 'color:2', '#7109 nobody\'s/a swatch whose own mode was deleted is pinned again');
+  sw[1].setExplicitVariableModeForCollection(color, 'color:4'); pins('color:0', 'color:2');
+  sw[1].setExplicitVariableModeForCollection(color, 'color:2'); pins('color:0', 'color:2'); pins('color:0', 'color:0');
+  eq(pin(sw[1]), 'color:0', '#7109 set back/to what Prism3 would, it follows the file again');
+  // Figma refuses one part-way: what was written is on the record, so it isn't read as a person's.
+  pins('color:0', 'color:0');
+  const plain = sw[1].setExplicitVariableModeForCollection;
+  Object.defineProperty(sw[1], 'setExplicitVariableModeForCollection', { configurable: true, value: () => { throw new Error('refused'); } });
+  let threw = false;
+  try { pins('color:4', 'color:2'); } catch { threw = true; }
+  Object.defineProperty(sw[1], 'setExplicitVariableModeForCollection', { configurable: true, value: plain });
+  pins('color:2', 'color:4');
+  eq([threw, pin(sw[0]), pin(sw[1])], [true, 'color:2', 'color:4'], '#7109 stopped halfway/the next draw goes on as if it had not been');
+
+  const wide = parts.modes as Any, row = wide.children.find((c: Any) => c.name === 'Type=row'), cell = (i: number): Any => row.children.find((n: Any) => n.name === `Column ${i}`);
+  const columns = (n: number): Any => [Array.from({ length: n }, (_, i) => ({ name: `M${i}`, starts: i === 2, pins: [{ collectionId: id, modeId: 'color:0' }] }))], draw = (n: number): void => pinModes(wide, columns(n), () => color);
+  draw(4);
+  const was = [cell(1).width, cell(2).width, cell(3).paddingLeft];
+  cell(1).resize(420, 57); cell(3).paddingLeft = 30;
+  draw(4);
+  eq([was, cell(1).width, cell(2).width, cell(3).paddingLeft], [[300, 300, 8], 420, 300, 30], '#7109 theirs/a width and a space somebody set stay');
+  draw(3);
+  eq([cell(1).width, cell(2).width], [420, 400], '#7109 theirs/and the others take the width fewer modes leave');
+
+  const header = parts.header as Any, tabs = layers(header).find((n) => n.name === 'Tabs');
+  tabs.layoutWrap = 'NO_WRAP';   // as an earlier build drew it, with no record
+  header.setSharedPluginData('prism3', 'partSettings', '');
+  followWidth(header);
+  const wraps = tabs.layoutWrap; tabs.layoutWrap = 'NO_WRAP'; followWidth(header);
+  eq([wraps, tabs.layoutWrap], ['WRAP', 'NO_WRAP'], '#7109 theirs/tabs somebody set to one line stay so, where an earlier build\'s are set to wrap once');
 }
 
 // -- the sample row and the palette's line (#4488) ------------------------------------------------------------------------

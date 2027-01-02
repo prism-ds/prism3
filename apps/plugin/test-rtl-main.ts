@@ -10,7 +10,7 @@
  *
  * Mutations, each failing by name: the script mode's check dropped, or `noArabicType` never sent → `A`; `prebuildDependencies` given the registry → `B built`; the page
  * taken from the set's own name → `B pages`; `scriptMode` not passed on → `B Arabic`; the header read from the page's component → `B header`;
- * `seatRtl` never moving → `B left`, `C` and `M`; a set sent under or right of its component → `C Checkbox` and `M`; a right-to-left set left out of what a sheet keeps off (`sheetSpot`) → `I`; `ledgerNow` or `readPresent` reading the
+ * `panelOfTurned` not called by a build → `F building the right-to-left set`; `seatRtl` never moving → `B left`, `C` and `M`; a set sent under or right of its component → `C Checkbox` and `M`; a right-to-left set left out of what a sheet keeps off (`sheetSpot`) → `I`; `ledgerNow` or `readPresent` reading the
  * registry only → `D`; an unlisted set not named → `E`;
  * the build's own-set check dropped, `readPresent` reading the name alone, the update's check dropped → `G` (`isRtlNode` by name alone →
  * `test-page-header.ts` 7); the update's script mode unread or not passed on → `H`; `settleSheets` not run after an update → `N a set that reaches`; `settleRtl` counting a sheet → `test-usage-place.ts` `right to left`.
@@ -259,6 +259,29 @@ ok(pages.some((p) => p.name === '\u21b3 File Components'), 'F fixture: the file 
   await run();
   const after = await due();
   ok((after as any)?.state === 'current', `F and current once updated (${JSON.stringify(after)})`);
+  // #7135: the sheets show the right-to-left set, so the build of that set draws them again.
+  persistInput(root as never, brand);
+  const real = setOf('rtl/textarea')!, home = real.parent as unknown as ShimPage, spot = home.children.indexOf(real);
+  leave(real);
+  await run();
+  const sheets = (): any => pages.flatMap((p) => p.children).find((n) => { try { const t = JSON.parse(data(n, 'docPanel') || '{}'); return t.set === id && t.state === 'live'; } catch { return false; } });
+  const section = (): boolean => below(sheets()).some((n) => n.name === 'Right to left' && n.type === 'FRAME'), was = sheets()?.id, bare = section();
+  const b = await build('rtl/textarea');
+  ok(!!was && !bare && section() && sheets().id !== was, `F building the right-to-left set puts it on its component's Variants sheet (${bare}, ${section()}, ${said(b)})`);
+  // Its updates are off: nothing is drawn, and nothing is listed.
+  for (const n of [...home.children]) if (n.name === 'rtl/textarea') leave(n);
+  await run();
+  await send({ type: 'updates-off', def: 'textarea', off: true }, ['updates-off']);
+  const kept = sheets().id; await build('rtl/textarea');
+  ok(sheets().id === kept && !section(), `F with Textarea's updates off, building its right-to-left set leaves its sheets alone (${sheets().id === kept}, ${section()})`);
+  await send({ type: 'updates-off', def: 'textarea', off: false }, ['updates-off']);
+  // Somebody has written on them: left as they are, and Textarea is due, so its update sets them aside and draws new ones.
+  const e = await (async () => { for (const n of [...home.children]) if (n.name === 'rtl/textarea') leave(n); await run(); const s = sheets(); below(s).find((n) => n.type === 'TEXT' && (n as any).characters === 'hover')!.name = 'ours'; await build('rtl/textarea'); return { same: sheets().id === s.id, due: await due(), s }; })();
+  ok(e.same && (e.due as any)?.state === 'due', `F with its sheets edited, they stay, and Textarea is due (${e.same}, ${JSON.stringify(e.due)})`);
+  await run();
+  ok(sheets().id !== e.s.id && section() && JSON.parse(data(e.s, 'docPanel')).state === 'kept' && ((await due()) as any)?.state === 'current', `F its update sets them aside, draws the section, and it is current after (${JSON.parse(data(e.s, 'docPanel')).state}, ${section()}, ${JSON.stringify(await due())})`);
+  for (const n of [...home.children]) if (n.name === 'rtl/textarea') leave(n);
+  home.insertChild(spot, real);
 }
 
 /* ── what a person has under these names, and what an update waits for ── */

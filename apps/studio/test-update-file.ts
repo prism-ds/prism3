@@ -339,7 +339,7 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
   {
     const was = [{ def: 'button', hash: 'a', drawn: '1' }, { def: 'badge', hash: 'b', drawn: '1' }] as never;
     const got = seenOf(['button', 'badge'], was, [{ def: 'button', hash: 'z', drawn: '2' }] as never);
-    ok(same(got, { button: ['a', '2'] }), `#6824 held to: the hash the person reviewed, never the last check's, and no entry for a set it couldn't read (${JSON.stringify(got)})`);
+    ok(same(got, { button: ['a', '2', []] }), `#6824 held to: the hash the person reviewed, never the last check's, and no entry for a set it couldn't read (${JSON.stringify(got)})`);
   }
   ok(same(updateDefsOf(tp, check, ['badge', 'divider']), ['button', 'badge']),
     'Q3137.2 A update: the panel sets join the ticked Due sets in the update step, less one the check blocked');
@@ -411,8 +411,11 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
   ok(same(updateDefsOf({ ...tk, theme: true }, tb, []), ['button']) && same(updateDefsOf({ ...tk, theme: false }, tb, []), []),
     '#3421 order: a set blocked only by Theme\'s variables rides a run with Theme, and not one without');
   ok(recheckFirst(['button'], ['button'], tb), '#3421 order: such a set is checked again after Theme, not applied under the check\'s hash');
-  ok(same(seenOf(['button'], [{ def: 'button', hash: 'a', drawn: '1', themeBlocked: true }] as never, [{ def: 'button', hash: 'b', drawn: '2' }] as never), { button: ['b', '2'] }),
+  ok(same(seenOf(['button'], [{ def: 'button', hash: 'a', drawn: '1', themeBlocked: true }] as never, [{ def: 'button', hash: 'b', drawn: '2' }] as never), { button: ['b', '2', []] }),
     '#3421 order: after Theme a theme-blocked set may read otherwise, so it is held to the check after it');
+  // #7203: and the variants that check listed an edit on, so a set that has changed since can name the others.
+  ok(same(seenOf(['button'], [{ def: 'button', hash: 'a', drawn: '1', list: [{ member: 'size=large' }, { member: 'size=large' }, { member: 'size=small' }] }] as never, [{ def: 'button', hash: 'a', drawn: '1' }] as never), { button: ['a', '1', ['size=large', 'size=small']] }),
+    '#7203 held to: with each variant the person was shown an edit on, once');
   ok(UPDATE_COPY.keptLine({ members: 12, changes: ['border → color/x'] }) === '12 variants keep your edits in place of 1 of Prism3’s values: border → color/x',
     'Q39 A copy: a Kept edits set\'s line names its members and each change held back');
 }

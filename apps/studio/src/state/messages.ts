@@ -154,10 +154,10 @@ export const MESSAGES = { ...FILE, ...list({
   'replace-brand': { type: 'confirm', level: 'warning', say: (by: string, edits: string | null, undo: string) => ({ title: `Replace the current brand with ${by}?`,
     body: edits !== null ? `Your edits to ${edits} are not saved anywhere else.` : `Undo load brings ${undo} back until your next edit.` }),
   actions: [{ label: 'Replace brand', hook: 'overwrite-replace' }], dismiss: { label: 'Cancel', hook: 'overwrite-cancel' } },
+  /** #6777: what a design.md's import changed to read it. DRAFT title. */
+  'imported-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[], look = false) => UPDATED('Your design.md', notes, look, '') },
   /** #5068: the web saves the migrated brand back at once, so it names no save step, but where nothing was written back
    *  (`saved` false, #5729). */
-  // DRAFT title (#6777).
-  'imported-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[]) => UPDATED('Your design.md', notes, true, '') },
   'saved-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[], look = false, saved = true) => UPDATED('Your saved brand', notes, look, saved ? '' : 'Your next edit saves the change in this browser.'),
     dismiss: { label: 'Dismiss', hook: 'restore-migrated-close' } },
 }) };
