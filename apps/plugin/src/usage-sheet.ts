@@ -34,12 +34,12 @@ import { anatomyMembers, find, partMarkers, reveal, type MarkedSpecimen, type An
 import { byTail } from './brand-type';
 import { boundable, tailFinder } from './host-lookups';
 import { USAGE_WORDS, words, type UsageExample, type UsagePlan, type UsageRow, type UsageSection, type UsageSheet, type UsageStage, type UsageTable } from './usage-plan';
-import { drawTable, scaleOf, tableMembers, tableOn, tableShows, widthsOf, type TableOn } from './variant-table';
+import { drawTable, scaleOf, tableMembers, tableOn, tableShows, fitsOn, type TableOn } from './variant-table';
 import { RTL_SAMPLES } from './rtl-samples';
 import { partsOf, propertyOf } from './other-variants';
 import { checksSvg, seeThrough, valuesOf } from './see-through';
-import { partWith, recordExample, setPart, setSays } from './shown-words';
-import { FIT_SENTENCE, fitTable, fitWidth, fitter, textFor } from './text-fit';
+import { partWith, recordExample, recordSwitches, setPart, setSays } from './shown-words';
+import { FIT_SENTENCE, fitTable, fitter, textFor } from './text-fit';
 import { withFaces } from './stand-in-faces';
 import { contrast, formatRatio, type RGB } from '@prism3/engine';
 
@@ -140,9 +140,9 @@ const tableOf = (set: Look, t: UsageTable, called?: string): TableOn => {
 const sectionOn = (x: UsageSection, from: Look): { tables: UsageTable[]; line: string } => {
   const filled = x.rtl && Object.entries(from.base).find(([k]) => from.all.some((v) => v[k] === 'filled'))?.[0];
   const spread = !x.spread ? null : 'prop' in x.spread ? propertyOf(from, x.spread.prop) : partsOf(from, x.spread.size, filled ? { [filled]: 'filled' } : {}, !!x.rtl);
-  const fit = x.fit && fitTable(from.base, from.all, x.fit, USAGE_WORDS.inOrder, from.text), wide = fit ? [...new Set(widthsOf(tableOf(from, fit)))] : [];
+  const table = x.fit && fitTable(from.base, from.all, x.fit, USAGE_WORDS.inOrder, from.text), on = table ? fitsOn(tableOf(from, table)) : [], fit = on.length ? table : undefined;
   const tables = [...(x.table ? [x.table] : []), ...(spread?.tables ?? []), ...(fit ? [fit] : [])], scale = Math.min(1, ...tables.map((t) => scaleOf(tableOf(from, t))));
-  return { tables, line: [x.rtl ? x.line : x.id === 'fits' ? USAGE_WORDS.fitsLine(wide) : spread?.line ?? x.line, ...(x.rtl && spread ? [USAGE_WORDS.tinted] : []), ...(x.rtl && fit ? [USAGE_WORDS.fitsRtl] : []), ...(scale < 1 ? [USAGE_WORDS.smaller(Math.round(scale * 100))] : [])].filter(Boolean).join(' ') };
+  return { tables, line: [x.rtl ? x.line : x.id === 'fits' ? USAGE_WORDS.fitsLine(on) : spread?.line ?? x.line, ...(x.rtl && spread ? [USAGE_WORDS.tinted] : []), ...(scale < 1 ? [USAGE_WORDS.smaller(Math.round(scale * 100))] : [])].filter(Boolean).join(' ') };
 };
 /** `status` → `statuses`; one that is plural already (`columns`) stays. */
 const plural = (s: string): string => (/[^aeious]s$/.test(s) ? s : /is$/.test(s) ? s.replace(/is$/, 'es') : /(s|x|ch|sh)$/.test(s) ? `${s}es` : /[^aeiou]y$/.test(s) ? s.replace(/y$/, 'ies') : `${s}s`);
@@ -165,7 +165,7 @@ const inSet = (here: Look, sheet: UsageSheet, turned?: PNode): string[] => {
   return [USAGE_WORDS.variants(all.length, of), ...(turned ? [USAGE_WORDS.more((turned.children ?? []).length, String(turned.name))] : []), ...notShown(here, sheet, turned)];
 };
 /** The sheets a file gets: a Variants sheet with nothing to show from the sets the file has is left out. */
-const sheetsOf = (plan: UsagePlan, here: Look, there?: Look): UsagePlan['sheets'] => plan.sheets.filter((s) => s.id !== 'variants' || s.sections.some((x) => { const from = x.rtl ? there : here; return !!from && sectionOn(x, from).tables.some((t) => tableMembers(tableOf(from, t)).length); }));
+const sheetsOf = (plan: UsagePlan, here: Look, there?: Look): UsagePlan['sheets'] => plan.sheets.filter((s) => s.id !== 'variants' || s.sections.some((x) => { const from = x.rtl ? there : here; return !!from && sectionOn(x, from).tables.some((t) => !t.fit && tableMembers(tableOf(from, t)).length); }));
 /** Every example a plan draws from `set` and its right-to-left set, by its place, and what is counted from them: the variant and its
  *  caption. What moves when the set's sizes do. */
 export const usageExamples = (set: PNode, plan: UsagePlan, turned?: PNode, here = lookIn(set), there = turned && lookIn(turned)): string[] =>
@@ -410,22 +410,25 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
   };
   const fits = fitter(() => { const t = api.createText() as unknown as PartNode; made.push(t as unknown as PNode); return t; }, loads);
   /** An example with as much of the sample sentence as goes on a line of one of its texts, and how many characters that is. */
-  const fitted = async (into: PartNode, copy: (at: PartNode) => Promise<PNode | undefined>, on: TableOn, of: PNode, prop: string, sentence: string): Promise<PNode | undefined> => {
+  const fitted = async (into: PartNode, copy: (at: PartNode) => Promise<PNode | undefined>, prop: string): Promise<PNode | undefined> => {
     const f = k.frame('Measured', 'VERTICAL', { itemSpacing: 12 });
     f.clipsContent = false;
     add(into, f);
-    const i = await copy(f), x = i && textFor(i, prop), n = x && await fits.fit(i, x, sentence);
+    const i = await copy(f), x = i && textFor(i, prop);
+    // The items of a row can be in two weights, the selected one's and the others'.
+    for (const t of (x?.items as PartNode[] | undefined)?.flatMap((o) => o.findAll?.((c) => c.type === 'TEXT') ?? []) ?? []) if (typeof t.fontName === 'object') await loads(t.fontName as { family: string; style: string });
+    const n = x && await fits.fit(i, x, FIT_SENTENCE);
     if (!i || !n) { if (i) miss(`how much text fits in ${plan.def}`); drop(f); return undefined; }
-    try { setSays(i, prop, n.words); } catch { miss(`how much text fits in ${plan.def}`); drop(f); return undefined; }
+    try { setSays(i, x.items ?? [i], prop, n.words); } catch { miss(`how much text fits in ${plan.def}`); drop(f); return undefined; }
     recordExample(outer, i);
     w.example(i);
-    add(f, await k.text('Caption', W.fitsIn(n.chars, new Set(widthsOf(on)).size > 1 ? fitWidth(of, prop) : undefined), 'note', 'quiet'));
+    add(f, await k.text('Caption', W.fitsIn(n.chars), 'note', 'quiet'));
     return f as unknown as PNode;
   };
   /** What evens each table's rows, once Figma has laid them out. */
   const evens: (() => void)[] = [];
   /** Tables of variants, from the set or its right-to-left set, one under another. Whether there are any. */
-  const drawVariants = async (into: PartNode, tables: readonly UsageTable[], rtl: boolean): Promise<boolean> => {
+  const drawVariants = async (into: PartNode, tables: readonly UsageTable[], rtl: boolean, switched: boolean): Promise<boolean> => {
     const ons = tables.map((t) => (rtl ? tableOf(there!, t, String(ctx.turned!.set.name)) : tableOf(here, t)));
     ons.flatMap((on) => on.lost).forEach(miss);
     const some = ons.filter((on) => on.cols.length || on.rows.length);
@@ -434,7 +437,9 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     if (at !== into) { k.wide(at, SECTION_W); k.bind(at, 'itemSpacing', 'space/500'); }
     for (const on of some) evens.push(await drawTable(k, at, on, SECTION_W, { example: async (cell, m, { on: flip, inside, says }, scale) => {
       const copy = async (into: PartNode): Promise<PNode | undefined> => dressed(setInside(rtl ? await turnedSpecimen(into, m, scale) : specimen(into, m, scale), [...on.cols, ...on.rows].find((a) => a.inside)?.inside ?? '', inside), flip, scale);
-      return says ? fitted(cell, copy, on, m, says, rtl ? RTL_SAMPLES[FIT_SENTENCE] : FIT_SENTENCE) : copy(cell);
+      const made = says ? await fitted(cell, copy, says) : await copy(cell);
+      if (made && switched) recordSwitches(made, plan.def, String(m.name), flip);
+      return made;
     }, made: (n) => { made.push(n as unknown as PNode); }, drop }));
     return true;
   };
@@ -533,7 +538,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       const h = await place(got.parts.section, sec, { Title: x.title, Description: line.text }, SECTION_W, 'section');
       if (line.runs.length) await dress(textIn(h, 'Description'), line.runs);
       await w.seal(h);
-      if (laid?.tables.length && !await drawVariants(sec, laid.tables, !!x.rtl) && !x.rows.length) { drop(sec); continue; }
+      if (laid?.tables.length && !await drawVariants(sec, laid.tables, !!x.rtl, !!x.rtl || x.id === 'parts') && !x.rows.length) { drop(sec); continue; }
       if (x.stages?.length || x.marks?.length) {
         const stages = add(sec, k.frame('Stages', 'VERTICAL', { itemSpacing: STAGE_GAP }));
         k.wide(stages, SECTION_W);
@@ -543,7 +548,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
         if (!stages.children?.length) { drop(stages); if (!x.rows.length) { drop(sec); continue; } }
       }
       if (x.doDont) await doDont(sec, x.doDont);
-      for (const r of x.rows) await row(sec, r);
+      for (const r of [...x.rows, ...(laid?.tables.some((t) => t.fit) && x.fit?.row ? [x.fit.row] : [])]) await row(sec, r);
       await ctx.pause?.();
     }
   }

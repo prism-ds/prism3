@@ -577,25 +577,50 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
 }
 {
   // The sample sentence on an example that shows how much text fits (step 4) is Prism3's as it wrote it, and a person's in any other words.
-  const f = await file('checkbox-row'), fits = (): Any[] => f.sheets().findAll((n: Any) => n.name === 'Measured').map((n: Any) => n.findAll((x: Any) => x.name === 'specimen')[0]), label = (e: Any): Any => e.findAll((t: Any) => t.type === 'TEXT' && String(t.componentPropertyReferences?.characters).startsWith('label'))[0];
+  for (const id of ['tabs', 'button']) {
+  const f = await file(id), fits = (): Any[] => f.sheets().findAll((n: Any) => n.name === 'Measured').map((n: Any) => n.findAll((x: Any) => x.name === 'specimen')[0]), label = (e: Any): Any => e.findAll((t: Any) => t.type === 'TEXT' && String(t.componentPropertyReferences?.characters).startsWith('label')).at(-1);
   const type = (t: Any, to: string): void => { f.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = to; };
   await f.draw();
-  is([fits().length > 1, String(label(fits()[0]).characters).startsWith('Sample text'), await sheetsRead(f.sheets()), await f.due()], [true, true, 'same', 0], 'Variants/the sample sentence reads as nobody’s, and the sheets aren’t due again');
+  is([fits().length > 1, String(label(fits()[0]).characters).startsWith('Sample text'), await sheetsRead(f.sheets()), await f.due()], [true, true, 'same', 0], `Variants/${id}: the sample sentence reads as nobody’s, and the sheets aren’t due again`);
   const again = await f.draw();
-  is([again.replaced, again.kept.length], [1, 0], 'Variants/and the next draw replaces it');
-  // An update rewords the other text of the component: an example that follows is no edit.
-  const other = (n: Any): Any => n.findAll((t: Any) => t.type === 'TEXT' && String(t.componentPropertyReferences?.characters).includes('help'))[0], was = new Map<Any, string>();
-  for (const n of [...f.set.children, ...f.sheets().findAll((x: Any) => x.name === 'specimen')]) { const t = other(n); if (t && !String(t.characters).startsWith('Sample')) { was.set(t, t.characters); t._own.characters = 'More about it'; } }
-  is([was.size > 1, await sheetsRead(f.sheets())], [true, 'same'], 'Variants/its component’s other words change: an example with the sample sentence that follows them is no edit');
-  for (const [t, v] of was) t._own.characters = v;
-  for (const [what, to] of [['their own words', 'Email me the receipt'], ['the component’s own word', 'Checkbox label'], ['less of the sentence', 'Sample text']] as const) {
+  is([again.replaced, again.kept.length], [1, 0], `Variants/${id}: and the next draw replaces it`);
+  for (const [what, to] of [['their own words', 'Email me the receipt'], ['the component’s own word', id === 'tabs' ? 'Tab' : 'Button'], ['less of the sentence', 'Sample text']] as const) {
     type(label(fits()[0]), to);
     const o = await f.draw();
-    is([o.replaced, o.kept.length], [0, 1], `Variants/${what} typed over the sample sentence: the sheets are set aside whole`);
+    is([o.replaced, o.kept.length], [0, 1], `Variants/${id}: ${what} typed over the sample sentence, the last of them: the sheets are set aside whole`);
+  }
+  if (id === 'tabs') {
+    // Every one of them back to the component's own word: nothing then differs from an example the sheets show elsewhere.
+    for (const t of fits()[0].findAll((x: Any) => x.type === 'TEXT' && String(x.componentPropertyReferences?.characters).startsWith('label'))) type(t, 'Tab');
+    is(await sheetsRead(f.sheets()), 'edited', 'Variants/tabs: the component’s own word typed back in every item is somebody’s');
   }
   // The number is out of date when its type or the room around it moves.
+  if (id === 'tabs') continue;
   const text = label(f.set.children[0]), moves: [string, Any, string, unknown][] = [['a bigger type', text, 'fontSize', 30], ['another font', text, 'fontName', { family: 'Georgia', style: 'Regular' }], ['wider tracking', text, 'letterSpacing', { unit: 'PIXELS', value: 3 }], ['more padding', f.set.children[0], 'paddingLeft', 40]];
   for (const [what, n, k, v] of moves) { const had = n._own[k]; n._own[k] = v; const due = await f.due(); n._own[k] = had; is([due, await f.due()], [1, 0], `due/${what} on the component makes the sheets due, and put back they aren’t`); }
+  }
+}
+{
+  // A PART SOMEBODY SWITCHES on an example is theirs, in Optional parts and Right to left only (#7246, Q5 A).
+  const f = await file('text-field'), of = (title: string): Any[] => f.sheets().findAll((n: Any) => n.name === title && n.type === 'FRAME')[0].findAll((n: Any) => n.name === 'specimen'), key = (e: Any, name: string): string => Object.keys(e.componentProperties).find((k) => k.split('#')[0] === name)!;
+  const flip = (e: Any, name: string): void => { const k = key(e, name); e._asInstance(e.mainComponent, { ...e.componentProperties, [k]: { ...e.componentProperties[k], value: !e.componentProperties[k].value } }); };
+  await f.draw();
+  const on = of('Optional parts').find((e) => e.componentProperties[key(e, 'message')].value && !e.componentProperties[key(e, 'leading icon')].value), reads = async (e: Any, name: string): Promise<string> => { flip(e, name); const was = await sheetsRead(f.sheets()); flip(e, name); return was; };
+  is([await sheetsRead(f.sheets()), await reads(on, 'message'), await reads(on, 'leading icon'), await sheetsRead(f.sheets()), await reads(of('Sizes')[0], 'message'), await reads(of('States')[3], 'leading icon')], ['same', 'edited', 'edited', 'same', 'same', 'same'], 'Variants/a part somebody switches on or off in Optional parts is theirs, put back it’s nobody’s, and in any other table it is the set’s');
+  // An update changes which parts are on by default: the copies follow, and that is nobody's.
+  const defs = f.set.componentPropertyDefinitions as Record<string, Any>, k = Object.keys(defs).find((x) => x.startsWith('leading icon'))!, had = defs[k].defaultValue;
+  const theirs = f.sheets().findAll((e: Any) => e.name === 'specimen' && e.componentProperties[k].value === had);
+  defs[k].defaultValue = !had; for (const e of theirs) e._retype(k, !had);
+  is([theirs.length > 5, await sheetsRead(f.sheets())], [true, 'same'], 'Variants/a part’s default changes, and the examples that follow it are nobody’s');
+  defs[k].defaultValue = had; for (const e of theirs) e._retype(k, had);
+  flip(on, 'message');
+  const o = await f.draw();
+  is([o.replaced, o.kept.length], [0, 1], 'Variants/a part somebody switched: the sheets are set aside whole');
+  // Where the part is a property of the variants, another variant says it: Button's icons.
+  const b = await file('button'); await b.draw();
+  const parts = (): Any[] => b.sheets().findAll((n: Any) => n.name === 'Optional parts' && n.type === 'FRAME')[0].findAll((n: Any) => n.name === 'specimen'), one = parts()[0], main = one.mainComponent, go = (from: string, to: string): Any => b.set.children.find((m: Any) => m.name === main.name.replace(from, to));
+  const as = async (m: Any): Promise<string> => { one._asInstance(m, one.componentProperties); const was = await sheetsRead(b.sheets()); one._asInstance(main, one.componentProperties); return was; };
+  is([/leading icon=true/.test(main.name), await as(go('leading icon=true', 'leading icon=false')), await as(go('trailing icon=false', 'trailing icon=true')), await as(go('state=rest', 'state=hover')), await sheetsRead(b.sheets())], [true, 'edited', 'edited', 'same', 'same'], 'Variants/and so is one switched by choosing another variant, while another state is the set’s');
 }
 {
   // The part Prism3 set in an example is Prism3's as it set it, and a person's in any other state (Q3 C).
@@ -638,8 +663,8 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
   };
   {
     // Closing the plugin leaves the page as it is at that wait, so at none of them is there a loose text that was made to measure with (step 4).
-    const left: string[] = [], waits: number[] = [], start = (t: unknown): boolean => String(t).startsWith('Sample') || String(t).startsWith('نص تجريبي');
-    for (const f of [await file('checkbox-row'), await (async () => { const x = await field(); x.arrive(); return x; })()]) {
+    const left: string[] = [], waits: number[] = [], start = (t: unknown): boolean => String(t).startsWith('Sample');
+    for (const f of [await file('button'), await file('tabs')]) {
       let n = 0;
       f.host.wait = (call) => { n++; for (const t of f.page.children) if (t.type === 'TEXT' && start(t.characters)) left.push(`wait ${n}, ${call}: ${t.characters}`); };
       await f.draw(); f.host.wait = null; waits.push(n);
@@ -663,6 +688,12 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
     for (const x of t.findAll((n: Any) => n.type === 'TEXT' && n.characters === 'Label')) x._own.characters = 'Selected option';
     for (const s of sec(f).findAll((n: Any) => n.name === 'specimen')) for (const x of words(s)) if (x.characters === 'التسمية') x._own.characters = 'الخيار المحدد';
     is(await sheetsRead(f.sheets()), 'same', 'Variants/its component’s words change: an example that follows them is no edit');
+  }
+  {
+    const f = await field(); f.arrive(); await f.draw();
+    const e = sec(f).findAll((n: Any) => n.name === 'specimen')[0], k = Object.keys(e.componentProperties).find((x) => x.split('#')[0] === 'message')!, was = await sheetsRead(f.sheets());
+    e._asInstance(e.mainComponent, { ...e.componentProperties, [k]: { ...e.componentProperties[k], value: true } });
+    is([was, await sheetsRead(f.sheets())], ['same', 'edited'], 'Variants/a part somebody switches on a right-to-left example is theirs');
   }
   for (const [what, to] of [['their own Arabic', 'البريد'], ['the component’s English', 'Label']] as const) {
     const f = await field(); f.arrive(); await f.draw();

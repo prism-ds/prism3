@@ -21,7 +21,7 @@
  */
 import type { PNode } from './doc-panel';
 import type { DocsInk, Kit, PartNode } from './docs-parts';
-import { fitShows, fitWidth, textFor } from './text-fit';
+import { contained, fitShows, fitSize, textFor } from './text-fit';
 import { words, type UsageAxis, type UsageCase, type UsageTable } from './usage-plan';
 
 /** What one level of row names takes, and the space an example is set in by, which its padding is bound to (`space/200`). */
@@ -55,8 +55,8 @@ export const tableOn = (has: Has, t: UsageTable, member: (where: Place) => PNode
   const cols = there(t.cols), rows = there(t.rows), found = new Map<string, PNode | undefined>();
   const key = (p: Place): string => JSON.stringify([...cols, ...rows].map((a) => p[a.prop]));
   const axes = [...cols, ...rows], cases = (p: Place): UsageCase[] => axes.flatMap((a) => a.cases?.[p[a.prop]] ?? []);
-  /** Where a text is measured, only a variant that has it. */
-  const says = (m: PNode | undefined, p: Place): PNode | undefined => { const prop = t.fit && cases(p).find((c) => c.says)?.says; return m && prop && !textFor(m, prop) ? undefined : m; };
+  /** Where a text is measured, only a variant that has it, and where the words set the width. */
+  const says = (m: PNode | undefined, p: Place): PNode | undefined => { const prop = t.fit && cases(p).find((c) => c.says)?.says; if (!m || !prop) return m; const x = textFor(m, prop); return x && contained(m, x) ? m : undefined; };
   const where = (p: Place): Place => ({ ...t.where, ...Object.fromEntries(axes.filter((a) => !a.cases && !a.inside).map((a) => [a.prop, p[a.prop]])), ...Object.assign({}, ...cases(p).map((c) => c.where ?? {})) });
   for (const p of places(axes)) found.set(key(p), says(member(where(p)), p));
   if (t.fit) for (const a of axes) a.values = a.values.filter((v) => places(axes).some((p) => p[a.prop] === v && found.get(key(p))));
@@ -75,13 +75,13 @@ export const arrange = (t: Pick<TableOn, 'cols' | 'rows'>, widest: number, width
 };
 /** Each variant a table shows. */
 export const tableMembers = (t: TableOn): PNode[] => places([...t.cols, ...t.rows]).flatMap((p) => t.at(p) ?? []);
-/** How wide each example of a table that says how much text fits is measured, in the order of `tableMembers`. */
-export const widthsOf = (t: TableOn): number[] => places([...t.cols, ...t.rows]).flatMap((p) => { const m = t.at(p), prop = t.cases(p).find((c) => c.says)?.says; return m && prop ? fitWidth(m, prop) : []; });
+/** How wide each example of a table that says how much text fits is measured, and how many items share it, in the order of `tableMembers`. */
+export const fitsOn = (t: TableOn): { wide: number; items: number }[] => places([...t.cols, ...t.rows]).flatMap((p) => { const m = t.at(p), prop = t.cases(p).find((c) => c.says)?.says; return m && prop ? fitSize(m, prop) : []; });
 /** How much smaller a table's examples are drawn: 1, unless one is taller than `TALLEST`. */
 export const scaleOf = (t: TableOn): number => { const tall = Math.max(0, ...tableMembers(t).map((m) => Number(m.height ?? 0))); return tall > TALLEST && !t.fit ? TALLEST / tall : 1; };
 const sizeOf = (t: TableOn): { widest: number; tallest: number; scale: number } => {
-  const all = tableMembers(t), at = t.fit ? widthsOf(t) : [], scale = scaleOf(t);
-  return { scale, widest: scale * Math.max(0, ...all.map((m, i) => at[i] ?? Number(m.width ?? 0))), tallest: Math.ceil(scale * Math.max(0, ...all.map((m) => Number(m.height ?? 0)))) };
+  const all = tableMembers(t), at = t.fit ? fitsOn(t) : [], scale = scaleOf(t);
+  return { scale, widest: scale * Math.max(0, ...all.map((m, i) => at[i]?.wide ?? Number(m.width ?? 0))), tallest: Math.ceil(scale * Math.max(0, ...all.map((m) => Number(m.height ?? 0)))) };
 };
 /** A name as the component has it. One that is on or off says what is: `message: on`. `group`: it's around others, so it says which property it is. */
 const nameOf = (t: TableOn, a: UsageAxis, v: string, group: boolean): string => {

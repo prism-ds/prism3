@@ -21,7 +21,6 @@ import { usageModes } from '../../apps/plugin/src/doc-panel';
 import { placeOf, placesOn } from '../../apps/plugin/src/brand-words';
 import { planUsage } from '../../apps/plugin/src/usage-plan';
 import { FIT_SENTENCE } from '../../apps/plugin/src/text-fit';
-import { RTL_SAMPLES } from '../../apps/plugin/src/rtl-samples';
 import { drawUsage } from '../../apps/plugin/src/usage-sheet';
 import { drawDocPanel } from '../../apps/plugin/src/usage-draw';
 import { settleEarlier } from '../../apps/plugin/src/sheet-place';
@@ -149,7 +148,7 @@ const shot = async (what: string): Promise<void> => {
   }
   // How wide each start of the sample sentence is in each face at each size (Inter sets tighter as it gets bigger), asked of the browser once: the host's answer to how wide a text came out.
   {
-    const starts = [FIT_SENTENCE, RTL_SAMPLES[FIT_SENTENCE]].flatMap((s) => s.split(' ').map((_, i, all) => all.slice(0, i + 1).join(' '))), faces = [...new Set([set, ...(turned ? [turned] : [])].flatMap((s) => s.findAll((n: Any) => n.type === 'TEXT')).map((t: Any) => JSON.stringify([t.fontName, t.fontSize])))] as string[];
+    const starts = FIT_SENTENCE.split(' ').map((_, i, all) => all.slice(0, i + 1).join(' ')), faces = [...new Set([set, ...(turned ? [turned] : [])].flatMap((s) => s.findAll((n: Any) => n.type === 'TEXT')).map((t: Any) => JSON.stringify([t.fontName, t.fontSize])))] as string[];
     const weight = (style: string): number => ({ Thin: 100, Light: 300, Regular: 400, Medium: 500, 'Semi Bold': 600, SemiBold: 600, Bold: 700 } as Record<string, number>)[style] ?? 400;
     await show(set, `${name}-faces`);
     const wide = await tab.evaluate(async (ask) => {

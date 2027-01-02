@@ -71,11 +71,13 @@ export const USAGE_WORDS = {
   rtlLine: (set: string, states: readonly string[], others: boolean): string => `The ${set} set.${states.length && others ? ` It has ${listed(states)}; the other states look as they do left to right.` : ''}`,
   rtlInside: (set: string, states: readonly string[]): string => `The ${set} set, in ${listed(states)}. The other states look as they do left to right.`,
   fits: 'How much text fits',
-  /** `wide`: how wide the examples are, each width once. */
-  fitsLine: (wide: readonly number[]): string => (!wide.length ? 'What a longer text does.' : `About how many characters fit on one line, ${wide.length > 1 ? 'at the width each is built' : `${wide[0]} wide`}. Measured with the same sample sentence each time.`),
-  fitsRtl: 'Last, about how much Arabic fits on one line.',
-  /** `wide`: said where the examples aren't all as wide. */
-  fitsIn: (chars: number, wide?: number): string => `about ${chars} character${chars === 1 ? '' : 's'}${wide === undefined ? '' : `, ${wide} wide`}`,
+  /** `on`: how wide the examples are, and how many items share that. */
+  fitsLine: (on: readonly { wide: number; items: number }[]): string => {
+    if (!on.length) return 'What a longer text does.';
+    const wide = [...new Set(on.map((x) => x.wide))], items = Math.max(...on.map((x) => x.items));
+    return `About how many characters fit on one line${wide.length > 1 ? '' : wide[0] === FIT_WIDTH ? `, ${FIT_WIDTH} wide, a small phone’s width` : `, ${wide[0]} wide, ${wide[0] < FIT_WIDTH ? 'the widest it gets' : 'as it’s built'}`}.${items > 1 ? ` Each of the ${items} holds as much.` : ''} Measured with the same sample sentence each time.`;
+  },
+  fitsIn: (chars: number): string => `about ${chars} character${chars === 1 ? '' : 's'}`,
   noRtlSet: 'It has no set of its own. What changes is on Guidance.',
   propertiesLine: 'What an instance can change.',
   noProperty: 'Not a property in Figma.',
@@ -114,7 +116,7 @@ export interface UsageTable { cols: UsageAxis[]; rows: UsageAxis[]; /** What eve
 export type UsageSpread = { parts: true; size?: string } | { prop: string }
 /** A row: its name, linked to a def's set where it names one, and its text, or a line of names each linked to theirs. */
 export interface UsageRow { name: string; def?: string; text?: string; links?: LinkItem[] }
-export interface UsageSection { id: string; title: string; line: string; stages?: UsageStage[]; table?: UsageTable; spread?: UsageSpread; /** The texts measured on the set. */ fit?: UsageFit; /** Drawn from the component's right-to-left set, and only where the file has it. */ rtl?: true; marks?: AnatomyMark[]; doDont?: { do: string[]; dont: string[] }; rows: UsageRow[] }
+export interface UsageSection { id: string; title: string; line: string; stages?: UsageStage[]; table?: UsageTable; spread?: UsageSpread; /** The text measured on the set, where its words set the width. */ fit?: UsageFit; /** Drawn from the component's right-to-left set, and only where the file has it. */ rtl?: true; marks?: AnatomyMark[]; doDont?: { do: string[]; dont: string[] }; rows: UsageRow[] }
 export interface UsageSheet { id: 'overview' | 'variants' | 'guidance'; notes: UsageNote[]; /** An empty place over the sections, hidden until somebody writes in it. */ place?: PlaceId; sections: UsageSection[] }
 export interface UsagePlan { def: string; title: string; lede: string; sheets: UsageSheet[]; hash: string }
 /** Raise when the sheets' drawing moves without the plan moving, so every drawn one reads as due. 2: no number on the Anatomy
@@ -170,20 +172,22 @@ const propertyRows = (def: ComponentDef, documented: readonly DocAxis[]): UsageR
   ];
 };
 
-/** HOW LONG EACH TEXT IS MEANT TO BE, and what a longer one does, where the definition says (`contentModel`, #822), and which of them are measured: one that
- *  holds words, as its own sample does. A price, a percentage or a password's dots say nothing about a sentence, and one that makes its component
- *  wider has no line to fill. An empty field's words stand where its value does, so the value speaks for both. */
-const textsOf = (def: ComponentDef): { rows: UsageRow[]; measured: UsageFit['texts'] } => {
-  const texts = def.figmaProperties?.texts ?? {}, model = Object.entries(def.contentModel ?? {}).flatMap(([key, c]) => (c.kind === 'text' || c.kind === 'richText' ? [{ key, c, t: texts[key] }] : []));
-  const nameOf = (x: (typeof model)[number]): string => words((x.t?.figmaName ?? x.key).replace(/^↳\s*/, ''));
-  const but = (list: typeof model): typeof model => (list.some((x) => x.key === 'value') ? list.filter((x) => x.key !== 'placeholder') : list);
-  return {
-    rows: but(model).map((x) => {
-      const b = x.c.budget, aim = !b ? '' : b.max === undefined ? `Aim for ${counted(b.target, b.unit)}${b.target === 1 ? '' : ' or fewer'}. ` : `Aim for about ${counted(b.target, b.unit)}, and ${b.max} at most. `;
-      return { name: nameOf(x), text: `${aim}A longer one ${PAST[x.c.overflow]}${x.c.overflow === 'wrap' ? (b?.unit === 'sentences' ? ' to more lines' : ' to a second line') : ''}.` };
-    }),
-    measured: but(model.filter((x) => x.t && !x.t.figmaOnly && x.c.overflow !== 'grow' && /\p{L}/u.test(x.t.default))).map((x) => ({ prop: x.t!.figmaName ?? x.key, name: nameOf(x) })),
-  };
+/** HOW LONG EACH TEXT IS MEANT TO BE, and what a longer one does, where the definition says (`contentModel`, #822), and the one that is measured: the
+ *  component's main text (#7259, Q1 B), the first that holds words, as its own sample does. A price, a percentage or a password's dots say nothing about a
+ *  sentence. An empty field's words stand where its value does, so the value speaks for both. A component with no text of its own that holds several of
+ *  one other, a set of tabs, has that one's. */
+const textsOf = (def: ComponentDef): { rows: UsageRow[]; main?: Omit<UsageFit, 'size'> } => {
+  const texts = def.figmaProperties?.texts ?? {}, all = Object.entries(def.contentModel ?? {}).flatMap(([key, c]) => (c.kind === 'text' || c.kind === 'richText' ? [{ key, c, t: texts[key] }] : []));
+  const model = all.some((x) => x.key === 'value') ? all.filter((x) => x.key !== 'placeholder') : all, holdsWords = (x: (typeof all)[number]): boolean => !!x.t && !x.t.figmaOnly && /\p{L}/u.test(x.t.default);
+  const nameOf = (x: (typeof all)[number]): string => words((x.t?.figmaName ?? x.key).replace(/^↳\s*/, '')), main = model.find(holdsWords) ?? all.find(holdsWords);
+  const rows = model.map((x): UsageRow => {
+    const b = x.c.budget, aim = !b ? '' : b.max === undefined ? `Aim for ${counted(b.target, b.unit)}${b.target === 1 ? '' : ' or fewer'}. ` : `Aim for about ${counted(b.target, b.unit)}, and ${b.max} at most. `;
+    return { name: nameOf(x), text: `${aim}A longer one ${PAST[x.c.overflow]}${x.c.overflow === 'wrap' ? (b?.unit === 'sentences' ? ' to more lines' : ' to a second line') : ''}.` };
+  });
+  if (rows.length) return { rows, ...(main ? { main: { prop: main.t!.figmaName ?? main.key, name: nameOf(main) } } : {}) };
+  const held = Object.entries(def.anatomy?.parts ?? {}).map(([part, p]) => ({ part: part.replace(/\d+$/, ''), nests: p.nests })), item = held.find((p, i) => p.nests && held.some((q, j) => j > i && q.part === p.part && q.nests === p.nests));
+  const inner = item && componentDefs.find((d) => d.id === item.nests), its = inner && !inner.anatomy?.parts[item.part] && inner !== def ? textsOf(inner) : undefined, row = its?.rows.find((r) => r.name === its.main?.name);
+  return its?.main && row ? { rows: [], main: { prop: its.main.prop, name: `${words(item!.part)} ${its.main.name}`, row: { ...row, name: `${words(item!.part)} ${row.name}` } } } : { rows: [] };
 };
 
 /** What `def` is built from, a row each (`composesWith` is every component its parts nest, #1700). One it holds more than once says what
@@ -205,7 +209,7 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
   const others = (fam && fam.lead === def.id ? fam.members.filter((m) => m !== def.id) : []).flatMap((m) => componentDefs.filter((d) => d.id === m));
   const overview: UsageSheet = { id: 'overview', notes: [], sections: [] }, variants: UsageSheet = { id: 'variants', notes: [], sections: [] }, guidance: UsageSheet = { id: 'guidance', notes: [], place: 'examples', sections: [] };
   const note = (s: UsageSheet, title: string, text: string[], list?: boolean, place?: PlaceId): void => { const t = text.map(plain).filter(Boolean); if (t.length) s.notes.push({ title, text: t, ...(list ? { list: true as const } : {}), ...(place ? { place } : {}) }); };
-  const section = (s: UsageSheet, x: UsageSection): void => { if (x.rows.length || x.stages?.length || x.table || x.spread || x.marks?.length || x.doDont) s.sections.push(x); };
+  const section = (s: UsageSheet, x: UsageSection): void => { if (x.rows.length || x.stages?.length || x.table || x.spread || x.fit || x.marks?.length || x.doDont) s.sections.push(x); };
 
   // THE NARROW COLUMN: what it is for, when to use it and when not, and its last change.
   const o = of('overview');
@@ -276,12 +280,12 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
   }
 
   // HOW MUCH TEXT FITS (#7135 step 4): measured on the set, then what the definition says of each text.
-  const held = textsOf(def), fit = held.measured.length ? { fit: { texts: held.measured, ...(size ? { size: size.shown } : {}) } } : {};
+  const held = textsOf(def), fit = held.main ? { fit: { ...held.main, ...(size ? { size: size.shown } : {}) } } : {};
   section(variants, { id: 'fits', title: W.fits, line: '', rows: held.rows, ...fit });
 
   // RIGHT TO LEFT, AT THE END OF VARIANTS (#7135, Q7135.4 A): only for a brand with a right-to-left script (#5510).
   const turned = [def, ...others].filter((d) => ctx.rtl?.(d.id)), inRtl = (states ?? inside?.states)?.values.filter((v) => RTL_STATES.includes(v));
-  if (turned.includes(def)) section(variants, { id: 'rtl', title: W.rtl, line: inside ? W.rtlInside(`rtl/${def.id}`, inRtl!.map(words)) : W.rtlLine(`rtl/${def.id}`, (inRtl ?? []).map(words), inRtl?.length !== states?.values.length), rows: [], rtl: true, table: inside ? insideTable(inRtl) : table(inRtl), spread: { parts: true }, ...fit });
+  if (turned.includes(def)) section(variants, { id: 'rtl', title: W.rtl, line: inside ? W.rtlInside(`rtl/${def.id}`, inRtl!.map(words)) : W.rtlLine(`rtl/${def.id}`, (inRtl ?? []).map(words), inRtl?.length !== states?.values.length), rows: [], rtl: true, table: inside ? insideTable(inRtl) : table(inRtl), spread: { parts: true } });
   if (variants.sections.length) {
     variants.notes.push({ title: W.inSet, text: [], inSet: true });
     if (!turned.length && ctx.rtl?.(def.id) === false && of('usage')?.rtl) note(variants, W.rtl, [W.noRtlSet]);

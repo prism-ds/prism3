@@ -49,8 +49,7 @@
  *   draw more words than fit, or none where one doesn’t          → `fits/…characters…`
  *   measure a price, or an empty field beside its value          → `fits/which texts`
  *   say a length the definition doesn’t, or none where it does   → `fits/what the definition says`
- *   draw a size with no such text                                → `fits/progress`
- *   measure the Arabic with the English sentence                 → `fits/right to left`
+ *   measure a text that fills its space, or one item for a whole row → `fits/measured only…`, `fits/the items…`, `fits/a component that fills…`
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -67,7 +66,7 @@ import { linkedDefs, planUsage, type UsagePlan } from './src/usage-plan';
 import { checksSvg, seeThrough } from './src/see-through';
 import { drawUsage, memberFor, usageExamples, type UsageContext } from './src/usage-sheet';
 import { arrange, scaleOf, tableOn } from './src/variant-table';
-import { FIT_SENTENCE, fitter, roomFor, textFor } from './src/text-fit';
+import { FIT_SENTENCE, contained, fitter, roomFor, textFor } from './src/text-fit';
 import { partsOf, propertyOf } from './src/other-variants';
 import { RTL_SAMPLES } from './src/rtl-samples';
 import { RTL_CHOICES } from '@prism3/engine/components';
@@ -345,6 +344,8 @@ const undrawn = (plan: UsagePlan, frame: Any): string[] => {
   for (const s of plan.sheets) {
     for (const n of s.notes) [n.title, ...n.text].forEach(said);
     for (const x of s.sections) {
+      // What a row's items hold is there only where it's measured, which the set says.
+      if (x.fit && !x.rows.length && !all.includes(x.title)) continue;
       [x.title, x.line, ...(x.doDont?.do ?? []), ...(x.doDont?.dont ?? [])].forEach(said);
       for (const r of x.rows) {
         const text = r.links ? r.links.map((l) => word(l.name)).join(' · ') : word(r.text ?? ''), i = parts.findIndex((t) => t.includes(word(r.name)) && (!text || t.includes(text)));
@@ -468,7 +469,7 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
     ok(f.children[1].children[1].children[1].children.at(-1) === sec && !misses.length, `rtl/${id}: the section is the last on Variants, with nothing missed (${misses.join('; ')})`);
   }
   const { f } = await draw('text-field'), line = texts(secOf(f));
-  ok(line.includes('The rtl/text-field set. It has rest, filled and disabled; the other states look as they do left to right. A tinted name is a part that is off by default. Last, about how much Arabic fits on one line.') && texts(f).some((t) => t.includes('\n36 more in rtl/text-field.')), 'rtl/the section says which set and states these are, and the count names it too');
+  ok(line.includes('The rtl/text-field set. It has rest, filled and disabled; the other states look as they do left to right. A tinted name is a part that is off by default.') && texts(f).some((t) => t.includes('\n36 more in rtl/text-field.')), 'rtl/the section says which set and states these are, and the count names it too');
   const none = await draw('text-field', false);
   ok(!secOf(none.f) && none.f.children.length === 3 && !none.misses.length && !texts(none.f).some((t) => t.includes('more in rtl/')), 'rtl/the set isn’t in the file: no section, and nothing missed');
   const has = (id: string, r?: (x: string) => boolean | undefined): string[] => { const v = planUsage(def(id), { names, rtl: r }).sheets.find((s) => s.id === 'variants')!; return [...v.notes.slice(1).flatMap((n) => n.text), ...v.sections.map((s) => s.title)]; };
@@ -490,7 +491,7 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
     if (at >= 0) {
       const only = { ...whole, sheets: [whole.sheets[at]] }, w2 = F.host.writes, v = await drawUsage(F.host.api, F.parts, s, only, ctx()), f = v.frame as Any, wrote = F.host.writes - w2;
       const own = f.findAll((n: Any) => !F.host.instanceAbove(n, false)).length, n = f.findAll((y: Any) => y.name === 'specimen').length;
-      lost.push(...undrawn(only, f).map((w) => `${x.id}: ${w}`));
+      if (f.children.length) lost.push(...undrawn(only, f).map((w) => `${x.id}: ${w}`));
       if (v.misses.length) missed.push(`${x.id}: ${v.misses.join('; ')}`);
       // A place, a copy and a share of the names around them: typed from the largest grids, with a little over. One that is measured has a caption of its own, too.
       const m = f.findAll((y: Any) => y.name === 'Measured').length;
@@ -600,6 +601,11 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
     room(row({ paddingLeft: 400 }, label())),
   ], [280, 254, 320, 224, 315, 320, 305, 280, 155, 320, 0], 'fits/the room is the width less padding, gaps, borders and the layers that show beside it, up to its cap');
   is([[{ layoutSizingHorizontal: 'FIXED', width: 560 }, {}], [{ layoutSizingHorizontal: 'FIXED', width: 240 }, {}], [{ width: 900 }, {}], [{ paddingLeft: 16 }, { maxWidth: 224 }], [{ layoutSizingHorizontal: 'FIXED', width: 320, paddingLeft: 16 }, { maxWidth: 224 }]].map(([o, l]) => { const x = both(row(o, label(l))); return [x.wide, x.room]; }), [[560, 560], [240, 240], [320, 320], [240, 224], [320, 224]], 'fits/how wide: a component with a width of its own at that, one that follows its words at 320, or at the widest its text lets it get');
+  const pad = { paddingLeft: 12, paddingRight: 12 }, hug = { layoutSizingHorizontal: 'HUG' }, fill = { layoutSizingHorizontal: 'FILL' }, sets = (of: Any): boolean => contained(of, textFor(of, 'label')!);
+  is([sets(row(pad, label())), sets(row({}, box({ ...pad, ...hug }, box(hug, label())))), sets(row({ ...pad, layoutSizingHorizontal: 'FIXED', width: 320 }, label())), sets(row({}, box({ ...pad, ...fill }, label()))), sets(row({}, label())), sets(row({ paddingRight: 12 }, label())), sets(row(pad, box({ ...pad, ...fill }, label())))], [true, true, false, false, false, false, false], 'fits/measured only where the nearest box with room on both sides of the words hugs them');
+  const item = (name: string, o: Any = {}): Any => box({ type: 'INSTANCE', name, layoutMode: 'HORIZONTAL', width: 64, ...pad, ...hug, ...o }, label());
+  is([room(row({ itemSpacing: 10 }, item('tab1'), item('tab2'), item('tab3'))), room(row({ itemSpacing: 10 }, item('tab1', fill), item('tab2', fill))), room(row({ itemSpacing: 10 }, item('tab1'), item('tab2'), item('tab3', { visible: false }), box({ width: 50 }))), textFor(row({}, item('tab1')), 'label')?.on, textFor(row({}, item('tab1'), item('mark2')), 'label')?.on],
+    [(320 - 20) / 3 - 24, (320 - 10) / 2 - 24, (320 - 20 - 50) / 2 - 24, undefined, undefined], 'fits/the items of a row share it equally, whichever shows, and one by itself is no row');
   const hidden = (by?: string): Any => box({ visible: false, ...(by ? { componentPropertyReferences: { visible: by } } : {}) }, label());
   is([textFor(row({}, hidden('help#3:1')), 'label')?.on, textFor(row({}, hidden()), 'label')?.on, textFor(row({}, box({ type: 'INSTANCE' }, label())), 'label')?.on, textFor(row({}, label()), 'value')?.on], [['help'], undefined, undefined, undefined], 'fits/where a text shows: with the part it’s in switched on, and never in a component inside, or under another name');
   is(room(row({ itemSpacing: 8 }, hidden('help'), box({ width: 50, visible: false, componentPropertyReferences: { visible: 'help#3:1' } }), box({ width: 70, visible: false, componentPropertyReferences: { visible: 'icon#4:1' } }))), 262, 'fits/a layer switched on with it takes its room');
@@ -612,50 +618,50 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
   is([many.length > 0, many.length === gone, probe.textAutoResize], [true, true, 'WIDTH_AND_HEIGHT'], 'fits/each layer made to measure with is taken away');
 
   // WHICH TEXTS, AND WHAT THE DEFINITION SAYS: typed from the definitions.
-  const said = (id: string): unknown => { const s = planUsage(def(id), { modes, names }).sheets.find((x) => x.id === 'variants')?.sections.find((x) => x.id === 'fits'); return s && [(s.fit?.texts ?? []).map((t) => t.name).join(', '), ...s.rows.map((r) => `${r.name}: ${r.text}`)]; };
-  is(['button', 'text-field', 'password-field', 'checkbox-row', 'progress', 'number-input', 'toast', 'divider', 'dialog', 'avatar', 'counter', 'slider', 'tabs'].map((id) => said(id) ?? null), [
+  const said = (id: string): unknown => { const x = planUsage(def(id), { modes, names }).sheets.find((y) => y.id === 'variants')?.sections.find((y) => y.id === 'fits'); return x && [x.fit?.name ?? '', ...x.rows.map((r) => `${r.name}: ${r.text}`), ...(x.fit?.row ? [`if measured, ${x.fit.row.name}: ${x.fit.row.text}`] : [])]; };
+  is(['button', 'text-field', 'password-field', 'checkbox-row', 'number-input', 'toast', 'divider', 'dialog', 'tabs', 'segmented-control', 'avatar', 'counter', 'slider'].map((id) => said(id) ?? null), [
     ['label', 'label: Aim for 3 words or fewer. A longer one wraps to a second line.'],
     ['entered text', 'entered text: A longer one scrolls.'],
     ['placeholder', 'entered text: A longer one scrolls.'],
-    ['label, help text', 'label: A longer one wraps to a second line.', 'help text: A longer one wraps to a second line.'],
-    ['label text', 'label text: A longer one wraps to a second line.', 'value text: A longer one wraps to a second line.'],
-    ['', 'placeholder: A longer one scrolls.', 'prefix text: A longer one makes it wider.', 'suffix text: A longer one makes it wider.'],
+    ['label', 'label: A longer one wraps to a second line.', 'help text: A longer one wraps to a second line.'],
+    ['suffix text', 'placeholder: A longer one scrolls.', 'prefix text: A longer one makes it wider.', 'suffix text: A longer one makes it wider.'],
     ['', 'message: A longer one wraps to a second line.'],
     ['label', 'label: Aim for about 1 word, and 2 at most. A longer one wraps to a second line.'],
-    ['title text, description text', 'title text: A longer one wraps to a second line.', 'description text: Aim for 2 sentences or fewer. A longer one wraps to more lines.'],
-    null, null, null, null,
-  ], 'fits/which texts are measured, and what the definition says of each');
+    ['title text', 'title text: A longer one wraps to a second line.', 'description text: Aim for 2 sentences or fewer. A longer one wraps to more lines.'],
+    ['tab label', 'if measured, tab label: Aim for 2 words or fewer. A longer one makes it wider.'],
+    ['segment label', 'if measured, segment label: Aim for 2 words or fewer. A longer one makes it wider.'],
+    null, null, null,
+  ], 'fits/which text is the main one, and what the definition says of each');
 
   // DRAWN, in a file whose every character is half its size wide.
   const plain = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor, arabic = { ...plain, id: 'harbor-fits', typography: { ...plain.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field'] } as unknown as BrandInput, files = arabicFiles(brandTheme(arabic as never));
   const H = wholeFile((f) => files[f] ?? JSON.parse(readFileSync(join(HERE, '../../packages/engine/out/figma/harbor', f), 'utf8'))), page = H.page('Fits'), parts = H.page('↳ File Components');
   H.current = page; H.measure = (o) => String(o.characters).length * o.fontSize / 2;
   const look = await usageModes(H.api);
-  const draw = async (id: string): Promise<{ of(title: string): { heads: string[]; rows: unknown[] }; misses: string[]; line: string }> => {
-    const set = setInDocs(H, page, id, arabic), rtl = id === 'text-field' ? turnedInDocs(H, page, `rtl/${id}`, arabic) : undefined, script = H.cols.find((c) => c.name === 'script')!;
-    const d = await drawUsage(H.api, parts, set, planUsage(def(id), { modes: look.modes, names, rtl: (x) => x === 'text-field' }), ctx({ modes: look.pin, ...(rtl ? { turned: { set: rtl, pin: { collection: script, modeId: script.modes.find((m) => m.name === 'arabic')!.modeId } } } : {}) })), f = d.frame as Any;
-    const sec = (title: string): Any => f.findAll((n: Any) => n.name === title && n.type === 'FRAME')[0], left = page.children.filter((n: Any) => n.type === 'TEXT').length;
-    return { misses: [...d.misses, ...(left ? [`${left} texts left on the page`] : [])], line: texts(sec('How much text fits'))[1], of: (title) => {
-      const table = sec(title).findAll((n: Any) => n.name === 'Table').at(-1), head = table.children[0].name === 'Head' ? texts(table.children[0]) : [];
-      return { heads: head, rows: table.findAll((n: Any) => n.name === 'Row').map((r: Any) => [texts(r.children[0])[0], ...r.children.slice(1).map((c: Any) => { const i = c.findAll((n: Any) => n.name === 'specimen')[0], own = c.findAll((n: Any) => n.name === 'Caption')[0]; return i ? [Object.values(i.componentProperties as Any).filter((p: Any) => p.type === 'TEXT').map((p: Any) => p.value).find((v: any) => FIT_SENTENCE.startsWith(v) || RTL_SAMPLES[FIT_SENTENCE].startsWith(v)), own.characters, valuesOf(i.mainComponent.name).state ?? ''] : null; })]) };
-    } };
+  const draw = async (id: string): Promise<{ line: string | null; cells: [string, string[]][]; heads: string[]; rows: string[]; misses: string[] }> => {
+    const set = setInDocs(H, page, id, arabic), d = await drawUsage(H.api, parts, set, planUsage(def(id), { modes: look.modes, names }), ctx({ modes: look.pin })), sec = (d.frame as Any).findAll((n: Any) => n.name === 'How much text fits' && n.type === 'FRAME')[0], left = page.children.filter((n: Any) => n.type === 'TEXT').length;
+    const words = (i: Any): string[] => i.findAll((n: Any) => n.type === 'TEXT' && /^label/.test(String(n.componentPropertyReferences?.characters)) && !(function up(x: Any): boolean { return !!x && (x.name === 'label' && x.type === 'INSTANCE' || up(x.parent)); })(n)).map((n: Any) => String(n.characters));
+    const got = { line: sec ? texts(sec)[1] : null, heads: sec?.findAll((n: Any) => n.name === 'Head').flatMap(texts) ?? [], cells: sec?.findAll((n: Any) => n.name === 'Measured').map((n: Any) => [n.findAll((c: Any) => c.name === 'Caption')[0].characters, words(n.findAll((c: Any) => c.name === 'specimen')[0])]) ?? [], rows: sec?.findAll((n: Any) => n.name === 'Name' && n.type === 'TEXT').map((n: Any) => n.characters) ?? [], misses: [...d.misses, ...(left ? [`${left} texts left on the page`] : [])] };
+    (d.frame as Any).remove(); set.remove();
+    return got as Any;
   };
+  const at320 = 'About how many characters fit on one line, 320 wide, a small phone’s width. Measured with the same sample sentence each time.';
   // What a text's number should be, worked out from the set's own numbers by hand below: 320 less the sides, over half the type size.
-  const b = await draw('button'), cells = b.of('How much text fits');
-  is([cells.heads, cells.rows.length, b.misses, b.line], [['small', 'medium', 'large'], 1, [], 'About how many characters fit on one line, 320 wide. Measured with the same sample sentence each time.'], 'fits/button: its label in each size, and how wide they are');
+  const b = await draw('button');
+  is([b.heads, b.rows, b.misses, b.line], [['small', 'medium', 'large'], ['label'], [], at320], 'fits/button: its label in each size, and how wide they are');
   const own = setInDocs(H, page, 'button', arabic), byHand = ['small', 'medium', 'large'].map((size) => { const m = own.children.find((c: Any) => valuesOf(c.name).size === size), t = m.findAll((n: Any) => n.type === 'TEXT')[0]; return Math.floor((320 - m.paddingLeft - m.paddingRight) / (t.fontSize / 2)); });
   own.remove();
-  is((cells.rows as Any[])[0].slice(1).map((c: Any) => [c[1], c[0].length <= Number(/\d+/.exec(c[1])), FIT_SENTENCE.startsWith(c[0]), FIT_SENTENCE[c[0].length] ?? ' ']), byHand.map((n) => [`about ${n} characters`, true, true, ' ']), 'fits/button: as many characters as its padding and type leave room for, and whole words of the sentence in each');
-  const t = await draw('text-field'), english = t.of('How much text fits').rows as Any[], turned = t.of('Right to left').rows as Any[];
-  is([english.map((r) => r[0]), english[0].slice(1).map((c: Any) => c[2]), t.misses], [['entered text'], ['filled', 'filled', 'filled'], []], 'fits/text-field: what somebody enters, in a field that holds a value');
-  is([turned.map((r) => r[0]), turned[0].slice(1).every((c: Any) => RTL_SAMPLES[FIT_SENTENCE].startsWith(c[0]) && c[2] === 'filled' && /^about \d+ characters$/.test(c[1]))], [['entered text'], true], 'fits/right to left: the same in Arabic, last in its section');
-  const c = await draw('checkbox-row');
-  is([(c.of('How much text fits').rows as Any[]).map((r) => [r[0], r.slice(1).filter(Boolean).length]), c.misses], [[['label', 3], ['help text', 3]], []], 'fits/checkbox-row: its label and its help text, which is off by default');
-  const p = await draw('progress');
-  is([p.of('How much text fits').heads, (p.of('How much text fits').rows as Any[]).map((r) => r.length), p.misses, p.line.includes('360 wide')], [['medium'], [2], [], true], 'fits/progress: only the size that has a label, at the width it’s built');
-  is((await draw('tooltip')).line, 'About how many characters fit on one line, 240 wide. Measured with the same sample sentence each time.', 'fits/tooltip, whose text stops it at 240');
-  const o = await draw('toast');
-  is([o.line, o.misses], ['What a longer text does.', []], 'fits/toast, whose text belongs to a part inside: what a longer one does, and nothing measured');
+  is(b.cells.map(([c, [w]]) => [c, w.length <= Number(/\d+/.exec(c)), FIT_SENTENCE.startsWith(w), FIT_SENTENCE[w.length] ?? ' ']), byHand.map((n) => [`about ${n} characters`, true, true, ' ']), 'fits/button: as many characters as its padding and type leave room for, and whole words of the sentence in each');
+  for (const [id, one] of [['tabs', 'tab label'], ['segmented-control', 'segment label']] as const) {
+    const x = await draw(id), n = Number(/\d+/.exec(x.cells[0][0]));
+    is([x.cells.length, x.cells.every(([, w]) => w.length > 2 && new Set(w).size === 1 && FIT_SENTENCE.startsWith(w[0])), n > 5 && n < 20, x.rows, x.misses, x.line], [3, true, true, [one], [], at320.replace('. M', '. Each of the 3 holds as much. M')], `fits/${id}: each item has an equal share, and all say as much`);
+  }
+  const tip = await draw('tooltip');
+  is(tip.line, at320.replace('320 wide, a small phone’s width', '240 wide, the widest it gets'), 'fits/tooltip, whose text stops it at 240');
+  const counted: string[] = [];
+  for (const id of ['text-field', 'checkbox-row', 'switch-row', 'field-label', 'link', 'dialog', 'banner', 'toast', 'progress']) { const x = await draw(id); if (x.line !== 'What a longer text does.' || x.cells.length || !x.rows.length || x.misses.length) counted.push(id); }
+  is(counted, [], 'fits/a component that fills its space, or has no edge of its own around its words, has no count, and keeps what a longer text does');
+  is([(await draw('menu')).line, (await draw('steps')).line], [null, null], 'fits/one whose items aren’t measured has nothing to say of them');
 }
 
 console.log(failed ? `\n${failed} FAILED of ${count}` : `\n✅ ALL PASS — ${count} assertions executed`);
