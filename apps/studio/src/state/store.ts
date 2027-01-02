@@ -189,9 +189,12 @@ export const releasePersist = (): void => {
 
 // ---- lifecycle -------------------------------------------------------------------------------------
 
-/** How many times the working brand has been replaced whole: started, loaded, reset or put back by an Undo. What a page
- *  holds outside the brand, such as a name typed and not saved (#5484), belongs to one count and not the next. */
+/** How many times the working brand has been replaced, or rewritten from outside a field: started, loaded, restored from
+ *  the file, reset, put back by an Undo, a file brand added or removed. Every writer below counts, before anything redraws.
+ *  What a page holds outside the brand, such as a name typed and not saved (#5484), belongs to one count and not the next. */
 export let brandReplaced = 0;
+/** For a replacement the count cannot see yet: Reset in the plugin waits on the host, and adding a file brand writes in place. */
+export const dropTypedNames = (): void => { brandReplaced++; };
 
 /** Start the session on `input`: resolve it, take it as the last-good input and the boot provenance,
  *  and view its first mode. The input must already resolve — the entry validates a restored brand
@@ -342,6 +345,7 @@ export const loadInput = (input: BrandInput, origin: Origin): void => {
  *  loaded and Apply, the overwrite confirm and Reset all see it (#5345 step 3: a brand added to this file as modes). The
  *  caller has already had the engine take it (`assertEngineTakes`). The view stays where it is. */
 export const putInput = (input: BrandInput): void => {
+  brandReplaced++;
   brandState = structuredClone(input);
   rebuild();
 };
@@ -357,6 +361,7 @@ export const editWithUndo = (name: string, edit: () => string | null): UndoLoad 
   const keep = stashEdit(brandState, provenance, name, lastGoodInput);
   entriesBefore.set(keep.input, { modes: new Map(entriesNow()), colors: new Map(colorsNow().now) });
   if (edit() !== null) return null;
+  brandReplaced++;
   const after = structuredClone(brandState);
   rebuild();
   return { ...keep, after };

@@ -39171,6 +39171,89 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// EVERY WAY THE BRAND IS REPLACED OR REWRITTEN FROM OUTSIDE THE FIELD, against each state of the field. A typed name that
+// isn't saved lives only as long as the brand is open and untouched: no row may keep the name or write it. `typing` rows
+// are the ones that can happen while the field has the focus; the rest need a press elsewhere first, which marks it. A
+// typing row types a Figma name, which a press away WOULD save, so a replacement that counts too late is caught.
+// MUTATIONS → by name: the count left out of `restoreInput`, `loadInput`, `editWithUndo` (store.ts), or `dropTypedNames`
+// out of `resetBrand` (main.ts) or the add button (brand.ts) → the rows that go through it.
+{
+  const FIELD = '[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-input"]';
+  const other = { ...BOOT_INPUT, id: 'from-the-file' };
+  for (const [way, states] of [['Reset to last save', ['typing', 'marked']], ['Undo reset', ['typing', 'marked']], ['Undo load', ['typing', 'marked']],
+    ['a restore from the file', ['typing', 'marked']], ['an agent’s write', ['typing', 'marked']], ['the same example opened again', ['marked']], ['a blank brand started', ['marked']],
+    ['a brand added', ['marked']], ['a brand removed', ['marked']], ['Undo remove', ['marked']]]) {
+    for (const state of states) {
+      const where = `5484-fonts figma light 380, ${way}, ${state}`;
+      const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 380, h: 900 });
+      let step = 'opening';
+      try {
+        const settled = () => page.waitForTimeout(350);
+        const input = page.locator(FIELD);
+        const onType = async () => { await goPlace(page, 'type', true); await hooks.need(page, '[data-p3="font-pair"]'); await settled(); };
+        const enter = async (field, name) => { await field.focus(); await hooks.fill(field, name); await field.press('Enter'); await settled(); };
+        const edit = () => enter(page.locator('[data-p3="font-pair"][data-pair="body"] [data-p3="font-pair-input"]'), 'Tahoma');
+        const press = async (hook) => { await hooks.click(page.locator(`[data-p3="${hook}"]`).first()); await settled(); };
+        const answer = async () => { await postMsg(page, { type: 'saved-input', input: BOOT_INPUT }); await settled(); };
+        const start = async (role) => {
+          await press('rail-start');
+          if (!(await page.locator(`[data-p3="${role}"]`).first().isVisible())) await press('start-another');
+          await hooks.click(role === 'start-example' ? page.locator('[data-p3="start-example"]').filter({ hasText: 'prism3' }) : page.locator(`[data-p3="${role}"]`));
+          await settled();
+          if (await page.locator('[data-p3="start-guard-discard"]').count()) await press('start-guard-discard');
+        };
+        const brandPage = () => goPlace(page, 'brand');
+        const removeBrand = async () => { await brandPage(); await press('file-brand-remove'); await press('file-brand-confirm-go'); };
+        const prep = {
+          'Reset to last save': edit,
+          'Undo reset': async () => { await edit(); await press('bar-reset'); await answer(); },
+          'Undo load': async () => { await edit(); await start('start-example'); await onType(); },
+          'a brand removed': () => {}, 'Undo remove': async () => { await removeBrand(); await onType(); },
+        }[way];
+        const change = {
+          'Reset to last save': async () => { await press('bar-reset'); },
+          'Undo reset': () => press('undo-reset'), 'Undo load': () => press('undo-load'), 'Undo remove': () => press('undo-load'),
+          'a restore from the file': async () => { await postMsg(page, { type: 'restore-input', input: other }); await settled(); },
+          'an agent’s write': async () => { await postMsg(page, { type: 'agent-started', id: 'a1', cmd: 'apply-theme', busy: true }); await postMsg(page, { type: 'restore-input', input: other, sent: 1 }); await settled(); },
+          'the same example opened again': () => start('start-example'), 'a blank brand started': () => start('start-blank'),
+          'a brand added': async () => { await brandPage(); await press('file-brand-add'); }, 'a brand removed': removeBrand,
+        }[way];
+        await postMsg(page, { type: 'font-list', families: ['Georgia', 'Inter', 'Inter Tight', 'Roboto'], styles: [4, 18, 18, 36] });
+        if (way === 'the same example opened again') await start('start-example');
+        await onType();
+        await prep?.();
+        await onType();
+        const typed = state === 'typing' ? 'Roboto' : 'Rob';
+        await input.focus();
+        await hooks.fill(input, typed);
+        if (state === 'marked') await input.press('Tab');
+        await settled();
+        const read = () => page.evaluate((f) => { const field = document.querySelector(f);
+          return { value: field?.value ?? null, marked: !!document.querySelector('[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-unsaved"]'),
+            brand: document.querySelector('[data-p3="family-select"][data-group="display"]')?.value ?? null, focused: document.activeElement === field }; }, FIELD);
+        const before = await read();
+        ok(before.value === typed && before.marked === (state === 'marked') && before.focused === (state === 'typing') && before.brand !== typed,
+          `${where}: #5484 premise, the name is in the field, ${state}, and not saved (${JSON.stringify(before)})`);
+        step = way;
+        await change();
+        // Reset in the plugin waits on the file: the name must not be written while it does.
+        const waiting = way === 'Reset to last save' ? await read() : null;
+        if (waiting) await answer();
+        await onType();
+        const after = await read();
+        await input.focus();
+        await input.press('Enter');
+        await settled();
+        const entered = await read();
+        ok((!waiting || waiting.brand !== typed) && after.value !== typed && !after.marked && after.brand !== typed && entered.brand !== typed,
+          `${where}: #5484 the name is gone and was not written (${JSON.stringify([waiting, after, entered])})`);
+        ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+      } catch (e) {
+        ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+      } finally { await ctx.close(); }
+    }
+  }
+}
 // Before any font list, in the plugin: a typed name waits for Enter and is not called missing.
 {
   const where = '5484-fonts figma light 380, no font list';

@@ -320,8 +320,9 @@ const NONE = '__none__';   // a sentinel no font family can be called (the legac
  * there. With no font list yet nothing can be checked, so the name waits for Enter without being called missing. The web
  * saves what is typed. */
 type FontDraft = { text: string; base: string; left: boolean };
-/** By brand, mode and row. `base` is the brand's font the name was typed over: once that changes, the draft is gone. A brand
- *  replaced whole (another started or loaded, a Reset, an Undo) leaves its drafts behind: they are never read again. */
+/** A typed name that isn't saved belongs to one field of one open brand, and lives only while that brand is untouched from
+ *  outside: the key holds the store's replacement count, so a replaced brand's drafts are never read again. `base` is the
+ *  brand's font the name was typed over: once that changes, the draft is gone too. */
 const fontDrafts = new Map<string, FontDraft>();
 const fontKey = (mode: string, pair: string): string => `${brandReplaced}|${mode}|${pair}`;
 /** The mounted page's hooks: its redraw, its note of the key an edit moved, and the host's fonts. */
