@@ -37,6 +37,7 @@ import { USAGE_WORDS, words, type UsageExample, type UsagePlan, type UsageRow, t
 import { drawTable, scaleOf, tableMembers, tableOn, tableShows, type TableOn } from './variant-table';
 import { RTL_SAMPLES } from './rtl-samples';
 import { partsOf, propertyOf } from './other-variants';
+import { checksSvg, seeThrough, valuesOf } from './see-through';
 import { partWith, recordExample, setPart } from './shown-words';
 import { withFaces } from './stand-in-faces';
 import { contrast, formatRatio, type RGB } from '@prism3/engine';
@@ -307,8 +308,22 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     s.name = 'Stage';
     return add(into, s);
   };
-  /** A copy of a variant in `into`, or nothing where Figma makes none. */
-  const specimen = (into: PartNode, m: PNode): PNode | undefined => {
+  /** A checkerboard as big as `m` is drawn, for a piece that is nothing but a see-through fill (`see-through.ts`). Undefined for any other, and where Figma makes none. */
+  const sheer = new Map<PNode, boolean>();
+  const board = (into: PartNode, m: PNode, scale: number): PartNode | undefined => {
+    if (!sheer.has(m)) sheer.set(m, seeThrough(m, vars));
+    const draws = api as unknown as { createNodeFromSvg?(svg: string): PartNode };
+    if (!sheer.get(m) || !draws.createNodeFromSvg) return undefined;
+    const step = roleAt('space/200'), square = Number(step && valuesOf(vars, step.id)[0]) || 16;
+    const b = draws.createNodeFromSvg(checksSvg(Math.round(Number(m.width) * scale), Math.round(Number(m.height) * scale), square));
+    made.push(b as unknown as PNode);
+    b.name = 'See-through';
+    k.paint(b, 'stage');
+    for (const c of b.children ?? []) { c.name = 'Squares'; k.paint(c, 'squares'); made.push(c as unknown as PNode); }
+    return add(into, b);
+  };
+  /** A copy of a variant in `into`, or nothing where Figma makes none. `scale`: how much smaller it will be drawn, for what is under it. */
+  const specimen = (at: PartNode, m: PNode, scale = 1): PNode | undefined => {
     const i = m.createInstance?.();
     if (!i) { miss(`an example of ${plan.def}`); return undefined; }
     made.push(i);
@@ -316,14 +331,17 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     // The name a hand-edit check knows an example by: what is in it is the set's, and no edit of the sheet but for words typed on it (`examplesRead`).
     i.name = 'specimen';
     w.example(i);
-    return add(into, i as unknown as PartNode) as unknown as PNode;
+    const under = board(at, m, scale);
+    add(under ?? at, i as unknown as PartNode);
+    if (under) { i.x = 0; i.y = 0; }
+    return i;
   };
   /** One of the right-to-left set's variants, as it is on that set, saying the sample Arabic. */
-  const turnedSpecimen = async (into: PartNode, m: PNode): Promise<PNode | undefined> => {
+  const turnedSpecimen = async (into: PartNode, m: PNode, scale = 1): Promise<PNode | undefined> => {
     // Each font comes first, so its words change the moment it's made.
     const says = (n: PNode): PNode[] => ((n as unknown as PartNode).findAll?.((t) => t.type === 'TEXT' && Object.prototype.hasOwnProperty.call(RTL_SAMPLES, String(t.characters))) ?? []) as unknown as PNode[];
     for (const t of says(m)) { const f = (t as unknown as PartNode).fontName; if (typeof f === 'object') await loads(f as { family: string; style: string }); }
-    const i = specimen(into, m), pin = ctx.turned?.pin;
+    const i = specimen(into, m, scale), pin = ctx.turned?.pin;
     if (!i) return undefined;
     try { if (pin) await withFaces((f) => api.loadFontAsync(f), () => i.setExplicitVariableModeForCollection?.(pin.collection, pin.modeId)); } catch { miss('the right-to-left examples are not in their script’s type'); }
     for (const t of says(i)) try { t.characters = RTL_SAMPLES[String(t.characters)]; } catch { miss('the right-to-left examples keep the words their set has'); }
@@ -355,16 +373,22 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       await example(s, shown ?? m, groundCaption(e.caption, m, shown ?? m), g.inverse ? 'inverseQuiet' : 'quiet');
     }
   };
+  /** Take an example out again, with the board under it: it would show something its name denies. */
+  const without = (i: PNode): undefined => { const under = i.parent as PNode | null | undefined; drop((under?.name === 'See-through' ? under : i) as unknown as PartNode); return undefined; };
   /** Set the part in an example. One that Figma won't set is taken out, as it would show another state than its name says. */
   const setInside = (i: PNode | undefined, id: string, inside: Readonly<Record<string, string>>): PNode | undefined => {
     if (!i || !Object.keys(inside).length) return i;
-    try { setPart(i, id, inside); return i; } catch { miss(`the part inside ${plan.def} has no ${Object.entries(inside).map(([p, v]) => `${words(p)} ${words(v)}`).join(', ')}`); drop(i as unknown as PartNode); return undefined; }
+    try { setPart(i, id, inside); return i; } catch { miss(`the part inside ${plan.def} has no ${Object.entries(inside).map(([p, v]) => `${words(p)} ${words(v)}`).join(', ')}`); return without(i); }
   };
-  /** What is switched on a copy, and how much smaller it is drawn. */
+  /** What is switched on a copy, and how much smaller it is drawn. One whose switch Figma refuses is taken out too. */
   const dressed = (i: PNode | undefined, on: Record<string, boolean>, scale: number): PNode | undefined => {
-    const c = i as unknown as Placed & { rescale?(f: number): void } | undefined, own = Object.keys(c?.componentProperties ?? {}), props = Object.entries(on).flatMap(([name, v]) => { const key = own.find((x) => x.replace(/#[^#]*$/, '') === name); if (!key) miss(`${plan.def} has no ${name} to switch`); return key ? [[key, v] as const] : []; });
-    try { if (props.length) (c as unknown as { setProperties?(p: Record<string, boolean>): void }).setProperties?.(Object.fromEntries(props)); } catch { miss(`some optional parts of ${plan.def} are not switched on`); }
-    if (scale < 1) try { c?.rescale?.(scale); } catch { miss(`some examples of ${plan.def} are at their full size`); }
+    if (!i) return undefined;
+    const c = i as unknown as Placed & { rescale?(f: number): void; setProperties?(p: Record<string, boolean>): void }, own = Object.keys(c.componentProperties ?? {});
+    try {
+      const props = Object.entries(on).map(([name, v]) => { const key = own.find((x) => x.replace(/#[^#]*$/, '') === name); if (!key) throw new Error(name); return [key, v] as const; });
+      if (props.length) c.setProperties!(Object.fromEntries(props));
+    } catch { miss(`${plan.def} could not be shown with ${Object.entries(on).map(([n, v]) => `${words(n.replace(/^↳\s*/, ''))} ${v ? 'on' : 'off'}`).join(', ')}`); return without(i); }
+    if (scale < 1) try { c.rescale?.(scale); } catch { miss(`some examples of ${plan.def} are at their full size`); }
     return i;
   };
   /** What evens each table's rows, once Figma has laid them out. */
@@ -377,7 +401,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     if (!some.length) return false;
     const at = some.length > 1 ? add(into, k.frame('Tables', 'VERTICAL', { itemSpacing: 40 })) : into;
     if (at !== into) { k.wide(at, SECTION_W); k.bind(at, 'itemSpacing', 'space/500'); }
-    for (const on of some) evens.push(await drawTable(k, at, on, SECTION_W, { example: async (cell, m, { on: flip, inside }, scale) => dressed(setInside(rtl ? await turnedSpecimen(cell, m) : specimen(cell, m), [...on.cols, ...on.rows].find((a) => a.inside)?.inside ?? '', inside), flip, scale), made: (n) => { made.push(n as unknown as PNode); }, drop }));
+    for (const on of some) evens.push(await drawTable(k, at, on, SECTION_W, { example: async (cell, m, { on: flip, inside }, scale) => dressed(setInside(rtl ? await turnedSpecimen(cell, m, scale) : specimen(cell, m, scale), [...on.cols, ...on.rows].find((a) => a.inside)?.inside ?? '', inside), flip, scale), made: (n) => { made.push(n as unknown as PNode); }, drop }));
     return true;
   };
   /** The numbered examples: the default, then one more for each variant that shows a part the ones before it don't. */

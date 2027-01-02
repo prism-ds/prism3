@@ -448,7 +448,8 @@ Dark, and to the inverse ground where the set has it.
 
 **Variants (#7135)** is there for a set with a property to choose or a part to switch. It holds the sizes, then every value
 in every state on each surface, then the optional parts and every other property, which `src/other-variants.ts` picks by rule from the set
-itself. It counts the set's variants. Each is the same table (`src/variant-table.ts`): it fills the column, a
+itself. It counts the set's variants. A piece that is
+nothing but a see-through fill stands on a checkerboard (`src/see-through.ts`). Each is the same table (`src/variant-table.ts`): it fills the column, a
 property that doesn't fit across goes down as a group of rows, and a thin dashed line is between all cells. With Arabic on, the last section shows the component's `rtl/` set, in that set's script mode and with the sample Arabic of
 `src/rtl-samples.ts`. Building or updating that set draws the component's sheets again (`followTurned`), unless somebody has edited them.
 

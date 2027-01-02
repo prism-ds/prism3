@@ -27,7 +27,7 @@ export interface DrawWatch {
   root?: PNode;
   /** A copy was made of `of`. */
   copy(n: unknown, of: unknown): void;
-  /** An example was just made, and says what its component does. */
+  /** An example was just made, and says what its component does. For one that can't be laid beside its component (`test-rtl-main.ts`, F). */
   example(n: unknown): void;
   /** The words just written on `n`, a text or a part's copy. */
   said(n: unknown): void;

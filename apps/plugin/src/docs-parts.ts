@@ -96,7 +96,7 @@ export interface DocsPartsPage extends TemplatesPage { findAllWithCriteria?(c: {
 
 /** The roles the parts bind, by name tail. */
 const INKS = {
-  page: 'color/background/primary', ink: 'color/text/primary', quiet: 'color/text/secondary', line: 'color/border/primary', stage: 'color/foreground/primary', tint: 'color/foreground/brand-subtle', brand: 'color/foreground/brand',
+  page: 'color/background/primary', ink: 'color/text/primary', quiet: 'color/text/secondary', line: 'color/border/primary', stage: 'color/foreground/primary', tint: 'color/foreground/brand-subtle', squares: 'color/field/border/rest', brand: 'color/foreground/brand',
   inversePage: 'color/inverse/background/primary', inverseQuiet: 'color/inverse/text/secondary', black: 'palette/black', white: 'palette/white', ok: 'color/foreground/success-subtle', okInk: 'color/text/success', bad: 'color/foreground/danger-subtle', badInk: 'color/text/danger',
 } as const;
 export type DocsInk = keyof typeof INKS;

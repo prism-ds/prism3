@@ -10,7 +10,7 @@
  * on its own ground.
  *
  * A ROW OR COLUMN CAN BE A CASE and not a value: a part switched on, or a value shown where the set has it (`UsageCase`). A part that is
- * off until somebody switches it on has a tinted cell.
+ * off until somebody switches it on has a tinted name, and its example the usual ground (Q2 B).
  *
  * VERY TALL PIECES, a Veil or an Image, are drawn smaller, all of a table at one scale (`scaleOf`), so a sheet stays one to read.
  *
@@ -27,13 +27,15 @@ import { words, type UsageAxis, type UsageCase, type UsageTable } from './usage-
 const NAMES_W = 160, INSET = 16, BRACKET = 6;
 /** The least an example has to its right. */
 const LEAST_RIGHT = 8;
+/** The space a tinted name is set in by, which its padding is bound to (`space/100`). */
+const TINT_PAD = 8;
 /** The tallest an example is drawn. */
 const TALLEST = 320;
 
 type Has = Readonly<Record<string, string>>;
 /** One choice per property, outermost first. */
 type Place = Readonly<Record<string, string>>;
-export interface TableOn { cols: UsageAxis[]; rows: UsageAxis[]; at(place: Place): PNode | undefined; /** What is switched on or off in a place, and whether its cell is tinted. */ cases(place: Place): UsageCase[]; /** What is set on the part inside, in a place. */ inside(place: Place): Place; lost: string[] }
+export interface TableOn { cols: UsageAxis[]; rows: UsageAxis[]; at(place: Place): PNode | undefined; /** What is switched on or off in a place, and whether its name is tinted. */ cases(place: Place): UsageCase[]; /** What is set on the part inside, in a place. */ inside(place: Place): Place; lost: string[] }
 
 /** Every place along some properties, the last one changing first. One empty place where there are none. */
 const places = (axes: readonly UsageAxis[]): Place[] => axes.reduce<Place[]>((all, a) => all.flatMap((p) => a.values.map((v) => ({ ...p, [a.prop]: v }))), [{}]);
@@ -111,7 +113,7 @@ export const drawTable = async (k: Kit, into: PartNode, t: TableOn, width: numbe
       if (on) k.bind(f, at, 'border-width/hairline');
     }
   };
-  const label = async (at: PartNode, text: string, w: number): Promise<void> => { const n = await k.text('Caption', text, 'note', 'quiet'); at.appendChild?.(n); k.wide(n, w); };
+  const label = async (at: PartNode, text: string, w: number, ink: DocsInk = 'quiet'): Promise<void> => { const n = await k.text('Caption', text, 'note', ink); at.appendChild?.(n); k.wide(n, w); };
 
   const all = box('Table', 'VERTICAL', into, width);
   // THE NAMES OVER THE COLUMNS, a line for each property, the innermost next to the cells.
@@ -154,10 +156,17 @@ export const drawTable = async (k: Kit, into: PartNode, t: TableOn, width: numbe
     if (!x || !rest.length) {
       for (const v of x ? x.values : [null]) {
         const row = box('Row', 'HORIZONTAL', at, w), here = v === null ? p : { ...p, [x.prop]: v }, first = down++ === 0;
-        if (v !== null) { const name = box('Name', 'HORIZONTAL', row, NAMES_W, high); tall.push({ n: name, rows: 1, less: 0 }); await label(name, nameOf(t, x, v, false), NAMES_W - INSET); }
+        if (v !== null) {
+          const name = box('Name', 'HORIZONTAL', row, NAMES_W, high), tinted = !!x.cases?.[v].tint, pad = Object.values(x.cases ?? {}).some((c) => c.tint) ? TINT_PAD : 0;
+          tall.push({ n: name, rows: 1, less: 0 });
+          // The names of one table line up, tinted or not.
+          if (pad) { name.paddingLeft = pad; k.bind(name, 'paddingLeft', 'space/100'); }
+          if (tinted) k.paint(name, 'tint');
+          await label(name, nameOf(t, x, v, false), NAMES_W - INSET - pad, tinted ? 'ink' : 'quiet');
+        }
         for (const [c, col] of across.entries()) {
           const place = { ...col, ...here }, cases = t.cases(place), of = t.at(place);
-          const cell = cellIn(row, first, c, Object.values(place).includes('inverse') ? 'inversePage' : cases.some((x) => x.tint) ? 'tint' : 'stage');
+          const cell = cellIn(row, first, c, Object.values(place).includes('inverse') ? 'inversePage' : 'stage');
           tall.push({ n: cell, rows: 1, less: 0 });
           const copy = of && await example(cell, of, { on: Object.assign({}, ...cases.map((x) => x.on ?? {})), inside: t.inside(place) }, scale);
           if (copy) copies.push(copy);

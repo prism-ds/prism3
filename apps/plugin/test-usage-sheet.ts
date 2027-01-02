@@ -27,6 +27,9 @@
  *   draw a size the set lacks as the default                    → `sizes/one turned off`
  *   skip a part whose font won't load                           → `fonts/no word is lost`
  *   leave the sheets' frames out of what a refusal takes back   → `refused/…`
+ *   keep an example whose switch Figma refused                  → `refused/a switch Figma refuses`
+ *   leave the rows as they were drawn                           → `rows/all of a table's`
+ *   show the parts that are on, or an empty field, right to left → `rtl/<id>: each part that is off by default`
  *   leave a state, a value or the inverse surface off a grid    → `draw/States: each…`, `every/each table`
  *   draw a Variants sheet with nothing on it, or leave one out  → `every/no planned word is left undrawn`, `every/Variants is there`
  *   never move a property down                                  → `table/…`, `every/each table is 1560 wide`
@@ -34,7 +37,8 @@
  *   move no row, or say nothing of what else is different          → `rules/…`
  *   switch a part where no layer shows it                          → `every/each value of each property`, `rules/a part the default doesn’t have`
  *   switch a part on beside the others, or leave one out           → `rules/each part…`, `every/each value of each property`
- *   leave a part's row plain, or tint one that is on by default    → `every/a cell is tinted`
+ *   leave a part's row plain, or tint one that is on by default    → `every/a name is tinted`
+ *   put a see-through piece on the plain ground, or any other on the board → `every/a checkerboard`, `see-through/…`
  *   type how many variants there are                            → `table/In this set`
  *   take a right-to-left example from the left-to-right set     → `rtl/…: every example is the right-to-left set’s`
  *   leave the script's mode, or the sample Arabic, off a copy   → `rtl/…: in Arabic`
@@ -52,6 +56,7 @@ import { drawOlderPanel, linkLine, planOlderPanel } from './older-usage-panel';
 import { codeRuns, familyRef, leadsPanel, panelFamily, usageModes, wholeDraw } from './src/doc-panel';
 import { badgePart, ensureDocsParts, headerPart, rowPart, sectionPart, stagePart, textPart } from './src/docs-parts';
 import { linkedDefs, planUsage, type UsagePlan } from './src/usage-plan';
+import { checksSvg, seeThrough } from './src/see-through';
 import { drawUsage, memberFor, usageExamples, type UsageContext } from './src/usage-sheet';
 import { arrange, scaleOf, tableOn } from './src/variant-table';
 import { partsOf, propertyOf } from './src/other-variants';
@@ -371,7 +376,7 @@ const undrawn = (plan: UsagePlan, frame: Any): string[] => {
 const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.split(', ').map((x) => x.split('=')));
 {
   // Against the set itself, for every component: nothing here reads the plan.
-  const wrong: string[] = [], odd: string[] = [], unsaid: string[] = [], untrue: string[] = [], wide: string[] = []; let grids = 0;
+  const wrong: string[] = [], odd: string[] = [], unsaid: string[] = [], untrue: string[] = [], boards = new Set<string>(), off: string[] = [], wide: string[] = []; let grids = 0;
   for (const x of leads) {
     const set = setInDocs(F.host, F.page, x.id, F.brand), all = set.children.map((m: Any) => valuesOf(m.name)) as Record<string, string>[], many = (k: string): string[] => [...new Set(all.map((v) => v[k]))].filter(Boolean);
     for (const m of set.children) m._own.width = 320;
@@ -385,7 +390,7 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
       const want = [...new Set(all.map(key))].sort(), got = (shown ?? []).map(key).sort();
       if (JSON.stringify(want) !== JSON.stringify(got)) wrong.push(`${x.id}: ${got.length} of ${want.length}`);
     }
-    for (const t of f.findAll((n: Any) => n.name === 'Table')) { if (t.width !== 1560) wide.push(x.id); for (const c of t.findAll((n: Any) => n.name === 'Example')) if (c.width < 336 * (c.children[0]?._own.zoomed ?? 1)) wide.push(x.id); }
+    for (const t of f.findAll((n: Any) => n.name === 'Table')) { if (t.width !== 1560) wide.push(x.id); for (const c of t.findAll((n: Any) => n.name === 'Example')) if (c.width < 336 * (c.findAll((n: Any) => n.name === 'specimen')[0]?._own.zoomed ?? 1)) wide.push(x.id); }
     // Nothing is left out: each value of each property is on some example, each part that switches is switched once by itself, where the variant has it, and each example is
     // what its name says. All read off the set and the copies.
     if (has) {
@@ -394,15 +399,21 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
       const flipped = (k: string, d: { defaultValue?: unknown }): boolean => copies.some((c) => c.componentProperties[k].value !== d.defaultValue && c.findAll((n: Any) => n.componentPropertyReferences?.visible === k).length > 0 && switched.filter(([o, e]) => o !== k && !(k.startsWith('↳') && !o.startsWith('↳')) && c.componentProperties[o].value !== e.defaultValue).length === 0);
       bare.push(...switched.filter(([k, d]) => !flipped(k, d)).map(([k]) => k));
       if (bare.length || texts(f).some((t) => t.includes('Not shown here'))) unsaid.push(`${x.id}: ${bare.join(', ')}`);
-      for (const c of f.findAll((n: Any) => n.name === 'Example' && n.children.length)) {
-        const off = switched.some(([k, d]) => !d.defaultValue && c.children[0].componentProperties[k].value), slot = Object.entries(valuesOf(c.children[0].mainComponent.name)).some(([k, v]) => v === 'true' && all[0][k] === 'false');
-        if ((colorOf(c) === 'color/foreground/brand-subtle') !== (off || slot)) untrue.push(x.id);
+      // A row's name is tinted where a part that is off by default is on, and no example's ground ever is.
+      for (const row of f.findAll((n: Any) => n.name === 'Row')) {
+        const name = row.children.find((c: Any) => c.name === 'Name'), cells = row.children.filter((c: Any) => c.name === 'Example');
+        const on = cells.flatMap((c: Any) => c.findAll((n: Any) => n.name === 'specimen')).some((e: Any) => switched.some(([k, d]) => !d.defaultValue && e.componentProperties[k].value) || Object.entries(valuesOf(e.mainComponent.name)).some(([k, v]) => v === 'true' && all[0][k] === 'false'));
+        if ((!!name && colorOf(name) === 'color/foreground/brand-subtle') !== on || cells.some((c: Any) => colorOf(c) === 'color/foreground/brand-subtle')) untrue.push(x.id);
       }
+      const under = copies.filter((e) => e.parent.name === 'See-through');
+      if (under.length) boards.add(under.length === copies.length ? x.id : `${x.id}, in part`);
+      for (const e of under) if (Math.abs(e.parent.width - e.mainComponent.width * (e._own.zoomed ?? 1)) > 1 || e.parent.children.map((c: Any) => c.name).join() !== 'Squares,specimen' || e.x || e.y) off.push(x.id);
     }
     set.remove(); f.remove();
   }
   is(unsaid, [], 'every/each value of each property is shown, and each part switched by itself: no sheet says anything is left out');
-  is([...new Set(untrue)], [], 'every/a cell is tinted where a part that is off by default is on, and nowhere else');
+  is([...new Set(untrue)], [], 'every/a name is tinted where a part that is off by default is on, and nothing else is');
+  is([[...boards], off], [['veil'], []], 'every/a checkerboard as big as the example is under each that is nothing but a see-through fill, and under no other');
   is(odd, [], 'every/Variants is there for each set with a property to choose or a part to switch, and for no other');
   ok(grids > 0 && !wrong.length, `every/each table holds every value in every state its set has, once, on each surface (${wrong.join('; ') || grids})`);
   is([...new Set(wide)], [], 'every/each table is 1560 wide, and a field fits in every cell');
@@ -438,10 +449,15 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
     ok(!!copies?.length && copies.every((c) => c.mainComponent.parent === turned), `rtl/${id}: every example is the right-to-left set’s`);
     const english = (copies ?? []).flatMap((c) => texts(c)).filter((t) => /[A-Za-z]{3}/.test(t));
     ok(!!copies?.length && copies.every((c) => c.explicitVariableModes[script.id] === modeId) && !english.length, `rtl/${id}: in Arabic, in its script’s mode (${english.join(', ') || 'no English left'})`);
+    // Only the parts somebody switches on, each once, and where a field holds a value.
+    const sw = Object.entries((turned.componentPropertyDefinitions ?? {}) as Record<string, Any>).filter(([, d]) => d.type === 'BOOLEAN'), off = sw.filter(([, d]) => !d.defaultValue).map(([k]) => k);
+    const turnedOn = (copies ?? []).map((c) => ({ c, by: sw.filter(([k, d]) => c.componentProperties[k].value !== d.defaultValue).map(([k]) => k) })).filter((x) => x.by.length);
+    const wrongly = turnedOn.filter((x) => x.by.some((k) => !off.includes(k)) || (all.some((v) => v.state === 'filled') && valuesOf(x.c.mainComponent.name).state !== 'filled')).length;
+    is([wrongly, turnedOn.length], [0, off.length + (off.length > 1 ? 1 : 0)], `rtl/${id}: each part that is off by default switched on, then all of them, holding a value where it can`);
     ok(f.children[1].children[1].children[1].children.at(-1) === sec && !misses.length, `rtl/${id}: the section is the last on Variants, with nothing missed (${misses.join('; ')})`);
   }
   const { f } = await draw('text-field'), line = texts(secOf(f));
-  ok(line.includes('The rtl/text-field set. It has rest, filled and disabled; the other states look as they do left to right. Tinted rows are parts that are off by default.') && texts(f).some((t) => t.includes('\n36 more in rtl/text-field.')), 'rtl/the section says which set and states these are, and the count names it too');
+  ok(line.includes('The rtl/text-field set. It has rest, filled and disabled; the other states look as they do left to right. A tinted name is a part that is off by default.') && texts(f).some((t) => t.includes('\n36 more in rtl/text-field.')), 'rtl/the section says which set and states these are, and the count names it too');
   const none = await draw('text-field', false);
   ok(!secOf(none.f) && none.f.children.length === 3 && !none.misses.length && !texts(none.f).some((t) => t.includes('more in rtl/')), 'rtl/the set isn’t in the file: no section, and nothing missed');
   const has = (id: string, r?: (x: string) => boolean | undefined): string[] => { const v = planUsage(def(id), { names, rtl: r }).sheets.find((s) => s.id === 'variants')!; return [...v.notes.slice(1).flatMap((n) => n.text), ...v.sections.map((s) => s.title)]; };
@@ -518,6 +534,33 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
   const d = await drawUsage(P.host.api, P.parts, set, planUsage(def('checkbox-row'), { modes, names }), as);
   const rows = (d.frame as Any).findAll((n: Any) => n.name === 'States' && n.type === 'FRAME')[0].findAll((n: Any) => n.name === 'Row') as Any[];
   is([rows.map((r) => r.children.filter((c: Any) => c.name === 'Example' && c.children.length).length), d.misses], [[3, 0, 3, 3, 3], ['unchecked', 'checked', 'indeterminate'].map((v) => `the part inside checkbox-row has no selection ${v}, state hover`)], 'inside/a state the part lacks has no example, and is named');
+}
+
+{
+  // WHAT STANDS ON A CHECKERBOARD (Q3): a piece that is nothing but a see-through fill. Scrim has no set and so no sheet, and is one all the same.
+  const S = fileOf('harbor'), one = (id: string): Any => setInDocs(S.host, S.page, id, S.brand).children[0], look = (n: Any): boolean => seeThrough(n, S.host.vars as never);
+  is(['veil', 'scrim', 'banner', 'image', 'button', 'focus-ring', 'skeleton'].map((id) => [id, look(one(id))]), [['veil', true], ['scrim', true], ['banner', false], ['image', false], ['button', false], ['focus-ring', false], ['skeleton', false]], 'see-through/a Veil and a Scrim are, and nothing with something in it, a border or a solid fill is');
+  const veil = one('veil'), solid = { type: 'SOLID', visible: true, opacity: 1, color: { r: 0, g: 0, b: 0 } }, as = (o: object): boolean => look({ children: [], fills: veil.fills, strokes: [], effects: [], ...o });
+  is([as({}), as({ fills: [] }), as({ fills: [solid] }), as({ fills: [{ ...solid, opacity: 0.5 }] }), as({ strokes: [solid] }), as({ effects: [{ type: 'DROP_SHADOW', visible: true }] }), as({ children: [{ visible: false }] })], [true, false, false, true, false, false, true], 'see-through/by its fills, its border, its shadow and what is in it');
+  const vars = [{ id: 'a', name: 'a', valuesByMode: { light: { r: 0, g: 0, b: 0, a: 1 }, dark: { type: 'VARIABLE_ALIAS', id: 'b' } } }, { id: 'b', name: 'b', valuesByMode: { one: { r: 0, g: 0, b: 0, a: 0.4 } } }], bound = { ...solid, boundVariables: { color: { id: 'a' } } };
+  is([seeThrough({ fills: [bound] } as never, vars), seeThrough({ fills: [bound] } as never, [vars[0]])], [true, false], 'see-through/by any mode of its color, through a variable that names another');
+  is([checksSvg(4, 4, 2).match(/M[^Z]*Z/g), checksSvg(3, 2, 2).match(/M[^Z]*Z/g)], [['M0 0L2 0L2 2L0 2Z', 'M2 2L4 2L4 4L2 4Z'], ['M0 0L2 0L2 2L0 2Z']], 'see-through/every other square, and none past the edge');
+}
+
+{
+  // A SWITCH FIGMA REFUSES: its example would show what its name denies, so the cell is left empty and the run says so.
+  const R = fileOf('harbor'); R.host.current = R.page; await ensureDocsParts(R.host.api, R.parts, PARTS);
+  const look = await usageModes(R.host.api), set = setInDocs(R.host, R.page, 'text-field', R.brand), plan = planUsage(def('text-field'), { modes: look.modes, names }), put = (): ReturnType<typeof drawUsage> => drawUsage(R.host.api, R.parts, set, plan, ctx({ modes: look.pin }));
+  const partsOn = (f: Any): Any[] => f.findAll((n: Any) => n.name === 'Optional parts' && n.type === 'FRAME')[0].findAll((n: Any) => n.name === 'Row'), cells = (row: Any): Any[] => row.children.filter((c: Any) => c.name === 'Example');
+  R.host.refuseShow = true;
+  const no = await put(); R.host.refuseShow = false;
+  is([partsOn(no.frame).flatMap(cells).map((c: Any) => c.children.length), no.misses.filter((m) => m.includes('could not be shown'))], [Array(12).fill(0), ['text-field could not be shown with leading icon on', 'text-field could not be shown with trailing icon on', 'text-field could not be shown with message on', 'text-field could not be shown with leading icon on, trailing icon on, message on']], 'refused/a switch Figma refuses leaves its cell empty, and is named');
+  (no.frame as Any).remove();
+  // ONE ROW HEIGHT: a part switched on can make an example taller than its variant, known once Figma has laid it out.
+  const d = await put(), rows = partsOn(d.frame), tall = (): number[] => [...new Set(rows.flatMap((x: Any) => x.children.map((c: Any) => c.height)))] as number[], was = tall();
+  const one = rows[2].findAll((n: Any) => n.name === 'specimen')[0]; one._own.height = 151;
+  await d.mark();
+  is([was.length, tall()], [1, [151 + 32]], 'rows/all of a table’s are as tall as its tallest example came out');
 }
 
 console.log(failed ? `\n${failed} FAILED of ${count}` : `\n✅ ALL PASS — ${count} assertions executed`);

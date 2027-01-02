@@ -560,6 +560,16 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
 }
 // ── Variants (#7135) ──
 {
+  // The checkerboard under a Veil is Prism3's work, and what somebody does to it is theirs.
+  const f = await file('veil'); await f.draw();
+  const boards = (): Any[] => f.sheets().findAll((n: Any) => n.name === 'See-through');
+  const first = [boards().length > 0, await sheetsRead(f.sheets())], again = await f.draw();
+  is([first, again.replaced, again.kept], [[true, 'same'], 1, []], 'Variants/the checkerboard under a Veil reads as nobody’s, and the next draw replaces it');
+  boards()[0].children[0].fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
+  const o = await f.draw();
+  is([o.replaced, o.kept.length], [0, 1], 'Variants/one somebody recolored: the sheets are set aside whole');
+}
+{
   // The part Prism3 set in an example is Prism3's as it set it, and a person's in any other state (Q3 C).
   const f = await file('checkbox-row'), box = (e: Any): Any => e.findAll((n: Any) => n.componentProperties?.state)[0];
   await f.draw();

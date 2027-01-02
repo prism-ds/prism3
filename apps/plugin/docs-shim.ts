@@ -356,6 +356,13 @@ export class DocsHost {
       loadAllPagesAsync: async () => undefined,
       mixed: MIXED,
       loadFontAsync: async (f: Any) => { if (host.wait) await host.wait('loadFontAsync'); if (host.refuse.has(faceKey(f))) throw new Error('no font'); host.loaded.add(faceKey(f)); },
+      /** One path, as Figma's importer builds it: a frame as big as the drawing, and the shape in it. */
+      createNodeFromSvg: (svg: string) => {
+        const f = host.fresh('FRAME'), v = host.node('VECTOR'), at = (k: string): number => Number(new RegExp(`${k}="([0-9.]+)"`).exec(svg)?.[1]);
+        Object.assign(f._own, { width: at('width'), height: at('height') }); Object.assign(v._own, { name: 'Vector', svg, width: at('width'), height: at('height'), x: 0, y: 0 });
+        f._kids.push(v); v._setParent(f);
+        return f;
+      },
       createFrame: () => host.fresh('FRAME'), createText: () => host.fresh('TEXT'), createComponent: () => host.fresh('COMPONENT'),
       combineAsVariants: (ns: Any[], parent: Any) => { const s = host.fresh('COMPONENT_SET'); for (const n of ns) s.appendChild(n); parent.appendChild(s); return s; },
       getLocalTextStylesAsync: async () => host.styles,
