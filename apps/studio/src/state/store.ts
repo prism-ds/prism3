@@ -189,6 +189,10 @@ export const releasePersist = (): void => {
 
 // ---- lifecycle -------------------------------------------------------------------------------------
 
+/** How many times the working brand has been replaced whole: started, loaded, reset or put back by an Undo. What a page
+ *  holds outside the brand, such as a name typed and not saved (#5484), belongs to one count and not the next. */
+export let brandReplaced = 0;
+
 /** Start the session on `input`: resolve it, take it as the last-good input and the boot provenance,
  *  and view its first mode. The input must already resolve — the entry validates a restored brand
  *  before booting on it, and falls back to an example if it does not. `baseline`, when given, is what
@@ -196,6 +200,7 @@ export const releasePersist = (): void => {
  *  input is its own baseline, as every other boot is. `made` is this same `input` already resolved, by the check a reload
  *  makes first (#6132). */
 export const initSession = (input: BrandInput, origin: Origin, baseline?: BrandInput, made?: { readonly theme: Theme; readonly rp: ResolvedPreview }): void => {
+  brandReplaced++;
   brandState = input;
   provenance = provenanceOf(origin, baseline ?? brandState);
   bootProvenance = provenance;
@@ -315,6 +320,7 @@ export const ensureThemeFresh = (): void => {
  *  than passing and leaving `provenance` describing the previous load. `main.ts`'s `loadBrand` is the
  *  one caller; it resets its own menus and re-renders around this. */
 export const loadInput = (input: BrandInput, origin: Origin): void => {
+  brandReplaced++;
   brandState = structuredClone(input);
   // Set from the SAME value assigned above, before any edit can land — the baseline is what was
   // loaded, not what the state happens to hold when someone next asks.
@@ -360,6 +366,7 @@ export const editWithUndo = (name: string, edit: () => string | null): UndoLoad 
  *  the origin and baseline are the ones it had, not new ones from `input`. So unsaved edits come back still unsaved, and
  *  the overwrite confirm still guards them. `loadInput` would make them the baseline and the confirm would stop asking. */
 export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: BrandInput, keepView = false): void => {
+  brandReplaced++;
   brandState = structuredClone(input);
   // #4215: an Undo load back to the brand boot put there is a choice, so it must not read as "nothing chosen"
   // (`provenance === bootProvenance`, #1197). The boot marker moves to a copy, so the brand keeps the provenance it had,

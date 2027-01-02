@@ -50,7 +50,7 @@
  * imports `main.ts` (`test-shell-imports.ts`).
  */
 import {
-  brandState, currentMode, getModeLever, getPath, lastError, rp, searchQuery, setPage, setSearchHits, subscribe, theme, type Mode,
+  brandReplaced, brandState, currentMode, getModeLever, getPath, lastError, rp, searchQuery, setPage, setSearchHits, subscribe, theme, type Mode,
 } from '../state/store';
 import { isDerived } from '../state/verdict';
 import {
@@ -320,9 +320,10 @@ const NONE = '__none__';   // a sentinel no font family can be called (the legac
  * there. With no font list yet nothing can be checked, so the name waits for Enter without being called missing. The web
  * saves what is typed. */
 type FontDraft = { text: string; base: string; left: boolean };
-/** By brand, mode and row. `base` is the brand's font the name was typed over: once that changes, the draft is gone. */
+/** By brand, mode and row. `base` is the brand's font the name was typed over: once that changes, the draft is gone. A brand
+ *  replaced whole (another started or loaded, a Reset, an Undo) leaves its drafts behind: they are never read again. */
 const fontDrafts = new Map<string, FontDraft>();
-const fontKey = (mode: string, pair: string): string => `${brandState.id ?? brandState.root ?? ''}|${mode}|${pair}`;
+const fontKey = (mode: string, pair: string): string => `${brandReplaced}|${mode}|${pair}`;
 /** The mounted page's hooks: its redraw, its note of the key an edit moved, and the host's fonts. */
 const fontPage: { redraw: () => void; edited: (key: string) => void; fonts: () => HostFonts } = { redraw: () => {}, edited: () => {}, fonts: () => ({ hostFonts: [], hostFontStyles: new Map() }) };
 
@@ -367,7 +368,7 @@ const fontEdit = pageEdit((k) => fontPage.edited(k));
 const settleFont = (key: string, how: 'leave' | 'enter' | 'pick', picked?: string): void => {
   const [, mode, pair] = key.split('|') as [string, string, string];
   const draft = fontDrafts.get(key);
-  // Another brand since, a mode that is read-only, or nothing typed or picked.
+  // The brand replaced since, a mode that is read-only, or nothing typed or picked.
   if (key !== fontKey(mode, pair) || isDerived(mode as Mode) || (!draft && picked === undefined)) return;
   const row = fontRows(mode).find((r) => r.id === pair)!;
   const typed = (picked ?? draft!.text).trim();
@@ -398,7 +399,7 @@ const settleFont = (key: string, how: 'leave' | 'enter' | 'pick', picked?: strin
 /** The key of the font field that has the focus, for a press away from it. */
 let fontHeld: string | null = null;
 let fontAway = false;
-/** A press outside the held field's row is the person leaving it. It is settled after the press is released and its click
+/** A press outside the held field's row is the person leaving it; a scroll is not. It is settled after the press is released and its click
  *  has landed: a redraw between the two would replace what was pressed, and the click would do nothing. */
 const watchFontAway = (): void => {
   if (fontAway) return;
@@ -407,9 +408,11 @@ const watchFontAway = (): void => {
     const key = fontHeld;
     if (key === null || (e.target as Element | null)?.closest?.(`[data-font-key="${CSS.escape(key)}"]`)) return;
     fontHeld = null;
-    const done = (): void => {
+    const done = (end: Event): void => {
       window.removeEventListener('pointerup', done, true);
       window.removeEventListener('pointercancel', done, true);
+      // A cancelled pointer is a finger scrolling, not a press: the field is still the one being typed in.
+      if (end.type === 'pointercancel') { fontHeld = key; return; }
       setTimeout(() => settleFont(key, 'leave'));
     };
     window.addEventListener('pointerup', done, true);
