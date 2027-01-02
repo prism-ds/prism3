@@ -80,7 +80,7 @@ const textHoverOf = (): 'fill' | 'text' => (brandState.buttonTextHover === 'fill
 export const WASH_COPY = {
   label: 'Wash opacity',
   info: 'How strong the hover and pressed wash is. Selected matches pressed.',
-  option: (n: number, tinted: boolean): string => (tinted ? `${n}%, adjusted per button set where needed` : `${n}%`),
+  option: (n: number, tinted: boolean): string => (tinted ? `${n}%, adjusted where needed` : `${n}%`),
   hint: {
     'overlay-neutral': 'Black on light, white on dark. Tags, segmented controls and pagination use it too.',
     'solid-tint': 'Each set\u2019s fill at this opacity, adjusted to keep 4.5:1 labels and a visible hover. Neutral controls stay on the neutral wash, at 10% and 20%.',

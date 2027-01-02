@@ -24852,7 +24852,7 @@ const sampleLines = async (page) => {
 };
 const FALLBACK_WEB = 'Instrument Serif isn’t installed on this computer, so the preview shows a similar font. Your brand still saves Instrument Serif.';
 const FIGMA_CUT = 'Instrument Serif isn’t installed on this computer, so the preview shows a similar font. It has no 600 weight, so Figma skips this style.';
-const WEIGHT_NOTE = 'Instrument Serif has 2 styles: Regular and Italic. Instrument Serif has no 500 or 600 weight.';
+const WEIGHT_NOTE = 'Instrument Serif has 2 styles: Regular and Italic. It has no 500 or 600 weight.';
 const LOADED_CUT = 'Instrument Serif has no 600 weight, so this shows 400. Browsers imitate 600 by thickening 400.';
 /** Prism3's brief as it was before decision 3: display and title ask for 500 and 600, which Instrument Serif lacks. */
 const CUT_WITNESS = (() => {
