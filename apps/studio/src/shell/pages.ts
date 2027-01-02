@@ -343,6 +343,9 @@ export const DOMAINS = [
       // TY1 A (#2190) and HP2 (owner approval 2026-10-06): the library and the family for each text type are two sections,
       // each titled by its lever's own name (`TYPE_COPY` in `domains/type.ts`), so nothing is renamed. The old "Font
       // families" title and its description are dropped from the levers; the preview's Font families section keeps both.
+      // #5484 (Q-CT6): the two fonts most brands have, first. Each writes the families of three text types; the seven
+      // menus are the section below, folded. "Fonts", "Headings" and "Body" are DRAFT.
+      { title: 'Fonts', rows: [{ ctl: 'fontPairs', schemaOnly: ['typography.families'] }] },
       { title: 'Typeface library', rows: [{ ctl: 'library', schemaOnly: ['typography.typefaceLibrary'] }] },
       { title: 'Font family for each text type', rows: [{ ctl: 'families', keys: ['typography.families'] }] },
       // #3079 (owner decision 2026-11-18 A): Scale, then one card per text type, then Every text type. A row marked
