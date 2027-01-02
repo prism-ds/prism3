@@ -38,7 +38,8 @@ import { drawTable, scaleOf, tableMembers, tableOn, tableShows, type TableOn } f
 import { RTL_SAMPLES } from './rtl-samples';
 import { partsOf, propertyOf } from './other-variants';
 import { checksSvg, seeThrough, valuesOf } from './see-through';
-import { partWith, recordExample, setPart } from './shown-words';
+import { partWith, recordExample, setPart, setSays } from './shown-words';
+import { FIT_SENTENCE, fitTable, fitWidth, fitter, textFor } from './text-fit';
 import { withFaces } from './stand-in-faces';
 import { contrast, formatRatio, type RGB } from '@prism3/engine';
 
@@ -88,7 +89,7 @@ export interface UsageDrawing {
  *  where the set has no such value. */
 export const memberFor = (set: PNode, where: Readonly<Record<string, string>>): PNode | undefined => lookIn(set).member(where);
 /** A set read once: the default's values, each variant's, and `memberFor` over them. Asked for every example, and Button has 576 variants. */
-interface Look { base: Record<string, string>; all: readonly Record<string, string>[]; /** The parts it switches beside its variants, by name, whether each is on by default, and for one the default doesn't have, the nearest variant that does. */ switches: readonly { name: string; on: boolean; at?: Record<string, string> }[]; member(where: Readonly<Record<string, string>>): PNode | undefined }
+interface Look { base: Record<string, string>; all: readonly Record<string, string>[]; /** The parts it switches beside its variants, by name, whether each is on by default, and for one the default doesn't have, the nearest variant that does. */ switches: readonly { name: string; on: boolean; at?: Record<string, string> }[]; member(where: Readonly<Record<string, string>>): PNode | undefined; /** Where the text a property fills shows: on the variant nearest the default, and the parts to switch on there. */ text(prop: string): { at: Record<string, string>; on: readonly string[] } | undefined }
 const lookIn = (set: PNode): Look => {
   const kids = set.children ?? [], all = kids.map((m) => variantValues(m.name)), base = all[0] ?? {};
   const defs = ((set as unknown as { componentPropertyDefinitions?: Record<string, { type?: string; defaultValue?: unknown }> }).componentPropertyDefinitions ?? {});
@@ -96,7 +97,18 @@ const lookIn = (set: PNode): Look => {
   const holds = (m: PNode, k: string): boolean => !!(m as unknown as PartNode).findAll?.((x) => (x as unknown as { componentPropertyReferences?: { visible?: string } }).componentPropertyReferences?.visible === k).length;
   const nearest = (k: string): Record<string, string> | undefined => (!kids[0] || holds(kids[0], k) ? undefined : all.filter((_, i) => holds(kids[i], k)).sort((a, b) => apart(a) - apart(b))[0]);
   const apart = (v: Record<string, string>): number => Object.keys(base).filter((x) => v[x] !== base[x]).length;
-  return { base, all, switches: Object.entries(defs).filter(([, d]) => d.type === 'BOOLEAN').map(([k, d]) => { const at = nearest(k); return { name: k.replace(/#[^#]*$/, ''), on: d.defaultValue !== false, ...(at ? { at } : {}) }; }), member: (where) => {
+  const texts = new Map<string, ReturnType<Look['text']>>();
+  /** The fewest properties away from the default first, then the fewest parts to switch on. */
+  const textAt = (prop: string): ReturnType<Look['text']> => {
+    let best: ReturnType<Look['text']>, far = Infinity;
+    for (const [i, v] of [...all.entries()].sort(([, a], [, b]) => apart(a) - apart(b))) {
+      if (best && (apart(v) > far || !best.on.length)) break;
+      const x = textFor(kids[i], prop);
+      if (x && (!best || x.on.length < best.on.length)) { best = { at: v, on: x.on }; far = apart(v); }
+    }
+    return best;
+  };
+  return { base, all, text: (prop) => { if (!texts.has(prop)) texts.set(prop, textAt(prop)); return texts.get(prop); }, switches: Object.entries(defs).filter(([, d]) => d.type === 'BOOLEAN').map(([k, d]) => { const at = nearest(k); return { name: k.replace(/#[^#]*$/, ''), on: d.defaultValue !== false, ...(at ? { at } : {}) }; }), member: (where) => {
     let best: PNode | undefined, most = -1;
     for (const [i, v] of all.entries()) {
       if (!Object.entries(where).every(([k, x]) => v[k] === x)) continue;
@@ -124,12 +136,15 @@ const tableOf = (set: Look, t: UsageTable, called?: string): TableOn => {
   const inside = [...t.cols, ...t.rows].filter((a) => a.inside).map((a) => a.prop), part = inside.length ? partWith(set.member({}), inside) : undefined;
   return tableOn(set.base, t, set.member, called, Object.fromEntries(Object.entries(part?.componentProperties ?? {}).map(([k, p]) => [k, String(p.value)])));
 };
+/** How wide the examples of a table are measured, each width once. */
+const widthsOf = (t: TableOn): number[] => [...new Set(tableMembers(t).map(fitWidth))];
 /** A section's tables and its line, as `from` has them. The right-to-left one holds a value where it can, and only the parts to switch on. */
 const sectionOn = (x: UsageSection, from: Look): { tables: UsageTable[]; line: string } => {
   const filled = x.rtl && Object.entries(from.base).find(([k]) => from.all.some((v) => v[k] === 'filled'))?.[0];
   const spread = !x.spread ? null : 'prop' in x.spread ? propertyOf(from, x.spread.prop) : partsOf(from, x.spread.size, filled ? { [filled]: 'filled' } : {}, !!x.rtl);
-  const tables = [...(x.table ? [x.table] : []), ...(spread?.tables ?? [])], scale = Math.min(1, ...tables.map((t) => scaleOf(tableOf(from, t))));
-  return { tables, line: [x.rtl ? x.line : spread?.line ?? x.line, ...(x.rtl && spread ? [USAGE_WORDS.tinted] : []), ...(scale < 1 ? [USAGE_WORDS.smaller(Math.round(scale * 100))] : [])].filter(Boolean).join(' ') };
+  const fit = x.fit && fitTable(from.base, from.all, x.fit, USAGE_WORDS.inOrder, from.text), wide = fit ? widthsOf(tableOf(from, fit)) : [];
+  const tables = [...(x.table ? [x.table] : []), ...(spread?.tables ?? []), ...(fit ? [fit] : [])], scale = Math.min(1, ...tables.map((t) => scaleOf(tableOf(from, t))));
+  return { tables, line: [x.rtl ? x.line : x.id === 'fits' ? USAGE_WORDS.fitsLine(wide) : spread?.line ?? x.line, ...(x.rtl && spread ? [USAGE_WORDS.tinted] : []), ...(x.rtl && fit ? [USAGE_WORDS.fitsRtl] : []), ...(scale < 1 ? [USAGE_WORDS.smaller(Math.round(scale * 100))] : [])].filter(Boolean).join(' ') };
 };
 /** `status` → `statuses`; one that is plural already (`columns`) stays. */
 const plural = (s: string): string => (/[^aeious]s$/.test(s) ? s : /is$/.test(s) ? s.replace(/is$/, 'es') : /(s|x|ch|sh)$/.test(s) ? `${s}es` : /[^aeiou]y$/.test(s) ? s.replace(/y$/, 'ies') : `${s}s`);
@@ -395,6 +410,20 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     if (scale < 1) try { c.rescale?.(scale); } catch { miss(`some examples of ${plan.def} are at their full size`); }
     return i;
   };
+  const fits = fitter(() => { const t = api.createText() as unknown as PartNode; made.push(t as unknown as PNode); return t; }, loads);
+  /** An example with as much of the sample sentence as goes on a line of one of its texts, and how many characters that is. */
+  const fitted = async (into: PartNode, copy: (at: PartNode) => Promise<PNode | undefined>, on: TableOn, of: PNode, prop: string, sentence: string): Promise<PNode | undefined> => {
+    const f = k.frame('Measured', 'VERTICAL', { itemSpacing: 12 });
+    f.clipsContent = false;
+    add(into, f);
+    const i = await copy(f), x = i && textFor(i, prop), n = x && await fits.fit(i, x, sentence);
+    if (!i || !n) { if (i) miss(`how much text fits in ${plan.def}`); drop(f); return undefined; }
+    try { setSays(i, prop, n.words); } catch { miss(`how much text fits in ${plan.def}`); drop(f); return undefined; }
+    recordExample(outer, i);
+    w.example(i);
+    add(f, await k.text('Caption', W.fitsIn(n.chars, widthsOf(on).length > 1 ? fitWidth(of) : undefined), 'note', 'quiet'));
+    return f as unknown as PNode;
+  };
   /** What evens each table's rows, once Figma has laid them out. */
   const evens: (() => void)[] = [];
   /** Tables of variants, from the set or its right-to-left set, one under another. Whether there are any. */
@@ -405,7 +434,10 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     if (!some.length) return false;
     const at = some.length > 1 ? add(into, k.frame('Tables', 'VERTICAL', { itemSpacing: 40 })) : into;
     if (at !== into) { k.wide(at, SECTION_W); k.bind(at, 'itemSpacing', 'space/500'); }
-    for (const on of some) evens.push(await drawTable(k, at, on, SECTION_W, { example: async (cell, m, { on: flip, inside }, scale) => dressed(setInside(rtl ? await turnedSpecimen(cell, m, scale) : specimen(cell, m, scale), [...on.cols, ...on.rows].find((a) => a.inside)?.inside ?? '', inside), flip, scale), made: (n) => { made.push(n as unknown as PNode); }, drop }));
+    for (const on of some) evens.push(await drawTable(k, at, on, SECTION_W, { example: async (cell, m, { on: flip, inside, says }, scale) => {
+      const copy = async (into: PartNode): Promise<PNode | undefined> => dressed(setInside(rtl ? await turnedSpecimen(into, m, scale) : specimen(into, m, scale), [...on.cols, ...on.rows].find((a) => a.inside)?.inside ?? '', inside), flip, scale);
+      return says ? fitted(cell, copy, on, m, says, rtl ? RTL_SAMPLES[FIT_SENTENCE] : FIT_SENTENCE) : copy(cell);
+    }, made: (n) => { made.push(n as unknown as PNode); }, drop }));
     return true;
   };
   /** The numbered examples: the default, then one more for each variant that shows a part the ones before it don't. */
@@ -495,15 +527,15 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     if (s.place) { const own = words(main, s.place, W.examples, '', SECTION_W); own.at.visible = false; await own.sealed(); }
     for (const x of s.sections) {
       if (x.rtl && !ctx.turned) continue;
-      const from = x.rtl ? there! : here, laid = x.table || x.spread ? sectionOn(x, from) : null;
-      if (laid && !laid.tables.length) continue;
+      const from = x.rtl ? there! : here, laid = x.table || x.spread || x.fit || x.id === 'fits' ? sectionOn(x, from) : null;
+      if (laid && !laid.tables.length && !x.rows.length) continue;
       const sec = add(main, k.frame(x.title, 'VERTICAL')), line = codeRuns(laid?.line ?? x.line);
       k.wide(sec, SECTION_W);
       await w.seal(sec, true);
       const h = await place(got.parts.section, sec, { Title: x.title, Description: line.text }, SECTION_W, 'section');
       if (line.runs.length) await dress(textIn(h, 'Description'), line.runs);
       await w.seal(h);
-      if (laid && !await drawVariants(sec, laid.tables, !!x.rtl)) { drop(sec); continue; }
+      if (laid?.tables.length && !await drawVariants(sec, laid.tables, !!x.rtl) && !x.rows.length) { drop(sec); continue; }
       if (x.stages?.length || x.marks?.length) {
         const stages = add(sec, k.frame('Stages', 'VERTICAL', { itemSpacing: STAGE_GAP }));
         k.wide(stages, SECTION_W);
@@ -517,6 +549,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       await ctx.pause?.();
     }
   }
+  fits.done();
   const markers = partMarkers(api, misses);
   return { frame: outer as unknown as PNode, misses, grounds, built: got.built, mark: () => { for (const even of evens) even(); return markers.drawMarkers(marked); } };
 };

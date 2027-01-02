@@ -538,7 +538,7 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
   for (const [what, act] of [
     ['drawn again', () => undefined],
     // Figma carries a component's new words to its copies; the stand-in copies once, so it is written here.
-    ['its component reworded', () => { for (const n of [...f.set.children, ...f.sheets().findAll((x: Any) => x.name === 'specimen')]) for (const t of n.findAll((x: Any) => x.type === 'TEXT')) t._own.characters = 'New label'; for (const [k, d] of Object.entries((f.set.componentPropertyDefinitions ?? {}) as Record<string, Any>)) if (d.type === 'TEXT') { d.defaultValue = 'New label'; for (const x of f.sheets().findAll((y: Any) => y.name === 'specimen')) x._retype(k, 'New label'); } }],
+    ['its component reworded', () => { for (const n of [...f.set.children, ...f.sheets().findAll((x: Any) => x.name === 'specimen')]) for (const t of n.findAll((x: Any) => x.type === 'TEXT' && !String(x.characters).startsWith('Sample'))) t._own.characters = 'New label'; for (const [k, d] of Object.entries((f.set.componentPropertyDefinitions ?? {}) as Record<string, Any>)) if (d.type === 'TEXT') { const old = d.defaultValue; d.defaultValue = 'New label'; for (const x of f.sheets().findAll((y: Any) => y.name === 'specimen')) if (x.componentProperties[k].value === old) x._retype(k, 'New label'); } }],
     ['its component gone from the file', () => { f.host.unreadable = (m) => !!m && f.set.children.includes(m); }],
   ] as [string, () => void][]) { act(); const o = await f.draw(); f.host.unreadable = null; if (o.kept.length || !o.replaced) kept.push(`${what}: ${o.kept}`); }
   is([kept, copies(f)], [[], 0], '#6886 untouched/a sheet nobody typed on leaves no copy: drawn again, its component reworded, or its component unreadable');
@@ -574,6 +574,28 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
   boards()[0].children[0].fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
   const o = await f.draw();
   is([o.replaced, o.kept.length], [0, 1], 'Variants/one somebody recolored: the sheets are set aside whole');
+}
+{
+  // The sample sentence on an example that shows how much text fits (step 4) is Prism3's as it wrote it, and a person's in any other words.
+  const f = await file('checkbox-row'), fits = (): Any[] => f.sheets().findAll((n: Any) => n.name === 'Measured').map((n: Any) => n.findAll((x: Any) => x.name === 'specimen')[0]), label = (e: Any): Any => e.findAll((t: Any) => t.type === 'TEXT' && String(t.componentPropertyReferences?.characters).startsWith('label'))[0];
+  const type = (t: Any, to: string): void => { f.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = to; };
+  await f.draw();
+  is([fits().length > 1, String(label(fits()[0]).characters).startsWith('Sample text'), await sheetsRead(f.sheets()), await f.due()], [true, true, 'same', 0], 'Variants/the sample sentence reads as nobody’s, and the sheets aren’t due again');
+  const again = await f.draw();
+  is([again.replaced, again.kept.length], [1, 0], 'Variants/and the next draw replaces it');
+  // An update rewords the other text of the component: an example that follows is no edit.
+  const other = (n: Any): Any => n.findAll((t: Any) => t.type === 'TEXT' && String(t.componentPropertyReferences?.characters).includes('help'))[0], was = new Map<Any, string>();
+  for (const n of [...f.set.children, ...f.sheets().findAll((x: Any) => x.name === 'specimen')]) { const t = other(n); if (t && !String(t.characters).startsWith('Sample')) { was.set(t, t.characters); t._own.characters = 'More about it'; } }
+  is([was.size > 1, await sheetsRead(f.sheets())], [true, 'same'], 'Variants/its component’s other words change: an example with the sample sentence that follows them is no edit');
+  for (const [t, v] of was) t._own.characters = v;
+  for (const [what, to] of [['their own words', 'Email me the receipt'], ['the component’s own word', 'Checkbox label'], ['less of the sentence', 'Sample text']] as const) {
+    type(label(fits()[0]), to);
+    const o = await f.draw();
+    is([o.replaced, o.kept.length], [0, 1], `Variants/${what} typed over the sample sentence: the sheets are set aside whole`);
+  }
+  // The number is out of date when its type or the room around it moves.
+  const text = label(f.set.children[0]), moves: [string, Any, string, unknown][] = [['a bigger type', text, 'fontSize', 30], ['another font', text, 'fontName', { family: 'Georgia', style: 'Regular' }], ['wider tracking', text, 'letterSpacing', { unit: 'PIXELS', value: 3 }], ['more padding', f.set.children[0], 'paddingLeft', 40]];
+  for (const [what, n, k, v] of moves) { const had = n._own[k]; n._own[k] = v; const due = await f.due(); n._own[k] = had; is([due, await f.due()], [1, 0], `due/${what} on the component makes the sheets due, and put back they aren’t`); }
 }
 {
   // The part Prism3 set in an example is Prism3's as it set it, and a person's in any other state (Q3 C).

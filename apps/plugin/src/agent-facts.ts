@@ -10,16 +10,19 @@ export interface AgentFacts {
   /** The ids of the components inside it, and of the ones that hold it. */
   builtFrom: string[]; usedIn: string[];
 }
-/** DRAFT wording. */
-const PAST = { wrap: 'wraps', clamp: 'is cut after its last line', truncate: 'is cut at the edge', grow: 'makes it wider', scroll: 'scrolls' } as const;
+/** DRAFT wording. What a longer text does. */
+export const PAST = { wrap: 'wraps', clamp: 'is cut after its last line', truncate: 'is cut at the edge', grow: 'makes it wider', scroll: 'scrolls' } as const;
 const UNIT = { words: 'word', chars: 'character', sentences: 'sentence' } as const;
+
+/** `3 words`. */
+export const counted = (n: number, unit: keyof typeof UNIT): string => `${n} ${UNIT[unit]}${n === 1 ? '' : 's'}`;
 
 export const agentFacts = (def: ComponentDef): AgentFacts => ({
   text: Object.fromEntries(Object.entries(def.figmaProperties?.texts ?? {}).flatMap(([key, t]) => {
     const c = def.contentModel?.[key];
     if (c?.kind !== 'text' && c?.kind !== 'richText') return [];
-    const b = c.budget, n = (k: number): string => `${k} ${UNIT[b!.unit]}${k === 1 ? '' : 's'}`;
-    return [[t.figmaName ?? key, [...(b ? [b.max === undefined ? `${n(b.target)}${b.target === 1 ? '' : ' or fewer'}` : `about ${n(b.target)} and at most ${b.max}`] : []), PAST[c.overflow]].join(', ')]];
+    const b = c.budget;
+    return [[t.figmaName ?? key, [...(b ? [b.max === undefined ? `${counted(b.target, b.unit)}${b.target === 1 ? '' : ' or fewer'}` : `about ${counted(b.target, b.unit)} and at most ${b.max}`] : []), PAST[c.overflow]].join(', ')]];
   })),
   ...(def.figmaProperties && !def.figmaProperties.stateAxis && def.states.length > 1 ? { states: [...def.states] } : {}),
   builtFrom: def.composition?.composesWith ?? [],

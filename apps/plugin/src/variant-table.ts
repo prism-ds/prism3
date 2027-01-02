@@ -21,6 +21,7 @@
  */
 import type { PNode } from './doc-panel';
 import type { DocsInk, Kit, PartNode } from './docs-parts';
+import { fitShows, fitWidth, textFor } from './text-fit';
 import { words, type UsageAxis, type UsageCase, type UsageTable } from './usage-plan';
 
 /** What one level of row names takes, and the space an example is set in by, which its padding is bound to (`space/200`). */
@@ -35,7 +36,7 @@ const TALLEST = 320;
 type Has = Readonly<Record<string, string>>;
 /** One choice per property, outermost first. */
 type Place = Readonly<Record<string, string>>;
-export interface TableOn { cols: UsageAxis[]; rows: UsageAxis[]; at(place: Place): PNode | undefined; /** What is switched on or off in a place, and whether its name is tinted. */ cases(place: Place): UsageCase[]; /** What is set on the part inside, in a place. */ inside(place: Place): Place; lost: string[] }
+export interface TableOn { cols: UsageAxis[]; rows: UsageAxis[]; at(place: Place): PNode | undefined; /** What is switched on or off in a place, and whether its name is tinted. */ cases(place: Place): UsageCase[]; /** What is set on the part inside, in a place. */ inside(place: Place): Place; lost: string[]; /** Its examples say how much text fits, and are never drawn smaller. */ fit?: true }
 
 /** Every place along some properties, the last one changing first. One empty place where there are none. */
 const places = (axes: readonly UsageAxis[]): Place[] => axes.reduce<Place[]>((all, a) => all.flatMap((p) => a.values.map((v) => ({ ...p, [a.prop]: v }))), [{}]);
@@ -54,9 +55,12 @@ export const tableOn = (has: Has, t: UsageTable, member: (where: Place) => PNode
   const cols = there(t.cols), rows = there(t.rows), found = new Map<string, PNode | undefined>();
   const key = (p: Place): string => JSON.stringify([...cols, ...rows].map((a) => p[a.prop]));
   const axes = [...cols, ...rows], cases = (p: Place): UsageCase[] => axes.flatMap((a) => a.cases?.[p[a.prop]] ?? []);
+  /** Where a text is measured, only a variant that has it. */
+  const says = (m: PNode | undefined, p: Place): PNode | undefined => { const prop = t.fit && cases(p).find((c) => c.says)?.says; return m && prop && !textFor(m, prop) ? undefined : m; };
   const where = (p: Place): Place => ({ ...t.where, ...Object.fromEntries(axes.filter((a) => !a.cases && !a.inside).map((a) => [a.prop, p[a.prop]])), ...Object.assign({}, ...cases(p).map((c) => c.where ?? {})) });
-  for (const p of places(axes)) found.set(key(p), member(where(p)));
-  return { cols, rows, lost, cases, inside: (p) => Object.fromEntries(axes.filter((a) => a.inside).map((a) => [a.prop, p[a.prop]])), at: (p) => found.get(key(p)) };
+  for (const p of places(axes)) found.set(key(p), says(member(where(p)), p));
+  if (t.fit) for (const a of axes) a.values = a.values.filter((v) => places(axes).some((p) => p[a.prop] === v && found.get(key(p))));
+  return { cols, rows, lost, cases, ...(t.fit ? { fit: t.fit } : {}), inside: (p) => Object.fromEntries(axes.filter((a) => a.inside).map((a) => [a.prop, p[a.prop]])), at: (p) => found.get(key(p)) };
 };
 
 export interface Arranged { cols: UsageAxis[]; rows: UsageAxis[]; names: number; /** Each column's width: equal, but for what is left over, which the last one has. */ widths: number[] }
@@ -72,10 +76,10 @@ export const arrange = (t: Pick<TableOn, 'cols' | 'rows'>, widest: number, width
 /** Each variant a table shows. */
 export const tableMembers = (t: TableOn): PNode[] => places([...t.cols, ...t.rows]).flatMap((p) => t.at(p) ?? []);
 /** How much smaller a table's examples are drawn: 1, unless one is taller than `TALLEST`. */
-export const scaleOf = (t: TableOn): number => { const tall = Math.max(0, ...tableMembers(t).map((m) => Number(m.height ?? 0))); return tall > TALLEST ? TALLEST / tall : 1; };
+export const scaleOf = (t: TableOn): number => { const tall = Math.max(0, ...tableMembers(t).map((m) => Number(m.height ?? 0))); return tall > TALLEST && !t.fit ? TALLEST / tall : 1; };
 const sizeOf = (t: TableOn): { widest: number; tallest: number; scale: number } => {
   const all = tableMembers(t), scale = scaleOf(t);
-  return { scale, widest: scale * Math.max(0, ...all.map((m) => Number(m.width ?? 0))), tallest: Math.ceil(scale * Math.max(0, ...all.map((m) => Number(m.height ?? 0)))) };
+  return { scale, widest: scale * Math.max(0, ...all.map((m) => (t.fit ? fitWidth(m) : Number(m.width ?? 0)))), tallest: Math.ceil(scale * Math.max(0, ...all.map((m) => Number(m.height ?? 0)))) };
 };
 /** A name as the component has it. One that is on or off says what is: `message: on`. `group`: it's around others, so it says which property it is. */
 const nameOf = (t: TableOn, a: UsageAxis, v: string, group: boolean): string => {
@@ -86,12 +90,12 @@ const nameOf = (t: TableOn, a: UsageAxis, v: string, group: boolean): string => 
 /** Each example by its place, and how the table is laid out: what moves when the set does. */
 export const tableShows = (t: TableOn, width: number): string[] => {
   const { widest, tallest } = sizeOf(t), a = arrange(t, widest, width);
-  return [`${a.cols.map((x) => x.prop).join('/')} by ${a.rows.map((x) => x.prop).join('/')}, ${tallest}`, ...[...t.cols, ...t.rows].flatMap((x) => x.values.map((v) => nameOf(t, x, v, false))), ...places([...t.cols, ...t.rows]).map((p) => `${t.at(p)?.id ?? ''} ${Object.values(p).join(' ')}${t.cases(p).flatMap((c) => Object.entries(c.on ?? {})).map(([n, on]) => ` ${n} ${on}`).join('')}`)];
+  return [`${a.cols.map((x) => x.prop).join('/')} by ${a.rows.map((x) => x.prop).join('/')}, ${tallest}`, ...[...t.cols, ...t.rows].flatMap((x) => x.values.map((v) => nameOf(t, x, v, false))), ...places([...t.cols, ...t.rows]).map((p) => `${t.at(p)?.id ?? ''} ${Object.values(p).join(' ')}${t.cases(p).flatMap((c) => Object.entries(c.on ?? {})).map(([n, on]) => ` ${n} ${on}`).join('')}${t.cases(p).map((c) => { const m = c.says && t.at(p); return m ? ` ${fitShows(m, c.says!)}` : ''; }).join('')}`)];
 };
 
 /** Draw it in `into`, `width` wide. Returns what makes every row as tall as the tallest example came out, for once Figma has laid them out: a part
  *  switched on can make one taller than its variant. `example` puts a copy of a variant in a cell, its parts switched and the one inside set. `made` is told of a layer copied here, and `drop` takes one out. */
-export const drawTable = async (k: Kit, into: PartNode, t: TableOn, width: number, { example, made, drop }: { example(into: PartNode, of: PNode, set: { on: Record<string, boolean>; inside: Place }, scale: number): Promise<PNode | undefined>; made(n: PartNode): void; drop(n: PartNode): void }): Promise<() => void> => {
+export const drawTable = async (k: Kit, into: PartNode, t: TableOn, width: number, { example, made, drop }: { example(into: PartNode, of: PNode, set: { on: Record<string, boolean>; inside: Place; says?: string }, scale: number): Promise<PNode | undefined>; made(n: PartNode): void; drop(n: PartNode): void }): Promise<() => void> => {
   const copies: PNode[] = [], tall: { n: PartNode; rows: number; less: number }[] = [];
   const { widest, tallest, scale } = sizeOf(t), a = arrange(t, widest, width), high = tallest + 2 * INSET, across = places(a.cols);
   const box = (name: string, dir: 'HORIZONTAL' | 'VERTICAL', at: PartNode, w: number, h?: number): PartNode => {
@@ -168,7 +172,7 @@ export const drawTable = async (k: Kit, into: PartNode, t: TableOn, width: numbe
           const place = { ...col, ...here }, cases = t.cases(place), of = t.at(place);
           const cell = cellIn(row, first, c, Object.values(place).includes('inverse') ? 'inversePage' : 'stage');
           tall.push({ n: cell, rows: 1, less: 0 });
-          const copy = of && await example(cell, of, { on: Object.assign({}, ...cases.map((x) => x.on ?? {})), inside: t.inside(place) }, scale);
+          const copy = of && await example(cell, of, { on: Object.assign({}, ...cases.map((x) => x.on ?? {})), inside: t.inside(place), says: cases.find((x) => x.says)?.says }, scale);
           if (copy) copies.push(copy);
         }
       }

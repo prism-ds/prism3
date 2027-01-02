@@ -20,6 +20,8 @@ import { drawOlderPanel, panelWidthFor } from '../../apps/plugin/older-usage-pan
 import { usageModes } from '../../apps/plugin/src/doc-panel';
 import { placeOf, placesOn } from '../../apps/plugin/src/brand-words';
 import { planUsage } from '../../apps/plugin/src/usage-plan';
+import { FIT_SENTENCE } from '../../apps/plugin/src/text-fit';
+import { RTL_SAMPLES } from '../../apps/plugin/src/rtl-samples';
 import { drawUsage } from '../../apps/plugin/src/usage-sheet';
 import { drawDocPanel } from '../../apps/plugin/src/usage-draw';
 import { settleEarlier } from '../../apps/plugin/src/sheet-place';
@@ -144,6 +146,18 @@ const shot = async (what: string): Promise<void> => {
     }
     await tab.close();
     return;
+  }
+  // How wide each start of the sample sentence is in each face at each size (Inter sets tighter as it gets bigger), asked of the browser once: the host's answer to how wide a text came out.
+  {
+    const starts = [FIT_SENTENCE, RTL_SAMPLES[FIT_SENTENCE]].flatMap((s) => s.split(' ').map((_, i, all) => all.slice(0, i + 1).join(' '))), faces = [...new Set([set, ...(turned ? [turned] : [])].flatMap((s) => s.findAll((n: Any) => n.type === 'TEXT')).map((t: Any) => JSON.stringify([t.fontName, t.fontSize])))] as string[];
+    const weight = (style: string): number => ({ Thin: 100, Light: 300, Regular: 400, Medium: 500, 'Semi Bold': 600, SemiBold: 600, Bold: 700 } as Record<string, number>)[style] ?? 400;
+    await show(set, `${name}-faces`);
+    const wide = await tab.evaluate(async (ask) => {
+      const c = document.createElement('canvas').getContext('2d')!, out: Record<string, number> = {};
+      for (const { key, font, words } of ask) { await document.fonts.load(font, words); c.font = font; out[key] = c.measureText(words).width; }
+      return out;
+    }, faces.flatMap((f) => { const [{ family, style }, size] = JSON.parse(f); return starts.map((words) => ({ key: `${f} ${words}`, font: `${weight(style)} ${size}px '${family === 'Clash Display' ? 'Syne' : family}', sans-serif`, words })); }));
+    host.measure = (o: Any) => { const ls = o.letterSpacing, each = wide[`${JSON.stringify([o.fontName, o.fontSize])} ${o.characters}`]; return each === undefined ? 100 : each + String(o.characters).length * (ls?.unit === 'PERCENT' ? ls.value / 100 * o.fontSize : Number(ls?.value ?? 0)); };
   }
   const at = [host.writes, host.reads, performance.now()];
   const d = await drawUsage(host.api, parts, set, plan, { modes: pin, links: Object.fromEntries(componentDefs.filter((x) => !x.figmaProperties?.emitAsComponents).map((x) => [x.id, 'x'])), brand: brand === 'harbor' ? 'Harbor' : 'Aurora', specs: true,
