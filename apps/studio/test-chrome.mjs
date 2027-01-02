@@ -38476,10 +38476,14 @@ for (const [w, theme, how] of [[1280, 'light', 'through'], [380, 'dark', 'throug
     const run = await page.evaluate(() => window.__run.at(-1));
     const stop = await page.locator('[data-p3="start-stop"]').count();
     ok(run?.[0] === 'theme' && run.includes('sets') && run.includes('guides') && stop === 1, `${where}: Stop stays while the components come after Theme (${JSON.stringify([run, stop])})`);
+    // Theme lands and the run goes on to the components, where it is stopped. (A run that ends on Theme's own result reads
+    // the tables again anyway, as any write outside a run does.)
     step = 'stopped';
+    await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'x', lines: ['x'] });
+    await page.waitForTimeout(300);
     const before = await page.evaluate(() => window.__sg.length);
     await hooks.click(page.locator('[data-p3="start-stop"]'), WAIT);
-    await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'x', lines: ['x'] });
+    await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'built', lines: ['built'] });
     await page.waitForTimeout(500);
     const after = await page.evaluate(() => window.__sg.length);
     ok(after > before, `${where}: a run stopped before its Style guides step reads the style guides again (${before}, then ${after})`);
