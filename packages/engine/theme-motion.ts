@@ -55,7 +55,7 @@ export type MotionPersonality = {
 /** One track's brand override (#2857, Q-PT15 A). `preset` is a path, `preset.<name>` or `preset.<name>.exit` (Q-P3 A).
  *  `distance` is a token path (`distance.nudge`, `space.<step>`), never a number (#6777). `scale` is the start scale,
  *  above 0 and at most 1 (Q-PT10 A). `reduced` is the reduced-motion kind (Q-PT11 A). */
-export type MotionTrackInput = { preset?: string; distance?: string; scale?: number; reduced?: 'fade' | 'keep' | 'off' };
+export type MotionTrackInput = { preset?: string; distance?: string; scale?: number; reduced?: 'fade' | 'keep' | 'off'; after?: string };
 /** What a preset's duration slot aliases: a step of the scale, or a spring's settle time. */
 export type PresetDuration = { step: string } | { spring: string };
 /** What a preset's easing slot aliases: an easing role, a curve (a brand curve included), or a spring. */

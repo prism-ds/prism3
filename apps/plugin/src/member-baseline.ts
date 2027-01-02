@@ -372,6 +372,11 @@ export const liveMainOf = async (n: LiveNode): Promise<Record<string, unknown> |
   return main && typeof main === 'object' ? (main as Record<string, unknown>) : null;
 };
 
+/** #7061: is this component a library's, on a layer where Prism3 draws the icon `planned`? Any name counts: Prism3 may have renamed its own icon since, and
+ *  the record holds a name alone, so it can't tell a library's icon from the file's. */
+export const isLibraryIcon = (main: unknown, planned: string): boolean => {
+  try { return planned.startsWith('icon/') && (main as { remote?: unknown } | null | undefined)?.remote === true; } catch { return false; }
+};
 /** The main component an instance points at, as plain data. */
 export const mainOf = async (n: LiveNode): Promise<Record<string, unknown> | null> => describeMain(await liveMainOf(n));
 
