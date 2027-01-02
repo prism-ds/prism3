@@ -129,7 +129,7 @@ console.log('A text property removed (#6660)');
   const w = await world(TOAST, now), t = { def: 'toast', plans: now };
   const a = await run(w, t, L);
   const b = await run(w, t, L);
-  ok(a.o.updated.length === 2 && w.members.every((m) => named(m, 'message').type === 'FRAME') && !a.o.turnedOff && !b.o?.turnedOff && (await check(w, t, L)).current === 2, `replaced/one run: where the plan replaces that layer as well, one run does it on both, and the set's updates stay on (${a.v.headline}; ${b.v.headline})`);
+  ok(a.o.updated.length === 2 && w.members.every((m) => named(m, 'message').type === 'FRAME') && (await check(w, t, L)).current === 2, `replaced/one run: where the plan replaces that layer as well, one run does it on both, and the set's updates stay on (${a.v.headline}; ${b.v.headline})`);
 }
 
 console.log('Words typed on the set, where the property goes (#6417)');
@@ -154,7 +154,7 @@ console.log("Toast's own change (#2456): the property goes, and a nested Title t
   const t = { def: 'toast', plans: SHIPPED }, real = COMPONENT_RENAMES as ComponentRename[];
   const titled = (w: World): boolean => w.members.every((m) => { const n = named(m, 'title') as any; return n?.type === 'INSTANCE' && !named(m, 'message') && Object.values(n.componentProperties).some((p: any) => p.value === SAYS); });
   const w = await world(TOAST, SHIPPED), a = await run(w, t, real), c = await check(w, t, real);
-  ok(!textProps(w).length && titled(w) && a.o.updated.length === 2 && !a.o.skipped.length && !a.o.meanwhile && !a.o.kept.length && !a.o.turnedOff && a.v.ok, `toast/one run: with the shipped ledger, one run gives both variants the Title and names no edit (${a.v.headline}; ${JSON.stringify([a.o.skipped, a.o.misses])})`);
+  ok(!textProps(w).length && titled(w) && a.o.updated.length === 2 && !a.o.skipped.length && !a.o.meanwhile && !a.o.kept.length && a.v.ok, `toast/one run: with the shipped ledger, one run gives both variants the Title and names no edit (${a.v.headline}; ${JSON.stringify([a.o.skipped, a.o.misses])})`);
   ok(c.current === 2 && !c.edits.length && !c.p.updatesOff, `toast/next check: both are current, no edit is listed and updates stay on (${c.current} current; ${c.edits.join('; ')})`);
   const wrong: string[] = [];
   for (let at = 1; at <= a.pauses; at++) {
@@ -180,7 +180,7 @@ for (const how of ['stopped', 'closed'] as const) {
     const c = await check(w, T, L);
     const { o } = await run(w, T, L);
     const end = await check(w, T, L);
-    if (c.edits.length || o?.kept.length || o?.skipped.length || o?.turnedOff || end.current !== 2 || end.edits.length || w.members.some((m) => m.getSharedPluginData('prism3', UPDATING_KEY) || named(m, 'message').characters !== SAYS)) wrong.push(`pause ${at}: ${c.edits.join('; ')} | ${JSON.stringify(o?.skipped)} | ${end.current} current`);
+    if (c.edits.length || o?.kept.length || o?.skipped.length || end.current !== 2 || end.edits.length || w.members.some((m) => m.getSharedPluginData('prism3', UPDATING_KEY) || named(m, 'message').characters !== SAYS)) wrong.push(`pause ${at}: ${c.edits.join('; ')} | ${JSON.stringify(o?.skipped)} | ${end.current} current`);
   }
   ok(n >= 4 && !wrong.length, `${how}/each pause: at each of its ${n} pauses, the next check lists no edit, and the next run finishes both (${wrong.join(' / ')})`);
 }
@@ -205,7 +205,7 @@ for (const [what, edit, stays] of [
   const w = await world(TOAST, BARE), [a, b] = w.members, path = what === 'given a stroke' ? '.' : MSG;
   edit(a);
   const { o, pre } = await run(w, T, L), c = await check(w, T, L);
-  ok(pre.handEdits.length === 1 && stays(a) && !stays(b) && o.updated.length === 2 && !o.meanwhile && !o.turnedOff, `before/${what}: a variant ${what} by hand keeps it, and both are updated around it (${o.updated.length} updated; ${JSON.stringify(o.skipped)})`);
+  ok(pre.handEdits.length === 1 && stays(a) && !stays(b) && o.updated.length === 2 && !o.meanwhile, `before/${what}: a variant ${what} by hand keeps it, and both are updated around it (${o.updated.length} updated; ${JSON.stringify(o.skipped)})`);
   ok(c.edits.join() === `${a.name} › ${path}`, `before/${what}, next check: that edit is the only one listed, and the freed words aren’t (${c.edits.join('; ')})`);
 }
 {

@@ -122,7 +122,7 @@ await Promise.all([
     ok(first.counts.handEdited === 0 && o.sizesRemoved! > 0 && w.members().every((m) => !boxed(m) && 'tone' in (under(m, 'close')!.componentProperties as Props)), `premise: nobody's edit at first, the nested set gained an option and lost its large size, and each close button is still beside the content (${first.counts.handEdited}, ${o.sizesRemoved})`);
     ok(seen.counts.handEdited === 0, `#6968 banner/untouched: no Banner reads as edited once the button in it is updated (${said(seen)})`);
     const r = await w.update();
-    ok(r.updated.length === BANNER.length && !r.turnedOff && w.members().every(boxed) && (await w.check()).counts.handEdited === 0, `#6968 banner/updated: all are updated, the close button in its box, with updates still on (${r.updated.length} of ${BANNER.length}; ${r.turnedOff ?? 'on'})`);
+    ok(r.updated.length === BANNER.length && w.members().every(boxed) && (await w.check()).counts.handEdited === 0, `#6968 banner/updated: all are updated, the close button in its box, with updates still on (${r.updated.length} of ${BANNER.length}; ${r.updated.length === BANNER.length ? 'on' : 'part'})`);
   })(),
   ...(['before', 'after'] as const).map(async (when) => {
     const w = await banner(), m = w.members()[1]!;

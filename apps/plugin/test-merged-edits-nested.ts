@@ -16,7 +16,7 @@
  *   · a variant moved out not named, or not held once the run began (`loose`) → `moved out/…`; a layer added by hand given the wrong advice → `layer/advice`;
  *   · what an update changes left out where it also waits (`mergeNotes`) → `table/each`, `moved out/count and meanwhile`; counted by name, or a set turned off meanwhile let through → the latter;
  *   · nothing kept of a set that failed after its merges (`began`) → `moved out/failed`;
- *   · a deleted component counted as there (`outOfFile`) → `deleted/each`, `deleted/readers`, `walk/5 to 10`; a set outside the run not asked whether Prism3 turned it off → `left out/each`, `walk/5 to 10`;
+ *   · a deleted component counted as there (`outOfFile`) → `deleted/each`, `deleted/readers`, `walk/5 to 10`;
  *   · why a set waits put in its hash, or a set let go read by its own plan there (`frees`) → `held back/each`; what an update changes left out of the hash → `held back/real`;
  *   · a set let go with nothing said (`freesLine`) → `left out/each`; a designer's own set asked too (`setBuiltByPrism3`) → `left out/a designer's own`;
  *   · #7098: a set that waits for a variant with no record not holding the ones it nests (`r.bare` in `holders`) → `unrecorded/Link waits too`; one Overwrite writes not read as written (`rewritten`) → `unrecorded/overwrite`;
@@ -182,8 +182,8 @@ console.log('three deep, and a set whose updates are off');
     ['updated, accepting its edits', () => undefined, { how: 'accept', row: 'edited by hand' }],
     ['not ticked', () => undefined, { defs: ['icon', 'focus-ring', 'link'], row: "isn’t part of this update" }],
     ['renamed by hand', () => { setOf().name = 'my nav'; }, { row: "isn’t one it knows" }],
-    ['updates off, by Prism3', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'auto'), { row: 'Turn them back on' }],
-    ['updates off, by Prism3, and not asked about, as the panel leaves it', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'auto'), { defs: ['icon', 'focus-ring', 'link'], row: 'Turn them back on' }],
+    ['turned off by an earlier Prism3, so on (#6418)', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'auto'), { row: 'edited by hand' }],
+    ['turned off by an earlier Prism3, and not ticked (#6418)', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'auto'), { defs: ['icon', 'focus-ring', 'link'], row: "isn’t part of this update" }],
     ['updates off, by somebody', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'designer'), { free: 'shows the one that stays' }],
     ['deprecated, that variant', (nav) => { const m = nav(MED); m.description = `${DEPRECATED_MARK} Prism3 no longer builds this variant.`; m.name = 'selection=mixed, size=medium'; }, { free: 'shows the one that stays' }],
     ['overwritten', () => undefined, { how: 'overwrite', free: '' }],
@@ -360,9 +360,9 @@ console.log('three deep, and a set whose updates are off');
     for (const defs of [['icon', 'focus-ring', 'link'], CHAIN]) later.push(await send({ type: 'update-check-request', defs }, ['update-check']));
     const said = [...[r.check, ...later].flatMap((c) => c.sets.map((x: any) => x.rebuilds ?? '')), ...r.lines].join('\n').replaceAll(LINK_RED, may.includes(LINK_RED) ? '' : LINK_RED);
     const odd = NAMES.filter((x) => !may.includes(x) && said.includes(x)), due = may.filter((x) => x !== LINK_RED && !said.includes(x));
-    // Once a step's update has gone through, only what still waits says anything; and an off set never reads as one left out by choice.
+    // Once a step's update has gone through, only what still waits says anything.
     const still = /^(5|7|8|10)$/.test(step) ? /won’t update as it is/ : /^$/, ends = later.map((c) => String(rowOf(c, 'link').rebuilds ?? ''));
-    if (odd.length || due.length || !still.test(ends[1]) || (step === '5' && !ends.every((x) => x.includes('Turn them back on')))) wrong.push(`${step}: named ${odd.join(' | ') || 'nothing odd'}, not named ${due.join(' | ') || 'none'} [${ends.join('] [')}]`);
+    if (odd.length || due.length || !still.test(ends[1])) wrong.push(`${step}: named ${odd.join(' | ') || 'nothing odd'}, not named ${due.join(' | ') || 'none'} [${ends.join('] [')}]`);
   }
   ok(STEPS.length === 9 && !wrong.length, `walk/5 to 10: through each live step, no row or result names an untouched or a deleted variant (${wrong.join('; ') || 'all'})`);
 }
@@ -610,7 +610,7 @@ console.log('held back, through the check Studio makes before it writes (#6824)'
     ['one refused, over a property added', 'nav-item', () => { for (const m of setOf().children) m.name += ', mine=Default'; }, "isn’t part of this update"],
     ['one refused, over a property renamed', 'nav-item', () => { for (const m of setOf().children) m.name = m.name.replace('size=', 'scale='); }, "isn’t part of this update"],
     ['one refused, a variant there twice', 'nav-item', () => { const c = shim.createComponentFromNode(shim.createFrame()); c.name = MED; setOf().appendChild(c); }, "isn’t part of this update"],
-    ['one Prism3 turned off', 'nav-item', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'auto'), 'Turn them back on'],
+    ['one an earlier Prism3 turned off (#6418)', 'nav-item', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'auto'), "isn’t part of this update"],
     ['one with a deprecated variant the plan builds again', 'nav-item', (nav) => { const m = nav(MED_CUR); m.name = AGAIN.replace('unselected', 'selected'); m.description = `${DEPRECATED_MARK} Prism3 no longer builds this variant.`; }, "isn’t part of this update"],
   ];
   const wrong: string[] = [];

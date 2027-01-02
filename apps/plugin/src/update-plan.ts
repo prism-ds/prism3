@@ -258,6 +258,14 @@ export type Breaking =
 export type MemberState = 'current' | 'update' | 'handEdited' | 'unstamped' | 'noBaseline' | 'revisionUnknown';
 
 type Change = { part: string; field: string; from: string; to: string; members: number; sample: string[] };
+/** #6418: every variant each change was found on. Beside the preview and not in it: what is posted and hashed names the first three. */
+const variants = new WeakMap<Change, Set<string>>();
+const foundOn = (c: Change, member: string): void => {
+  if (c.sample.length < 3) c.sample.push(member);
+  variants.set(c, (variants.get(c) ?? new Set()).add(member));
+};
+/** Was this change found on any of these variants? */
+export const changesOn = (c: Change, members: readonly string[]): boolean => { const on = variants.get(c) ?? new Set(c.sample); return members.some((m) => on.has(m)); };
 type Prop = { name: string; type: string; from?: string; to?: string };
 type Choice = 'drops' | 'handEdits' | 'noBaseline' | 'axisCollapse';
 
@@ -1178,9 +1186,9 @@ const logCauses = (set: string, member: string, stored: Baseline, now: Baseline,
 };
 
 /** Why a set keeps another from merging: a variant of it was edited, or can't be checked; it isn't updated either, as its own line says;
- *  Prism3 turned its updates off; it isn't in the run; Prism3 can't find it under its own name; a layer was added or removed, which
+ *  it isn't in the run; Prism3 can't find it under its own name; a layer was added or removed, which
  *  Overwrite keeps too; or nobody was shown that it changes. */
-export type HeldBy = { set: string; why: 'edited' | 'line' | 'off' | 'out' | 'name' | 'layer' | 'since' };
+export type HeldBy = { set: string; why: 'edited' | 'line' | 'out' | 'name' | 'layer' | 'since' };
 type Held = { by: HeldBy[]; frees: string[]; loose: string[] };
 /** A set of the run, for `holders`. `overwrite`: the choice made for it. `changed`: was this variant edited since the check? */
 export type Goer = { p: SetPreview; set: LiveSet; overwrite?: boolean; /** #7098: what was chosen for its variants with no record. Absent: nothing, so it waits. */ bare?: 'update' | 'skip' | 'accept'; changed?: (variant: unknown) => Promise<boolean> };
@@ -1211,7 +1219,7 @@ export const holders = (rows: readonly Goer[], refused: ReadonlySet<string>, led
   const member = (r: Goer, name: string): UseNode | undefined => ((r.set.children ?? []) as UseNode[]).find((c) => c.name === name);
   /** Why nothing in this set is written, or null where its update goes on. */
   const stays = async (r: Goer, asked: Goer): Promise<HeldBy['why'] | null> => {
-    if (r.p.updatesOff) return 'off';
+    if (r.p.updatesOff) return 'out';
     if (r.p.blockers.length || r.p.stay) return 'line';
     if (!r.bare && uncheckedIn(r.p).length) return 'edited';
     for (const mg of r.p.merges ?? []) { const c = member(r, mg.member); if ((mg.own && !r.overwrite) || (c && await r.changed?.(c))) return 'edited'; }
@@ -1244,9 +1252,9 @@ export const holders = (rows: readonly Goer[], refused: ReadonlySet<string>, led
       if (readUpdatesOff(set) === 'designer' || marked) frees.add(def);
       if (readUpdatesOff(set) === 'designer' || (marked && !row?.p.states.some((x) => x.member === c!.name))) return;
       // The panel never asks about a set whose updates are off, so that one is no row either: its own switch says why.
-      const why0 = !row ? (componentDefs.some((d) => d.id === sourceIdOf(def)) ? refused.has(def) ? 'line' : readUpdatesOff(set) ? 'off' : 'out' : 'name') : await stays(row, r) ?? (rewritten(row, String(c.name)) && !await row.changed?.(c) ? null : 'edited');
+      const why0 = !row ? (componentDefs.some((d) => d.id === sourceIdOf(def)) ? refused.has(def) ? 'line' : 'out' : 'name') : await stays(row, r) ?? (rewritten(row, String(c.name)) && !await row.changed?.(c) ? null : 'edited');
       const layered = row?.p.handEdits.some((e) => e.member === c!.name && e.structural) && !row.p.merges?.some((mg) => mg.member === c!.name);
-      const why = layered && (why0 === 'edited' || why0 === 'off') ? 'layer' : why0;
+      const why = layered && why0 === 'edited' ? 'layer' : why0;
       if (why) hold(def, why);
     };
     for (const mg of r.p.merges ?? []) {
@@ -1310,6 +1318,14 @@ export const recordKeepsNow = async (c: unknown, name: string, t: { def: string;
   const m = await readMember(c, name);
   const plan = t.sizes?.off.get(coordKey(name) ?? ''), layers = partRenames(t.def, ledger);
   return recordKeeps(linkedSettled(t.def, m, baselineOf(m.snap), plan, layers, ledger), plan, layers);
+};
+
+/** #7225: the layers a person changed on a variant this update doesn't write, by path, with the ones accepted as its baseline. A property Prism3 renamed
+ *  since, or a link it added late, is none of theirs, as `recordKeeps` reads it. */
+export const editsOnLeft = async (c: unknown, name: string, t: { def: string; sizes?: SizesLeftOut }, plan?: AnatomyPlan, ledger?: readonly ComponentRename[]): Promise<string[]> => {
+  const read = await readMember(c, name), m = linkedSettled(t.def, read, baselineOf(read.snap), t.sizes?.off.get(coordKey(name) ?? '') ?? plan, partRenames(t.def, ledger), ledger);
+  const e = m.baseline ? baselineDiff(m.baseline, baselineOf(m.snap)) : null;
+  return e ? [...m.baseline!.accepted ?? [], ...e.changed, ...e.added] : [];
 };
 
 /** #6969: a variant as `recordedEdits` reads it, or null where its record says nothing. */
@@ -1623,7 +1639,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `${part}\u0000${d.field}\u0000${d.actual}\u0000${d.expected}`;
       const c = changes.get(k) ?? { part, field: d.field, from: d.actual, to: d.expected, members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     for (const mv of moves) {
@@ -1633,7 +1649,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `${mv.from}\u0000${MOVES}\u0000\u0000${into}`;
       const c = changes.get(k) ?? { part: mv.from, field: MOVES, from: '', to: into, members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     // A slot the plan names another component for (#3076): the apply moves the set's default there.
@@ -1662,7 +1678,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `${part}\u0000children\u0000present\u0000removed`;
       const c = changes.get(k) ?? { part, field: 'children', from: 'present', to: 'removed — Prism3 no longer builds it', members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     const dropped: { part: string; file: string }[] = [];
@@ -1673,7 +1689,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `${part}\u0000fill\u0000${file}\u0000none`;
       const c = changes.get(k) ?? { part, field: 'fill', from: file, to: 'none', members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     for (const f of m.drawn ?? []) {
@@ -1681,7 +1697,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `${f.part}\u0000${f.field}\u0000${f.file}\u0000${f.want}`;
       const c = changes.get(k) ?? { part: f.part, field: f.field, from: f.file, to: f.want, members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     if (rx && rxv.differs) {
@@ -1690,7 +1706,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `.\u0000${REACTIONS}\u0000${from}\u0000${to}`;
       const c = changes.get(k) ?? { part: '.', field: REACTIONS, from, to, members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     for (const f of nested) {
@@ -1699,7 +1715,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = `${f.part}\u0000nestVariant\u0000${from}\u0000${to}`;
       const c = changes.get(k) ?? { part: f.part, field: 'nestVariant', from, to, members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     // A STRUCTURAL UPDATE ON A MEMBER EDITED BY HAND (#2956 point 2, owner decision 2026-10-23: skip the member and
@@ -1721,7 +1737,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       const k = '.\u0000stamp\u0000\u0000';
       const c = changes.get(k) ?? { part: '.', field: 'stamp', from: planMoved ? 'an earlier version of Prism3' : 'an earlier executor revision', to: 're-applied — no field-level difference visible', members: 0, sample: [] };
       c.members++;
-      if (c.sample.length < 3) c.sample.push(m.name);
+      foundOn(c, m.name);
       changes.set(k, c);
     }
     if (edit) {
@@ -3525,7 +3541,7 @@ export const waitsFor = (merges: SetPreview['merges']): string => {
 };
 /** #7098: the variants an update would write that Prism3 built and has no record of. */
 export const uncheckedIn = (p: Pick<SetPreview, 'states'>): string[] => p.states.filter((s) => s.state === 'noBaseline').map((s) => s.member);
-/** #7098: of those, the ones whose layers this update would change. Accept as baseline can't keep one and update it, so it leaves it, and turns the set's updates off. */
+/** #7098: of those, the ones whose layers this update would change. Accept as baseline can't keep one and update it, so it leaves it as it is. */
 const stuckIn = (p: Pick<SetPreview, 'states'>): number => p.states.filter((s) => s.state === 'noBaseline' && s.restructured).length;
 /** #7098 (owner decision Q-HE5 A), DRAFT: why a set waits for those, or ''. NOT CHECKED COUNTS AS THE PERSON'S: with no record nothing can say whether one was
  *  edited, so nothing in the set is written until somebody says what they are. Either choice ends it, and each is told with all it does: Overwrite takes the
@@ -3536,14 +3552,13 @@ export const uncheckedLine = (p: Pick<SetPreview, 'states' | 'counts' | 'handEdi
   const names = `${l.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}`;
   return `Prism3 has no record ${p.counts.earlierRecord ? 'it can read ' : ''}of how it built ${n(l.length, 'variant')}, so it can't tell whether somebody edited ${it} (${names}). `
     + (edited ? `To replace ${it} with Prism3's and keep the edits on the ${n(edited, 'variant')} edited by hand, choose Use Prism3's where not checked for this set. Use Prism3's replaces those too. ` : `To replace ${it} with Prism3's, choose Use Prism3's for this set. `)
-    + (stuck ? `Keep mine can't keep ${it} here: this update adds, removes or moves layers in ${one ? 'it' : stuck === l.length ? 'all of them' : `${stuck} of them`}, so it would leave ${stuck === 1 ? 'that one' : 'those'} and turn this set's updates off`
+    + (stuck ? `Keep mine can't keep ${it} here: this update adds, removes or moves layers in ${one ? 'it' : stuck === l.length ? 'all of them' : `${stuck} of them`}, so it would leave ${stuck === 1 ? 'that one as it is' : 'those as they are'}`
       : `To keep ${it} as ${one ? 'it is' : 'they are'}${l.length < p.counts.members ? ' and update the rest' : ''}, choose Keep mine. Later updates then leave ${it} alone too${edited ? ', and the edits stop being listed' : ''}`);
 };
 /** #5896: why a set waits for the ones that use it, or ''. */
 const HELD: Record<HeldBy['why'], (set: string) => string> = {
   edited: (x) => `It merges away variants that ${x} still uses, and ${x} waits for a variant that was edited by hand, or that Prism3 can’t check for hand edits. Update ${x} first, or in the same run with Use Prism3's`,
   line: (x) => `It merges away variants that ${x} still uses, and ${x} can’t be updated as it is. Its row in Updates says why`,
-  off: (x) => `It merges away variants that ${x} still uses, and Prism3 turned ${x}'s updates off around edits made by hand. Turn them back on and choose Use Prism3's for ${x}. To let this set go on without it, turn ${x}’s updates on, then off again`,
   out: (x) => `It merges away variants that ${x} still uses, and ${x} isn’t part of this update. Update both together`,
   name: (x) => `It merges away variants that "${x}" still uses, a set that holds variants Prism3 built and isn’t one it knows. If you renamed Prism3's set, give it back its own name. If you made this one, detach what those variants nest first`,
   layer: (x) => `It merges away variants that ${x} still uses, in a variant with a layer added or removed by hand, which Use Prism3's keeps too. Undo that, turn ${x}’s updates back on if they’re off, and update both together`,

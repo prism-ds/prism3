@@ -78,7 +78,7 @@ import { isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type Pa
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { WHY, type Reason } from './update-reasons';
-import { uncheckedIn, uncheckedLine, drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, renamedIconsLine, type RenamedIcon, removedPropertiesLine, renamedPropertiesLine, ownDefaultsLine, ownOptionsLine, type OwnDefault, type HostSetView } from './update-plan';
+import { changesOn, editsOnLeft, uncheckedIn, uncheckedLine, drawnOf, moveOwner, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, staysFor, needsLine, nestLacks, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, strokesUnsureLine, renamedIconsLine, type RenamedIcon, removedPropertiesLine, renamedPropertiesLine, ownDefaultsLine, ownOptionsLine, type OwnDefault, type HostSetView } from './update-plan';
 import { cantMove, moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -94,7 +94,7 @@ import { publishDescription } from './library-about';
 import type { Cause, SetResult } from './messages';
 import { cause, runCause, mergeCauses, CAUSE_WHAT } from './causes';
 import { andList } from '../../studio/src/state/update-scope';
-import { UPDATES_OFF_COPY, writeUpdatesOff, type UpdatesOff } from './updates-off';
+import { clearAutoOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
 import { SIZES_COPY, notOurs, closeUp, keptSizeLines, bySize, seenIn, readSize, type SizeOff, type SizeRefused } from './size-removal';
 import { RETIRE_COPY, holdUnproven, noneRetired, noteLists, retiredLines, retireFaults, retireIcons, type IconsRetired, type Live as IconLive, type Root } from './icon-retire';
 import { COVER_NAME, coverIsWork, coverLine, coverPageOnlyLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
@@ -290,19 +290,17 @@ export type SetOutcome = {
   skipped: { member: string; reason: string }[];
   /** #2956 — of `skipped`, the members skipped because the update could not apply around their hand edits (a layer added
    *  or removed by hand, a layer the update rebuilds that was edited by hand, a structural update on a hand-edited
-   *  member). Any one turns the set's updates off (`updates-off.ts`). Absent when none. */
+   *  member). The rest of the set is written (#6418). Absent when none. */
   aroundEdits?: string[];
   /** #2956 (owner decisions 2026-11-17) — the set's updates are off, so this run left it as it is: who turned them off.
    *  Reported calmly, never ⚠ and never "not updated". Absent otherwise. */
   off?: UpdatesOff;
-  /** #2956 — this run turned the set's updates off by itself: it skipped a member whose hand edits the update could not
-   *  apply around (`aroundEdits`). The rest of the set was written as usual. Absent otherwise. */
-  turnedOff?: true;
   /** #2865 — how many nodes (the set, or a single-component def's components) took the def's summary as their
    *  description in this run. Absent when none. */
   described?: number;
   /** #3907 — of `skipped`, the members the dry run read as behind today's plan whatever their hand edits (`behind` on
-   *  its states): left out of date, so the ledger does not record the set as built from today's def. Absent when none. */
+   *  its states): left out of date, so the ledger does not record the set as built from today's def, but where each is left for the edits on it
+   *  (`aroundEdits`): that set is recorded with what they hold back (`held`, #6418). Absent when none. */
   behind?: string[];
   /** #5890, #5894 — what somebody changed on the set while this run went on, and what the run did about it. Absent when nothing. */
   meanwhile?: Meanwhile;
@@ -335,6 +333,8 @@ export type SetOutcome = {
    *  `conflict`): the members that hold them, and each change the update left out, as `part field`. The verdict names
    *  them, and the set's ledger entry carries them, so Update file lists it under Kept edits. Absent when none. */
   held?: { members: string[]; changes: string[] };
+  /** #6418 — where some of those variants hold a layer added, renamed or deleted, which no choice writes: what they keep out, apart from the rest. */
+  heldByLayers?: { left: { members: string[]; changes: string[] }; rest?: { members: string[]; changes: string[] } };
   /** Verify (a): every identity change the dry run did not list. */
   identity: string[];
   /** Verify (b): every field the updated members still differ from their plans in. */
@@ -593,7 +593,7 @@ const plan = (p: SetPreview, choice: HandEditChoice, noRecord: Unrecorded, unlis
       if (noRecord === 'skip' || noRecord === 'wait') { skipped.push({ member: s.member, reason: 'no record of how Prism3 built it' }); continue; }
       if (noRecord === 'accept') {
         if (rootReplaced.has(s.member)) { skipped.push({ member: s.member, reason: 'the variant itself would need replacing' }); continue; }
-        // #7098: as a hand-edited one is left where its layers would change, and the set's updates turn off.
+        // #7098: as a hand-edited one is left where its layers would change.
         if (s.restructured) { skipped.push({ member: s.member, reason: 'no record of how Prism3 built it, and the update changes its structure' }); around.push(s.member); continue; }
         // Every layer of it is kept. Which those are is read off the file (`applySet`), as the check lists no edit on it.
         members.set(at, { keep: new Set(['.']), edited: new Set(['.']), accept: true });
@@ -673,8 +673,9 @@ export const ledgerAfter = (outcomes: readonly SetOutcome[], entryOf: (def: stri
   // #2956: a set left because its updates are off was not written, so its entry stands.
   // #5890: so does one with a variant or a property left because somebody changed it meanwhile.
   // #3907: so does a set whose run skipped a member still behind its plan: recorded as current, Update file's due read
-  // would stop offering it while that member is out of date (and, once its updates are turned back on, never again).
-  Object.fromEntries(outcomes.filter((o) => !o.refused && !o.stopped && !o.off && !o.behind?.length && !o.sizesLeft && !isDue(o.meanwhile)).flatMap((o) => {
+  // would stop offering it while that member is out of date. #6418: not where a person's edits are all that left it. No run can
+  // write it until they answer, so the set is recorded with what it holds back, and is listed for that, not as due each time.
+  Object.fromEntries(outcomes.filter((o) => !o.refused && !o.stopped && !o.off && !(o.behind ?? []).some((m) => !o.aroundEdits?.includes(m)) && !o.sizesLeft && !isDue(o.meanwhile)).flatMap((o) => {
     const e = entryOf(o.def);
     if (!e) return [];
     const { held: _now, ...rest } = e;
@@ -714,6 +715,12 @@ export const heldOf = (p: SetPreview, members: ReadonlyMap<string, { accept?: bo
     if (!onPart.length) changes.add(path === '.' ? 'the variant' : path);
   }
   return names.size ? { members: [...names], changes: [...changes] } : null;
+};
+/** #6418: the same of the variants left whole for the edits on them, whatever was chosen: every change the dry run found on them. `null` where they are
+ *  behind in their version alone, as no value is held back. */
+const leftBehind = (p: SetPreview, members: readonly string[], plans: ReadonlyMap<string, AnatomyPlan>): { members: string[]; changes: string[] } | null => {
+  const mine = p.changes.filter((c) => c.field !== 'stamp' && changesOn(c, members));
+  return mine.length ? { members: [...members], changes: [...new Set(mine.flatMap((c) => changeWords(c, plans.get(members[0]!)?.root)))] } : null;
 };
 /** The plan node a member-relative path names (`.` the member, then child names joined by `/`). */
 const nodeAt = (n: AnatomyPlan['root'] | undefined, path: string): AnatomyPlan['root'] | undefined => {
@@ -1142,8 +1149,13 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   if (unlisted) { out.unlisted = unlisted; out.listed = new Set(work.kept.map((k) => k.member).filter((m) => !work.members.get(m)?.accept)).size; }
   if (work.edits) out.edits = work.edits;
   const plans = new Map(t.plans.map((x) => [planComponentName(x), x] as const));
-  const held = heldOf(p, work.members, opts.handEdits, plans, partRenames(t.def, opts.ledger));
+  // #6418: apart, the variants with a layer added, renamed or deleted, which no choice writes.
+  const left = work.behind.filter((m) => work.around.includes(m)), layered = new Set(p.handEdits.filter((h) => h.structural).map((h) => h.member));
+  const byChoice = [heldOf(p, work.members, opts.handEdits, plans, partRenames(t.def, opts.ledger)), leftBehind(p, left.filter((m) => !layered.has(m)), plans)], byLayers = leftBehind(p, left.filter((m) => layered.has(m)), plans);
+  const both = (l: readonly (SetOutcome['held'] | null)[]): SetOutcome['held'] => { const x = l.filter((y) => !!y); return x.length ? { members: [...new Set(x.flatMap((y) => y.members))], changes: [...new Set(x.flatMap((y) => y.changes))] } : undefined; };
+  const held = both([...byChoice, byLayers]), choosable = both(byChoice);
   if (held) out.held = held;
+  if (byLayers) out.heldByLayers = { left: byLayers, ...(choosable ? { rest: choosable } : {}) };
 
   // ── MERGES (#3392), before anything else is written: a member an axis the ledger merges collapses onto the coordinate of the
   // member it merges into. Every instance of it placed in the file is moved onto that member, at the width it had and with
@@ -1227,6 +1239,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const picked = new Set<string>(), pickedStart = new Set<string>();
   /** The swap properties whose default no variant shows and Figma couldn't find. */
   const lost = new Set<string>();
+  /** #7225: the layers somebody changed on a variant this run doesn't write (`ComponentUpdate.left`). */
+  const leftAlone = new Set<string>();
   /** Use Prism3's puts the file's in: for every variant, or for the ones with no record alone. */
   const keepsLibrary = (name: string): boolean => opts.handEdits !== 'overwrite' && !work.unrecorded.includes(name);
   for (const [name, e] of work.members) if (keepsLibrary(name)) e.library = true;
@@ -1257,6 +1271,16 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       for (const h of handEditCauses(stored, was.base)) if (!h.fields || h.fields.includes('main')) picked.add(at(h.path));
       for (const x of stored.accepted ?? []) picked.add(at(x));
     }
+    // #7225: the property wiring reaches the variants this run doesn't write as well. What a person changed there is read now, before the set's first write.
+    const written = new Set<unknown>(mine.map(([, c]) => c)), own = (n: LiveNode): LiveNode[] => [n, ...(n.type === 'INSTANCE' ? [] : kidsOf(n).flatMap(own))];
+    for (const c of kidsOf(live)) {
+      if (written.has(c)) continue;
+      const stored = readBaseline(c), was = since.members.get(idOf(c));
+      if (!stored) { for (const n of own(c)) leftAlone.add(idOf(n)); continue; }
+      if (was && !stored.accepted?.length && Object.values(baselineDiff(stored, was.base)).every((l) => !l.length)) continue;
+      const name = toCoord(String(c.name ?? ''));
+      for (const path of await editsOnLeft(c, name, t, plans.get(movedTo.get(name) ?? name), opts.ledger)) { const n = layerAt(c, path); if (n?.id) leftAlone.add(n.id); }
+    }
     for (const [name, , was] of mine) if (whole.has(name)) for (const x of [...Object.keys(was.base.nodes), REACTIONS_PATH]) for (const l of [work.members.get(name)!.keep, work.members.get(name)!.edited!]) l.add(x.replace(/#\d+$/, ''));
     for (const name of [...work.members.keys()]) if (!here.has(name)) { edits.report(name, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); work.members.delete(name); }
     if (setWrites) {
@@ -1269,7 +1293,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
         if (e) early.set(name, { changed: to(e.changed), added: to(e.added), removed: to(e.removed) });
         await tick?.();
       }
-      const ours = new Set<unknown>(mine.map(([, c]) => c)), unknown = new Set(uncheckedIn(p));
+      const ours = new Set<unknown>(mine.map(([, c]) => c)), unknown = new Set(uncheckedIn(p)), offIds = new Set((p.sizesOff ?? []).map((x) => x.id));
       // #6953: and on a variant this run leaves whole, which the switch would reach as well. What the check named there is somebody's, and so is
       // what its record holds as accepted: the check names nothing on one that is up to date.
       // #6979: and on a variant somebody made themselves, which the switch reaches too. An icon of their own there holds the default.
@@ -1277,8 +1301,15 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
         if (!ours.has(c) && !readBaseline(c) && !(c as Marked).getSharedPluginData?.(NS, STAMP_KEY)) { for (const k of theirIcons(await snapshotMember(c), swaps, live.componentPropertyDefinitions)) chosen.add(k); await tick?.(); continue; }
         // #6979: one skipped for having no record is left whole too, and nothing on it can be named, so every icon on it counts. Only one the check calls
         // that: a retired one is never written, so no choice would ever let the default go.
-        const left = ours.has(c) ? undefined : unknown.has(toCoord(String(c.name ?? ''))) ? { has: () => true, size: 1 } : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')).concat(readBaseline(c)?.accepted ?? []));
-        if (left?.size) { for (const k of ownSwaps(c, await snapshotMember(c), left)) chosen.add(k); await tick?.(); }
+        // #7225: the check lists no edit on a turned-off size, so each icon its record says somebody swapped counts.
+        const left = ours.has(c) ? undefined : unknown.has(toCoord(String(c.name ?? ''))) || (offIds.has(idOf(c)) && readBaseline(c)) ? { has: () => true, size: 1 } : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')).concat(readBaseline(c)?.accepted ?? []));
+        if (!left?.size) continue;
+        const snap = await snapshotMember(c), off = offIds.has(idOf(c));
+        // A turned-off size is never written, so its record can name an icon from before Prism3's last switch: one that is still the default is Prism3's. And
+        // the check offers no choice for it, so the run's own lets the default go.
+        const shown = new Map([...nodesByPath(snap).values()].map((n) => [(n.componentPropertyReferences as Record<string, string> | null | undefined)?.mainComponent, idOf(n.main)] as const));
+        for (const k of ownSwaps(c, snap, left)) if (!off || (opts.handEdits !== 'overwrite' && shown.get(k) !== live.componentPropertyDefinitions?.[k]?.defaultValue)) chosen.add(k);
+        await tick?.();
       }
       for (const k of chosen) pickedStart.add(k);
       // #7061: a default that is a library's icon stays, as the icon it puts on each variant does, and so does one on any variant.
@@ -1595,7 +1626,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       // A single-component def is built and updated as the build makes it: separate components, no set (#2296).
       ...(t.single ? { emitAsComponents: true } : {}),
       ...(t.scriptMode ? { scriptMode: t.scriptMode } : {}),   // #5510
-      update: { members: work.members, libraryKept: (member, path, icon, called) => { if (called === icon || !(work.whole.includes(member) || picked.has(`${member}|${path}`))) libraryKept(icon, called, member); }, retained: new Set(retained), nested: { kept, missed, drawn: (n) => isLivePanel(n as PNode) || isLiveSpecPanel(n) }, // With no member to write and none to add, there is nothing a person's edit could meet.
+      update: { members: work.members, libraryKept: (member, path, icon, called) => { if (called === icon || !(work.whole.includes(member) || picked.has(`${member}|${path}`))) libraryKept(icon, called, member); }, left: leftAlone, retained: new Set(retained), nested: { kept, missed, drawn: (n) => isLivePanel(n as PNode) || isLiveSpecPanel(n) }, // With no member to write and none to add, there is nothing a person's edit could meet.
         ...(work.members.size || p.adds.length || edits.told() ? { during: { edits, adds: new Set(p.adds), ...(t.single ? {} : { set: live }) } } : {}) },
       made: madeBefore,
     });
@@ -2389,12 +2420,7 @@ export const applyUpdate = async (
     res.outcomes.push(o);
     if (!o.refused && !o.stopped) describe(fresh, t, p, o);
     if (p.combine && !o.refused && !o.stopped) await takeOver(host, t, fresh, o, opts.ledger, opts.breathe);
-    // UPDATES OFF, BY ITSELF (#2956, owner decision 2026-11-17): only when this update could not apply around the set's
-    // hand edits, so it skipped a member whole for them. The rest of the set is written as usual; the mark stops later
-    // runs. A refused or stopped set is not marked: its next run meets the same members and decides then.
-    if (!t.single && !o.refused && !o.stopped && o.aroundEdits?.length) {
-      try { writeUpdatesOff(fresh, 'auto'); o.turnedOff = true; } catch { /* the host refused plugin data: the skips are reported as before */ }
-    }
+    if (!o.refused && !o.stopped) clearAutoOff(fresh);   // #6418: an update turns no set's updates off, and takes the mark off one an earlier Prism3 did
     if (unkept.length) o.unkept = unkept;
     if (p.furniture && !o.refused && !o.stopped) o.furniture = p.furniture;
     // #2831: the confirm names what it broke for library consumers, as the check listed it.
@@ -2523,11 +2549,12 @@ const keptProps = (o: SetOutcome): string => {
 
 /** #3421 (Q39 A; the owner's Q3421.2 A, 2026-11-05): one set's held changes. #4437 (the owner, 2026-12-17): the list is
  *  capped by Update file's own `andList`, "A, B and N more", so a set with many kept changes stays one readable line; the
- *  count before it still says how many. DRAFT: the "hand edits kept on … keep out" line, reworded since the approval. */
-export const heldLine = (set: string, h: { members: readonly string[] | number; changes: readonly string[] }): string => {
+ *  count before it still says how many. DRAFT (#4437): the capped form. DRAFT (#6418): `layers`, of variants left for a layer added, renamed or deleted:
+ *  Use Prism3's leaves those as well, so the line says what does end it. */
+export const heldLine = (set: string, h: { members: readonly string[] | number; changes: readonly string[] }, layers = false): string => {
   const k = typeof h.members === 'number' ? h.members : h.members.length;
   const named = andList(h.changes);
-  return `${set}: hand edits kept on ${n(k, 'variant')} keep out ${h.changes.length} of Prism3's values (${named}). Listed under Kept edits until Use Prism3's is chosen for it, or its edits stop being listed.`;
+  return `${set}: hand edits kept on ${n(k, 'variant')} keep out ${h.changes.length} of Prism3's values (${named}). Listed under Kept edits until ${layers ? `${k === 1 ? 'the change to its layers is' : 'the changes to their layers are'} undone in Figma` : "Use Prism3's is chosen for it, or its edits stop being listed"}.`;
 };
 
 /** #4437 (the owner, 2026-12-17; (#4437), the words drafted on #4162): the as-built record the update wrote was
@@ -2656,7 +2683,7 @@ export const setResults = (r: ApplyResult): SetResult[] => r.refusedAll ? [] : [
     did: o.refused || o.stopped ? 'failed' : o.off ? 'off' : keptWhole(o) ? 'left' : isIdle(o) ? 'failed'
       : o.identity.length || o.content.length || o.misses.length || o.carriedNest?.lost.length || o.sizesRefused || isDue(o.meanwhile) || furnitureDueCount(o.undrawn) ? 'check'
       : o.asPreviewed && !furnitureDueCount(o.furniture) ? 'current' : 'updated',
-    ...(editsLeftIn(o) ? { edits: editsLeftIn(o) } : {}), ...(o.turnedOff ? { turnedOff: true as const } : {}), ...(changedOutside(o).length ? { loose: changedOutside(o) } : {}) })),
+    ...(editsLeftIn(o) ? { edits: editsLeftIn(o) } : {}), ...(changedOutside(o).length ? { loose: changedOutside(o) } : {}) })),
   ...r.refused.map((x): SetResult => ({ def: x.def, did: 'failed' })),
 ];
 
@@ -2798,8 +2825,10 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
       lines.push(`${o.set}: still on ${o.leftBehind.set} — ${all.slice(0, 10).join(', ')}${all.length > 10 ? ` and ${all.length - 10} more` : ''}.`);
     }
     if (o.strokesUnsure) lines.push(`${o.set}: ${strokesUnsureLine(o.strokesUnsure, true)}.`);
-    // #3421 (Q39 A, Q3421.2): the changes kept hand edits held back, by set, member count and change.
-    if (o.held) lines.push(heldLine(o.set, o.held));
+    // #3421 (Q39 A; DRAFT wording, Q3421.2): the changes kept hand edits held back, by set, member count and change.
+    const rest = o.heldByLayers ? o.heldByLayers.rest : o.held;
+    if (rest) lines.push(heldLine(o.set, rest));
+    if (o.heldByLayers) lines.push(heldLine(o.set, o.heldByLayers.left, true));
     // #5556: where each kept size is used, and how to remove what was left.
     if (o.sizesKept) lines.push(...keptSizeLines(o.set, o.sizesKept));
     if (o.sizesRefused) {
@@ -2808,8 +2837,6 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
       causes.push(cause('warn', o.def, CAUSE_WHAT.updated, said));
     }
     if (o.sizesLeft) lines.push(o.sizesStopped ? SIZES_COPY.stopped : SIZES_COPY.how);
-    // #2956: this run turned the set's updates off by itself, with the approved reason.
-    if (o.turnedOff) lines.push(UPDATES_OFF_COPY.turnedOff(o.set));
     // #4954 review B2: furniture still to draw makes the run a warning, as a missing template does (`templateCauses`):
     // the set reads "updated with problems", its reason the line's own to-draw clause. No copy of its own.
     if (furnitureDueCount(o.undrawn)) causes.push(cause('warn', o.def, CAUSE_WHAT.updated, [`${furnitureParts(o.undrawn, 'to draw', 'to clear').join(', ')}.`]));

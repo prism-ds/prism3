@@ -387,7 +387,7 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
   const settled = (post: { counts: { current: number }; handEdits: unknown[]; updatesOff?: unknown }[]): boolean => post.length === 2 && post.every((p) => p.counts.current === 12 && !p.handEdits.length && !p.updatesOff);
   {
     const f = await old(), before = ids(f), u = await both(f), off = [...(f.set('list-item').children as Node[]).flatMap(offItem), ...(f.set('list').children as Node[]).flatMap(offList)];
-    ok(u.pre.sets[0].counts.update === 12 && applyVerdict(u.res).ok && !u.res.outcomes.some((o) => o.skipped.length || o.kept.length || o.turnedOff || o.misses.length) && off.length === 0 && ids(f) === before,
+    ok(u.pre.sets[0].counts.update === 12 && applyVerdict(u.res).ok && !u.res.outcomes.some((o) => o.skipped.length || o.kept.length || o.misses.length) && off.length === 0 && ids(f) === before,
       `#2456 list item/older file: one Update gives all 12 variants the Title, List's items follow, and every other layer keeps its id (${applyVerdict(u.res).headline}; ${JSON.stringify(u.pre.sets.map((p) => p.counts))}${list(off)})`);
     ok(settled(u.post), `#2456 list item/older file, next check: both sets read 12 current, no edit is listed and updates stay on (${JSON.stringify(u.post.map((p) => [p.counts, p.handEdits.slice(0, 1), p.updatesOff ?? null]))})`);
     ok(applyVerdict(u.res).lines.some((l) => l.includes('"label"')) || previewVerdict(u.pre).lines.join().includes('"label"'), '#2456 list item/older file: the check or the result names the `label` property that goes');
@@ -420,9 +420,9 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
     write(node);
     const look = JSON.stringify([node.fills, node.visible]), u = await both(f), o = u.res.outcomes.find((x) => x.def === 'list-item')!, now = at(m, ...path);
     const said = applyVerdict(u.res).lines;
-    ok(u.pre.sets[0].handEdits.some((h) => h.member === m.name) && String(now?.id) === id && JSON.stringify([now?.fills, now?.visible]) === look && o.updated.length === 11 && o.skipped.map((k) => k.member).join() === m.name && !!o.turnedOff
+    ok(u.pre.sets[0].handEdits.some((h) => h.member === m.name) && String(now?.id) === id && JSON.stringify([now?.fills, now?.visible]) === look && o.updated.length === 11 && o.skipped.map((k) => k.member).join() === m.name && !u.post.some((x) => x.updatesOff)
       && said.some((l) => l.startsWith(`list-item: ${String(m.name)} kept as you edited it`)) && said.some((l) => l.startsWith('Saved a version first')),
-      `#2456 list item/hand edit, ${what}: the check lists it, the other 11 variants get the Title, and that one is left whole and named, with the set's updates turned off (${o.updated.length} updated; ${said.find((l) => l.includes('kept as you edited it')) ?? 'not said'})`);
+      `#2456 list item/hand edit, ${what}: the check lists it, the other 11 variants get the Title, and that one is left whole and named, and the set's updates stay on (#6418) (${o.updated.length} updated; ${said.find((l) => l.includes('kept as you edited it')) ?? 'not said'})`);
   }
   // EDITED BY HAND ON AN ITEM INSIDE THE LIST SET. The text layer the item inherits is the one List item's update takes away, so
   // List item waits, the run names the List variant, and the words stay. Expected: nothing in List item is written, however
@@ -509,7 +509,7 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
   const titled = (f: File): number => members(f).filter((m) => titleOf(m)?.type === 'INSTANCE').length;
   {
     const f = await old(), before = ids(f), u = await run(f), off = members(f).flatMap(offBanner);
-    ok(u.pre.counts.update === 10 && applyVerdict(u.res).ok && !u.res.outcomes.some((o) => o.skipped.length || o.kept.length || o.turnedOff || o.misses.length) && off.length === 0 && ids(f) === before && before.length > 1000,
+    ok(u.pre.counts.update === 10 && applyVerdict(u.res).ok && !u.res.outcomes.some((o) => o.skipped.length || o.kept.length || o.misses.length) && off.length === 0 && ids(f) === before && before.length > 1000,
       `#2456 banner/older file: one Update gives all 10 variants the Title, and every other layer keeps its id (${applyVerdict(u.res).headline}; ${JSON.stringify(u.pre.counts)}${list(off)})`);
     ok(u.post.counts.current === 10 && !u.post.handEdits.length && !u.post.updatesOff, `#2456 banner/older file, next check: all 10 read current, no edit is listed and updates stay on (${JSON.stringify([u.post.counts, u.post.handEdits.slice(0, 1), u.post.updatesOff ?? null])})`);
     ok(u.said.some((l) => l.includes('"↳ title text"')) && u.said.some((l) => l.startsWith('Saved a version first')), `#2456 banner/older file: the result names the title text property that goes, and a version was saved first (${u.said.join(' | ').slice(0, 260)})`);
@@ -540,9 +540,9 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
     const f = await old(), m = members(f)[0], node = at(m, ...path)!, id = String(node.id), read = (n?: Node): string => JSON.stringify([n?.fills, n?.visible, n?.textStyleId, n?.characters]);
     write(node);
     const look = read(node), runs = [await run(f), await run(f)], o = runs[0].res.outcomes[0], now = at(m, ...path);
-    ok(runs[0].pre.handEdits.some((h) => h.member === m.name) && String(now?.id) === id && read(now) === look && titleOf(m)?.type === 'TEXT' && o.updated.length === 9 && titled(f) === 9 && o.skipped.map((k) => k.member).join() === m.name && !!o.turnedOff
+    ok(runs[0].pre.handEdits.some((h) => h.member === m.name) && String(now?.id) === id && read(now) === look && titleOf(m)?.type === 'TEXT' && o.updated.length === 9 && titled(f) === 9 && o.skipped.map((k) => k.member).join() === m.name && !runs[1].pre.updatesOff
       && runs[0].said.some((l) => l.startsWith(`banner: ${String(m.name)} kept as you edited it`)) && runs[0].said.some((l) => l.startsWith('Saved a version first')),
-      `#2456 banner/hand edit, ${what}: the check lists it, the other 9 variants get the Title, and that one is left whole and named through two runs, with the set's updates turned off (${o.updated.length} updated, ${titled(f)} titled, now ${String(now?.type)} ${read(now) === look}; ${runs[0].said.find((l) => l.includes('kept as you edited it')) ?? 'not said'})`);
+      `#2456 banner/hand edit, ${what}: the check lists it, the other 9 variants get the Title, and that one is left whole and named through two runs, and the set's updates stay on (#6418) (${o.updated.length} updated, ${titled(f)} titled, now ${String(now?.type)} ${read(now) === look}; ${runs[0].said.find((l) => l.includes('kept as you edited it')) ?? 'not said'})`);
   }
   {
     // STOPPED AT EACH PAUSE, with one variant edited by hand, then run again: the edit stays each time and the others finish.

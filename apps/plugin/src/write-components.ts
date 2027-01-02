@@ -732,6 +732,8 @@ export type ComponentUpdate = {
     library?: true }>;
   /** #7061: told each icon of a library's that stayed so: on which member and layer, the plan's name for it, and the library's. */
   libraryKept?: (member: string, path: string, icon: string, called: string) => void;
+  /** #7225: the ids of the layers a person changed on a variant this update doesn't write. The property wiring reaches those too, and leaves them. */
+  left?: ReadonlySet<string>;
   /** Members the plan no longer has, kept in the set and marked deprecated (Q2). The layout pass leaves them
    *  where they are, as it leaves any child it has no cell for, and does not report them as strays. */
   retained?: ReadonlySet<string>;
@@ -4809,7 +4811,9 @@ const writeComponentSet = async (
       // designer removed or re-pointed reads as an edit on it and is reported kept: it is not wired again. A
       // property this run added is wired on it only where the link takes nothing of theirs (#7171, `takesTheirs`), since it can
       // be one of Prism3's that somebody deleted.
-      if (node.id != null && keptIds.has(String(node.id)) && (preexistingProps.has(id) || await takesTheirs(node, field, id, textByMember.get(String(member.name))?.get(r.part)))) { unlinkedFor.add(id); continue; }
+      // #7225: so does one on a variant this run doesn't write, such as one of a size the brand turned off: linked again, it reads as built, and its
+      // size goes at the next update.
+      if (node.id != null && (keptIds.has(String(node.id)) || opts.update?.left?.has(String(node.id))) && (preexistingProps.has(id) || await takesTheirs(node, field, id, textByMember.get(String(member.name))?.get(r.part)))) { unlinkedFor.add(id); continue; }
       // #1679 — A MEMBER THIS RUN DID NOT BUILD IS REPAIRED, NOT RE-WIRED. On a Build over an existing set
       // every member is skipped by name and reaches this loop with no `builtFor`. A reference that already
       // reads the plan's property is left alone — no write, so a clean existing set costs one read per slot

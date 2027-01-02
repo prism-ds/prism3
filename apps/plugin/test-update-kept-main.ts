@@ -475,8 +475,8 @@ const cR = await send({ type: 'update-check-request', defs: ['radio-control'] },
 const uR = await send({ type: 'update-sets', defs: ['radio-control'], previewHash: cR?.previewHash, handEdits: 'keep' }, ['component-update-result']);
 ok(cR?.sets?.[0]?.handEdited === 1 && uR?.ok === true && uR.completed === true && !(uR.causes ?? []).length && String(uR.headline) === '✓ 1 set left as it is, edits kept',
   `#6419 main/kept whole: a run that kept a renamed layer finished, and says so (${JSON.stringify({ edited: cR?.sets?.[0]?.handEdited, ok: uR?.ok, completed: uR?.completed, headline: uR?.headline })})`);
-ok(JSON.stringify(uR?.results) === '[{"def":"radio-control","did":"left","edits":1,"turnedOff":true}]',
-  `#6419 main/results: the set's own result says it was left for one edit, and that its updates are off now (${JSON.stringify(uR?.results)})`);
+ok(JSON.stringify(uR?.results) === '[{"def":"radio-control","did":"left","edits":1}]',
+  `#6419 main/results: the set's own result says it was left for one edit (${JSON.stringify(uR?.results)})`);
 ok(renamedIn.children[0].name === 'my layer' && (uR?.lines ?? []).some((l: string) => l.startsWith('radio-control: ') && l.includes(String(renamedIn.name)) && l.includes('kept as you edited it')),
   `#6418 main/named: the renamed layer is still named so (was ${wasNamed}), and the result names its variant (${(uR?.lines ?? []).find((l: string) => l.includes('kept as you'))})`);
 const vAt = posted.findIndex((m) => m?.type === 'version-saved'), rAt = posted.findIndex((m) => m?.type === 'component-update-result');
