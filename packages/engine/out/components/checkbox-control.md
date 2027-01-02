@@ -95,6 +95,7 @@ The atom has no copy of its own; all label, helper and error text belongs to the
 - Nest this from Checkbox.Row rather than redrawing the box per host
 - Let the host row expose selection and state and follow its size, so the nested control tracks the row
 - A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas
+- Fill the box when it is disabled, checked or not: the disabled border can match the one at rest, so a border alone does not show that the box is out of use
 
 ### Props
 
@@ -186,7 +187,7 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | — | `color.disabled.border` | — | — |
+| `control` | `color.disabled.fill` | `color.disabled.border` | — | — |
 
 **selection=unchecked, status=error, state=rest**
 
@@ -216,7 +217,7 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | — | `color.disabled.border` | — | — |
+| `control` | `color.disabled.fill` | `color.disabled.border` | — | — |
 
 **selection=checked, status=default, state=rest**
 

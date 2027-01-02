@@ -3525,16 +3525,13 @@
         },
         "checkbox-control": {
           "keys": [
-            "disabled.fill"
+            "disabled.fill",
+            "unchecked.fill.disabled"
           ],
           "parts": {
             "control": {
-              "members": 12,
+              "members": 18,
               "where": {
-                "selection": [
-                  "checked",
-                  "indeterminate"
-                ],
                 "state": [
                   "disabled"
                 ]
@@ -3659,6 +3656,22 @@
         "password-field": {
           "keys": [
             "disabled.fill"
+          ],
+          "parts": {
+            "control": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "disabled"
+                ]
+              }
+            }
+          }
+        },
+        "radio-control": {
+          "keys": [
+            "checked.fill.disabled",
+            "unchecked.fill.disabled"
           ],
           "parts": {
             "control": {
@@ -4635,7 +4648,7 @@
         },
         "radio-control": {
           "keys": [
-            "disabled.indicator"
+            "disabled.indicator.on-fill"
           ],
           "parts": {
             "dot": {
@@ -40537,6 +40550,7 @@
         "border-width.thick",
         "color.border.danger",
         "color.disabled.border",
+        "color.disabled.fill",
         "color.disabled.on-fill",
         "color.field.border.hover",
         "color.field.border.rest",

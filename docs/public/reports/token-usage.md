@@ -327,7 +327,7 @@ Type: color. Bound by 24 component(s).
 
 ### `color.disabled.fill`
 
-Type: color. Bound by 18 component(s).
+Type: color. Bound by 19 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -335,7 +335,7 @@ Type: color. Bound by 18 component(s).
 | button-destructive | `disabled.fill` | container | appearance: filled · inset: default · state: disabled · surface: default (12 of 576) |
 | button-neutral | `disabled.fill` | container | appearance: filled · inset: default · state: disabled · surface: default (12 of 576) |
 | card-number-field | `disabled.fill` | control | state: disabled (12 of 84) |
-| checkbox-control | `disabled.fill` | control | selection: checked, indeterminate · state: disabled (12 of 90) |
+| checkbox-control | `disabled.fill`, `unchecked.fill.disabled` | control | state: disabled (18 of 90) |
 | code-input-cell | `disabled.fill` | container | state: disabled (8 of 48) |
 | counter | `disabled.fill` | control | appearance: outline · state: disabled · surface: default (3 of 36) |
 | icon-button | `disabled.fill` | container | appearance: filled · state: disabled · surface: default (6 of 216) |
@@ -343,6 +343,7 @@ Type: color. Bound by 18 component(s).
 | icon-button-neutral | `disabled.fill` | container | appearance: filled · state: disabled · surface: default (6 of 216) |
 | number-input | `disabled.fill` | control | state: disabled (12 of 84) |
 | password-field | `disabled.fill` | control | state: disabled (12 of 84) |
+| radio-control | `checked.fill.disabled`, `unchecked.fill.disabled` | control | state: disabled (12 of 60) |
 | search-field | `disabled.fill` | control | state: disabled (12 of 84) |
 | select | `disabled.fill` | control | state: disabled (12 of 84) |
 | slider | `disabled.fill` | track | state: disabled (24 of 120) |
@@ -413,7 +414,7 @@ Type: color. Bound by 20 component(s).
 |  |  | suffix | state: disabled (12 of 84) |
 | password-field | `disabled.icon.on-fill`, `disabled.label.on-fill` | leadingVisual | state: disabled (12 of 84) |
 |  |  | placeholder | state: disabled (12 of 84) |
-| radio-control | `disabled.indicator` | dot | selection: checked · state: disabled (6 of 60) |
+| radio-control | `disabled.indicator.on-fill` | dot | selection: checked · state: disabled (6 of 60) |
 | search-field | `disabled.icon.on-fill`, `disabled.label.on-fill` | leadingVisual | state: disabled (12 of 84) |
 |  |  | placeholder | state: disabled (12 of 84) |
 |  |  | trailingVisual | state: disabled (12 of 84) |
@@ -4844,9 +4845,9 @@ Declared, not drawn: `icon.size.lg`, `icon.size.md`, `icon.size.sm`
 
 ### radio-control
 
-19 token(s); 60 design-file variant(s).
+20 token(s); 60 design-file variant(s).
 
-`border-width.thick`, `color.border.danger`, `color.disabled.border`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.interactive.primary.fill.selected`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `control.size.lg.dot`, `control.size.lg.height`, `control.size.md.dot`, `control.size.md.height`, `control.size.sm.dot`, `control.size.sm.height`, `focus.ring.offset`, `focus.ring.width`, `radius.round`
+`border-width.thick`, `color.border.danger`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.interactive.primary.fill.selected`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `control.size.lg.dot`, `control.size.lg.height`, `control.size.md.dot`, `control.size.md.height`, `control.size.sm.dot`, `control.size.sm.height`, `focus.ring.offset`, `focus.ring.width`, `radius.round`
 
 ### radio-group
 
