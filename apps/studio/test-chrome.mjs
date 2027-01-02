@@ -46047,7 +46047,7 @@ const U_LINE = (n, names) => `This set won't update as it is. Prism3 has no reco
 const U_WHY = 'Waits for you: Prism3 has no record of 2 variants. Use Prism3’s replaces them. Keep mine keeps them as they are, in later updates too, and updates the rest.';
 // With an edit Prism3 has a record of, and with a version that changes the layers of one of the two.
 const U_EDITED = 'Waits for you: Prism3 has no record of 2 variants. Use Prism3’s where not checked replaces them and keeps the edits on the 3 variants edited by hand. Use Prism3’s replaces those too. Keep mine keeps them all as they are, in later updates too, stops listing those edits, and updates the rest.';
-const U_STUCK = 'Waits for you: Prism3 has no record of 2 variants. Use Prism3’s replaces them. Keep mine can’t keep them here: this update changes the layers of 1 of them, so it would leave that one and turn this set’s updates off.';
+const U_STUCK = 'Waits for you: Prism3 has no record of 2 variants. Use Prism3’s replaces them. Keep mine can’t keep them here: this update changes the layers of 1 of them, so it would leave that one as it is.';
 const U_NAMES = ['type=select, state=rest', 'type=select, state=hover'];
 const U_SET = (def, n, more = {}, stuck = 0) => { const line = U_LINE(n, U_NAMES.slice(0, n).join('; ')); return { def, hash: def, members: 30, update: 30 - n, add: 0, drop: 0, handEdited: 0, edits: n ? `${def}-1` : '', noBaseline: n, blocked: false, upToDate: false, ...more,
   ...(n ? { list: U_NAMES.slice(0, n).map((_x, i) => ({ id: `N:${def}${i}`, variant: i ? 'select · hover' : 'select · rest', unchecked: true, fields: [] })), rebuilds: line, overwriteEnds: { line, needs: [def], ...(stuck ? { stuck } : { accept: true }) } } : {}) }; };
