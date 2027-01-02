@@ -427,8 +427,9 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     ...STATUS_ROLES.map((r): [string, string, string] => [`roleColors.${r}`, host.roleColors?.[r] ?? r, incoming.roleColors?.[r] ?? r]),
   ];
   // An action or link color always counts as set: with no choice of its own, what the mode doesn't draw from is the brand's own primary.
+  // So does a red brand's danger, which is its primary too.
   for (const [field, h, i] of roleChecks) if (swapped(h) !== theirs(i))
-    drop(field, `the file's choice: the mode draws from ${swapped(h)}`, !STATUS_ROLES.some((r) => field === `roleColors.${r}` && incoming.roleColors?.[r] === undefined));
+    drop(field, `the file's choice: the mode draws from ${swapped(h)}`, !STATUS_ROLES.some((r) => field === `roleColors.${r}` && incoming.roleColors?.[r] === undefined && !(r === 'danger' && dangerCopiesPrimary(incoming))));
 
   // Non-color levers: each set only where the second brand's value differs from the host's.
   const levers: ModeLevers = {};

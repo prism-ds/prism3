@@ -30,7 +30,7 @@ import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './design-md';
 import { componentSizesErrors, resolveComponentSizes, applySizePlan, narrowSizes, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED } from './component-sizes';
 import { readFailure, writeFailure } from './fs-errors';
-import { addBrand, addBrandAsModes, type ModeSetting, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
+import { addBrand, addBrandAsModes, type ModeSetting, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, droppedSet, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { renameClashingModes } from './mode-clash';
 import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIcons } from './icon-map';
 import { componentDescription, figmaPaletteDescription, standaloneComponentDescription } from './figma-description';
@@ -8491,6 +8491,12 @@ arm: {
     const both = addBrandAsModes(rolesFile, mk('two', { status: { danger: status(10) } }));
     ok(both.dropped.some((d) => d.field === 'status.danger' && d.kept === "the file's choice: danger draws from primary") && threw(() => brandTheme(both.input)) === '',
       `#4472 k3 a status color whose role the file draws from another palette is named and not added (${JSON.stringify(both.dropped.filter((d) => d.field.startsWith('status')))})`);
+    // Where the file draws danger from a color of its own, a red brand loses its own danger, its primary, and the report says so. A brand
+    // that sets no danger of any kind loses only the default. MUTATION: `dangerCopiesPrimary` not asked in `roleChecks` → here.
+    const blueDanger = mk('one', { brandColors: [{ name: 'accent', oklch: { l: 0.55, c: 0.12, h: 230 } }], roleColors: { danger: 'accent' } });
+    const listed = (i: BrandInput): string => droppedSet(addBrandAsModes(blueDanger, i).dropped).map((d) => d.field).filter((f) => /danger/.test(f)).join();
+    ok(listed(red) === 'roleColors.danger' && listed(mk('two')) === '',
+      `#4472 k3 a red brand's own danger is listed where the file draws danger from another color, and a default one is not (red: ${listed(red)}; plain: ${listed(mk('two'))})`);
     // k4. Nothing is added for a color that would look the same.
     const alike = addBrandAsModes(statusFile, mk('two', { neutral: { hue: 0, chroma: 0.004, auto: true }, status: { info: status(290) } }));
     ok(palettesOf(statusFile, alike) === 'two-primary' && !alike.dropped.some((d) => /^(neutral|status)/.test(d.field)),
