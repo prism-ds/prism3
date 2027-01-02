@@ -7074,7 +7074,7 @@ for (const c of REFUSED_CASES) {
     `#1989 ${c.label}: right after boot, before any click, the saved brand is still in storage, unchanged — ${atBoot === seededRaw ? 'same blob' : `now ${JSON.stringify(atBoot)?.slice(0, 60)}`}`);
   const notice = await readNotice(page);
   ok((notice.text ?? '').includes("Your saved brand couldn’t be opened") && (notice.text ?? '').includes(c.mention),
-    `#1989 ${c.label}: the card says the saved brand couldn't be opened, with the engine's reason naming ${c.mention} — read ${JSON.stringify((notice.text ?? '').slice(0, 140))}`);
+    `#1989 ${c.label}: the card says the saved brand couldn’t be opened, with the engine's reason naming ${c.mention} — read ${JSON.stringify((notice.text ?? '').slice(0, 140))}`);
 
   // ── Export: a design.md that still carries what was refused, so the designer keeps their brand ──
   const [dl] = await Promise.all([
@@ -7204,7 +7204,7 @@ await hooks.arm('smoke arm 41 of 42', async () => {
   const offOut = await exportedUnderline();
   ok(offOut === null, `#2942 Q5 A: ${brand}: off, the export carries no core.font.underline (got ${JSON.stringify(offOut)})`);
   const lineOff = await linkLine();
-  ok(lineOff === 'Auto', `#2942: ${brand}: Components › Link reads "Auto" with the switch off (read ${JSON.stringify(lineOff)})`);
+  ok(lineOff === 'Automatic', `#2942: ${brand}: Components › Link reads "Automatic" with the switch off (read ${JSON.stringify(lineOff)})`);
   const errs = drain();
   ok(errs.length === 0, `#2942 ${brand}: 0 console errors across the underline edits${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
@@ -7394,7 +7394,7 @@ await hooks.arm('#6055 two tabs', async () => {
   await a.waitForFunction(() => !!document.querySelector('[data-message="change-refused"]'), null, { timeout: 5000 }).catch(() => {});
   const why = await a.evaluate(() => document.querySelector('[data-message="change-refused"]')?.textContent ?? '');
   await hooks.click(a.locator('[data-p3="message-more"]'));
-  ok(/#FF0000 is too far/.test(why) && /this tab has stopped saving/.test(await strip(a)), `#6055 a refusal made while the question is up has a card of its own, and the question stays behind it ("${why.slice(0, 80)}")`);
+  ok(/#FF0000 is too different/.test(why) && /this tab has stopped saving/.test(await strip(a)), `#6055 a refusal made while the question is up has a card of its own, and the question stays behind it ("${why.slice(0, 80)}")`);
   const [copy] = await Promise.all([a.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(a.locator('[data-p3="saving-keep-this"]'))]);
   const text = copy ? await readFile(await copy.path(), 'utf8') : '';
   ok(text === foreign && /"v":3/.test(await a.evaluate(() => localStorage.getItem('prism3:brandInput'))), `#6055 keeping this one downloads a brand this tab can't open before replacing it (${copy?.suggestedFilename()}, ${text})`);
