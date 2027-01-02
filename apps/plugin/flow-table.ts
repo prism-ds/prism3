@@ -2,11 +2,11 @@
  * THE WRITE-FLOW TABLE'S SHARED HALF (#6786): what a row expects, how a person acts on a run, and the four things every row checks.
  *
  * A FLOW is a way Prism3 writes the file. A SITUATION is what else happens. A row is one of each, and says what should then be
- * true, typed by hand from what the run is for, not read off the plugin (docs/34). A pair that can't happen says why. A row that
- * fails on `main` names its issue, and passes only while it still fails, so a fix has to take the mark off.
+ * true, typed by hand from what the run is for, not read off the plugin (docs/34). A pair that can't happen says why. A check
+ * known to fail on `main` names its issue, and passes only while it still fails, so a fix has to take the mark off.
  *
  * THE FOUR CHECKS, on every row that runs:
- *   1. what a person did is still in the file, or the panel named it before writing over it;
+ *   1. what a person did is still in the file;
  *   2. the words: the drawer's title, its rows, and History's word for the run;
  *   3. the next check: a panel opened fresh on the file lists what is due, and only that;
  *   4. one undo leaves the file as it was before the run, the person's edit kept; a second takes the edit back.
@@ -26,7 +26,7 @@ export type Situation = typeof SITUATIONS[number];
 
 /** What a row leaves behind, as a person reads it. */
 export type Expect = {
-  /** The drawer's title once the run has ended; `null` where no run starts. */
+  /** The drawer's title once the run has ended; `null` where it isn't read: no run of the panel's starts, or the row says in `also` what the drawer shows. */
   title: RegExp | null;
   /** History's word for the run: 'Done', 'With problems', 'Failed'; `null` where History has no row of it. Absent: an `also` says. */
   history?: string | null;
@@ -41,7 +41,7 @@ export type Expect = {
   also?: readonly (readonly [label: string, check: (o: Observed) => boolean | Promise<boolean>, fails?: string])[];
 };
 export type Observed = { drawer: string; history: string; due: string[]; fresh: string; before: string; r: Row };
-export type Cell = Expect | { cannot: string } | (Expect & { fails: string });
+export type Cell = Expect | { cannot: string };
 
 let failed = 0, executed = 0, known = 0;
 const out = (s: string): void => { process.stdout.write(`${s}\n`); };
@@ -137,9 +137,8 @@ export const runFlow = async (flow: Flow, only: readonly string[] = process.argv
     if (!s || (only.length && !only.includes(situation))) continue;
     const name = `${flow.name} › ${situation}`;
     if ('cannot' in s.expect) { out(`  – ${name}: ${s.expect.cannot}`); continue; }
-    const e = s.expect, fails = 'fails' in e ? e.fails : null;
-    out(`\n${name}${fails ? `  (known failure ${fails})` : ''}`);
-    const was = failed;
+    const e = s.expect;
+    out(`\n${name}`);
     const r = await row(flow.before);
     try {
       const untouched = r.read();
@@ -173,14 +172,17 @@ export const runFlow = async (flow: Flow, only: readonly string[] = process.argv
       const { due, fresh } = await nextCheck(r);
       const o: Observed = { drawer: text, history, due, fresh, before: shown, r };
 
-      ok(kept() || /replacing any edit/.test(shown), `${name} · 1: what a person did is still there, or was named first`);
+      ok(kept(), `${name} · 1: what a person did is still there`);
       if (!closed) {
         if (e.title) ok(e.title.test(title(text)), `${name} · 2: the drawer says ${e.title} (it says "${title(text)}")`);
         const word = /\| (Done|With problems|Failed|Refused) \|/.exec(history)?.[1] ?? null;
         if (e.history !== undefined) ok(word === e.history, `${name} · 2: History says ${e.history ?? 'nothing of it'} (it says ${word ?? 'nothing'})`);
         if (e.title) {
-          const not = word === 'Done' ? /stopped|failed|waiting|not /i : /Stopped|Waiting/.test(title(text)) ? /^File updated/ : word === 'Failed' ? /^(File updated|✓)/ : null;
-          ok(bar !== '' && !(not && not.test(bar)), `${name} · 2: and the closed drawer's line agrees (it says "${bar}")`);
+          const held = /Stopped|Waiting/.test(title(text));
+          const not = word === 'Done' ? /stopped|failed|waiting|not |warning/i : held ? /^File updated/ : word === 'Failed' ? /^(File updated|✓)/ : null;
+          // A run that ended with problems says so on the line too, unless the title already said it stopped or is waiting.
+          const says = word === 'With problems' && !held ? /warning|problem/i : null;
+          ok(bar !== '' && !(not && not.test(bar)) && (!says || says.test(bar)), `${name} · 2: and the closed drawer's line agrees (it says "${bar}")`);
         }
         for (const [rowName, want] of Object.entries(e.rows ?? {})) ok(rowWord(text, rowName) === want, `${name} · 2: the ${rowName} row says ${want} (it says ${rowWord(text, rowName)})`);
       }
@@ -213,13 +215,6 @@ export const runFlow = async (flow: Flow, only: readonly string[] = process.argv
       ok(false, `${name}: ${String(err).split('\n')[0]}`);
     } finally {
       await r.done().catch((err) => ok(false, `${name}: ${String(err).split('\n')[0]}`));
-    }
-    if (fails) {
-      // A known failure passes only while it still fails.
-      const broke = failed - was;
-      failed = was;
-      if (broke) known++;
-      ok(broke > 0, `${name}: still fails, as ${fails} says. If it is fixed, take the mark off`);
     }
   }
 };

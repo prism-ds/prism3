@@ -41,7 +41,7 @@ const flow = (name: string, change: (r: Row) => Promise<void>, extra: Partial<Fl
   const situations = shared(press, {
     run: { title: /^Theme applied$/, history: 'Done', rows: { 'Variables and styles': 'Applied' }, due: [] }, closedDue: [],
     // Nothing failed: the file is a newer release's, and nothing was tried. The other flows call that a refusal.
-    refused: { history: undefined, also: [['2: History calls it a refusal', (o) => /\| Refused \|/.test(o.history), '#7208']] },
+    refused: { history: undefined, also: [['2: History calls it a refusal', (o) => /\| Refused \|/.test(o.history), '#7208'], ['2: and the drawer calls it no failure', (o) => !/Stopped at|\| Failed/.test(o.drawer), '#7208']] },
   });
   return { name, before: QUIET, edit: dim, ready: async (r) => { await change(r); await openUpdates(r); }, situations: { ...situations, ...extra }, cannot: CANNOT };
 };
