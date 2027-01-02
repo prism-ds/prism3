@@ -131,7 +131,7 @@ export type AnimationStylesPlan = {
  *  A `change` half's opacity track is a cross-fade (the Tabs panel, the only one today). */
 export type CrossFadeSide = 'outgoing' | 'incoming';
 export const CROSS_FADE_SIDES: readonly CrossFadeSide[] = ['outgoing', 'incoming'];
-/** Each side's plain words, as a style's description (, #4761). */
+/** Each side's plain words, as a style's description (#4761). */
 const crossFadeWords = (element: string, side: CrossFadeSide, reduced: boolean): string =>
   `The ${side} ${element} fades ${side === 'outgoing' ? 'out' : 'in'}${reduced ? ' quickly' : ''}.`;
 

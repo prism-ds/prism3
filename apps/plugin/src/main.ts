@@ -3453,7 +3453,7 @@ const settleChoice = (): void => { if (!readDocSettings(figma.root).specs && leg
 /**
  * DRAW ONE SHEET FOR ONE COMPONENT (#4365 PR 3, Q4365.3 A; #7131), whoever made it, in the file that is open: the one Docs' dialog
  * names. It was the selection when the dialog opened, as the component, a layer in it, or a copy of it from a library (`specSheet`), and
- * what is selected now doesn't matter. The view and the selection stay where they are: the dialog has Show on canvas.  No
+ * what is selected now doesn't matter. The view and the selection stay where they are: the dialog has Show on canvas. No
  * line names the component or its layers: someone else's names are private, and a run's result can be copied into a report.
  */
 const askedFor = async (of: SheetAsk): Promise<{ target: unknown; from?: 'instance' | 'variant' | 'layer' } | null> => {
@@ -3467,7 +3467,7 @@ const askedFor = async (of: SheetAsk): Promise<{ target: unknown; from?: 'instan
 const drawOneSheet = async (of: SheetAsk, outer: ActionSink): Promise<void> => {
   const sink: ActionSink = { post: (m) => activityLog.asSpecs(() => outer.post(m)), data: (d) => outer.data(d) };
   const no = (why: string): void => postVerdict({ type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: why, lines: [why], causes: [{ ...runCause('✗ no sheet drawn', ''), reasons: [why] }] }, sink);
-  //  The new sheet was deleted, or part of it taken out, while it was drawn: said plainly, and never as a sheet drawn.
+  // The new sheet was deleted, or part of it taken out, while it was drawn: said plainly, and never as a sheet drawn.
   const gone = 'The new sheet was deleted while it was being drawn, so no sheet was drawn. An earlier sheet, and anything taken out of the new one, stay as they are.';
   const notWhole = (): void => {
     const headline = '✗ sheet not finished', lines = ['Part of the new sheet was deleted or taken out while it was being drawn, so it isn’t finished.', 'It stays on the page, marked “(unfinished)”. An earlier sheet stays too.'];

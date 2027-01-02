@@ -79,7 +79,7 @@ const RAISED_COPY = {
   link: (lever: string): string => `Set by ${lever}`,
 } as const;
 
-/** The question the Gradients switch asks before it takes the brand's own gradients out (#6058)., in
+/** The question the Gradients switch asks before it takes the brand's own gradients out (#6058), in
  *  the mode-off confirm's words. */
 const GRADIENTS_OFF = {
   title: (n: number): string => `Turn off Gradients: drops ${n} gradient${n === 1 ? '' : 's'}`,

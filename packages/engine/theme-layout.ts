@@ -127,7 +127,7 @@ export const buildLayout = (input: BrandInput['layout'] = {}): LayoutAxis => {
   // The contract's sparsest layout member is `minimal-bp2`, so two is the smallest list the contract covers.
   // The schema says the same (`minItems: 2`); this refusal is for input that never meets the schema (the studio,
   // a direct `brandTheme` call). It absorbs #2137's empty list, whose "at least one" sentence is now untrue.
-  // awaiting the owner (OWNER DECISION on the PR), with the count as entered.
+  // The refusal gives the count as entered.
   if (floors.length < 2)
     throw new Error(`The brand needs at least two breakpoints, starting at 0px. This brand has ${floors.length}.`);
   if (floors[0] !== 0)

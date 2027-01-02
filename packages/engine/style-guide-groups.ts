@@ -25,7 +25,7 @@
  *
  * EVERY GROUP BUT EARLIER DOCS IS A SHEET (#4488), side by side on its page. On the semantic page Type, Space and size,
  * Shape and depth, and Motion follow the color sheets. A radius table sits with Shape and depth, and gradient styles with Color. Scrim and Veil have a sheet of their own, Overlays, after
- * Inverse color, so Color and Inverse color pair one to one (#2964, Q596 A). "Overlays" is
+ * Inverse color, so Color and Inverse color pair one to one (#2964, Q596 A).
  * MODES (#4488, Q4488.4 A) shows the color roles in every mode and brand, which the sheets before it stop short of.
  *
  * INVERSE HAS ITS OWN GROUP (owner decision, 2026-10-19, superseding the second row of #2801 and #2818): each inverse

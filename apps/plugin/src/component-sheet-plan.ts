@@ -11,7 +11,7 @@
  * author", with a frame to write in that no redraw touches (`component-sheet.ts`). A file can leave the unwritten ones off,
  * and the sheet then says in one line how many. One somebody has written in is always on the sheet.
  *
- * The right-to-left section's words are `RTL_WORDS`.
+ * DRAFT, FOR THE OWNER: every other word (`SHEET_WORDS`, `AUTHORED`), but the right-to-left section's (`RTL_WORDS`).
  */
 import { RTL_SAMPLES } from './rtl-samples';
 import type { ComponentSpec, RtlMove, RtlSide, RtlWhen } from '@prism3/engine/components';

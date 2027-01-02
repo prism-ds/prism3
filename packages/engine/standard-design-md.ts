@@ -239,8 +239,8 @@ export type StandardConversion = { input: BrandInput; classification: ColorClass
  *  and applied levers, for reporting). `id` overrides the name-derived slug. */
 export const standardToBrandInput = (std: StandardDesignMd, id?: string): StandardConversion => {
   const classification = classifyColors(std.colors);
-  // #4032: a type style with nothing under it parses to null, and reading its face threw a raw TypeError. wording
-  // for the owner. Refused here, not in the parser, which also runs on engine-native files to tell the dialects apart.
+  // #4032: a type style with nothing under it parses to null, and reading its face threw a raw TypeError.
+  // Refused here, not in the parser, which also runs on engine-native files to tell the dialects apart.
   // #5822: a style that names no font takes the default; one whose name is blank is refused, in the words the brand's own
   // `typography.families` uses (#4543).
   for (const [name, tok] of Object.entries(std.typography)) {

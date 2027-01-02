@@ -221,7 +221,7 @@ export const leverManifest: Lever[] = [
     description: 'The 2px bar along the bottom of the current item in a header or page navigation. Full width spans the whole item; Partial is half the item’s width, centered.' },
   // #5556 (owner decisions 2026-12-21, Q1 B, Q6 A: `componentSizes` and the label "Sizes", owner-approved): the sizes
   // each component keeps. Structural: a coded component offers fewer size values. Its home in the Studio is a family row per
-  // component group (PR 3, parked). The tip is; the description is approved by the owner, 2027-01-01.
+  // component group (PR 3, parked). The description is approved by the owner, 2027-01-01.
   { key: 'componentSizes', group: 'form', kind: 'structural', label: 'Sizes', control: 'object', itemLabel: 'component id: sizes kept',
     tip: 'The sizes each component keeps. Medium is always kept; every size token stays.',
     description: 'The sizes each component keeps, as a list per component. A component not listed keeps every size, and medium is always kept. The other sizes are not built in Figma and are left out of the brand\u2019s component docs; every size token stays. A size another component uses inside it is kept for it.' },

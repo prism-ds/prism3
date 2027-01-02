@@ -1113,7 +1113,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // values are the brand's choice rather than the derived ones.
   const capSizes = Object.entries(input.typography?.sizes?.caption ?? {});
   if (capSizes.length) notes.push(`typography: caption sizes set by the brand: ${capSizes.map(([v, px]) => `caption.${v} ${px}px`).join(', ')}, one size in every mode.`);
-  // #5730 (owner decision, 2026-12-26).  Studio reads its lead (`engine-warnings.ts`).
+  // #5730 (owner decision, 2026-12-26). Studio reads its lead (`engine-warnings.ts`).
   const raised = arabicLabelUnder(input.typography);
   if (raised !== null) notes.push(`typography: Arabic label.md is ${ARABIC_LABEL_MIN}px, not the ${raised}px the brand sets. Medium buttons, tabs and sign-in buttons use it, and ${ARABIC_LABEL_MIN}px is the smallest it can be: Google sets its sign-in button's words at that size.`);
   const trackPins = TYPE_GROUPS.filter((g) => input.typography?.tracking?.[g]).map((g) => `${g} ${input.typography!.tracking![g]}`);

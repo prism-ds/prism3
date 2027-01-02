@@ -279,7 +279,7 @@ export const darkTypeNote = (ownType: boolean): string =>
   ownType ? "Dark uses Light's type in Figma. Code keeps Dark's own type." : '';
 /**
  * #5279 (owner decision A): a mode's or brand's own heading sizes and text spacing stay out of Figma, so each one that sets
- * them is told, on a line of its own.  Empty when none does.
+ * them is told, on a line of its own. Empty when none does.
  */
 export const typeLeftBehindNotes = (left: readonly { name: string; shows: string; sizes: boolean; spacing: boolean }[]): string[] =>
   left.map((x) => `${x.name} uses ${x.shows}'s ${[x.sizes ? 'heading sizes' : '', x.spacing ? 'text spacing' : ''].filter(Boolean).join(' and ')} in Figma. Code keeps ${x.name}'s own.`);

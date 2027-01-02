@@ -1,7 +1,7 @@
 /**
  * Closed, counted sections on Surfaces & fills and Interactive (#5484, Q-CT1 A): the few choices a person makes stay
  * open at the top, and every other section is one line that says how many settings it holds, how many were changed and how
- * many are below contrast.
+ * many are below contrast. Every string here is DRAFT for the owner.
  *
  * NOTHING IS TAKEN OUT OF THE PAGE. A closed section keeps its rows, hidden by its `data-open` (`chrome.css`), so a search, a
  * filter and a way in from another page find them, and open what they find. What is open lasts as long as the session.

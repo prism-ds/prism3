@@ -202,8 +202,8 @@ export const bindBrandTwins = async (
 };
 
 /**
- * The run-log item for the layer, or '' for a file with one brand., to `docs/voice-standard.md`:
- * every string here is new designer-facing copy.
+ * The run-log item for the layer, or '' for a file with one brand. Every string here is
+ * designer-facing copy, written to `docs/voice-standard.md`.
  */
 export const brandLayerItem = (b: BrandLayerResult | null): string =>
   b ? `Brands: ${b.brands.length} (${b.brands.join(', ')}), ${b.total} brand variables (+${b.created})` : '';

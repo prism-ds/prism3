@@ -120,7 +120,7 @@ export const DOCS_COPY = {
   coverChoice: { none: 'None', all: 'Cover' },
   coverNone: 'Update file draws no cover, and leaves the file thumbnail alone. It still draws “About this library” on the Cover page.',
   saveError: 'Couldn’t save the setting in this file. Check you can edit this file, then try again.',
-  /** #4469 (owner decision A)., except `manifestDesc` (approved by the owner, 2027-01-01). */
+  /** #4469 (owner decision A). `manifestDesc` was approved by the owner, 2027-01-01. */
   manifest: 'Component manifest',
   manifestDesc: 'This file’s component sets and their properties, for agents to read. Update file keeps it current. The export fits this file only.',
   manifestExport: 'Export manifest',

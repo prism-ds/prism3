@@ -624,7 +624,7 @@ const plan = (p: SetPreview, choice: HandEditChoice, noRecord: Unrecorded, unlis
     const lost = choice === 'overwrite' ? [] : edits.filter((e) => e.lost).map((e) => e.path.replace(/#\d+$/, ''));
     if (lost.length) { skipped.push({ member: s.member, reason: `the update rebuilds ${lost.length === 1 ? 'a layer' : 'layers'} edited by hand (${lost.slice(0, 3).join(', ')}${lost.length > 3 ? ', …' : ''})` }); around.push(s.member); continue; }
     // A STRUCTURAL UPDATE ON A MEMBER EDITED BY HAND (#2956 point 2, owner decision 2026-10-23): skipped whole and
-    // named, wherever on the member the edits are. Overwrite writes the plan., after the
+    // named, wherever on the member the edits are. Overwrite writes the plan. Follows the
     // #2956 wireframe's "hand-edited, and the update changes their structure".
     if (s.restructured && choice !== 'overwrite') { skipped.push({ member: s.member, reason: 'hand-edited, and the update changes its structure' }); around.push(s.member); continue; }
     // `overwrite` writes over every edited node; `keep` and `accept` leave them, and differ only in the record.
@@ -2820,7 +2820,7 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
     // #2649: the placed instances whose rows became slot items.
     if (o.carriedText) lines.push(`${o.set}: ${n(o.carriedText.instances, 'instance')} carried: ${n(o.carriedText.moved, 'body', 'bodies')} moved into the text property, ${o.carriedText.rich} kept in the slot, ${o.carriedText.emptied} left empty.`);
     // #5094: the nested text carried onto the set's own property, then each instance's
-    // value that had nowhere to go, by name: a trailing icon in the owner's words (`ARROW_LINE`), anything else  What could not carry is a warning ("updated with problems"), never silent.
+    // value that had nowhere to go, by name: a trailing icon in the owner's words (`ARROW_LINE`). What could not carry is a warning ("updated with problems"), never silent.
     if (o.carriedNest) {
       lines.push(`${o.set}: ${n(o.carriedNest.instances, 'instance')} carried: ${n(o.carriedNest.carried, 'value')} moved onto the component’s own properties.`);
       if (o.carriedNest.kept) lines.push(`${o.set}: ${n(o.carriedNest.kept, 'thing')} set by hand on a label kept.`);   // #6917
@@ -2954,7 +2954,7 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
   // #3421: Keep is a choice, so the run goes on; the headline says how many sets hold changes back, never a bare ✓.
   const held = r.outcomes.filter((o) => o.held).length;
   // #3697 L1: a run that threw says so first, in the headline the caller's own catch uses, over what it did before the throw.
-  // the line that introduces the partial result.
+  // The line that introduces the partial result.
   const painted = r.canvas ? { canvas: r.canvas.length } : {};
   if (r.failed) {
     const all = [`The update failed: ${r.failed}. What is listed below was done before it.`, ...lines];
