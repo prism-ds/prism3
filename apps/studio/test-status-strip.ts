@@ -204,6 +204,16 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   ok(J(drawn(first)) === J({ tone: 'ok', what: 'File updated', n: '1:15', sub: 'File set up, Theme applied, Cover page drawn. Details in History.' }), `verdict/cover: a first run's last step reads "Cover page drawn" (${J(first)})`);
 }
 
+// ── #7242: a Stop that lands after a set is announced ──
+{
+  let s: StripRun = startStripRun(T0);
+  for (const [i, id] of ['button', 'checkbox', 'tag'].entries()) s = withReading(s, { run: 'update', phase: 'work', item: id, done: i, total: 12 }, T0 + i);
+  const left = withReading(s, { run: 'update', phase: 'finish', item: null, done: 2, total: 12 }, T0 + 5);
+  ok(rowState(left, 'tag') === null && rowState(left, 'checkbox') === 'updated', `#7242 announced then left: the set reads as not reached, the one before as updated (${J([rowState(left, 'checkbox'), rowState(left, 'tag')])})`);
+  const wrote = withReading(s, { run: 'update', phase: 'finish', item: null, done: 3, total: 12 }, T0 + 5);
+  ok(rowState(wrote, 'tag') === 'updated', `#7242 written then stopped: the last set announced reads updated (${rowState(wrote, 'tag')})`);
+}
+
 // ── Apply Theme and the build queue ──
 {
   const a = withReading(startStripRun(T0), { run: 'apply-theme', phase: 'work', item: 'color', done: 1, total: 7 }, T0);
