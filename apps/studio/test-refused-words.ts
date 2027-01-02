@@ -52,7 +52,7 @@ for (const [what, change, words] of CASES) {
   ok(m.detail === why, `${what}: the engine's own words are in Details`);
 }
 const floor = refusal((b) => { b.surfaces = { ...b.surfaces, light: { base: 'white', floorStep: 400 } }; });
-ok(/^The contrast floor has to match a page background in Light\. Choose [\d, or]+ or return to Auto\.$/.test(floor) && message('change-refused', [floor]).body === floor + END, `the contrast floor: Studio's own sentence, which is plain already (${floor})`);
+ok(/^The contrast floor has to match a page background in Light\. Choose [\d, or]+ or return to Automatic\.$/.test(floor) && message('change-refused', [floor]).body === floor + END, `the contrast floor: Studio's own sentence, which is plain already (${floor})`);
 
 console.log(`\n${executed - failed}/${executed} refused-words assertions passed.`);
 if (failed) process.exit(1);

@@ -17,7 +17,7 @@ A button that signs the user in with their Apple, Google or Facebook account. Ea
 
 ## Anatomy
 
-Shown on the default member: provider `apple`, style `black`, size `medium`.
+Shown on the default variant: provider `apple`, style `black`, size `medium`.
 
 1. **Container** — The provider's button: its fill, and a 1px edge where the provider draws one. Hover and pressed lay a light wash over the fill, which never changes.
 2. **Mark** — The provider's own glyph at the leading edge, in its own colors, or in white where the button's fill is dark. Only its height and that color are set.
@@ -110,7 +110,7 @@ Pick one wording from the provider's list and use it on every button in the stac
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 96 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 96 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -118,12 +118,12 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/mark` | instance | every member |
-| `container/label` | text | every member |
+| `container` | frame | every variant |
+| `container/mark` | instance | every variant |
+| `container/label` | text | every variant |
 | `container/focusRing` | instance | state=focus-visible |
 
-Code-only states, with no design-file member: `pending`, `disabled`.
+Code-only states, with no design-file variant: `pending`, `disabled`.
 
 ### Spacing and size
 
@@ -198,7 +198,7 @@ Keyed by `size`, `provider`.
 
 Keyed by `size`, `provider`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium, provider=apple | `container/label` | `type.label.md.emphasis` |
 | size=small, provider=apple | `container/label` | `type.label.md.emphasis` |

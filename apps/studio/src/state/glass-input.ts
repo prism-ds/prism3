@@ -37,7 +37,8 @@ const write = (roles: Record<string, GlassRoleInput>): void => {
 export const GLASS_NAME_HINT = 'e.g. card, header, overlay';
 
 /**
- * Why a typed glass fill name can't be taken, or null when it can (#3106, Q827 A; each line a DRAFT for the owner). The
+ * Why a typed glass fill name can't be taken, or null when it can (#3106, Q827 A; each line a DRAFT for the owner, except the
+ * built-in and already-named lines, approved by the owner, 2027-01-01). The
  * name becomes a token segment, `color.glass.<name>`, so it is required, a lowercase slug (the engine's own rule,
  * `GLASS_ROLE_NAME`, so the page and the engine refuse the same names), not the shipped `surface`, and not one the
  * brand already has. Surrounding spaces are dropped; nothing else is changed for the designer, so what is added is
@@ -46,9 +47,9 @@ export const GLASS_NAME_HINT = 'e.g. card, header, overlay';
 export const glassNameRefusal = (typed: string, taken: readonly string[]): string | null => {
   const name = typed.trim();
   if (!name) return 'A glass fill needs a name, such as card.';
-  if (name === SHIPPED_GLASS_ROLE) return 'surface is the shipped glass fill, so another fill can\'t use its name.';
+  if (name === SHIPPED_GLASS_ROLE) return 'surface is the built-in glass fill, so another fill can’t use its name.';
   if (!GLASS_ROLE_NAME.test(name)) return 'A name is lowercase letters, digits and hyphens, starting with a letter, such as top-bar.';
-  if (taken.includes(name)) return `This brand already has glass.${name}. Each glass fill needs its own name.`;
+  if (taken.includes(name)) return `This brand already has a glass fill named ${name}. Each glass fill needs its own name.`;
   return null;
 };
 

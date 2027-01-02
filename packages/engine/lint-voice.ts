@@ -1096,7 +1096,7 @@ const PRODUCERS: Producer[] = [
   // #2053: the hairline is always emitted, so its old note (and its controlShape clause) is gone; a brand that
   // still sets the retired lever is told it changes nothing. Reached by the `radiusHairline, …` sweep input.
   { id: 'radius hairline retired', re: /^radius: radiusHairline is retired/, kind: 'site' },
-  { id: 'motion tempo', re: /^motion: '[^']+' tempo sets the durations/, kind: 'site' },
+  { id: 'motion tempo', re: /^motion: '[^']+' speed sets the durations/, kind: 'site' },
   { id: 'motion easing per mode', re: /^motion: easing roles use a different curve per mode/, kind: 'site' },
   { id: 'shadow', re: /^shadow: 6 steps \(xs–2xl\) of two layers each, plus a one-layer inset/, kind: 'site' },
   { id: 'gradient', re: /^gradient: \d+ brand gradient/, kind: 'site' },

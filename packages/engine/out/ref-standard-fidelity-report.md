@@ -197,7 +197,7 @@ Observed elevation is single-layer CSS `box-shadow` strings; the engine generate
 - danger: the brand's hue 21.95.
 - danger: the brand color looks the same as the danger color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.danger to another hue.
 - dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 1 (base radius 4px).
-- motion: 'standard' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.
+- motion: 'standard' speed sets the durations; each reduced-motion twin is a short fade of at most 100ms.
 - shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 249 at 0.15. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.
 - gradient: none — the brand declares no gradients, and none are added by default.
 - layout: 5 breakpoints (sm 0, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12 by breakpoint); gutters 16/16/24/24/32px and margins 16/24/24/32/48px, from the spacing scale; containers max 1440px, narrow 720px.

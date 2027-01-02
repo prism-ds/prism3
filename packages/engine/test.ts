@@ -1638,23 +1638,23 @@ ok(autoPlaceStep(0.9) < autoPlaceStep(0.3), 'autoPlaceStep: lighter < darker');
     ok(thrown instanceof PinRefusalError && thrown.refusals[0]?.code === code, `#5534 refusal ${code}: generateRamp throws PinRefusalError for ${name}`);
   };
   refusal('a fourth extra pin', baseOpts('#0057B8', ['#D6E6F7', '#5B9BE0', '#003B7A', '#1A2F5A']), 'cap',
-    'primary: 4 additional colors, and a palette takes at most 3 beside its base. Remove 1, or make one its own palette.');
+    'primary: 4 added colors, and a palette takes at most 3. Remove 1, or add one as its own brand color.');
   refusal('a teal in a blue palette', baseOpts('#0057B8', ['#00A3A1']), 'hue',
-    "primary: #00A3A1 is too far from the palette's hue to place (ΔE 24.9 from the palette's own color at that lightness; the limit is 10). Add it as its own palette instead.");
+    "primary: #00A3A1 is too different in hue from this palette (difference 24.9; the limit is 10). Add it as a brand color instead.");
   refusal('two pins on step 350', baseOpts('#0057B8', ['#6FA8DC', '#73A5E0']), 'same-step',
-    'primary: #6FA8DC and #73A5E0 both land on step 350 (L* 66.9 and 66.5). Keep one, or move one to a lighter or darker color.');
+    'primary: #6FA8DC and #73A5E0 both land on step 350. Keep one, or make one lighter or darker.');
   refusal("an extra on the base's step", baseOpts('#0057B8', ['#0A5BB5']), 'same-step',
-    'primary: #0057B8 and #0A5BB5 both land on step 600 (L* 38.3 and 39.4). Keep one, or move one to a lighter or darker color.');
+    'primary: #0057B8 and #0A5BB5 both land on step 600. Keep one, or make one lighter or darker.');
   refusal('a pin on 500 outside the pivot', baseOpts('#0057B8', ['#4B7BBE']), 'role-500',
-    'primary: #4B7BBE lands on step 500, which must read at 4.5:1 on both white and black; it reads 4.31 on white and 4.88 on black. Use a color between L* 48.9 and 49.9 for 500, or one that lands on 450 or 550.');
+    'primary: #4B7BBE lands on step 500, which must reach 4.5:1 on white and on black; it reaches 4.31 and 4.88. Use a lightness between 48.9 and 49.9, or a color that lands on 450 or 550.');
   refusal('an extra at 550 lighter than the base at 500', baseOpts('#D6002A', ['#DC1030']), 'order',
     'primary: #DC1030 at step 550 is not darker than #D6002A at step 500, so the steps would run out of order.');
   refusal('a pin nearest black', baseOpts('#767676', ['#050505'], 'neutral'), 'no-step',
-    "neutral: #050505 (L* 1.4) is closest to black (999), which is not a palette step. Use the palette's 950 or pick a lighter color.");
+    "neutral: #050505 is closer to black than to the darkest step, 950. Pick a lighter color.");
   refusal('a pin nearest white', baseOpts('#767676', ['#FEFEFE'], 'neutral'), 'no-step',
-    "neutral: #FEFEFE (L* 99.7) is closest to white (000), which is not a palette step. Use the palette's 025 or pick a darker color.");
+    "neutral: #FEFEFE is closer to white than to the lightest step, 025. Pick a darker color.");
   refusal('an OKLCH pin outside sRGB', { ...baseOpts('#0057B8', []), pins: [{ l: 0.6, c: 0.3, h: 255 }] }, 'gamut',
-    'primary: oklch(0.600 0.300 255.0) is outside sRGB; at most 0.198 chroma shows at that lightness and hue. Lower the chroma to pin it exactly.');
+    'primary: screens can’t show oklch(0.600 0.300 255.0) exactly. At this lightness and hue, chroma can be 0.198 at most. Lower it to keep the color exact.');
   // A pin on 500 inside the pivot window is accepted and replaces the role knot.
   ok(placePins(baseOpts('#0057B8', ['#5577A8'])).refusals.length === 0 && generateRamp(baseOpts('#0057B8', ['#5577A8'])).find((s) => s.num === 500)?.hex === '#5577a8',
     '#5534 accepted: #5577A8 on 500 inside the pivot is pinned there');
@@ -1693,13 +1693,13 @@ ok(autoPlaceStep(0.9) < autoPlaceStep(0.3), 'autoPlaceStep: lighter < darker');
   // The cap and a refusal reach the user with the engine's messages, led by the palette they belong to.
   const thrown = (b: unknown): string => { try { brandTheme(b as BrandInput); return ''; } catch (e) { return (e as Error).message; } };
   ok(thrown({ ...plain, primaryPins: ['#D6E6F7', '#5B9BE0', '#003B7A', '#1A2F5A'] })
-    === 'ramp: primary: 4 additional colors, and a palette takes at most 3 beside its base. Remove 1, or make one its own palette.',
+    === 'ramp: primary: 4 added colors, and a palette takes at most 3. Remove 1, or add one as its own brand color.',
     '#5534 input: a fourth primary pin is refused with the cap message');
   ok(thrown({ ...plain, brandColors: [{ name: 'accent', oklch: '#0057B8', pins: ['#00A3A1'] }] })
-    === "ramp: accent: #00A3A1 is too far from the palette's hue to place (ΔE 24.9 from the palette's own color at that lightness; the limit is 10). Add it as its own palette instead.",
+    === "ramp: accent: #00A3A1 is too different in hue from this palette (difference 24.9; the limit is 10). Add it as a brand color instead.",
     "#5534 input: a brandColors pin too far from the hue is refused, led by the entry's name");
   ok(thrown({ ...plain, neutral: { hue: 250, chroma: 0.008, anchor: '#767676', pins: ['#050505'] } })
-    === "ramp: neutral: #050505 (L* 1.4) is closest to black (999), which is not a palette step. Use the palette's 950 or pick a lighter color.",
+    === "ramp: neutral: #050505 is closer to black than to the darkest step, 950. Pick a lighter color.",
     '#5534 input: a neutral pin nearest black is refused with the engine message');
   // The schema takes the three fields (a fourth pin passes it, so the engine's message is what the user reads).
   ok(validateBrandInput(pinned).length === 0, `#5534 input: the schema accepts pins in all three places (${JSON.stringify(validateBrandInput(pinned)).slice(0, 120)})`);
@@ -11282,7 +11282,7 @@ arm: {
   for (const tempo of ['snappy', 'standard', 'relaxed'] as const) {
     const t = buildTree(brandTheme({ id: 'spin', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, motionPersonality: { tempo } } as unknown as BrandInput)).tree.prism.motion;
     ok(t.duration.spin?.$value === '{prism.motion.duration-ms.800}' && t['duration-ms']['800']?.$value === '800ms',
-      `#1670 motion (${tempo}): motion.duration.spin is one 800ms turn at every tempo (${t.duration.spin?.$value})`);
+      `#1670 motion (${tempo}): motion.duration.spin is one 800ms turn at every speed (${t.duration.spin?.$value})`);
     ok(t['duration-reduced'].spin?.$value === '{prism.motion.duration-ms.2600}' && t['duration-ms']['2600']?.$value === '2600ms',
       `#1670 motion (${tempo}): motion.duration-reduced.spin is a 2600ms slow turn — slower, not removed (${t['duration-reduced'].spin?.$value})`);
   }
@@ -15967,8 +15967,8 @@ arm: {
   // heading and body faces are read".
   const second4137 = standardToBrandInput(parseStandardDesignMd('---\nname: H\ncolors:\n  primary: "#6B3E26"\n  neutral-900: "#2A2522"\ntypography:\n  display: { fontFamily: Playfair }\n  headline: { fontFamily: Fraunces }\n  body: { fontFamily: Inter }\n---\n'));
   const w4137 = second4137.xWarnings.find((w) => w.includes("'headline'") && w.includes('Fraunces')) ?? '';
-  ok(/\bfirst heading face\b/.test(w4137) && !/only heading and body faces/.test(w4137),
-    `#4137 a second heading face is named, and the reason says only the first heading face is read (got ${JSON.stringify(second4137.xWarnings)})`);
+  ok(/\bfirst heading font\b/.test(w4137) && !/only heading and body faces/.test(w4137),
+    `#4137 a second heading face is named, and the reason says only the first heading font is read (got ${JSON.stringify(second4137.xWarnings)})`);
 }
 // (7) LEVER MANIFEST — the shared-control contract (docs/08 §4). The presentation
 // half must NOT drift from theme-schema.json (the validation half): every key
@@ -50210,7 +50210,7 @@ console.log(JSON.stringify({ gap: ended - opened, table: text.split('=== suites'
     const t = buildTree(brandTheme({ id: 'sweep', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, motionPersonality: { tempo } } as unknown as BrandInput)).tree.prism.motion;
     ok(t.duration.sweep?.$value === '{prism.motion.duration-ms.1600}' && t['duration-ms']['1600']?.$value === '1600ms'
       && t['duration-reduced'].sweep?.$value === '{prism.motion.duration-ms.2600}',
-      `#2670 call 6/7 motion (${tempo}): motion.duration.sweep is 1600ms and motion.duration-reduced.sweep 2600ms at every tempo (${t.duration.sweep?.$value} / ${t['duration-reduced'].sweep?.$value})`);
+      `#2670 call 6/7 motion (${tempo}): motion.duration.sweep is 1600ms and motion.duration-reduced.sweep 2600ms at every speed (${t.duration.sweep?.$value} / ${t['duration-reduced'].sweep?.$value})`);
   }
   const committedBrands = readdirSync(resolve(HERE, './out')).filter((f) => /^[^.]+\.tokens\.json$/.test(f)).map((f) => f.slice(0, -'.tokens.json'.length)).sort();
   const sweepMissing = committedBrands.filter((b) => {
@@ -51333,9 +51333,9 @@ arm: {
   {
     const hidden = componentDefs.filter((d) => d.figmaProperties).flatMap((d) => [...partsBuiltHidden(d)].map(([p, at]) => `${d.id} ${p} ${at.axis}=${at.values.join()}`));
     const page = readFileSync(resolve(HERE, './out/components/accordion.md'), 'utf8');
-    const rows = ['| `container/content` | slot | every member, hidden at expansion=collapsed |', '| `container/content/placeholder` | text | every member, hidden at expansion=collapsed |'];
+    const rows = ['| `container/content` | slot | every variant, hidden at expansion=collapsed |', '| `container/content/placeholder` | text | every variant, hidden at expansion=collapsed |'];
     ok(JSON.stringify(hidden) === JSON.stringify(['container/content', 'container/content/placeholder'].map((p) => `accordion ${p} expansion=collapsed`)) && rows.every((r) => page.includes(r)),
-      `#4081 accordion anatomy: the panel and its text are listed as "every member, hidden at expansion=collapsed", and no other part of any component is (${hidden.join('; ') || 'none marked'}; missing rows: ${rows.filter((r) => !page.includes(r)).join(' ') || 'none'})`);
+      `#4081 accordion anatomy: the panel and its text are listed as "every variant, hidden at expansion=collapsed", and no other part of any component is (${hidden.join('; ') || 'none marked'}; missing rows: ${rows.filter((r) => !page.includes(r)).join(' ') || 'none'})`);
     // A row's component cell is empty where the row above names it, so each row takes the last component named.
     let comp = '';
     const usage = readFileSync(resolve(HERE, '../../docs/public/reports/token-usage.md'), 'utf8').split('\n').filter((l) => /^\|.*\(\d+ of \d+\) \|$/.test(l)).map((l) => {
@@ -57318,7 +57318,7 @@ import { resolveHexAnchors } from './hex-anchors';
     ['modeAnchors.light.primary 37', { modeAnchors: { light: { primary: 37 } } }, 'modeAnchors.light.primary: 37 is not on the primary ramp'],
     ['interactivePalettes[0].anchorStep 37', { interactivePalettes: [{ name: 'accent', palette: 'teal', anchorStep: 37 }] }, 'interactivePalettes[0].anchorStep: 37 is not on the teal ramp'],
     ['modeAnchors.dark.accent 37', { interactivePalettes: [{ name: 'accent', palette: 'teal' }], modeAnchors: { dark: { accent: 37 } } }, 'modeAnchors.dark.accent: 37 is not on the teal ramp'],
-    ['modeAnchors.dark.nope', { modeAnchors: { dark: { nope: 500 } } }, "modeAnchors.dark: 'nope' is not an interactive column"],
+    ['modeAnchors.dark.nope', { modeAnchors: { dark: { nope: 500 } } }, "modeAnchors.dark: 'nope' is not a button set"],
   ];
   for (const [label, extra, want] of cases) {
     const msg = refusal(() => brandTheme({ ...base, ...extra } as unknown as BrandInput));
@@ -57434,7 +57434,7 @@ import { resolveHexAnchors } from './hex-anchors';
     writeFileSync(brief4170, '---\nid: fernway\nprimary: { l: 0.479, c: 0.078, h: 161 }\nneutral: { hue: 160, chroma: 0.006 }\nsurfaces: { light: { base: 300 } }\n---\n');
     const f = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), brief4170, '--out', join(dir, 'out-4170')], { cwd: HERE, encoding: 'utf8' });
     const ferr = f.stderr ?? '';
-    const total = Number(/❌ (\d+) mode contrast contract\(s\) failed/.exec(ferr)?.[1] ?? NaN);
+    const total = Number(/❌ (\d+) contrast checks failed/.exec(ferr)?.[1] ?? NaN);
     const listed = [...ferr.matchAll(/❌ (light|dark|hc-light|hc-dark|wireframe|[a-z-]+): (\S+) is (\d+(?:\.\d+)?):1 against (\S+), below its (\d+(?:\.\d+)?):1 floor/g)];
     const more = Number(/… and (\d+) more/.exec(ferr)?.[1] ?? 0);
     ok(f.status === 1 && total > 0 && listed.length > 0 && listed.length + more === total && listed.every((m) => Number(m[3]) < Number(m[5])),
@@ -57480,7 +57480,7 @@ import { resolveHexAnchors } from './hex-anchors';
     try { const d = parseStandardDesignMd(text); got = { sm: d.rounded.sm, prose: d.prose }; } catch (e) { got = { said: (e as Error).message }; }
     ok(got.sm === '4px' && got.prose?.trim() === 'Prose.', `#4031 a closing '---' with ${what} still ends the settings (got ${JSON.stringify(got)})`);
   }
-  ok(/frontmatter is empty/.test(said(() => parseStandardDesignMd('---\n---\n'))), `#4031 an empty front matter is reported as empty (got ${JSON.stringify(said(() => parseStandardDesignMd('---\n---\n')))})`);
+  ok(/settings block at the top is empty/.test(said(() => parseStandardDesignMd('---\n---\n'))), `#4031 an empty front matter is reported as empty (got ${JSON.stringify(said(() => parseStandardDesignMd('---\n---\n')))})`);
   const bare = said(() => standardToBrandInput(parseStandardDesignMd(std('typography:\n  body-x:\n'))));
   ok(bare.startsWith('typography.body-x: the type style is empty') && !bare.includes('Cannot read'), `#4032 an empty type style is refused by its name, with no internal error text (got ${JSON.stringify(bare)})`);
 
@@ -57697,7 +57697,7 @@ import { resolveHexAnchors } from './hex-anchors';
   const withBps = (breakpoints: number[]) => ({ ...base, layout: { breakpoints } }) as unknown as BrandInput;
   for (const [bps, at, before] of [[[0, 1024, 768], '768', '1024'], [[0, 768, 768], '768', '768'], [[0, -5, 768], '-5', '0'], [[0, 768, null], 'null', '768']] as const) {
     const msg = refusal(() => brandTheme(withBps([...bps] as number[])));
-    ok(msg.startsWith('Breakpoints must rise') && msg.includes(`${at}px follows ${before}px`),
+    ok(msg.startsWith('Each breakpoint must be wider than the one before') && msg.includes(`${at}px follows ${before}px`),
       `#3872 breakpoints [${bps.join(', ')}] are refused, naming ${at}px after ${before}px (got ${JSON.stringify(msg)})`);
   }
   // The accept side: rising floors, a fractional one among them, still build.
@@ -62706,7 +62706,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     try { return hexesOf(brandTheme(mk('pinned', { l: 0.25, c: 0.08, h: 262 }, { primaryPins: [storedOklch(rgbToOklch(hexToRgb(pin)))], ...(rs ? { rampStrength: rs } : {}) }))); }
     catch (e) { return (e as Error).message; }
   };
-  const OFF = "#6D8FCA is too far from the palette's hue to place (ΔE 10.8 from the palette's own color at that lightness; the limit is 10)";
+  const OFF = "#6D8FCA is too different in hue from this palette (difference 10.8; the limit is 10)";
   ok(pinSaid('#6d8fca').includes(OFF) && pinSaid('#6d8fca', 'classic').includes(OFF), `#5976 pins are checked against the arc: the held ramp's own step 400 is refused as off the hue, held and classic (held: ${pinSaid('#6d8fca').slice(0, 120)})`);
   const i400 = STEP_NUMS.indexOf(400);
   ok(pinSaid('#848fa2').split(' ')[i400] === '#848fa2' && pinSaid('#848fa2', 'classic').split(' ')[i400] === '#848fa2', `#5976 pins are checked against the arc: the arc's step 400 is accepted and pinned exactly, held and classic (held: ${pinSaid('#848fa2').slice(0, 160)})`);

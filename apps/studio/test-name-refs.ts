@@ -221,7 +221,7 @@ for (const s of scenarios) {
   const why = P.removeBrandColor(0);
   if (s.heldOnRemove) {
     ok(why !== null && JSON.stringify(store.brandState) === before, `${s.field}: removing acc is refused whole while it is held, the brand byte for byte (${why ?? 'it was taken'})`);
-    ok(P.removalEffects('acc').some((e) => e.includes('can’t be removed') || e.includes("can't be removed")), `${s.field}: the confirm says the held color can't be removed (${JSON.stringify(P.removalEffects('acc'))})`);
+    ok(P.removalEffects('acc').some((e) => e.includes('can’t be removed') || e.includes("can’t be removed")), `${s.field}: the confirm says the held color can't be removed (${JSON.stringify(P.removalEffects('acc'))})`);
   } else {
     ok(why === null, `${s.field}: removing acc is taken (${why ?? 'yes'})`);
     ok(resolves() === null, `${s.field}: after the removal the brand resolves (${resolves() ?? 'yes'})`);

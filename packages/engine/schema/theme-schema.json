@@ -788,7 +788,7 @@
     "componentSizes": {
       "type": "object",
       "additionalProperties": { "type": "array", "items": { "type": "string", "enum": ["x-small", "small", "medium", "large", "x-large"] }, "minItems": 1 },
-      "description": "The sizes each component keeps (DRAFT name). A map of component id to the list of sizes it keeps; a component not listed keeps every size. Medium is always kept. The other sizes of a listed component build no design-file member and leave the brand's component docs, and every size token stays. A size another component nests is kept for it (Toast's small text Button). Which sizes each component can turn off is in component-sizes.ts."
+      "description": "The sizes each component keeps. A map of component id to the list of sizes it keeps; a component not listed keeps every size. Medium is always kept. The other sizes of a listed component are not built in the design file and leave the brand's component docs, and every size token stays. A size another component nests is kept for it (Toast's small text Button). Which sizes each component can turn off is in component-sizes.ts."
     },
     "rtlComponents": {
       "type": "array",

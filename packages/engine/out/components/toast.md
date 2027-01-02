@@ -17,7 +17,7 @@ A short status message that appears over the page after something the user did, 
 
 ## Anatomy
 
-Shown on the default member: intent `neutral`.
+Shown on the default variant: intent `neutral`.
 
 1. **Container** — The toast: the inverse surface, its shadow and its corners. It is never shorter than a medium control, and holds the message on the start side and the action and close button on the end side.
 2. **Content** — The glyph and the message. It takes the width the action and close button do not.
@@ -132,7 +132,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 2 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 2 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -140,13 +140,13 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/content` | frame | every member |
-| `container/content/titleCell` | frame | every member |
-| `container/content/titleCell/title` | instance | every member |
-| `container/controls` | frame | every member |
-| `container/controls/action` | instance | every member |
-| `container/controls/close` | instance | every member |
+| `container` | frame | every variant |
+| `container/content` | frame | every variant |
+| `container/content/titleCell` | frame | every variant |
+| `container/content/titleCell/title` | instance | every variant |
+| `container/controls` | frame | every variant |
+| `container/controls/action` | instance | every variant |
+| `container/controls/close` | instance | every variant |
 | `container/content/glyphCell` | frame | intent=success |
 | `container/content/glyphCell/successGlyph` | instance | intent=success |
 
@@ -154,9 +154,9 @@ The token names and px values here are the ones the default brand settings give.
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |

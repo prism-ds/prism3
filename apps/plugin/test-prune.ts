@@ -256,7 +256,7 @@ ok(!plan.collections.includes('legacy-empty'),
 // BY-NAME MUTATION: `every` → `some` in the stranded-collection guard.
 const mixed = computePrunePlan({ ...synthInput, collections: [{ name: 'color.old', variableNames: ['refds/color/text/primary', 'my-brand/accent'], modes: modes('light') }] });
 ok(JSON.stringify(mixed.collections) === '[]',
-  `#6156 collection: a stranded collection that also holds a designer's variable is NOT offered (${JSON.stringify(mixed.collections)})`);
+  `#6156 collection: a stranded collection that also holds a designer’s variable is NOT offered (${JSON.stringify(mixed.collections)})`);
 
 // --- modes (#1570) ---
 ok(prunedModes('layout').join(',') === 'sm,lg',
@@ -294,7 +294,7 @@ const stampedModes = (p: ReturnType<typeof computePrunePlan>): string[] =>
   (p.modes.find((g) => g.collection === 'color')?.modes ?? []).map((m) => m.name);
 const stamped = computePrunePlan(stampedInput);
 ok(!stampedModes(stamped).includes('print'),
-  `mode provenance: a hand-added \`print\` mode is NOT offered once the collection carries the engine's stamp — the by-name pin, and the whole point of #1581 (offered: ${stampedModes(stamped).join(',') || 'none'})`);
+  `mode provenance: a hand-added \`print\` mode is NOT offered once the collection carries the engine’s stamp — the by-name pin, and the whole point of #1581 (offered: ${stampedModes(stamped).join(',') || 'none'})`);
 ok(stampedModes(stamped).join(',') === 'legacy-dark',
   `mode provenance: …and the stale mode the engine DID write is still offered, so the stamp narrows the arm rather than disabling it (${stampedModes(stamped).join(',') || 'none'})`);
 // The paired negatives: the SAME file with the stamp absent, and with it present-but-empty, both offer
@@ -412,15 +412,15 @@ ok(noRoot.modes.length > 0 && noRoot.styles.length > 0,
   const deadStyle = new RStyle('probe/style');
   deadStyle.remove();
   ok(/^in get_name: The style with id "S:[0-9a-f]{4}," does not exist$/.test(caught(() => deadStyle.name)),
-    `shim premise: reading .name off a removed style throws the host's error ("${caught(() => deadStyle.name)}")`);
+    `shim premise: reading .name off a removed style throws the host’s error ("${caught(() => deadStyle.name)}")`);
   const deadVar = new RVar('VariableID:9:1', 'probe/var', 'VariableCollectionId:9:0');
   deadVar.remove();
   ok(caught(() => deadVar.name) === 'in get_name: The variable with id "VariableID:9:1" does not exist',
-    `shim premise: reading .name off a removed variable throws the host's error ("${caught(() => deadVar.name)}")`);
+    `shim premise: reading .name off a removed variable throws the host’s error ("${caught(() => deadVar.name)}")`);
   const deadColl = new RColl('VariableCollectionId:9:0', 'probe');
   deadColl.remove();
   ok(caught(() => deadColl.name) === 'in get_name: The variable collection with id "VariableCollectionId:9:0" does not exist',
-    `shim premise: reading .name off a removed collection throws the host's error ("${caught(() => deadColl.name)}")`);
+    `shim premise: reading .name off a removed collection throws the host’s error ("${caught(() => deadColl.name)}")`);
 
   // Removed items are interleaved with survivors in every list, so a loop that reads a dead object on its
   // way to a live one is exercised, not only the last-item case.
@@ -461,7 +461,7 @@ ok(noRoot.modes.length > 0 && noRoot.styles.length > 0,
     `read-after-remove: the counts are 5 styles, 3 variables, 1 collection, 0 modes (got ${rafRes ? `${rafRes.styles}/${rafRes.variables}/${rafRes.collections}/${rafRes.modes}` : 'no result'})`);
   ok(rafRes?.misses.length === 0 && rafRes?.failed.length === 0, `read-after-remove: no misses and no failed removals (${rafRes ? [...rafRes.misses, ...rafRes.failed].join(', ') || 'none' : 'no result'})`);
   ok([...rafShim.liveVarNames()].sort().join(',') === 'refds/color/keep',
-    `read-after-remove: only the kept variable is live, the stale collection's went with it (${[...rafShim.liveVarNames()].sort().join(',')})`);
+    `read-after-remove: only the kept variable is live, the stale collection’s went with it (${[...rafShim.liveVarNames()].sort().join(',')})`);
   ok([...rafShim.liveCollNames()].join(',') === 'color', `read-after-remove: only the owned collection is live (${[...rafShim.liveCollNames()].join(',')})`);
   ok([...rafShim.liveStyleNames('text')].join(',') === 'display/xl,body/md'
     && [...rafShim.liveStyleNames('effect')].join(',') === 'shadow/md'
@@ -532,7 +532,7 @@ ok(liveVars.has('my-brand/foo'),
 // copy the writer claims — so the next apply writes into the mode the designer's layers resolve through.
 const liveLayout = shim.coll('layout')!;
 ok(liveLayout.modes.map((m) => m.name).join(',') === 'sm,md',
-  `executor: the shrunk collection is left holding exactly the plan's modes (${liveLayout.modes.map((m) => m.name).join(',')})`);
+  `executor: the shrunk collection is left holding exactly the plan’s modes (${liveLayout.modes.map((m) => m.name).join(',')})`);
 ok(liveLayout.modes.map((m) => m.modeId).join(',') === 'lay-xs-renamed,lay-md',
   `executor: the surviving \`sm\` is the copy \`claimModes\` claimed, by id (${liveLayout.modes.map((m) => m.modeId).join(',')}) — removing the other one is what makes the name unambiguous again`);
 ok(shim.coll('radius')!.modes.length === 1,
@@ -654,7 +654,7 @@ for (const { label, theme: t } of signatureBrands) {
 ok(swept > 100 && unrecognized.length === 0,
   `style provenance: every one of the ${swept} styles the engine plans across ${signatureBrands.map((b) => b.label).join('/')} is recognized from its own description${unrecognized.length ? ` — MISSED ${unrecognized.slice(0, 4).join('; ')}` : ''}`);
 ok(crossMatched.length === 0,
-  `style provenance: and no kind's description is recognized as another kind's${crossMatched.length ? ` — ${crossMatched.slice(0, 4).join('; ')}` : ''} — four independent namespaces, as with the groups`);
+  `style provenance: and no kind’s description is recognized as another kind's${crossMatched.length ? ` — ${crossMatched.slice(0, 4).join('; ')}` : ''} — four independent namespaces, as with the groups`);
 
 // THE COMMITTED BYTES (#1623). The sweep above reads the emitters in memory; a file the plugin already
 // applied carries whatever the committed emission said when it was applied. The #1623 sign-off moved the
@@ -706,17 +706,17 @@ for (const c of legacyStyles)
 const plannedText = textPlan.map((r) => r.name);
 const handTyped: { kind: StyleKind; description: string; why: string }[] = [
   { kind: 'grid', description: '', why: 'no description at all — the commonest hand-made style, and absent provenance is never a match' },
-  { kind: 'grid', description: 'My marketing grid — 12 columns, 24px gutter', why: 'a designer\'s own grid prose, close in subject and nothing like the template' },
-  { kind: 'grid', description: '4-column layout grid for the xs breakpoint — 16px gutter, 16px margin.', why: 'the emitter\'s OPENING clause with its closing sentence missing — a partial copy is not the template' },
+  { kind: 'grid', description: 'My marketing grid — 12 columns, 24px gutter', why: 'a designer’s own grid prose, close in subject and nothing like the template' },
+  { kind: 'grid', description: '4-column layout grid for the xs breakpoint — 16px gutter, 16px margin.', why: 'the emitter’s OPENING clause with its closing sentence missing — a partial copy is not the template' },
   { kind: 'effect', description: 'a soft glow for the hero card', why: 'hand-written effect prose' },
   { kind: 'effect', description: 'shadow for cards', why: 'starts with `shadow` and stops there — the mode clause the emitter appends is the signature' },
   { kind: 'paint', description: 'gradient for the hero banner', why: 'starts with `gradient` but carries none of the kind/stops/interpolation shape' },
-  { kind: 'text', description: 'body copy for the hero', why: 'starts with a planned group, but `copy`/`for`/`the`/`hero` are outside the plan\'s vocabulary' },
+  { kind: 'text', description: 'body copy for the hero', why: 'starts with a planned group, but `copy`/`for`/`the`/`hero` are outside the plan’s vocabulary' },
   { kind: 'text', description: 'Heading', why: 'a single capitalised word — neither the shape nor the vocabulary' },
-  { kind: 'text', description: 'Display XL Strong', why: 'the engine\'s words in a designer\'s casing — the engine writes them lowercase' },
-  { kind: 'text', description: 'label sm emphasis — use for chips', why: 'the engine\'s words, then a designer\'s own note after the dash — the tail is not the emitter\'s size / face / line-height / use template' },
+  { kind: 'text', description: 'Display XL Strong', why: 'the engine’s words in a designer’s casing — the engine writes them lowercase' },
+  { kind: 'text', description: 'label sm emphasis — use for chips', why: 'the engine’s words, then a designer’s own note after the dash — the tail is not the emitter’s size / face / line-height / use template' },
   { kind: 'grid', description: '12-column grid for marketing — wide gutters', why: 'opens like the current template and carries none of its px values or closing sentence' },
-  { kind: 'effect', description: 'Elevation for cards', why: 'opens with the current template\'s first word and carries neither the rank nor the mode clause' },
+  { kind: 'effect', description: 'Elevation for cards', why: 'opens with the current template’s first word and carries neither the rank nor the mode clause' },
 ];
 const falsePositives = handTyped.filter((c) => isEngineDescription(c.kind, c.description, c.kind === 'text' ? plannedText : emittedStyles(theme)[c.kind].map((r) => r.name)));
 for (const c of handTyped) {
@@ -877,7 +877,7 @@ const withRenamed = (keepDescriptions: boolean): PruneInput => ({
 const renamedPlan = computePrunePlan(withRenamed(true));
 const renamedGrid = renamedPlan.styles.find((g) => g.kind === 'grid');
 ok((renamedGrid?.names ?? []).includes(renamedTo),
-  `#1577 renamed: a stranded grid style the designer RENAMED out of the plan's group is offered anyway (offered ${(renamedGrid?.names ?? []).join(', ') || 'none'})`);
+  `#1577 renamed: a stranded grid style the designer RENAMED out of the plan’s group is offered anyway (offered ${(renamedGrid?.names ?? []).join(', ') || 'none'})`);
 ok((renamedGrid?.byProvenance ?? []).join(',') === `2xl,${renamedTo},xl,xs`,
   `#1577/#2467 renamed: …and all four are admitted by their descriptions — a bare grid name has no group to admit it (byProvenance: ${(renamedGrid?.byProvenance ?? []).join(', ') || 'none'})`);
 ok(!(renamedGrid?.names ?? []).includes('Grid/wide'),
@@ -902,9 +902,9 @@ const shrinkRes = await applyPrunePlan(shrinkPlan, shrinkShim as any as PruneApi
 ok(shrinkRes.misses.length === 0 && shrinkRes.modes === 4 && shrinkRes.styles === 4 && shrinkRes.variables === 4,
   `shrink: the delete removes 4 modes + 4 grid styles + 4 variables with no misses (got ${shrinkRes.modes}/${shrinkRes.styles}/${shrinkRes.variables}, misses ${shrinkRes.misses.length})`);
 ok(shrunkLayout.modes.map((m) => m.name).join(',') === twoFloat.find((p) => p.name === 'layout')!.modes.join(','),
-  `shrink: the pruned file's layout modes ARE the current config's, in order (${shrunkLayout.modes.map((m) => m.name).join('/')})`);
+  `shrink: the pruned file’s layout modes ARE the current config’s, in order (${shrunkLayout.modes.map((m) => m.name).join('/')})`);
 ok(shrinkShim.gridStyles.filter((s) => !s.removed).map((s) => s.name).join(',') === twoGrid.map((r) => r.name).join(','),
-  `shrink: and its grid styles ARE the current config's (${shrinkShim.gridStyles.filter((s) => !s.removed).map((s) => s.name).join(', ')})`);
+  `shrink: and its grid styles ARE the current config’s (${shrinkShim.gridStyles.filter((s) => !s.removed).map((s) => s.name).join(', ')})`);
 // The acceptance criterion, stated as the detector's own idempotence: pruning a pruned file finds nothing.
 const afterVarNames = new Map<string, string[]>();
 for (const c of shrinkShim.collections) afterVarNames.set(c.id, []);
@@ -941,7 +941,7 @@ ok(prunePlanCount(rescan) === 0,
     stampShim as any as PruneApi,
   );
   ok(stampRes.modes === 3 && layout.getSharedPluginData('prism3', 'modes:planned') === '["sm","md","xl","2xl"]',
-    `planned-modes record: pruning xs/lg drops them from layout's record (${layout.getSharedPluginData('prism3', 'modes:planned')})`);
+    `planned-modes record: pruning xs/lg drops them from layout’s record (${layout.getSharedPluginData('prism3', 'modes:planned')})`);
   ok(unstamped.getSharedPluginData('prism3', 'modes:planned') === '',
     `planned-modes record: a collection with no record gets none written by a prune ("${unstamped.getSharedPluginData('prism3', 'modes:planned')}")`);
 }
@@ -1021,20 +1021,20 @@ console.log('\n#3697 R6 — each removal tried, running counts, the confirm guar
   const plannedStyles = { ...none, text: ['body/md', 'body/lg/strong', 'display/xl'], effect: ['shadow/md'] };
   const offered = (styles: Partial<FileStyles>): string[] => orphanStyles({ ...none, ...styles }, plannedStyles).flatMap((g) => g.names);
   const hand = offered({ text: ['body/legal', { name: 'body/fine print', description: 'Legal copy under the form' }], effect: [{ name: 'shadow/promo card', description: '' }] });
-  ok(hand.length === 0, `#6010 no sign: a designer's own styles in Prism3's folders are never listed (${JSON.stringify(hand)})`);
+  ok(hand.length === 0, `#6010 no sign: a designer’s own styles in Prism3's folders are never listed (${JSON.stringify(hand)})`);
   const marked = offered({ text: [{ name: 'body/2xl', owned: true, description: 'Reworded by hand' }], effect: [{ name: 'shadow/2xl', owned: true }] });
   ok(JSON.stringify(marked) === JSON.stringify(['body/2xl', 'shadow/2xl']), `#6010 mark: a stale style with Prism3's mark is listed, whatever its description says now (${JSON.stringify(marked)})`);
   const old = offered({ text: [{ name: 'display/3xl/emphasis', description: 'display 3xl emphasis' }, { name: 'display/4xl/strong', description: 'display 4xl strong — 48→112px Clash Display, tight line-height, for hero headlines.' },
     { name: 'body/note', description: 'body note — use it under charts' }] });
-  ok(JSON.stringify(old) === JSON.stringify(['display/3xl/emphasis', 'display/4xl/strong']), `#6010 before the mark: a dropped rung with no mark is known by the description Prism3 wrote, and a designer's own words are not (${JSON.stringify(old)})`);
+  ok(JSON.stringify(old) === JSON.stringify(['display/3xl/emphasis', 'display/4xl/strong']), `#6010 before the mark: a dropped rung with no mark is known by the description Prism3 wrote, and a designer’s own words are not (${JSON.stringify(old)})`);
   const twin = offered({ text: [{ name: 'body/2xl', owned: true }, { name: 'body/2xl', description: 'mine' }] });
-  ok(twin.length === 0, `#6010 same name: a stale style is not listed while a designer's style has its name, since the delete is by name (${JSON.stringify(twin)})`);
+  ok(twin.length === 0, `#6010 same name: a stale style is not listed while a designer’s style has its name, since the delete is by name (${JSON.stringify(twin)})`);
   const used = computePrunePlan({ collections: [], plannedVariables: [], plannedCollections: [], plannedModes: [], root: 'refds', plannedStyles,
     styles: { ...none, text: [{ name: 'body/2xl', owned: true, usedBy: ['Title', 'Lead', 'Note', 'Caption'] }, { name: 'body/3xl', owned: true, usedBy: [] }, { name: 'body/4xl', owned: true, usedBy: null }] } });
   ok(JSON.stringify(used.styles.flatMap((g) => g.names)) === JSON.stringify(['body/3xl']) && JSON.stringify(used.keptStyles?.map((k) => k.name)) === JSON.stringify(['body/2xl', 'body/4xl']),
-    `#6010 in use: a stale style layers use is kept, as is one whose use can't be read; the unused one is offered (${JSON.stringify(used.styles)}, kept ${JSON.stringify(used.keptStyles)})`);
+    `#6010 in use: a stale style layers use is kept, as is one whose use can’t be read; the unused one is offered (${JSON.stringify(used.styles)}, kept ${JSON.stringify(used.keptStyles)})`);
   const said = prunePreviewSummary(used);
-  ok(said.includes('Kept the text style body/2xl — 4 layers still use it (Title, Lead, Note…).') && said.includes("Kept the text style body/4xl — Figma couldn't say whether layers use it."),
+  ok(said.includes('Kept the text style body/2xl — 4 layers still use it (Title, Lead, Note…).') && said.includes("Kept the text style body/4xl — Figma couldn’t say whether layers use it."),
     `#6010 in use, said: each kept style is named with its layers ("${said}")`);
 }
 
@@ -1047,13 +1047,13 @@ console.log('\n#3697 R6 — each removal tried, running counts, the confirm guar
   const none = { text: [], effect: [], paint: [], grid: [] };
   const got = orphanStyles({ ...none, text: [{ name: 'body/md (Prism3)' }, { name: 'body/md' }, { name: 'body/md (Prism3) (Prism3)' }, { name: 'body/zz (Prism3)', owned: true }] }, { ...none, text: ['body/md'] });
   ok(JSON.stringify(got) === JSON.stringify([{ kind: 'text', names: ['body/zz (Prism3)'], byProvenance: [] }]),
-    `#3860 orphanStyles spares a renamed style: \`body/md (Prism3)\`, twice-renamed too, is the plan's; \`body/zz (Prism3)\` is still offered (${JSON.stringify(got)})`);
+    `#3860 orphanStyles spares a renamed style: \`body/md (Prism3)\`, twice-renamed too, is the plan’s; \`body/zz (Prism3)\` is still offered (${JSON.stringify(got)})`);
   const plan = computePrunePlan({
     collections: [{ name: 'core', variableNames: ['refds/core/palette/white', 'refds/core/palette/white (Prism3)', 'refds/core/palette/zz (Prism3)'], modes: [] }],
     styles: none, plannedVariables: ['refds/core/palette/white'], plannedCollections: ['core'], plannedStyles: none, plannedModes: [], root: 'refds',
   });
   ok(JSON.stringify(plan.variables) === JSON.stringify([{ collection: 'core', names: ['refds/core/palette/zz (Prism3)'] }]),
-    `#3869 computePrunePlan spares a renamed variable: \`…/white (Prism3)\` is the plan's; \`…/zz (Prism3)\` is still offered (${JSON.stringify(plan.variables)})`);
+    `#3869 computePrunePlan spares a renamed variable: \`…/white (Prism3)\` is the plan’s; \`…/zz (Prism3)\` is still offered (${JSON.stringify(plan.variables)})`);
   ok(JSON.stringify(unlessRenamedPlanned(['a (Prism3)', 'b', 'a (Prism3)x'], ['a', 'b'])) === JSON.stringify(['b', 'a (Prism3)x']),
     '#3869 unlessRenamedPlanned strips trailing suffixes only, and leaves an unsuffixed name to the caller');
 }
@@ -1083,7 +1083,7 @@ console.log('\n#3697 R6 — each removal tried, running counts, the confirm guar
   is('style=text/body/lg/shared', { w: 'published' }, '#6140 why/published: a published style may be used in other files');
   is('col=color', { w: 'unchecked' }, '#6415 why/variables: a variable\'s name is no proof Prism3 made it');
   is('col=old', { w: 'published' }, '#6140 why/collection: a published collection may be used in other files');
-  is('mode=color/Night', { w: 'unchecked' }, '#6140 why/mode: a mode\'s recorded id is no proof, since it survives a rename');
+  is('mode=color/Night', { w: 'unchecked' }, '#6140 why/mode: a mode’s recorded id is no proof, since it survives a rename');
   is('mode=space/xs', { w: 'published' }, '#6140 why/published mode: one in a published collection may be used in other files');
 }
 

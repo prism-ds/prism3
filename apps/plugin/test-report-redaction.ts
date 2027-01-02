@@ -143,7 +143,7 @@ const leaked = (text: string): string[] => Object.values(AUTHORED).filter((w) =>
 
 /* ── 1. Apply Theme, with the licensed typeface not installed ─────────────────────────────────────────────────────── */
 
-console.log('Report a problem over the plugin\'s own lines (#3697 H4)\n');
+console.log('Report a problem over the plugin’s own lines (#3697 H4)\n');
 {
   // Every face the brand's text styles ask for, less the licensed family: the file has the other faces installed.
   const faces = [...new Map(themePlans(BRAND).textPlan.map((r) => [`${r.fontFamilyPrimary}|${r.fontStyle}`, { family: r.fontFamilyPrimary, style: r.fontStyle }])).values()];
@@ -155,7 +155,7 @@ console.log('Report a problem over the plugin\'s own lines (#3697 H4)\n');
   const text = report('Apply Theme', posted);
   const l = leaked(text);
   ok(l.length === 0 && text.includes('[brand]'),
-    `#3697 H4 a missing licensed typeface: no brand string survives the report of the apply's own lines${l.length ? ` — LEAKED ${l.join(', ')}` : ''}`);
+    `#3697 H4 a missing licensed typeface: no brand string survives the report of the apply’s own lines${l.length ? ` — LEAKED ${l.join(', ')}` : ''}`);
 }
 
 /* ── 2. Apply Theme that throws: the host's message ────────────────────────────────────────────────────────────────── */
@@ -212,7 +212,7 @@ const thrown = (name: string, posted: readonly Posted[], line: string | undefine
   ok(line === want, `#3702 D3703.1 B ${name}: the drawer line keeps the host's message, its class in front (${JSON.stringify(line)})`);
   const text = report(name, posted);
   ok(!/Checkout Hero|Unannounced|get_name/.test(text) && text.includes(`  - ${reported}`),
-    `#3702 ${name}: the report keeps the error's class, not the host's message (${JSON.stringify(text.split('\n').filter((l) => l.startsWith('  - ')))})`);
+    `#3702 ${name}: the report keeps the error’s class, not the host's message (${JSON.stringify(text.split('\n').filter((l) => l.startsWith('  - ')))})`);
 };
 const A = main.ACTIONS as unknown as Record<string, (...a: unknown[]) => Promise<void>>;
 const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
@@ -268,11 +268,11 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
   for (const [v, w] of kept) v.setValueForMode = w;
   const line = applied[0]?.lines?.find((l) => l.includes('variable writes refused by Figma'));
   ok(applied.length === 1 && !!line && line.endsWith(`: ${HOST_SECRET.slice(0, 60)})`),
-    `#3702 premise and D3703.1 B a refused variable write: the drawer line keeps the host's reason (${JSON.stringify(line)})`);
+    `#3702 premise and D3703.1 B a refused variable write: the drawer line keeps the host’s reason (${JSON.stringify(line)})`);
   const text = report('Apply Theme', applied);
   const out = text.split('\n').find((l) => l.includes('variable writes refused by Figma')) ?? '';
   ok(!/Checkout Hero|Unannounced|get_name/.test(text) && /^ {2}- ⚠ \d+ variable writes refused by Figma \([^:()]+\)$/.test(out),
-    `#3702 a refused variable write: the report keeps the variable's name, not the host's reason (${JSON.stringify(out)})`);
+    `#3702 a refused variable write: the report keeps the variable's name, not the host’s reason (${JSON.stringify(out)})`);
 }
 
 /* ── 9b. #3702 review: host messages `reduceFailure` cut short of the end ──────────────────────────────────────────── */
@@ -454,41 +454,41 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['agent-dispatch.ts', 'loadError =', 'data', 'the agent census read'],
   ['agent-dispatch.ts', 'unreadable =', 'data', 'the agent census read'],
   ['agent-dispatch.ts', "'handler-threw'", 'data', 'the agent mailbox result'],
-  ['agent-link.ts', 'JSON.parse(raw)', 'data', "the agent link's inbox error, not Activity"],
+  ['agent-link.ts', 'JSON.parse(raw)', 'data', "the agent link’s inbox error, not Activity"],
   ['agent-reads.ts', 'const errText', 'data', "agent reads' `unreadable`"],
-  ['size-usage.ts', 'const errText', 'data', "size-usage's `unreadable`, read by the agent alone (#5556)"],
+  ['size-usage.ts', 'const errText', 'data', "size-usage’s `unreadable`, read by the agent alone (#5556)"],
   ['agent-write-guard.ts', 'const errText', 'data', "the node writes' `refused` and their handler-threw message, agent data only (#5316)"],
   ['agent-writes.ts', 'const errText', 'data', "set-properties' `refused` details, agent data only (#5316)"],
   ['build-deps.ts', 'DependencyBuildError', 'data', 'thrown, and posted by main.ts and update-apply.ts with failureDetail'],
-  ['brand-def.ts', 'try { brandTheme(input)', 'engine', "why a saved brand can't be used (#6076): it goes to the verdict's causes, never its lines"],
-  ['canvas-furniture.ts', 'furniture:', 'data', "prune's failed list: the summary prints its count; the names go to sink.data"],
+  ['brand-def.ts', 'try { brandTheme(input)', 'engine', "why a saved brand can't be used (#6076): it goes to the verdict’s causes, never its lines"],
+  ['canvas-furniture.ts', 'furniture:', 'data', "prune’s failed list: the summary prints its count; the names go to sink.data"],
   ['dev-commands.ts', 'run-code:', 'data', 'a dev-only command, answered to the agent'],
   ['host-detail.ts', 'e instanceof Error ? e.message', 'helper', 'failureDetail itself'],
   ['main.ts', "status: 'failed', message:", 'data', 'page headers: the line says "Figma refused the write"; the message goes to sink.data'],
   ['main.ts', 'threw: (e as Error)', 'data', 'sink.data'],
   ['main.ts', '[(e as Error)?.message ?? String(e), ...(partial', 'data', 'causes'],
-  ['main.ts', 'setQueued(queueRoot()', 'data', "add-queue's error, which the panel ignores"],
-  ['main.ts', "type: 'file-sets'", 'data', "Update file's read error, not Activity"],
-  ['main.ts', "type: 'file-due'", 'data', "Update file's read error, not Activity"],
+  ['main.ts', 'setQueued(queueRoot()', 'data', "add-queue’s error, which the panel ignores"],
+  ['main.ts', "type: 'file-sets'", 'data', "Update file’s read error, not Activity"],
+  ['main.ts', "type: 'file-due'", 'data', "Update file’s read error, not Activity"],
   ['main.ts', 'if (e !== OVER) answer(', 'data', "Docs' own state (#4882), which no screen reads yet, not Activity"],
-  ['main.ts', "type: 'style-guide-catalog'", 'data', "the Style guides page's catalog error, not Activity"],
-  ['main.ts', "type: 'scan-error'", 'data', "Start's scan error (#2075 S2), on Start's own line, not Activity"],
-  ['main.ts', "type: 'layer-scan-error'", 'data', "the layer scan's error (#5563), which no screen reads yet, not Activity"],
-  ['main.ts', 'e instanceof UnrecognizedPersistedInputError ? e.message', 'engine', "the engine's refusal sentence; a host throw posts failureDetail"],
-  ['main.ts', "type: 'panels-clean-result'", 'data', "Clean up's panel tab, not Activity"],
+  ['main.ts', "type: 'style-guide-catalog'", 'data', "the Style guides page’s catalog error, not Activity"],
+  ['main.ts', "type: 'scan-error'", 'data', "Start’s scan error (#2075 S2), on Start’s own line, not Activity"],
+  ['main.ts', "type: 'layer-scan-error'", 'data', "the layer scan’s error (#5563), which no screen reads yet, not Activity"],
+  ['main.ts', 'e instanceof UnrecognizedPersistedInputError ? e.message', 'engine', "the engine’s refusal sentence; a host throw posts failureDetail"],
+  ['main.ts', "type: 'panels-clean-result'", 'data', "Clean up’s panel tab, not Activity"],
   ['main.ts', 'planOverride(stored, changes)', 'data', 'sink.data; the refusal line is fixed text'],
-  ['main.ts', "type: 'updates-off'", 'data', "Update file's updates-off error, not Activity"],
+  ['main.ts', "type: 'updates-off'", 'data', "Update file’s updates-off error, not Activity"],
   ['main.ts', "type: 'doc-settings'", 'data', "Docs' settings error, not Activity"],
   // The whole file: the MCP paste runtime inside `use_figma`, whose results go to the MCP caller, never the panel.
   ['mcp-steps.ts', '', 'data', 'the MCP paste runtime: results go to the MCP caller, never the panel'],
-  ['persist-figma.ts', 'e instanceof UnrecognizedPersistedInputError ? e.message', 'engine', "the bar Reset's read: the engine's refusal sentence, in `saved-input`'s error, which the panel does not show; a host throw posts failureDetail"],
-  ['panel-census.ts', 'misses.push(', 'data', "Clean up's panel tab, not Activity"],
+  ['persist-figma.ts', 'e instanceof UnrecognizedPersistedInputError ? e.message', 'engine', "the bar Reset’s read: the engine’s refusal sentence, in `saved-input`'s error, which the panel does not show; a host throw posts failureDetail"],
+  ['panel-census.ts', 'misses.push(', 'data', "Clean up’s panel tab, not Activity"],
   ['preload-fonts.ts', "'load failed'", 'data', 'the apply line names the face only'],
-  ['prune-figma.ts', 'counts.failed.push', 'data', "prune's failed list: the summary prints its count; the names go to sink.data"],
-  ['theme-ports.ts', '/Limited to (\\d+) modes?/i.exec(', 'data', "the mode probe's cap: only the number it parses is kept, posted as the refusal's count and agent data"],
-  ['update-plan.ts', 'partRenames(defId, ledger)', 'engine', "the engine's rename refusal"],
-  ['update-plan.ts', 'String((err as Error).message)', 'engine', "the engine's coordinate refusal"],
-  ['update-plan.ts', 'WHY.contradicts(', 'engine', "the engine's property-plan refusal"],
+  ['prune-figma.ts', 'counts.failed.push', 'data', "prune’s failed list: the summary prints its count; the names go to sink.data"],
+  ['theme-ports.ts', '/Limited to (\\d+) modes?/i.exec(', 'data', "the mode probe’s cap: only the number it parses is kept, posted as the refusal’s count and agent data"],
+  ['update-plan.ts', 'partRenames(defId, ledger)', 'engine', "the engine’s rename refusal"],
+  ['update-plan.ts', 'String((err as Error).message)', 'engine', "the engine’s coordinate refusal"],
+  ['update-plan.ts', 'WHY.contradicts(', 'engine', "the engine’s property-plan refusal"],
   ['write-components.ts', 'm !== undefined && m !== null ? String(m) : String(err)', 'helper', '`refusalOf`, posted after `errorClass(err)` in the font misses'],
   ['write-figma.ts', "'setValueForMode refused the write'", 'data', 'cut by its own rule: `variable writes refused by Figma (` (#3702)'],
   ['write-text-styles.ts', "'setValueForMode refused the write'", 'data', '`cutRefused`, read only by mcp-steps.ts'],

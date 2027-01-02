@@ -17,7 +17,7 @@ The shared keyboard-focus indicator: a stroke drawn outside its host's bounds, s
 
 ## Anatomy
 
-Shown on the default member: surface `default`, offset `control`.
+Shown on the default variant: surface `default`, offset `control`.
 
 1. **Ring** — The ring itself, drawn outside its host's edge at the host's size plus its offset, so it takes no space in the host's layout.
 
@@ -90,7 +90,7 @@ The ring carries no text of its own. The accessible name and any message shown o
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 2 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 2 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -98,15 +98,15 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `ring` | frame | every member |
+| `ring` | frame | every variant |
 
 ### Spacing and size
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |

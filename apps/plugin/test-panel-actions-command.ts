@@ -147,29 +147,29 @@ const fileData = (): string => JSON.stringify([...[...shared].filter(([k]) => !k
 // The table keys the host's two collections give (`catalogFor`): kind, collection id, and the table's group.
 const KEYS = ['color|C:ramp|ramp', 'color|C:alt|alt/text'];
 /** `saveDocs`' refusal, typed from its words, with the host's reason in it. */
-const DOCS_REFUSED = "Couldn't save the Docs settings in this file (this file is read-only). Check you can edit this file, then try again.";
+const DOCS_REFUSED = "Couldn’t save the Docs settings in this file (this file is read-only). Check you can edit this file, then try again.";
 await toMain({ type: 'ui-ready' });
 await toMain({ type: 'agent-link', on: true });
 
 /* ── add-queue ───────────────────────────────────────────────────────────────────────────────────────────── */
-section('add-queue — Components\' boxes and Update file\'s Remove');
+section('add-queue — Components\' boxes and Update file’s Remove');
 {
   notices.length = 0; buttons.length = 0;
   const r = await agent('add-queue', { ids: ['tag', 'badge'], on: true });
   const added = { notices: notices.splice(0), buttons: buttons.splice(0) };
   ok(same(added, { notices: [ADD_NOTICE], buttons: [ADD_NOTICE_ACTION] }),
-    `queue/notice: the agent's add shows the panel's add notice, "Added for the next file update." with View updates (${JSON.stringify(added)})`);
+    `queue/notice: the agent’s add shows the panel’s add notice, "Added for the next file update." with View updates (${JSON.stringify(added)})`);
   const told = posted.some((m) => m.type === 'add-queue' && same(m.queued, ['tag', 'badge']));
   ok(verdictOf(r)?.type === 'add-queue' && same(verdictOf(r)?.queued, ['tag', 'badge']) && same(readQueue(root as never).sort(), ['badge', 'tag']) && told,
-    `queue/agent: add-queue adds tag and badge; its verdict and the file's queue say so, and the panel is told (${JSON.stringify({ verdict: verdictOf(r), file: readQueue(root as never), told })})`);
+    `queue/agent: add-queue adds tag and badge; its verdict and the file’s queue say so, and the panel is told (${JSON.stringify({ verdict: verdictOf(r), file: readQueue(root as never), told })})`);
   posted.length = 0;
   await toMain({ type: 'add-queue', ids: ['badge'], on: false });
   const panel = posted.find((m) => m.type === 'add-queue');
   notices.length = 0;
   const r2 = await agent('add-queue', { ids: ['tag'], on: false });
-  ok(notices.length === 0, `queue/notice: the agent's remove shows no notice (${JSON.stringify(notices)})`);
+  ok(notices.length === 0, `queue/notice: the agent’s remove shows no notice (${JSON.stringify(notices)})`);
   ok(same(panel?.queued, ['tag']) && same(verdictOf(r2)?.queued, []) && readQueue(root as never).length === 0,
-    `queue/panel: the panel's remove of badge leaves tag; the agent's remove of tag leaves none (${JSON.stringify({ panel: panel?.queued, agent: verdictOf(r2)?.queued, file: readQueue(root as never) })})`);
+    `queue/panel: the panel’s remove of badge leaves tag; the agent’s remove of tag leaves none (${JSON.stringify({ panel: panel?.queued, agent: verdictOf(r2)?.queued, file: readQueue(root as never) })})`);
   const before = fileData();
   const bad = await agent('add-queue', { ids: 'tag', on: true });
   ok(bad?.ok === false && bad?.error?.code === 'bad-args' && bad?.error?.message === 'add-queue needs args.ids: one or more component def ids' && fileData() === before,
@@ -181,7 +181,7 @@ section('add-queue — Components\' boxes and Update file\'s Remove');
   const shut = await agent('add-queue', { ids: ['tag'], on: true });
   refuse = null;
   ok(shut?.ok === false && verdictOf(shut)?.error === READ_ONLY && readQueue(root as never).length === 0 && fileData() === before && notices.length === 0,
-    `queue/refused: a write the file refuses fails the command with the host's words, nothing written, no notice (${JSON.stringify({ ok: shut?.ok, verdict: verdictOf(shut), notices })})`);
+    `queue/refused: a write the file refuses fails the command with the host’s words, nothing written, no notice (${JSON.stringify({ ok: shut?.ok, verdict: verdictOf(shut), notices })})`);
 }
 
 /* ── panels-add ──────────────────────────────────────────────────────────────────────────────────────────── */
@@ -202,14 +202,14 @@ section('panels-add — Docs › Usage panels\' add');
   await toMain({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } });
   await toMain({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null }, add: 'new' });
   const panelRecord = rawDocs();
-  ok(readDocSettings(root as never).panels === true && panelRecord === agentRecord, `panels/panel: the panel's add stores the record the agent's did (${panelRecord})`);
+  ok(readDocSettings(root as never).panels === true && panelRecord === agentRecord, `panels/panel: the panel’s add stores the record the agent’s did (${panelRecord})`);
   await toMain({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } });
   const before = fileData();
   refuse = /docSettings/; notices.length = 0;
   const shut = await agent('panels-add', {});
   refuse = null;
   ok(shut?.ok === false && verdictOf(shut)?.error === DOCS_REFUSED && fileData() === before && notices.length === 0,
-    `panels/refused: a write the file refuses fails the command in the panel's words, nothing saved, no notice (${JSON.stringify({ ok: shut?.ok, error: verdictOf(shut)?.error, notices })})`);
+    `panels/refused: a write the file refuses fails the command in the panel’s words, nothing saved, no notice (${JSON.stringify({ ok: shut?.ok, error: verdictOf(shut)?.error, notices })})`);
 }
 
 /* ── style-guide-select ──────────────────────────────────────────────────────────────────────────────────── */
@@ -239,7 +239,7 @@ section('style-guide-select — Docs › Style guides\' selection and add');
   const shut = await agent('style-guide-select', { tables: [KEYS[0]], add: true });
   refuse = null;
   ok(shut?.ok === false && verdictOf(shut)?.error === DOCS_REFUSED && fileData() === before && notices.length === 0,
-    `guides/refused: a write the file refuses fails the command in the panel's words, nothing saved, no notice (${JSON.stringify({ ok: shut?.ok, error: verdictOf(shut)?.error, notices })})`);
+    `guides/refused: a write the file refuses fails the command in the panel’s words, nothing saved, no notice (${JSON.stringify({ ok: shut?.ok, error: verdictOf(shut)?.error, notices })})`);
 }
 
 /* ── #5410, #5402: the choice, and what update-file lists and draws ── */
@@ -266,11 +266,11 @@ section('style guides\' choice — the panel and the agent give one answer (#541
     seen[c] = { panel: await panelLists(), agent: await agentLists(), choice: rec.choice, list: rec.list, same: rawDocs() === byAgent, ok: verdictOf(r)?.type === 'doc-settings' };
   }
   ok(same(seen, Object.fromEntries((['all', 'none', 'chosen'] as const).map((c) => [c, { panel: WANT[c], agent: WANT[c], choice: c, list: [KEYS[1]], same: true, ok: true }]))),
-    `#5410 choice/agent, #5402 guides/listed: All lists both tables, None none and Chosen the one kept, on the panel's Queue and in update-file alike, the list kept throughout (${JSON.stringify(seen)})`);
+    `#5410 choice/agent, #5402 guides/listed: All lists both tables, None none and Chosen the one kept, on the panel’s Queue and in update-file alike, the list kept throughout (${JSON.stringify(seen)})`);
   const dry = (await agent('update-file', {}))?.result?.data?.updateFile;
   const run = await agent('update-file', { confirm: true, previewHash: dry?.previewHash });
   ok(same(run?.result?.data?.styleGuide?.tables?.map((t: any) => t.key), [KEYS[1]]) && verdictOf(run)?.type === 'component-update-result',
-    `#5402 guides/drawn: the confirm runs the style guide over the table the check listed, and its verdict is still the update's (${JSON.stringify({ tables: run?.result?.data?.styleGuide?.tables, verdict: verdictOf(run)?.type, error: run?.error })})`);
+    `#5402 guides/drawn: the confirm runs the style guide over the table the check listed, and its verdict is still the update’s (${JSON.stringify({ tables: run?.result?.data?.styleGuide?.tables, verdict: verdictOf(run)?.type, error: run?.error })})`);
   ok(run?.ok === false && same(await panelLists(), [KEYS[1]]), `#5402 guides/failed: this file has no cells to draw with, so the command fails and the table stays listed (${run?.ok})`);
   const before = fileData();
   const none = await agent('style-guide-select', { choice: 'none', add: true });
@@ -319,12 +319,12 @@ section('style-guide — tables the file\'s choice leaves out are refused (#5410
   posted.length = 0; await toMain({ type: 'style-guide', options: { tables: [KEYS[0]] } });
   await until(() => posted.some((m) => m.type === 'style-guide-result'));
   const panel = posted.find((m) => m.type === 'style-guide-tables')?.tables?.map((t: any) => t.key);
-  ok(same(all, KEYS) && same(panel, [KEYS[0]]), `#5410 draw/all: All draws every table, and the panel's own draw isn't refused (${JSON.stringify([all, panel])})`);
+  ok(same(all, KEYS) && same(panel, [KEYS[0]]), `#5410 draw/all: All draws every table, and the panel’s own draw isn’t refused (${JSON.stringify([all, panel])})`);
   if (was === undefined) delete host.saveVersionHistoryAsync; else host.saveVersionHistoryAsync = was;
 }
 
 /* ── updates-off and apply-theme: the same entries in the action table ───────────────────────────────────── */
-section('updates-off and apply-theme — the panel\'s entries in the action table');
+section('updates-off and apply-theme — the panel’s entries in the action table');
 {
   const actions = main.ACTIONS as unknown as Record<string, (...a: any[]) => Promise<void>>;
   const calls: { name: string; args: unknown[] }[] = [];
@@ -373,7 +373,7 @@ section('updates-off — the real write, its run guard and its run notice');
   const markOn = mark();
   const back = await agent('updates-off', { def: 'tag', off: false });
   ok(markOn === 'designer' && verdictOf(on)?.ok === true && verdictOf(on)?.off === true && mark() === '' && verdictOf(back)?.ok === true && verdictOf(back)?.off === false,
-    `off/real: the agent turns tag's updates off, then back on, and the set's own mark reads designer, then nothing (${JSON.stringify({ markOn, after: mark(), on: verdictOf(on), back: verdictOf(back) })})`);
+    `off/real: the agent turns tag’s updates off, then back on, and the set's own mark reads designer, then nothing (${JSON.stringify({ markOn, after: mark(), on: verdictOf(on), back: verdictOf(back) })})`);
 
   // A PANEL WRITE HOLDS THE FILE: the agent's updates-off is refused busy in the guard's words, and writes nothing.
   holdPages();
@@ -388,9 +388,9 @@ section('updates-off — the real write, its run guard and its run notice');
   release();
   await drain();
   ok(r?.ok === false && r?.error?.code === 'busy' && r?.error?.message === BUSY && during === '',
-    `off/held by the panel: an agent's updates-off while the panel's holds the file is refused busy, nothing written (${JSON.stringify({ error: r?.error, during })})`);
+    `off/held by the panel: an agent's updates-off while the panel’s holds the file is refused busy, nothing written (${JSON.stringify({ error: r?.error, during })})`);
   ok(second?.code === 'busy' && second?.cmd === 'build-components' && second?.agent === false && second?.message === BUSY && mark() === 'designer',
-    `off/held by the panel: the panel's second click is refused too, and the first one's write lands once released (${JSON.stringify({ second, mark: mark() })})`);
+    `off/held by the panel: the panel’s second click is refused too, and the first one’s write lands once released (${JSON.stringify({ second, mark: mark() })})`);
 
   // AN AGENT WRITE HOLDS THE FILE: it is announced (the run notice and agent-started's busy mark), and the panel's own
   // message is refused while it runs.
@@ -408,9 +408,9 @@ section('updates-off — the real write, its run guard and its run notice');
   await until(() => posted.some((m) => m?.type === 'agent-result' && m.result?.id === c.id));
   const done = posted.find((m) => m?.type === 'agent-result' && m.result?.id === c.id)?.result;
   ok(started?.busy === true && told[0] === RUN_LINE,
-    `off/announced: the agent's updates-off is announced: agent-started carries busy, and the run notice reads "${RUN_LINE}" (${JSON.stringify({ started, told })})`);
+    `off/announced: the agent’s updates-off is announced: agent-started carries busy, and the run notice reads "${RUN_LINE}" (${JSON.stringify({ started, told })})`);
   ok(panelRefused?.code === 'busy' && panelRefused?.message === BUSY && done?.ok === true && mark() === '',
-    `off/held by the agent: the panel's updates-off while the agent's holds the file is refused busy; the agent's write lands (${JSON.stringify({ panelRefused, done: verdictOf(done), mark: mark() })})`);
+    `off/held by the agent: the panel’s updates-off while the agent’s holds the file is refused busy; the agent’s write lands (${JSON.stringify({ panelRefused, done: verdictOf(done), mark: mark() })})`);
 
   (root as Record<string, unknown>).findAllWithCriteria = savedFind;
   root.children = savedKids;
@@ -421,7 +421,7 @@ section('updates-off — the real write, its run guard and its run notice');
 // back under them, and the real `applyTheme` (`main.ts` → `runApplyTheme`) takes them. A choice whose renamed name is
 // taken is refused again with `data.chosen`, the choices already used, as the panel's refusal carries them. Every key
 // and name is a literal typed here, from `collision-choice.ts`'s format, so neither side is the other's oracle.
-section('apply-theme — collisions, keyed by the refusal\'s own data, through the real Apply Theme');
+section('apply-theme — collisions, keyed by the refusal’s own data, through the real Apply Theme');
 {
   const f = new FileShim();
   const col = f.createVariableCollection('color');
@@ -511,7 +511,7 @@ section('panels-clean of tables — an agent removes only tables nobody changed,
     await until(() => posted.some((m) => m.type === 'style-guide-catalog'));
     const { removable: offered, edited: listed0 } = posted.find((m) => m.type === 'style-guide-catalog')?.catalog ?? {};
     // (mutation: the edited ones left out of the catalog → `tables/edited`)
-    ok(same(listed0, [{ id: 'T:2', name: 'Style guide — Alt text' }, { id: 'T:3', name: 'Style guide — Copy' }]), `Q-HE7 tables/edited: and Clean up's tab is told the edited one and the copy, apart (${JSON.stringify(listed0)})`);
+    ok(same(listed0, [{ id: 'T:2', name: 'Style guide — Alt text' }, { id: 'T:3', name: 'Style guide — Copy' }]), `Q-HE7 tables/edited: and Clean up’s tab is told the edited one and the copy, apart (${JSON.stringify(listed0)})`);
     const count = await agent('panels-clean', { of: 'tables' });
     const v = verdictOf(count);
     ok(same(offered, [{ id: 'T:1', name: 'Style guide — Ramp' }]) && v?.drawn === 3 && v?.removable === 1 && same(v?.sets, [{ set: 'T:1', name: 'Style guide — Ramp', n: 1 }]) && here().length === 3,
@@ -528,7 +528,7 @@ section('panels-clean of tables — an agent removes only tables nobody changed,
     const made = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: 'abcdef01' });
     const panelsHash = await hashOf({});
     const other = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: panelsHash });
-    ok(none?.error?.code === 'bad-args' && /^nothing was removed: that previewHash isn't one a count in this window has given/.test(verdictOf(made)?.error ?? '') && !!panelsHash && other?.ok === false && here().length === 3 && saved.length === 0,
+    ok(none?.error?.code === 'bad-args' && /^nothing was removed: that previewHash isn’t one a count in this window has given/.test(verdictOf(made)?.error ?? '') && !!panelsHash && other?.ok === false && here().length === 3 && saved.length === 0,
       `#4994 tables/not given: no hash, a made-up one and the usage panels' own are each refused, nothing removed or saved (${JSON.stringify([none?.error?.message, verdictOf(made)?.error, verdictOf(other)?.error])})`);
     const extra = await table('T:4', 'Another', KEYS[1]);
     const moved = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: count?.result?.data?.panelsClean?.previewHash });
@@ -539,11 +539,11 @@ section('panels-clean of tables — an agent removes only tables nobody changed,
     for (const [k, v] of Object.entries({ annotations: [{ label: 'ask legal' }], reactions: [{ trigger: { type: 'ON_CLICK' } }], exportSettings: [{ format: 'PNG' }], devStatus: { type: 'READY_FOR_DEV' }, locked: true, rotation: 15 })) {
       for (const n of k === 'rotation' ? [plain] : [plain, plain.children[0]]) { (n as any)[k] = v; const c = verdictOf(await agent('panels-clean', { of: 'tables' })); if (c?.removable !== 0) noted[`${k} on ${n.type}`] = c?.removable; delete (n as any)[k]; }
     }
-    ok(same(noted, {}), `#4994 tables/notes: an annotation, a prototype link, an export setting, a dev status, a lock or a turn keeps a table out of an agent's list, on the table or inside it (missed: ${JSON.stringify(noted)})`);
+    ok(same(noted, {}), `#4994 tables/notes: an annotation, a prototype link, an export setting, a dev status, a lock or a turn keeps a table out of an agent’s list, on the table or inside it (missed: ${JSON.stringify(noted)})`);
     const r = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: await hashOf({ of: 'tables' }) });
     const rv = verdictOf(r);
     ok(r?.ok === true && rv?.removed === 1 && rv?.kept === 2 && rv?.removable === 0 && plain.gone && !edited.gone && !own.gone && edited.children[0].characters === 'our own note',
-      `#4994 tables/removed: the untouched table goes; the edited one and a designer's copy stay (${JSON.stringify({ removed: rv?.removed, kept: rv?.kept, left: here() })})`);
+      `#4994 tables/removed: the untouched table goes; the edited one and a designer’s copy stay (${JSON.stringify({ removed: rv?.removed, kept: rv?.kept, left: here() })})`);
     ok(same(saved, ['Saved before Prism3 removed style guides']), `#4994 tables/version: a named version is saved first, once (${JSON.stringify(saved)})`);
     const again = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: await hashOf({ of: 'tables' }) });
     ok(again?.ok === true && verdictOf(again)?.removed === 0 && saved.length === 1 && here().length === 2, `#4994 tables/again: with none left to remove, nothing is saved or removed (${JSON.stringify(verdictOf(again))})`);
@@ -574,7 +574,7 @@ section('panels-clean of tables — an agent removes only tables nobody changed,
     const back = await press('T:6', ['T:6']);
     ok(back?.ok === false && !kept2.gone, `#7028 panel/kept again: with style guides kept again, one listed under None stays (${back?.summary})`);
     const picked = await press('T:5', []);
-    ok(picked?.ok === true && late.gone, `#7028 panel/picked: one a person picks from a run's offer goes, edited or not (${picked?.summary})`);
+    ok(picked?.ok === true && late.gone, `#7028 panel/picked: one a person picks from a run’s offer goes, edited or not (${picked?.summary})`);
     const odd = await agent('panels-clean', { of: 'pages' });
     ok(odd?.error?.code === 'bad-args' && odd?.error?.message === 'panels-clean takes args.of: specs or tables, or none for the usage sheets', `#4994 tables/bad: another \`of\` is refused (${odd?.error?.message})`);
   } finally { root.children.splice(root.children.indexOf(page), 1); host.saveVersionHistoryAsync = wasSave; }

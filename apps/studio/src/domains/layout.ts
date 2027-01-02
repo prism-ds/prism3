@@ -55,10 +55,10 @@ export const LAYOUT_COPY = {
   remove: (name: string): string => `Remove ${name}`,
   dropped: (name: string): string => `Removed ${name}: its column, gutter and margin settings went with it.`,
   ...LAYOUT_LABELS,
-  auto: (v: string): string => `Auto · ${v}`,
+  auto: (v: string): string => `Automatic · ${v}`,
   gridColumns: 'Grid columns',
   next: 'Continue to Components',
-  toAuto: 'Return to Auto',   // the value picker's reset, Type's approved words (S6.3)
+  toAuto: 'Return to Automatic',   // the value picker's reset, Type's approved words (S6.3)
 } as const;
 /** Copy this slice needed that the owner has not approved yet: DRAFT, listed in the PR for approval. Tooltips in
  *  D16's plain words (the manifest's own descriptions say "min-width floors" and "reading-measure content column",
@@ -220,7 +220,7 @@ export const mountLayoutLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     const names = namesFor(bps);
     const list = hook(h('div', 'p3-bplist'), 'bp-list');
     bps.forEach((px, j) => {
-      const name = must(names[j], `breakpoint ${j}'s name`);
+      const name = must(names[j], `breakpoint ${j}’s name`);
       const row = hook(h('div', 'p3-bprow'), 'bp-row');
       row.dataset.bp = name;
       const id = `p3-bp-${j}`;

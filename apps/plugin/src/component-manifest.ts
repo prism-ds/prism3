@@ -102,7 +102,7 @@ export const manifestSetOf = (def: string, plans: readonly AnatomyPlan[], id: st
   const defaults = new Map(coordOf(first));
   const variants: ManifestProperty[] = [...values].map(([name, vs]) => {
     const d = defaults.get(name);
-    if (d === undefined) throw new Error(`${def}: the first member carries no '${name}', so the set has no default for it`);
+    if (d === undefined) throw new Error(`${def}: the first variant carries no '${name}', so the set has no default for it`);
     const code = codeOf.get(name) ?? name;
     return { name, type: 'VARIANT', values: vs, default: d, ...(code !== name ? { axis: code } : {}), ...(slots.has(code) ? { slot: true as const } : {}) };
   });
@@ -187,7 +187,7 @@ export const mergeManifest = (was: Manifest | null, sets: readonly ManifestEntry
 export const writeManifest = (root: DataRoot, m: Manifest): void => {
   const text = manifestText(m);
   const bytes = entryBytes(text);
-  if (bytes > MANIFEST_MAX_BYTES) throw new Error(`the component manifest is ${bytes} bytes, over Figma's ${MANIFEST_MAX_BYTES} for one plugin-data entry`);
+  if (bytes > MANIFEST_MAX_BYTES) throw new Error(`the component manifest is ${bytes} bytes, over Figma’s ${MANIFEST_MAX_BYTES} for one plugin-data entry`);
   if (typeof root.setSharedPluginData !== 'function') throw new Error('this file root cannot hold plugin data');
   root.setSharedPluginData(MANIFEST_NS, MANIFEST_KEY, text);
 };
@@ -224,7 +224,7 @@ export const manifestParity = (m: Manifest, contract: ContractSlice): string[] =
       const code = p.axis ?? p.name;
       if (code === 'state') {
         const extra = p.values.filter((v) => !c.states.includes(v));
-        if (extra.length) out.push(`${s.def} values: state carries ${extra.join(', ')}, which the contract's states do not`);
+        if (extra.length) out.push(`${s.def} values: state carries ${extra.join(', ')}, which the contract’s states do not`);
         continue;
       }
       const want = c.variants[code];

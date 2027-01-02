@@ -50,15 +50,15 @@ const PAGE = DOMAINS.find((d) => d.id === 'shape') as PageData;
 
 /** The page's own copy (S7). APPROVED by the owner on 2026-10-04 unless marked DRAFT. */
 export const SHAPE_COPY = {
-  auto: (v: string): string => `Auto · follows Light (${v})`,
-  toAuto: 'Return to Auto',
+  auto: (v: string): string => `Automatic · follows Light (${v})`,
+  toAuto: 'Return to Automatic',
   /** The decided per-mode density sentence (owner, 2026-09-29, docs/28 §5.4.3), kept. */
   densityMode: 'A mode’s density changes control heights only. Spacing follows the brand’s.',
   padding: 'Padding is set per component.',
   paddingLink: 'Set it in Components',
   next: 'Continue to Motion',   // #4812: Depth's Continue (#4571) now that Depth is on this page, approved on #4829 (2026-12-03)
   // DRAFT, pending the owner: the labels and tooltips in plain words (D16, E2).
-  densityTip: 'Control heights, and each component\'s padding and gaps, one step up or down.',
+  densityTip: 'Control heights, and each component’s padding and gaps, one step up or down.',
   softnessLabel: 'Radius softness',
   softnessTip: 'How round every corner is, from sharp (0) to round (2). Pill and 1px corners stay fixed.',
   // #2361 — DRAFT for the owner: leads with what the shape reaches (Q139); Boxed reaches fields and checkboxes too.

@@ -74,12 +74,12 @@ console.log('\nThe guard (G15, S10)\n');
     `one edit takes the singular ("${one.body}" / "${one.discard}")`);
   // #5979, DRAFT: no edits, but somebody's work. The file's own brand also says what the next Update file would do.
   const none = S.guardText('harbor', 'a new brand', 0);
-  ok(none.body === 'It opens in place of harbor, not beside it. Undo load brings harbor back until your next edit.' && none.discard === 'Replace brand',
+  ok(none.body === 'It replaces harbor rather than opening beside it. Undo load brings harbor back until your next edit.' && none.discard === 'Replace brand',
     `#5979 no edits: the guard says the brand is replaced, and the way back ("${none.body}" / "${none.discard}")`);
   const second = S.guardText('untitled', 'the aurora example', 0, false, 'lakeside');
-  ok(second.body === 'It opens in place of untitled, not beside it. Undo load brings lakeside back until your next edit.', `#5979 a second replacement: the guard names the brand Undo load returns to ("${second.body}")`);
+  ok(second.body === 'It replaces untitled rather than opening beside it. Undo load brings lakeside back until your next edit.', `#5979 a second replacement: the guard names the brand Undo load returns to ("${second.body}")`);
   const held = S.guardText('harbor', 'a new brand', 0, true);
-  ok(held.body.endsWith(' The next Update file would write it over harbor in this file.'), `#5979 a brand the file holds: the guard names what Update file would do ("${held.body}")`);
+  ok(held.body.endsWith(' The next Update file would write the new brand over harbor in this file.'), `#5979 a brand the file holds: the guard names what Update file would do ("${held.body}")`);
 }
 
 console.log('\nThe edit count the guard names\n');

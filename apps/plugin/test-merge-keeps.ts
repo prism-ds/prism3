@@ -114,14 +114,14 @@ for (const [name, how] of [['dropped', {}], ['kept', { keeps: () => true }]] as 
   const { small, med, text } = await reset();
   const i = make(small, { [`${text}|fills`]: BLUE, '|opacity': 0.4, '|reactions': to('screen:2') }, how), r = await run('keep');
   ok(wrote(r.res) && clean() && small.removed === true && i.mainComponent === med && same(i.at(text).fills, BLUE) && i.opacity === 0.4 && goes(i) === 'screen:2',
-    `#6851 ${name}/kept: Figma's swap has its color, opacity and link ${name}, and they are there after, on the variant that stays (${line(r)})`);
+    `#6851 ${name}/kept: Figma’s swap has its color, opacity and link ${name}, and they are there after, on the variant that stays (${line(r)})`);
   ok(world.clones === 1 && world.left === 0, `${name}/no copy left: it was tried on one copy, which is gone (${world.clones}, ${world.left})`);
 }
 for (const paged of ['page', 'scrolls'] as const) for (const keeps of [true, false]) {
   const { small, med } = await reset(), i = make(small, { '|reactions': to('screen:2') }, { paged, keeps: () => keeps });
   const r = await run('keep');
   ok(wrote(r.res) && clean() && i.mainComponent === med && goes(i) === 'screen:2' && world.left === 0 && world.clones === 1 && !screens.children.some((c) => (c as any) === i),
-    `#6917 link/${paged}, ${keeps ? 'kept' : 'dropped'} by the swap: a click link its copy can't hold ${paged === 'page' ? 'on the page that is open' : 'anywhere but in its own screen'} is no reason to wait, and it is there after (${goes(i)}; ${line(r)})`);
+    `#6917 link/${paged}, ${keeps ? 'kept' : 'dropped'} by the swap: a click link its copy can’t hold ${paged === 'page' ? 'on the page that is open' : 'anywhere but in its own screen'} is no reason to wait, and it is there after (${goes(i)}; ${line(r)})`);
 }
 {
   const { small, med } = await reset(), i = make(small, { '|reactions': to('screen:2') }, { paged: 'scrolls', refuses: (f, m) => f === 'reactions' && m === med });
@@ -144,7 +144,7 @@ for (const pin of ['MIN', 'STRETCH', 'SCALE']) {
   const how: Swap = { refuses: (f, main) => f === 'reactions' && main === med };
   const i = make(small, { [`${text}|fills`]: BLUE, '|reactions': to('screen:2') }, how, { name: 'Zork secret' }), other = make(small, {});
   const was = state(), r = await run('keep');
-  ok(i.swaps === 0 && other.swaps === 0 && i.mainComponent === small && goes(i) === 'screen:2' && same(i.at(text).fills, BLUE) && state() === was && world.left === 0, `refused/untouched: Figma won't take the link on the variant that stays, so nothing is moved and nothing in the set is written (${i.swaps}, ${other.swaps})`);
+  ok(i.swaps === 0 && other.swaps === 0 && i.mainComponent === small && goes(i) === 'screen:2' && same(i.at(text).fills, BLUE) && state() === was && world.left === 0, `refused/untouched: Figma won’t take the link on the variant that stays, so nothing is moved and nothing in the set is written (${i.swaps}, ${other.swaps})`);
   const said = line(r);
   ok(said.includes('1 placed instance still uses') && said.includes(`"Zork secret" (${i.id})`) && !reduceFailure(said).includes('Zork') && String(r.res?.headline).startsWith('⚠'), `refused/said: the result names it, the run goes on, and Report a problem leaves the name out (${r.res?.headline}; ${said})`);
   const over = await run('overwrite');
@@ -157,7 +157,7 @@ for (const keeps of [true, false]) {
   const { small, med, text } = await reset();
   const i = make(small, { [`${text}|fontSize`]: 31 }, { keeps: () => keeps, refuses: (f) => f === 'fontSize' }), was = state(), r = await run('keep');
   ok(i.at(text).fontSize === 31 && (keeps ? i.mainComponent === med && clean() : i.swaps === 0 && state() === was && line(r).includes('1 placed instance')),
-    `text/${keeps ? 'kept, moved' : 'dropped, untouched'}: a text size Figma won't take from Prism3, with no font loaded, goes only where Figma keeps it (${i.at(text).fontSize}; ${line(r)})`);
+    `text/${keeps ? 'kept, moved' : 'dropped, untouched'}: a text size Figma won’t take from Prism3, with no font loaded, goes only where Figma keeps it (${i.at(text).fontSize}; ${line(r)})`);
 }
 {
   // #6823 with #6851: the set waits for an edit, which Overwrite ends, and for a placed instance, which it doesn't. Its row keeps the line.
@@ -176,14 +176,14 @@ for (const keeps of [true, false]) {
   const free = make(small, { '|opacity': 0.4 });
   const r = await run('keep');
   ok(small.removed !== true && setOf().children.includes(small) && main.mainComponent === small && copy.mainComponent === small && same(copy.at(text).fills, BLUE) && goes(copy) === 'screen:2',
-    `copies/variant kept: a copy's link is refused, which no copy can be tried for, so both go back whole and their variant stays (${line(r)})`);
+    `copies/variant kept: a copy’s link is refused, which no copy can be tried for, so both go back whole and their variant stays (${line(r)})`);
   ok(free.mainComponent === med && free.opacity === 0.4 && line(r).includes('2 placed instances') && line(r).includes('1 placed instance already moved'), `copies/said: the two that stay are counted, and so is the one that had moved (${line(r)})`);
 }
 {
   const { small, med } = await reset();
   let late: any;
   const i = make(small, { '|opacity': 0.4 }, { onSwap: () => { if (world.left === 0) late ??= make(small, {}); } }), r = await run('keep');
-  ok(!!late && small.removed !== true && late.mainComponent === small && i.mainComponent === med && line(r).includes("this update's check didn't show it"), `placed since/variant kept: one placed as the others move keeps its variant (${line(r)})`);
+  ok(!!late && small.removed !== true && late.mainComponent === small && i.mainComponent === med && line(r).includes("this update’s check didn’t show it"), `placed since/variant kept: one placed as the others move keeps its variant (${line(r)})`);
 }
 {
   const { small } = await reset();
@@ -198,7 +198,7 @@ for (const keeps of [true, false]) {
   const small = nav(SMALL_CUR), i = make(small, { '|reactions': to('screen:2') }, { refuses: (f, main) => f === 'reactions' && main !== small });
   const shows = async (): Promise<string> => String((await below(small).find((n) => n.name === 'link')!.getMainComponentAsync!() as any)?.name), was = await shows(), r = await runOf(CHAIN);
   ok(i.swaps === 0 && was.includes('selection=selected') && await shows() === was && links.every((l) => !l.removed) && r.lines.some((l) => l.startsWith('link: not updated. It merges away variants that nav-item still uses')),
-    `sets around/Link waits too: a nav item that can't go is found before Link is written, so the waiting set keeps the Link it shows (${r.lines.filter((l) => /^(link|nav-item):/.test(l)).join(' | ')})`);
+    `sets around/Link waits too: a nav item that can’t go is found before Link is written, so the waiting set keeps the Link it shows (${r.lines.filter((l) => /^(link|nav-item):/.test(l)).join(' | ')})`);
   ok(!row(r).includes('placed instance'), 'sets around/check: the check writes nothing, so it can only name what it can read');
 }
 {
@@ -207,7 +207,7 @@ for (const keeps of [true, false]) {
   const i = make(small, { [`${text}|constraints`]: { horizontal: 'STRETCH', vertical: 'MIN' } }, { keeps: (f) => f === 'constraints', refuses: (f, main) => f === 'width' && main === med }, { name: 'Zork secret' });
   i.at(text).resize(61, i.at(text).height);
   const was = state(), r = await run('keep'), said = line(r);
-  ok(i.swaps === 0 && i.at(text).width === 61 && state() === was && said.includes(`"Zork secret" (${i.id})`), `#6883 inside/result: a set width inside that can't go keeps its set as it is, and the result names the instance (${i.at(text).width}; ${said})`);
+  ok(i.swaps === 0 && i.at(text).width === 61 && state() === was && said.includes(`"Zork secret" (${i.id})`), `#6883 inside/result: a set width inside that can’t go keeps its set as it is, and the result names the instance (${i.at(text).width}; ${said})`);
 }
 during.onSave = () => undefined;
 
@@ -229,14 +229,14 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
     const p = pair(), i = make(p.from, { '.0|children': [p.text] }, { keeps: () => keeps });
     const copy = make(p.from, {}, {}, { id: `I9:9;${i.id}`, of: i, parent: { type: 'INSTANCE' } });
     const no = await cantMove([p as { from: OldMember; to: OldMember }], true), r = no.length ? null : await moveInstances([p], undefined, true);
-    ok(words(i) === 'Hand-written' && (keeps ? i.mainComponent === p.to && !r!.misses.length && !r!.stayed.length : no.length === 2 && i.swaps === 0), `slot/${keeps ? 'kept' : 'dropped'}: what somebody put in a slot ${keeps ? 'goes with it' : 'keeps it where it is'} (${words(i)}; ${no.length} can't)`);
+    ok(words(i) === 'Hand-written' && (keeps ? i.mainComponent === p.to && !r!.misses.length && !r!.stayed.length : no.length === 2 && i.swaps === 0), `slot/${keeps ? 'kept' : 'dropped'}: what somebody put in a slot ${keeps ? 'goes with it' : 'keeps it where it is'} (${words(i)}; ${no.length} can’t)`);
     if (keeps) ok(copy.mainComponent === p.to && words(copy) === 'Hand-written', `slot/its copy: a copy that only shows it is no reason to wait (${words(copy)})`);
   }
   const b = pair({ bar: true }), bar = make(b.from, { '.1|fills': BLUE });
   const no = await cantMove([b], false);
-  ok(no.length === 1 && no[0] === bar && bar.swaps === 0, `missing layer/said: a color on a layer the other one doesn't have is known before anything moves (${no.length})`);
+  ok(no.length === 1 && no[0] === bar && bar.swaps === 0, `missing layer/said: a color on a layer the other one doesn’t have is known before anything moves (${no.length})`);
   const free = make(b.from, { '|opacity': 0.4 }), none = await moveInstances([b], undefined, true);
-  ok(none.moved === 0 && none.stayed.length === 1 && free.swaps === 0 && bar.swaps === 0, `one stuck/none moved: where one can't go, the others aren't moved either (${none.moved}, ${free.swaps})`);
+  ok(none.moved === 0 && none.stayed.length === 1 && free.swaps === 0 && bar.swaps === 0, `one stuck/none moved: where one can’t go, the others aren’t moved either (${none.moved}, ${free.swaps})`);
   const d = pair({ bar: true });
   make(d.from, { '.0|fills': BLUE });
   ok(!(await cantMove([d], false)).length, 'missing layer/only then: one on a layer both have is no reason');
@@ -252,12 +252,12 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
   // The copy tried first sits on the page, where nothing can fill.
   const f = pair(), grows = make(f.from, { '|layoutGrow': 1 }, { refuses: (x) => x === 'layoutGrow' && world.left > 0 }), held = await cantMove([f], true);
   await moveInstances([f], undefined, true);
-  ok(!held.length && grows.mainComponent === f.to && grows.layoutGrow === 1, `fills/its copy can't: that is no reason to wait, and the instance still fills (${held.length}; ${grows.layoutGrow})`);
+  ok(!held.length && grows.mainComponent === f.to && grows.layoutGrow === 1, `fills/its copy can’t: that is no reason to wait, and the instance still fills (${held.length}; ${grows.layoutGrow})`);
   const w = pair(), fixed = make(w.from, {}), hugs = make(w.from, { '|layoutSizingHorizontal': 'HUG' }, { keeps: () => true }), fills = make(w.from, { '|layoutSizingHorizontal': 'FILL', '|layoutSizingVertical': 'FILL' }, { keeps: () => true });
   fills.resize(300, 90);
   await moveInstances([w], undefined, true);
   ok(fills.width === 560 && fills.height === 20, `size/fills: one that fills is left to fill (${fills.width}×${fills.height})`);
-  ok(fixed.width === 400 && hugs.width === 560, `size/hugs: a set width stays, and one that hugs is Figma's to work out (${fixed.width}, ${hugs.width})`);
+  ok(fixed.width === 400 && hugs.width === 560, `size/hugs: a set width stays, and one that hugs is Figma’s to work out (${fixed.width}, ${hugs.width})`);
   // #6884: each side is asked how it sizes on its own.
   const across = pair(), tall = make(across.from, { '|layoutSizingHorizontal': 'FILL', '|layoutSizingVertical': 'FIXED' }, { keeps: (f) => f.startsWith('layoutSizing') });
   tall.resize(400, 90);
@@ -275,7 +275,7 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
     const p = barred('STRETCH'), i = make(p.from, {}, { forgets: true });
     i.at('.1').resize(100, 4);
     await moveInstances([p], undefined, true);
-    ok(i.width === 400 && i.at('.1').width === 100, `#6883 inside/after its resize: putting the instance's own width back last doesn't lose the one inside (${i.width}; ${i.at('.1').width})`);
+    ok(i.width === 400 && i.at('.1').width === 100, `#6883 inside/after its resize: putting the instance's own width back last doesn’t lose the one inside (${i.width}; ${i.at('.1').width})`);
   }
   for (const pin of ['STRETCH', 'SCALE']) {
     const p = barred(pin), i = make(p.from, { '|layoutSizingHorizontal': 'FILL' }, { keeps: (f) => f === 'layoutSizingHorizontal', also: ['.1|width'] });
@@ -283,7 +283,7 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
     const wrote: string[] = [], at = i.at('.1').width;
     const r = await moveInstances([p], undefined, true);
     if (i.overrides.some((o: any) => o.overriddenFields.filter((f: string) => f === 'width').length > 1)) wrote.push('width');
-    ok(i.at('.1').width === p.to.children[1].width && i.at('.1').width !== at && !wrote.length && !r.stayed.length, `#6883 inside/followed ${pin}: one that only follows the instance, which Figma lists all the same, takes its new size and isn't written (${at} → ${i.at('.1').width}; ${wrote.join()})`);
+    ok(i.at('.1').width === p.to.children[1].width && i.at('.1').width !== at && !wrote.length && !r.stayed.length, `#6883 inside/followed ${pin}: one that only follows the instance, which Figma lists all the same, takes its new size and isn’t written (${at} → ${i.at('.1').width}; ${wrote.join()})`);
   }
   {
     const p = barred('STRETCH'), i = make(p.from, { '|layoutSizingHorizontal': 'FILL' }, { keeps: (f) => f === 'layoutSizingHorizontal' });
@@ -295,7 +295,7 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
     const p = barred('STRETCH'), i = make(p.from, {}, { refuses: (f, m) => f === 'width' && m === p.to });
     i.at('.1').resize(100, 4);
     const can = await cantMove([p], true), r = await moveInstances([p], undefined, true);
-    ok(can.length === 1 && r.stayed.length === 1 && r.stayed[0].fields.includes('width') && i.mainComponent === p.from && i.at('.1').width === 100 && !r.misses.length, `#6883 inside/named: where Figma won't take it, the instance stays with it, and the size is why (${i.at('.1').width}; ${r.stayed.map((s) => s.fields.join()).join('|')})`);
+    ok(can.length === 1 && r.stayed.length === 1 && r.stayed[0].fields.includes('width') && i.mainComponent === p.from && i.at('.1').width === 100 && !r.misses.length, `#6883 inside/named: where Figma won’t take it, the instance stays with it, and the size is why (${i.at('.1').width}; ${r.stayed.map((s) => s.fields.join()).join('|')})`);
   }
   // #6884: the layer inside is a component somebody resized, which also lists what it shows.
   for (const pin of ['STRETCH', 'SCALE']) for (const refuses of [false, true]) {
@@ -312,7 +312,7 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
     const p = barred('STRETCH'), i = make(p.from, {}), copy = make(p.from, {}, {}, { id: `I9:9;${i.id}`, of: i, parent: { type: 'INSTANCE' } });
     i.at('.1').resize(100, 4); copy.at('.1').resize(360, 4);
     const no = await cantMove([p], true), r = await moveInstances([p], undefined, true);
-    ok(!no.length && i.at('.1').width === 100 && copy.at('.1').width === 360 && copy.mainComponent === p.to && !r.misses.length, `#6883 inside/copy set back: a copy set back to its variant's own size, where the one it is a copy of was set to 100, keeps it (${i.at('.1').width}, ${copy.at('.1').width})`);
+    ok(!no.length && i.at('.1').width === 100 && copy.at('.1').width === 360 && copy.mainComponent === p.to && !r.misses.length, `#6883 inside/copy set back: a copy set back to its variant’s own size, where the one it is a copy of was set to 100, keeps it (${i.at('.1').width}, ${copy.at('.1').width})`);
   }
   {
     // Icon A's bar fills it, icon B's is 40 narrower. Swapped by hand for B, then its bar set to fill, or left to follow.
@@ -325,7 +325,7 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
       const h = await holdOn(i, tree('old', 'COMPONENT', A, 200), async () => null, tree('new', 'COMPONENT', A, 200));
       said.push(`${w}: ${h.held.some((x) => x.at === '.0.0' && x.field === 'width') || h.stuck.includes('width')}`);
     }
-    ok(said.join() === '200: true,190: true,160: false', `#6883 inside/swapped: in an instance swapped by hand, a size is somebody's where it isn't what the component now showing gives it (${said.join()})`);
+    ok(said.join() === '200: true,190: true,160: false', `#6883 inside/swapped: in an instance swapped by hand, a size is somebody’s where it isn’t what the component now showing gives it (${said.join()})`);
   }
   for (const [name, type, f, was] of [['text', 'TEXT', 'textAutoResize', 'HEIGHT'], ['box', 'FRAME', 'layoutSizingVertical', 'HUG']]) {
     const world2 = (how: Swap): { p: any; i: any } => { const p = barred('STRETCH'); for (const m of [p.from, p.to]) Object.assign(m.children[1], { type, [f]: was }); const h: Swap = { ...how }, i = make(p.from, {}, h); i.at('.1').resize(100, 4); h.fixes = true; return { p, i }; };
@@ -333,27 +333,27 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
     const r = await moveInstances([p], undefined, true);
     ok(i.at('.1').width === 100 && i.at('.1')[f] === was && !r.stayed.length, `#6883 other side/${name}: a width put back on a ${name} whose height follows its content leaves that so (${i.at('.1').width}, ${i.at('.1')[f]})`);
     const n = world2({ refuses: (x, m) => x === f && m === n.p.to }), s = await moveInstances([n.p], undefined, true);
-    ok(n.i.mainComponent === n.p.from && [...s.stayed.map((x) => x.fields.join()), ...s.misses].join().includes(f), `#6883 other side/named, ${name}: where Figma won't take that back, the instance stays and it is why (${s.stayed.map((x) => x.fields.join()).join('|')}; ${s.misses.join()})`);
+    ok(n.i.mainComponent === n.p.from && [...s.stayed.map((x) => x.fields.join()), ...s.misses].join().includes(f), `#6883 other side/named, ${name}: where Figma won’t take that back, the instance stays and it is why (${s.stayed.map((x) => x.fields.join()).join('|')}; ${s.misses.join()})`);
   }
   for (const merge of [true, false]) {
     const p = pair(), i = make(p.from, { '|layoutSizingVertical': 'HUG' }, { fixes: true, unlisted: 'layoutSizingVertical', keeps: (f) => f === 'layoutSizingVertical' });
     i.resize(343, 20); i.layoutSizingVertical = 'HUG';
     const r = await moveInstances([p], undefined, merge);
-    ok(i.width === 343 && i.layoutSizingVertical === 'HUG' && !r.stayed.length, `#6883 other side/instance, ${merge ? 'merged' : 'combined'}: a placed one with a set width still hugs its content's height (${i.width}, ${i.layoutSizingVertical})`);
+    ok(i.width === 343 && i.layoutSizingVertical === 'HUG' && !r.stayed.length, `#6883 other side/instance, ${merge ? 'merged' : 'combined'}: a placed one with a set width still hugs its content’s height (${i.width}, ${i.layoutSizingVertical})`);
   }
   for (const pin of ['MIN', 'STRETCH']) {
     const p = barred('MIN'), i = make(p.from, {});
     for (const m of [p.from, p.to]) m.children[1].constraints = { horizontal: 'MIN', vertical: pin };
     i.at('.1').resize(i.at('.1').width, 11);
     await moveInstances([p], undefined, true);
-    ok(i.at('.1').height === 11 && i.at('.1').width === 520, `#6883 inside/height ${pin}: a set height is there after, and the width nobody set is the variant's (${i.at('.1').width}×${i.at('.1').height})`);
+    ok(i.at('.1').height === 11 && i.at('.1').width === 520, `#6883 inside/height ${pin}: a set height is there after, and the width nobody set is the variant’s (${i.at('.1').width}×${i.at('.1').height})`);
   }
   {
     let writes = 0;
     const p = barred('STRETCH'), i = make(p.from, {}, { forgets: true, refuses: (f, m) => f === 'width' && m === p.to && ++writes > 1 });
     i.at('.1').resize(100, 4);
     const r = await moveInstances([p], undefined, true);
-    ok(i.mainComponent === p.from && i.at('.1').width === 100 && r.stayed[0]?.fields.includes('width'), `#6883 inside/refused last: one Figma takes, drops as the instance is resized, and won't take again keeps the instance where it is (${i.at('.1').width}; ${r.stayed.map((s) => s.fields.join()).join('|')})`);
+    ok(i.mainComponent === p.from && i.at('.1').width === 100 && r.stayed[0]?.fields.includes('width'), `#6883 inside/refused last: one Figma takes, drops as the instance is resized, and won’t take again keeps the instance where it is (${i.at('.1').width}; ${r.stayed.map((s) => s.fields.join()).join('|')})`);
   }
   {
     const p = barred('STRETCH');
@@ -369,18 +369,18 @@ console.log('two variants with a slot, a layer one of them lacks, and a width th
     const i = make(p.from, { '|layoutSizingHorizontal': 'FILL' }, { keeps: (f) => f === 'layoutSizingHorizontal' });
     i.at('.1').resize(100, 4);
     await moveInstances([p], undefined, true);
-    ok(i.width === 560 && i.at('.1').width === 100, `#6883 inside/auto layout: a pin does nothing there, so a set width is just that, whatever the instance's is now (${i.at('.1').width})`);
+    ok(i.width === 560 && i.at('.1').width === 100, `#6883 inside/auto layout: a pin does nothing there, so a set width is just that, whatever the instance’s is now (${i.at('.1').width})`);
   }
   {
     const p = barred('SCALE'), i = make(p.from, {});
     i.resize(4000, 20); i.at('.1').resize(3604, 4);
     await moveInstances([p], undefined, true);
-    ok(Math.abs(i.at('.1').width - 3604) < 0.01, `#6883 inside/big: 4px off its share is somebody's, on an instance ten times its variant's size (${i.at('.1').width})`);
+    ok(Math.abs(i.at('.1').width - 3604) < 0.01, `#6883 inside/big: 4px off its share is somebody’s, on an instance ten times its variant’s size (${i.at('.1').width})`);
   }
   for (const keeps of [true, false]) {
     const p = pair(), box = { ...p.text, type: 'RECTANGLE', width: 120, height: 8, layoutSizingHorizontal: 'FIXED' }, i = make(p.from, { '.0|children': [box] }, { keeps: () => true, onSwap: () => { if (!keeps) box.width = 60; } });
     const no = await cantMove([p], true);
-    ok(no.length === (keeps ? 0 : 1) && i.swaps === 0, `#6883 slot size/${keeps ? 'kept' : 'dropped'}: a size on what somebody put in a slot ${keeps ? 'goes with it' : 'keeps it where it is'} (${no.length} can't)`);
+    ok(no.length === (keeps ? 0 : 1) && i.swaps === 0, `#6883 slot size/${keeps ? 'kept' : 'dropped'}: a size on what somebody put in a slot ${keeps ? 'goes with it' : 'keeps it where it is'} (${no.length} can’t)`);
   }
   const l = pair(), lost = make(l.from, { '|opacity': 0.4 }, { refuses: () => true });
   const r = await moveInstances([l], undefined, true);

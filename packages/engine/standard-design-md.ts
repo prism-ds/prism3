@@ -70,8 +70,8 @@ const splitFrontmatter = (text: string): { fm: string; prose: string } => {
   const close = restLines.findIndex((l) => l.trimEnd() === '---');
   if (close < 0) throw new Error("standard design.md frontmatter is not closed with a '---' line");
   const fm = restLines.slice(0, close).join('\n');
-  // DRAFT wording, for the owner (#4031).
-  if (!fm.trim()) throw new Error("standard design.md frontmatter is empty; it holds the brand's name and colors");
+  // Wording approved by the owner, 2027-01-01 (#4031).
+  if (!fm.trim()) throw new Error("The design.md settings block at the top is empty. Add the brand's name and colors.");
   return { fm, prose: restLines.slice(close + 1).join('\n').trim() };
 };
 
@@ -225,12 +225,12 @@ export const topLevelWarnings = (keys: readonly string[]): string[] => keys.map(
 /** #4137: one warning per typography token whose `fontFamily` no category reads, in the file's order, on the same
  *  channel as the skipped `x-prism3:` keys (#2678's rule: compile on what it carries, and say what it skipped). A token
  *  whose face IS read, under any name, is not named: nothing of it was lost. A second heading or body face is named
- *  too, so the reason says "the first" (review S3 on #4265). Wording is DRAFT, held for the owner's voice pass. */
+ *  too, so the reason says "the first" (review S3 on #4265). Wording approved by the owner, 2027-01-01. */
 export const typeFaceWarnings = (typography: StandardDesignMd['typography'], families: Record<string, unknown>): string[] => {
   const read = new Set(Object.values(families).flat().filter((f): f is string => typeof f === 'string'));
   return Object.entries(typography)
     .filter(([, tok]) => tok?.fontFamily && !read.has(tok.fontFamily))
-    .map(([name, tok]) => `typography: ignored the '${name}' face (${tok.fontFamily}); only the first heading face and the first body face are read`);
+    .map(([name, tok]) => `typography: ignored the '${name}' font (${tok.fontFamily}); only the first heading font and the first body font are read`);
 };
 
 export type StandardConversion = { input: BrandInput; classification: ColorClassification; xApplied: string[]; xWarnings: string[] };

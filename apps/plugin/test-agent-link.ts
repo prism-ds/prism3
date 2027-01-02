@@ -342,7 +342,7 @@ section('file name — the link state names the open file, read on each publish'
   const link = () => JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)) as AgentLinkState;
   const panel = () => posted.filter((m) => m.type === 'agent-link-state').pop()?.state as AgentLinkState | undefined;
   ok(link().fileName === 'agent-link test file' && panel()?.fileName === 'agent-link test file',
-    `#4646 file name: the link record and the panel's state carry the file's name (${JSON.stringify(link().fileName)}, ${JSON.stringify(panel()?.fileName)})`);
+    `#4646 file name: the link record and the panel’s state carry the file’s name (${JSON.stringify(link().fileName)}, ${JSON.stringify(panel()?.fileName)})`);
   root.name = 'agent-link renamed file';
   await send('status', {}, 'fname-1');
   await main.agentLink.poll();
@@ -421,13 +421,13 @@ section('status');
     const rec = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)) as AgentLinkState;
     const panel = posted.filter((m) => m.type === 'agent-link-state').pop()?.state as AgentLinkState | undefined;
     ok([sr?.status?.commands, rec.commands, panel?.commands].every((c) => JSON.stringify(c) === JSON.stringify(want)),
-      `#4690 commands/${build}: status, the link record and the panel's state list the ${build} build's ${want.length} commands (${JSON.stringify([sr?.status?.commands, rec.commands, panel?.commands].map((c) => (c as string[] | undefined)?.length))})`);
+      `#4690 commands/${build}: status, the link record and the panel’s state list the ${build} build’s ${want.length} commands (${JSON.stringify([sr?.status?.commands, rec.commands, panel?.commands].map((c) => (c as string[] | undefined)?.length))})`);
   }
   g.PRISM3_DEV = true;
 }
 
 /* ── routes + parity, per command ───────────────────────────────────────────────────────────────────── */
-section('routes/<cmd> + parity/<cmd> — the agent reaches the UI\'s handler and gets the UI\'s verdict');
+section('routes/<cmd> + parity/<cmd> — the agent reaches the UI’s handler and gets the UI’s verdict');
 type Case = { cmd: string; args: Record<string, unknown>; ui: Record<string, unknown>; entry: string; verdictType: string };
 /** The panel's post less the drawer's `lines` (#2177): what the agent link has always been sent. */
 const withoutLines = (m: Record<string, unknown> | undefined): Record<string, unknown> | undefined => {
@@ -489,29 +489,29 @@ for (const c of CASES) {
   const keys = AGENT_KEYS[c.verdictType];
   if (keys) {
     ok(JSON.stringify(Object.keys(r.result?.verdict ?? {})) === JSON.stringify(keys),
-      `#2177 agent/${c.cmd}: the agent's verdict has the keys it had before the drawer drew lines, in order (${Object.keys(r.result?.verdict ?? {}).join(', ')})`);
+      `#2177 agent/${c.cmd}: the agent’s verdict has the keys it had before the drawer drew lines, in order (${Object.keys(r.result?.verdict ?? {}).join(', ')})`);
     const lines = uiVerdict?.lines as unknown;
     ok(Array.isArray(lines) && lines.length > 0 && lines.every((l) => typeof l === 'string' && l !== '' && String(uiVerdict.summary).includes(l)),
-      `#2177 panel/${c.cmd}: the panel's verdict carries its summary's items as lines, each in the summary's words (${JSON.stringify(lines)})`);
+      `#2177 panel/${c.cmd}: the panel’s verdict carries its summary’s items as lines, each in the summary’s words (${JSON.stringify(lines)})`);
   }
   // #3326: a verdict's causes reach the panel, and never the agent (its envelope keeps the keys it had).
   if (uiVerdict && 'causes' in uiVerdict) {
     ok(Array.isArray(uiVerdict.causes) && !('causes' in (r.result?.verdict ?? {})),
-      `#3326 causes/${c.cmd}: the panel's verdict carries its causes, the agent's does not (${JSON.stringify(uiVerdict.causes)})`);
+      `#3326 causes/${c.cmd}: the panel’s verdict carries its causes, the agent’s does not (${JSON.stringify(uiVerdict.causes)})`);
   }
   // #4878: a prune preview's items by kind reach the panel (Clean up's rows), and never the agent, whose envelope keeps the
   // keys it had (it reads the same items in `prunePlan`). MUTATION: `forAgent` keeping `groups` → this arm, by name.
   if (c.verdictType === 'prune-result' && uiVerdict && !uiVerdict.applied) {
     const g = uiVerdict.groups as Record<string, unknown> | undefined;
     ok(!!g && Array.isArray(g.styles) && Array.isArray(g.variables) && Array.isArray(g.furniture) && !('groups' in (r.result?.verdict ?? {})),
-      `#4878 groups/${c.cmd}: the panel's preview carries its items by kind, the agent's verdict does not (${JSON.stringify(g)})`);
+      `#4878 groups/${c.cmd}: the panel’s preview carries its items by kind, the agent’s verdict does not (${JSON.stringify(g)})`);
   }
   // PILLS (the owner's call): the panel shows an agent's verdict as it shows a button's — the same message,
   // except that a prune PREVIEW goes pill-only, so it can never open the confirm dialog on the owner's screen.
   const toPanel = posted.filter((m) => m.type === c.verdictType).pop();
   const isPreview = c.verdictType === 'prune-result' && uiVerdict && !uiVerdict.applied;
   ok(!!toPanel && JSON.stringify(toPanel) === JSON.stringify(isPreview ? { ...uiVerdict, pillOnly: true } : uiVerdict),
-    `pills/${c.cmd}: the panel gets the agent's verdict${isPreview ? ', marked pill-only' : ''}`);
+    `pills/${c.cmd}: the panel gets the agent’s verdict${isPreview ? ', marked pill-only' : ''}`);
   if (isPreview) ok(!('pillOnly' in uiVerdict), 'pills/prune: the panel\'s own preview is not pill-only (its dialog still opens)');
   // BRACKETS (UI redesign S11): the panel hears that the agent's command started and finished, around its
   // verdict, so the Activity drawer can show the run as the agent's. The UI path posts neither.
@@ -577,8 +577,8 @@ section('update — the dry run and the baseline capture reach their handlers, r
     posted.length = 0;
     await toUi({ type: 'draw-specs' });
     const vS = posted.filter((m) => m.type === 'component-update-result').pop() as { headline?: string; summary?: string } | undefined;
-    ok(seenS.length === 1 && seenS[0][0] === undefined && seenS[0][1] === 'due' && vS?.headline === '✗ no sets to spec' && /in this file/.test(String(vS?.summary)),
-      `specs/panel: the panel's draw-specs reaches ACTIONS.drawSpecs for what is due, and its verdict comes back to the panel (${JSON.stringify(seenS.map((a) => a.slice(0, 2)))}, "${vS?.headline}": ${String(vS?.summary).slice(0, 60)})`);
+    ok(seenS.length === 1 && seenS[0][0] === undefined && seenS[0][1] === 'due' && vS?.headline === '✗ no sets with specs' && /in this file/.test(String(vS?.summary)),
+      `specs/panel: the panel’s draw-specs reaches ACTIONS.drawSpecs for what is due, and its verdict comes back to the panel (${JSON.stringify(seenS.map((a) => a.slice(0, 2)))}, "${vS?.headline}": ${String(vS?.summary).slice(0, 60)})`);
     // #4893: what `activity` logs for it, read through the link's own command. Typed here: the drawer's Specs row.
     const newest = async (): Promise<{ op?: string; by?: string; cmd?: string | null; verdict?: { type?: string } }> => {
       const a = await send('activity', { limit: 1 });
@@ -587,16 +587,16 @@ section('update — the dry run and the baseline capture reach their handlers, r
     };
     const rP = await newest();
     ok(rP.op === 'specs' && rP.by === 'panel' && rP.cmd === null && rP.verdict?.type === 'component-update-result',
-      `specs/activity-panel: the panel's Draw specs is logged as op 'specs', as the drawer's Specs row shows it (${JSON.stringify({ op: rP.op, by: rP.by, cmd: rP.cmd })})`);
+      `specs/activity-panel: the panel’s Draw specs is logged as op 'specs', as the drawer’s Specs row shows it (${JSON.stringify({ op: rP.op, by: rP.by, cmd: rP.cmd })})`);
     seenS.length = 0;
     const ds = await send('draw-specs', {});
     await tick();
     await read(ds.id);
     actions.drawSpecs = origS;
-    ok(seenS.length === 1 && seenS[0][1] === 'file', `specs/agent: the agent's draw-specs reaches the same entry for the whole file (${JSON.stringify(seenS.map((a) => a.slice(0, 2)))})`);
+    ok(seenS.length === 1 && seenS[0][1] === 'file', `specs/agent: the agent’s draw-specs reaches the same entry for the whole file (${JSON.stringify(seenS.map((a) => a.slice(0, 2)))})`);
     const rA = await newest();
     ok(rA.op === 'specs' && rA.by === 'agent' && rA.cmd === 'draw-specs',
-      `specs/activity-agent: an agent's draw-specs is logged as op 'specs' (${JSON.stringify({ op: rA.op, by: rA.by, cmd: rA.cmd })})`);
+      `specs/activity-agent: an agent’s draw-specs is logged as op 'specs' (${JSON.stringify({ op: rA.op, by: rA.by, cmd: rA.cmd })})`);
     await keepSpecs('none');
     // A component update after it stays the components row's.
     const uc = await send('update-components', { def: 'no-such-def' });
@@ -617,7 +617,7 @@ section('update — the dry run and the baseline capture reach their handlers, r
   ok(ra.ok === true && up?.mode === 'preview' && Array.isArray(up.sets) && up.sets.length === 0 && (up.missing?.length ?? 0) >= 1,
     `update/all: with a def it checks that set, and reports it missing when the file lacks it (${up?.missing?.length})`);
   const hash = (up as { previewHash?: unknown } | undefined)?.previewHash;
-  ok(typeof hash === 'string' && /^[0-9a-f]{16}$/.test(hash), `update/hash: the check's result carries the previewHash a confirm must echo (${String(hash)})`);
+  ok(typeof hash === 'string' && /^[0-9a-f]{16}$/.test(hash), `update/hash: the check’s result carries the previewHash a confirm must echo (${String(hash)})`);
   // #2265 PR 2 — the apply. Without the check's hash it is refused before any handler runs.
   calls.length = 0;
   const ap = await send('update-components', { confirm: true });
@@ -745,7 +745,7 @@ section('style-guide — its args reach the handler; a table reading is progress
 }
 
 /* ── one style-guide run at a time (#1785) ──────────────────────────────────────────────────────────── */
-section('one-run — a style guide asked for from one entry point while the other\'s run draws is refused with busy (#1785, #1957)');
+section('one-run — a style guide asked for from one entry point while the other’s run draws is refused with busy (#1785, #1957)');
 {
   // A file the real `styleGuide` can run over: one color variable, the two cell sets, no token page (so its one table
   // is a named skip). What matters is that the run YIELDS: `realYield` is a 0ms `setTimeout`, held here apart from the
@@ -787,7 +787,7 @@ section('one-run — a style guide asked for from one entry point while the othe
   const r1 = (await read(a1)) as AgentResult;
   const ar = sgRefusals(true);
   ok(heldPanel > 0 && r1.ok === false && r1.error?.code === 'busy' && r1.error?.message === SG_BUSY && ar.length === 1 && isSgRefusal(ar[0], true),
-    `one-run/agent: a style guide asked for over the link while the panel's run is mid-yield is refused with busy (${r1.error?.code}: ${r1.error?.message})`);
+    `one-run/agent: a style guide asked for over the link while the panel’s run is mid-yield is refused with busy (${r1.error?.code}: ${r1.error?.message})`);
   ok(results_().length === 0 && !posted.some((m) => m.type === 'agent-started' && m.id === a1), 'one-run/agent: the refusal is no verdict over the panel\'s run, and the agent\'s run never started');
   ok(r1.error?.message === 'Style guides is already running. Try again when it finishes.' && ar[0]?.message === 'Style guides is already running. Try again when it finishes.',
     `busy/words: a refusal behind Style guides reads "Style guides is already running. Try again when it finishes." (${r1.error?.message}; ${ar[0]?.message})`);
@@ -808,29 +808,29 @@ section('one-run — a style guide asked for from one entry point while the othe
     await tick();
     const docsAnswer = posted.find((m) => m.type === 'doc-settings') as { ok?: boolean; error?: string } | undefined;
     ok(docs() === docsBefore && JSON.stringify(notes) === JSON.stringify([SG_BUSY]) && !!docsAnswer && docsAnswer.ok === undefined && docsAnswer.error === undefined,
-      `held/docs-panel: Documentation's save while the panel's style guide holds the file is refused: nothing is saved, the host says "${SG_BUSY}", and the answer is the file's record with no save error (${JSON.stringify({ notes, docsAnswer, changed: docs() !== docsBefore })})`);
+      `held/docs-panel: Documentation’s save while the panel’s style guide holds the file is refused: nothing is saved, the host says "${SG_BUSY}", and the answer is the file’s record with no save error (${JSON.stringify({ notes, docsAnswer, changed: docs() !== docsBefore })})`);
     notes.length = 0; posted.length = 0;
     await toUi({ type: 'add-queue', ids: ['button'], on: true, add: true });
     await tick();
     const queueAnswer = posted.find((m) => m.type === 'add-queue') as { ok?: boolean; error?: string; queued?: string[] } | undefined;
     ok(queue() === queueBefore && JSON.stringify(notes) === JSON.stringify([SG_BUSY]) && queueAnswer?.ok === false && queueAnswer.error === SG_BUSY && !queueAnswer.queued?.includes('button'),
-      `held/queue-panel: a Components box ticked while the panel's style guide holds the file is refused: the queue is unchanged, the host says "${SG_BUSY}", and the answer is the file's queue (${JSON.stringify({ notes, queueAnswer, changed: queue() !== queueBefore })})`);
+      `held/queue-panel: a Components box ticked while the panel’s style guide holds the file is refused: the queue is unchanged, the host says "${SG_BUSY}", and the answer is the file’s queue (${JSON.stringify({ notes, queueAnswer, changed: queue() !== queueBefore })})`);
     notes.length = 0;
     const { id: q1 } = await send('add-queue', { ids: ['button'], on: true });
     await tick();
     const rq = (await read(q1)) as AgentResult;
     ok(queue() === queueBefore && rq.ok === false && JSON.stringify(rq).includes(SG_BUSY) && notes.length === 0,
-      `held/queue-agent: an agent's add-queue while the panel's style guide holds the file fails with "${SG_BUSY}", writes nothing and shows no host notice (${JSON.stringify({ ok: rq.ok, error: rq.error, notes })})`);
+      `held/queue-agent: an agent’s add-queue while the panel’s style guide holds the file fails with "${SG_BUSY}", writes nothing and shows no host notice (${JSON.stringify({ ok: rq.ok, error: rq.error, notes })})`);
     const { id: d1 } = await send('panels-add', {});
     await tick();
     const rd = (await read(d1)) as AgentResult;
     ok(docs() === docsBefore && rd.ok === false && JSON.stringify(rd).includes(SG_BUSY) && notes.length === 0,
-      `held/docs-agent: an agent's panels-add while the panel's style guide holds the file fails with "${SG_BUSY}", writes nothing and shows no host notice (${JSON.stringify({ ok: rd.ok, error: rd.error, notes })})`);
+      `held/docs-agent: an agent’s panels-add while the panel’s style guide holds the file fails with "${SG_BUSY}", writes nothing and shows no host notice (${JSON.stringify({ ok: rd.ok, error: rd.error, notes })})`);
     delete host.notify;
   }
   await release();
   const p1 = results_();
-  ok(p1.length === 1, `one-run: the panel's run then finishes and reports once (${p1.map((m) => m.headline).join(', ')})`);
+  ok(p1.length === 1, `one-run: the panel’s run then finishes and reports once (${p1.map((m) => m.headline).join(', ')})`);
 
   // THE AGENT FIRST: a command starts a run, which holds at its yield; a click then asks for one.
   posted.length = 0;
@@ -841,13 +841,13 @@ section('one-run — a style guide asked for from one entry point while the othe
   await toUi({ type: 'style-guide', options: {} });
   const pr = sgRefusals(false);
   ok(pr.length === 1 && isSgRefusal(pr[0], false) && results_().length === 0,
-    `one-run/panel: a click while the agent's run is mid-yield is refused with busy, and posts no verdict (${pr[0]?.message})`);
+    `one-run/panel: a click while the agent’s run is mid-yield is refused with busy, and posts no verdict (${pr[0]?.message})`);
   await release();
   await tick();
   const r2 = (await read(a2)) as AgentResult;
   const v2 = r2.result?.verdict as Verdict | null;
   ok(v2?.type === 'style-guide-result' && results_().length === 1 && results_()[0].headline === v2.headline,
-    `one-run: the agent's run then finishes, and its one verdict reaches the panel (${v2?.headline})`);
+    `one-run: the agent’s run then finishes, and its one verdict reaches the panel (${v2?.headline})`);
 
   // And the guard is open again: a click runs.
   posted.length = 0;
@@ -867,8 +867,8 @@ for (const r of results) {
   ok(fields.every((f) => f in r) && r.v === AGENT_PROTOCOL_VERSION && r.engineVersion === ENGINE_VERSION && r.transport === 'mailbox' && r.fileName === 'agent-link test file'
     && !Number.isNaN(Date.parse(r.startedAt)) && Date.parse(r.finishedAt) >= Date.parse(r.startedAt)
     && ('result' in r) !== ('error' in r) && Array.isArray(r.result?.logs),
-  `envelope/${r.cmd}: v, id, cmd, ok, startedAt ≤ finishedAt, engineVersion, transport, the open file's name (#6011), exactly one of result|error, logs`);
-  ok(r.ok === (r.result?.verdict as { ok?: boolean } | null)?.ok, `envelope/${r.cmd}: ok is the verdict's own ok (${r.ok})`);
+  `envelope/${r.cmd}: v, id, cmd, ok, startedAt ≤ finishedAt, engineVersion, transport, the open file’s name (#6011), exactly one of result|error, logs`);
+  ok(r.ok === (r.result?.verdict as { ok?: boolean } | null)?.ok, `envelope/${r.cmd}: ok is the verdict’s own ok (${r.ok})`);
 }
 
 /* ── a brand with a value of the wrong type ─── */
@@ -932,7 +932,7 @@ section('foreign — apply-theme refuses the whole write on content Prism3 did n
     await toUi({ type: 'apply-theme', input: brand });
     const uiVerdict = posted.filter((m) => m.type === 'apply-result').pop();
     ok(uiVerdict?.ok === false && uiVerdict.headline === '✗ 3 conflicts' && String(uiVerdict.summary).startsWith(SUMMARY),
-      `foreign/panel: the Apply button's verdict is "✗ 3 conflicts" and names each one (${String(uiVerdict?.headline)}: ${String(uiVerdict?.summary).slice(0, 60)}…)`);
+      `foreign/panel: the Apply button’s verdict is "✗ 3 conflicts" and names each one (${String(uiVerdict?.headline)}: ${String(uiVerdict?.summary).slice(0, 60)}…)`);
     const { id } = await send('apply-theme', { input: brand });
     await tick();
     const r = (await read(id)) as AgentResult;
@@ -1011,7 +1011,7 @@ section('brackets/throw — a handler that throws still tells the panel the run 
     ['drawSpecs', 'draw-specs', { def: 'tag' }, 'component-update-result', 'specs', 'Specs did not finish', WHY],
     ['captureBaseline', 'capture-baseline', { def: 'tag' }, 'component-update-result', 'components', 'Record the sets did not finish', WHY],
     ['updateComponents', 'update-components', { def: 'tag', confirm: true, previewHash: H }, 'component-update-result', 'components', 'Update file did not finish', WHY],
-    ['adoptMembers', 'adopt-members', { def: 'tag' }, 'component-update-result', 'components', 'Adopt members did not finish', WHY],
+    ['adoptMembers', 'adopt-members', { def: 'tag' }, 'component-update-result', 'components', 'Adopt variants did not finish', WHY],
     ['prune', 'prune', { input: brand, confirm: true, previewHash: H }, 'prune-result', 'prune', '', 'Clean up failed: Error: in set_value: no'],
   ] as const) {
     const t = await drive(entry, cmd, args, throwing), m = t.told[0] as { ok?: unknown; headline?: unknown; summary?: unknown } | undefined;
@@ -1070,7 +1070,7 @@ section('busy — a second write of an operation, while one is running, is refus
   const { id } = await send('apply-theme', { input: brand });
   await tick();
   const r = (await read(id)) as AgentResult;
-  ok(r.ok === false && r.error?.code === 'busy' && r.error?.message === BUSY, `busy/agent: the agent's apply fails as busy (${r.error?.code})`);
+  ok(r.ok === false && r.error?.code === 'busy' && r.error?.message === BUSY, `busy/agent: the agent’s apply fails as busy (${r.error?.code})`);
   const ar = refusals(true);
   ok(ar.length === 1 && isRefusal(ar[0], true), 'busy/agent: the panel is told an agent\'s apply was refused');
   ok(!posted.some((m) => m.type === 'agent-started' && m.id === id), 'busy/agent: and never that it started');
@@ -1118,20 +1118,20 @@ section('busy — a second write of an operation, while one is running, is refus
   const abc = refusals(true);
   ok(rbc.ok === false && rbc.error?.code === 'busy' && rbc.error?.message === BUSY && !calls.includes('buildComponents')
     && abc.length === 1 && isRefusal(abc[0], true, 'build-components') && !posted.some((m) => m.type === 'agent-started' && m.id === bc.id),
-    `busy/one hold: an agent's build-components arriving mid Apply Theme is refused as busy before it starts, and the panel is told the holder (${rbc.error?.code}: ${rbc.error?.message}; ${JSON.stringify(abc[0])})`);
+    `busy/one hold: an agent’s build-components arriving mid Apply Theme is refused as busy before it starts, and the panel is told the holder (${rbc.error?.code}: ${rbc.error?.message}; ${JSON.stringify(abc[0])})`);
   ok(fs1[0]?.message === 'Apply theme is already running. Try again when it finishes.' && abc[0]?.message === 'Apply theme is already running. Try again when it finishes.'
     && rbc.error?.message === 'Apply theme is already running. Try again when it finishes.',
-    `busy/words: a file setup and an agent's build refused behind Theme name Theme, not the write asked for (${fs1[0]?.message}; ${abc[0]?.message}; ${rbc.error?.message})`);
+    `busy/words: a file setup and an agent’s build refused behind Theme name Theme, not the write asked for (${fs1[0]?.message}; ${abc[0]?.message}; ${rbc.error?.message})`);
   const pc = await send('prune', { input: brand, confirm: true, previewHash: 'abcdef01' });
   await tick();
   const rpc = (await read(pc.id)) as AgentResult;
   ok(rpc.ok === false && rpc.error?.code === 'busy' && !calls.includes('prune'),
-    `busy/one hold: an agent's prune delete arriving mid Apply Theme is refused as busy (${rpc.error?.code})`);
+    `busy/one hold: an agent’s prune delete arriving mid Apply Theme is refused as busy (${rpc.error?.code})`);
   posted.length = 0;
   await toUi({ type: 'style-guide-cleanup', ids: [], untouched: [] });
   const sgc = refusals(false);
   ok(sgc.length === 1 && isRefusal(sgc[0], false, 'style-guide') && !posted.some((m) => m.type === 'style-guide-cleanup-result'),
-    `busy/one hold: the panel's style-guide cleanup arriving mid Apply Theme is refused, naming Theme as the holder, and never runs (${JSON.stringify(sgc[0])})`);
+    `busy/one hold: the panel’s style-guide cleanup arriving mid Apply Theme is refused, naming Theme as the holder, and never runs (${JSON.stringify(sgc[0])})`);
   await release();
   const ov = posted.filter((m) => m.type === 'apply-result');
   ok(ov.length === 1 && JSON.stringify(ov[0]) === baseline, 'busy/one hold: the running apply is unaffected: one verdict, the baseline\'s');
@@ -1163,13 +1163,13 @@ section('busy — a second write of an operation, while one is running, is refus
   for (let i = 0; i < 400 && timers.size === 0; i++) await settle();
   const pa = (await read(pv2.id)) as AgentResult;
   ok(posted.filter((m) => m.type === 'prune-result').length >= 2 && pa.error?.code !== 'busy' && !!pa.result,
-    `busy/preview: both previews run to a verdict, and the agent's is not busy (${pa.error?.code ?? 'no error'})`);
+    `busy/preview: both previews run to a verdict, and the agent’s is not busy (${pa.error?.code ?? 'no error'})`);
   vars.getLocalVariableCollectionsAsync = savedCollections;
   Object.assign(host, savedHost);
 }
 
 /* ── busy/sink + busy/titles ────────────────────────────────────────────────────────────────────────── */
-section('busy/sink, busy/titles — a refusal reaching the agent\'s sink fails the command; the two title tables agree (#1995)');
+section('busy/sink, busy/titles — a refusal reaching the agent’s sink fails the command; the two title tables agree (#1995)');
 {
   // The dispatcher declines before the guarded call, so this path is unreachable through main.ts. Driven here
   // with a handler that posts the refusal itself, the way the guard would if `refuse` were ever bypassed.
@@ -1185,7 +1185,7 @@ section('busy/sink, busy/titles — a refusal reaching the agent\'s sink fails t
   });
   const r = await d(envelope('apply-theme', { input: brand }), 'mailbox');
   ok(r.ok === false && r.error?.code === 'busy' && r.error?.message === MSG,
-    `busy/sink: a refusal that reaches the agent's sink fails the command with its code (${r.ok}, ${r.error?.code})`);
+    `busy/sink: a refusal that reaches the agent’s sink fails the command with its code (${r.ok}, ${r.error?.code})`);
 
   // Each table read from its own file; the key pairing written out here.
   const PAIRS: [keyof typeof TITLE, keyof typeof OP_TITLE][] = [
@@ -1193,11 +1193,11 @@ section('busy/sink, busy/titles — a refusal reaching the agent\'s sink fails t
     ['set-properties', 'layeredits'], ['remap', 'remap'],
   ];
   ok(PAIRS.length === Object.keys(TITLE).length && PAIRS.every(([w, o]) => TITLE[w] === OP_TITLE[o]),
-    `busy/titles: run-guard.ts's TITLE matches the drawer's OP_TITLE for every write (${PAIRS.filter(([w, o]) => TITLE[w] !== OP_TITLE[o]).map(([w]) => w).join(', ') || 'all equal'})`);
+    `busy/titles: run-guard.ts’s TITLE matches the drawer’s OP_TITLE for every write (${PAIRS.filter(([w, o]) => TITLE[w] !== OP_TITLE[o]).map(([w]) => w).join(', ') || 'all equal'})`);
 }
 
 /* ── layer-edits (#5329, owner decision Q5316.1 A) ──────────────────────────────────────────────────── */
-section('layer-edits — the agent\'s node writes are one operation, "Layer edits": held, announced and given a row like every other write (#5329)');
+section('layer-edits — the agent’s node writes are one operation, "Layer edits": held, announced and given a row like every other write (#5329)');
 {
   // EXPECTED is typed here: the approved title, the refusal and notice templates the owner approved (#3718, #2368) filled
   // with it, and the approved row words (the failed run's headline, `LAYER_EDITS_COPY.threwHeadline`, DRAFT). None is read from `run-guard.ts`, `agent-run-notice.ts` or `agent-writes.ts`.
@@ -1242,7 +1242,7 @@ section('layer-edits — the agent\'s node writes are one operation, "Layer edit
   const go = await send('set-properties', args, 'le-run-1');
   await tick();
   ok(posted.some((m) => m.type === 'agent-started' && m.id === go.id && m.busy === true) && !posted.some((m) => m.type === 'layer-edits-result') && versions.length === 0,
-    `layer-edits/started: the agent's set-properties is held mid-run, before its first write (${JSON.stringify(posted.filter((m) => m.type === 'agent-started'))})`);
+    `layer-edits/started: the agent’s set-properties is held mid-run, before its first write (${JSON.stringify(posted.filter((m) => m.type === 'agent-started'))})`);
   ok(JSON.stringify(notices.map((n) => [n.message, n.timeout, n.cancelled])) === JSON.stringify([[`Agent running ${LAYER} — closing Prism3 now stops it partway.`, Infinity, false]]),
     `layer-edits/announce: while it runs, one host notice names Layer edits and stays up (${JSON.stringify(notices)})`);
   await toUi({ type: 'file-setup' });
@@ -1251,17 +1251,17 @@ section('layer-edits — the agent\'s node writes are one operation, "Layer edit
   const want = (cmd: string) => JSON.stringify({ type: 'refused', code: 'busy', cmd, agent: false, message: `${LAYER} is already running. Try again when it finishes.`, held: 'set-properties' });
   ok(refusedHere.length === 2 && JSON.stringify(refusedHere[0]) === want('file-setup') && JSON.stringify(refusedHere[1]) === want('apply-theme')
     && !posted.some((m) => m.type === 'file-setup-result' || m.type === 'apply-result'),
-    `layer-edits/panel-refused: while the agent's set-properties runs, the panel's file setup and apply are refused, naming Layer edits as the holder, and neither runs (${JSON.stringify(refusedHere)})`);
+    `layer-edits/panel-refused: while the agent’s set-properties runs, the panel's file setup and apply are refused, naming Layer edits as the holder, and neither runs (${JSON.stringify(refusedHere)})`);
   await release();
   for (let i = 0; i < 400 && timers.size === 0; i++) await settle();
   const r = (await read(go.id)) as AgentResult;
   const d = (r.result?.data ?? {}) as { changed?: unknown; refused?: unknown[]; version?: unknown };
   ok(r.ok === true && r.result?.verdict === null && JSON.stringify(d.changed) === JSON.stringify([{ id: 'LE1', prop: 'Label#1:0', before: 'Pay', after: 'Paid' }])
     && d.version === 'Before layer edits' && JSON.stringify(versions) === JSON.stringify(['Before layer edits']),
-    `layer-edits/unchanged-result: the agent's result is as before #5329: ok, no verdict, the change in its data (${JSON.stringify({ ok: r.ok, verdict: r.result?.verdict, d })})`);
+    `layer-edits/unchanged-result: the agent’s result is as before #5329: ok, no verdict, the change in its data (${JSON.stringify({ ok: r.ok, verdict: r.result?.verdict, d })})`);
   const row = posted.filter((m) => m.type === 'layer-edits-result');
   ok(JSON.stringify(row) === JSON.stringify([{ type: 'layer-edits-result', ok: true, headline: 'Changed 1 layer', summary: 'Saved version "Before layer edits" before the first change.', lines: ['LE1 · Label#1:0: Pay → Paid'] }]),
-    `layer-edits/row: the panel is sent the run's verdict, its own kind, before it is told the run finished (${JSON.stringify(row)})`);
+    `layer-edits/row: the panel is sent the run’s verdict, its own kind, before it is told the run finished (${JSON.stringify(row)})`);
   ok(posted.findIndex((m) => m.type === 'layer-edits-result') < posted.findIndex((m) => m.type === 'agent-finished' && m.id === go.id),
     'layer-edits/row: the verdict lands before agent-finished, so the row settles on it');
   ok(notices.length === 2 && notices[0].cancelled && notices[1].message === `Agent finished ${LAYER} — done` && notices[1].timeout === 6000,
@@ -1271,7 +1271,7 @@ section('layer-edits — the agent\'s node writes are one operation, "Layer edit
   const runs = (((await read(aid)) as AgentResult).result?.data?.runs ?? []) as any[];
   const run = runs.find((x) => x.op === 'layeredits');
   ok(run?.by === 'agent' && run?.cmd === 'set-properties' && run?.verdict?.ok === true && JSON.stringify(run?.lines) === JSON.stringify(['LE1 · Label#1:0: Pay → Paid']),
-    `layer-edits/activity: the activity log records the run as Layer edits, the agent's (${JSON.stringify(run)})`);
+    `layer-edits/activity: the activity log records the run as Layer edits, the agent’s (${JSON.stringify(run)})`);
   posted.length = 0;
   await toUi({ type: 'file-setup' });
   ok(!posted.some((m) => m.type === 'refused') && posted.some((m) => m.type === 'file-setup-result'), 'layer-edits/release: once the run ends, the panel\'s file setup runs');
@@ -1365,13 +1365,13 @@ section('layer-edits — the agent\'s node writes are one operation, "Layer edit
   ok(lr.ok === false && lr.error?.code === 'busy' && lr.error?.message === 'Apply theme is already running. Try again when it finishes.'
     && JSON.stringify(posted.filter((m) => m.type === 'refused')) === JSON.stringify([{ type: 'refused', code: 'busy', cmd: 'set-properties', agent: true, message: 'Apply theme is already running. Try again when it finishes.', held: 'apply-theme' }])
     && !posted.some((m) => m.type === 'agent-started' && m.id === late.id) && notices.length === 0,
-    `layer-edits/agent-refused: an agent's set-properties arriving mid Apply Theme is refused as busy before it starts, unannounced (${lr.error?.code}: ${lr.error?.message}; ${JSON.stringify(posted.filter((m) => m.type === 'refused'))})`);
+    `layer-edits/agent-refused: an agent’s set-properties arriving mid Apply Theme is refused as busy before it starts, unannounced (${lr.error?.code}: ${lr.error?.message}; ${JSON.stringify(posted.filter((m) => m.type === 'refused'))})`);
   await release();
   ok(inst.componentProperties['Label#1:0'].value === 'Paid' && ours() === vBefore, 'layer-edits/agent-refused: and the layer and the version history are untouched');
 
   // THE TITLE AND THE MEMBERS: one operation, the approved title, every node write a member.
   ok(OP_TITLE.layeredits === LAYER && TITLE['set-properties'] === LAYER && AGENT_RUN_WORDS['set-properties'] === LAYER && AGENT_CMD_WORDS['set-properties'] === LAYER,
-    `layer-edits/title: the drawer, the refusal, the canvas notice and the link's words all name it "Layer edits" (${JSON.stringify([OP_TITLE.layeredits, TITLE['set-properties'], AGENT_RUN_WORDS['set-properties'], AGENT_CMD_WORDS['set-properties']])})`);
+    `layer-edits/title: the drawer, the refusal, the canvas notice and the link’s words all name it "Layer edits" (${JSON.stringify([OP_TITLE.layeredits, TITLE['set-properties'], AGENT_RUN_WORDS['set-properties'], AGENT_CMD_WORDS['set-properties']])})`);
   const off = NODE_WRITE_COMMANDS.filter((c) => guardFor(c) !== 'set-properties' || AGENT_OP[c] !== 'layeredits' || AGENT_RUN_WORDS[c] !== LAYER || AGENT_CMD_WORDS[c] !== LAYER);
   ok(NODE_WRITE_COMMANDS.length >= 1 && off.length === 0,
     `layer-edits/ops: every node write holds, is announced and has its row as Layer edits (${off.join(', ') || `all ${NODE_WRITE_COMMANDS.length}`})`);
@@ -1442,7 +1442,7 @@ section('#4656 update progress — an agent\'s update readings stream as progres
     return JSON.stringify(got);
   };
   const [alone, followed] = [await said(false), await said(true)];
-  ok(alone === '[false,false,true,true,"usage"]', `#6714 agent/last: the last set, the finish and each usage sheet say it, the check and an earlier set don't (${alone})`);
+  ok(alone === '[false,false,true,true,"usage"]', `#6714 agent/last: the last set, the finish and each usage sheet say it, the check and an earlier set don’t (${alone})`);
   ok(followed === '[false,false,false,false,false]', `#6714 agent/more: with style guide tables to follow, none says it (${followed})`);
 }
 
@@ -1582,7 +1582,7 @@ section('failures — answered, never silent');
     const beside = (extra: object) => parseCommand({ v: AGENT_PROTOCOL_VERSION, id: 'bs', cmd: 'build-components', args: {}, issuedAt: '2026-12-23T00:00:00Z', ...extra });
     const [d, c, ours] = [beside({ def: 'dialog' }), beside({ component: 'dialog' }), beside({ mailbox: MAILBOX.version })];
     ok([d, c].every((x) => !x.ok && x.error.code === 'bad-args' && /was sent beside args\. Put it inside, as args: \{ def: … \}/.test(x.error.message)) && ours.ok,
-      `#6012 args/def beside args: refused, and the envelope's own mailbox field still passes (${JSON.stringify([d, c].map((x) => (x.ok ? 'it ran' : x.error.message)))})`);
+      `#6012 args/def beside args: refused, and the envelope’s own mailbox field still passes (${JSON.stringify([d, c].map((x) => (x.ok ? 'it ran' : x.error.message)))})`);
   }
 
   // #6012: EVERY DOCUMENTED CALL STILL PARSES. The calls are typed here from the command reference, the runbook and the two
@@ -1682,7 +1682,7 @@ section('retention');
 }
 
 /* ── holder (#4539, the owner's option A, 2026-12-07) ────────────────────────────────────────────────── */
-section('holder — one plugin session holds the file\'s mailbox, and a second one claims nothing (#4539)');
+section('holder — one plugin session holds the file’s mailbox, and a second one claims nothing (#4539)');
 {
   // Two sessions of the REAL `createAgentLink` over one file of their own, each with its own clock and timers, as two
   // windows on two computers would be. Every expected value is typed here: the session ids, the times in ms, the keys.
@@ -1741,7 +1741,7 @@ section('holder — one plugin session holds the file\'s mailbox, and a second o
   b.at(69_999); await b.link.poll();
   const stale2 = JSON.parse(store2.get(k(MAILBOX.ns, resultKey(c2))) ?? 'null') as AgentResult | null;
   ok(before === true && b.link.state().standby === false && holderNow() === 'win-b' && stale2?.error?.code === 'stale' && b.ran.length === 0,
-    `holder/takeover (#4539): 30 000 ms after it first read the holder's last record, the standby window takes the mailbox over, and what waited meanwhile is answered stale (at 69 998 standby ${before}; at 69 999 standby ${b.link.state().standby}, record names ${holderNow()}, ${c2}: ${stale2?.error?.code})`);
+    `holder/takeover (#4539): 30 000 ms after it first read the holder’s last record, the standby window takes the mailbox over, and what waited meanwhile is answered stale (at 69 998 standby ${before}; at 69 999 standby ${b.link.state().standby}, record names ${holderNow()}, ${c2}: ${stale2?.error?.code})`);
   const c3 = await send2('hold-3');
   await b.link.poll();
   ok(b.ran.join() === c3 && a.ran.join() === c1, `holder/takeover-runs (#4539): the window that took over runs the next command (b ran [${b.ran.join()}])`);
@@ -1762,12 +1762,12 @@ section('holder — one plugin session holds the file\'s mailbox, and a second o
   a.at(70_000); await a.link.poll();
   await b.link.poll();
   ok(a.link.state().standby === true && a.ran.join() === c1 && b.ran.join() === [c3, c4].join(),
-    `holder/step-down (#4539): a holder that finds another window's record stands by before it claims, so the next command runs once (a standby ${a.link.state().standby}, a ran [${a.ran.join()}], b ran [${b.ran.join()}])`);
+    `holder/step-down (#4539): a holder that finds another window’s record stands by before it claims, so the next command runs once (a standby ${a.link.state().standby}, a ran [${a.ran.join()}], b ran [${b.ran.join()}])`);
 
   // A standby window switching off leaves the holder's record alone; the holder switching off removes it, and the
   // standby one takes over at its next poll, with no wait.
   a.link.setOn(false);
-  ok(holderNow() === 'win-b', `holder/standby-off (#4539): a standby window switching off leaves the holder's record (record names ${holderNow()})`);
+  ok(holderNow() === 'win-b', `holder/standby-off (#4539): a standby window switching off leaves the holder’s record (record names ${holderNow()})`);
   a.link.setOn(true);
   b.link.setOn(false);
   ok(store2.get(k(MAILBOX.ns, MAILBOX.link)) === undefined, 'holder/switch-off (#4539): the holder switching off removes its record');
@@ -1791,7 +1791,7 @@ section('holder — one plugin session holds the file\'s mailbox, and a second o
   f2.at(MAILBOX.leaseMs); await f2.link.poll();
   const unaware = f1.link.state().standby === false && holderNow() === 'win-f2';
   f1.link.setOn(false);
-  ok(unaware && holderNow() === 'win-f2', `#6156 holder/lost-off: switching off a window that lost the mailbox leaves the new holder's record (record names ${holderNow()})`);
+  ok(unaware && holderNow() === 'win-f2', `#6156 holder/lost-off: switching off a window that lost the mailbox leaves the new holder’s record (record names ${holderNow()})`);
   f2.link.setOn(false);
   // #6156 M42: the panel's socket can report in while the link is off. BY-NAME MUTATION: `state.on &&` dropped in `setBridge`.
   const g1 = window('win-g1');
@@ -1867,7 +1867,7 @@ section('read-ack — a full read clears a result at the next poll; a result an 
   ok(listed(MAILBOX.unread).join() === 'ack-1' && inbox().join() === 'ack-1', `ack/unread (#4747): a claimed revision-2 entry is listed in unread and stays in the inbox until it is read (unread ${listed(MAILBOX.unread).join()}, inbox ${inbox().join()})`);
   const asked = main.agentLink.state();
   ok(/^[1-9][0-9]{3}$/.test(asked.check) && asked.heard?.cmd === 'status' && asked.heard.read === false,
-    `ack/heard-unread (#6310, Q-AG4 A): the link says a request came in and its answer isn't read yet, with a four-digit check number (check ${asked.check}, heard ${JSON.stringify(asked.heard)})`);
+    `ack/heard-unread (#6310, Q-AG4 A): the link says a request came in and its answer isn’t read yet, with a four-digit check number (check ${asked.check}, heard ${JSON.stringify(asked.heard)})`);
   const r = (await read(id)) as AgentResult;
   ok(r.ok === true && r.mailbox === 2 && !root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox),
     `ack/read (#4747): the result carries mailbox: 2, and reading it whole removes its entry, and the inbox key once empty (mailbox ${r.mailbox}, inbox "${root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox)}")`);
@@ -1883,11 +1883,11 @@ section('read-ack — a full read clears a result at the next poll; a result an 
   await tick();
   await read('ack-first');
   await tick();
-  ok(main.agentLink.state().heard?.read === false, `ack/heard-own (#6310): an earlier answer's read doesn't mark the request heard last (${JSON.stringify(main.agentLink.state().heard)})`);
+  ok(main.agentLink.state().heard?.read === false, `ack/heard-own (#6310): an earlier answer’s read doesn’t mark the request heard last (${JSON.stringify(main.agentLink.state().heard)})`);
   await read('ack-second');
   await tick();
   ok(main.agentLink.state().heard?.read === true && (JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)) as { check: string }).check === asked.check,
-    `ack/heard-read (#6310): once the answer is read the link says so, under the same check number the file's record carries (${JSON.stringify(main.agentLink.state().heard)})`);
+    `ack/heard-read (#6310): once the answer is read the link says so, under the same check number the file’s record carries (${JSON.stringify(main.agentLink.state().heard)})`);
 
   // An older send script: no `mailbox` stamp, and it drops claimed entries before anything reads them. Its result stays.
   agentSide = true;
@@ -1896,13 +1896,13 @@ section('read-ack — a full read clears a result at the next poll; a result an 
   await tick();
   const oldR = JSON.parse(root.getSharedPluginData(MAILBOX.ns, resultKey('old-1')) || 'null') as AgentResult | null;
   ok(oldR?.ok === true && oldR.mailbox === undefined && listed(MAILBOX.unread).length === 0,
-    `ack/legacy-unstamped (#4747): an older script's entry is run, and its result carries no mailbox stamp and is not listed in unread (${JSON.stringify(oldR?.mailbox)}, unread [${listed(MAILBOX.unread).join()}])`);
+    `ack/legacy-unstamped (#4747): an older script’s entry is run, and its result carries no mailbox stamp and is not listed in unread (${JSON.stringify(oldR?.mailbox)}, unread [${listed(MAILBOX.unread).join()}])`);
   agentSide = true;
   root.setSharedPluginData(MAILBOX.ns, MAILBOX.inbox, '[]');   // the older send script dropping the claimed entry, unread
   agentSide = false;
   await tick(); await tick();
   ok(!!root.getSharedPluginData(MAILBOX.ns, resultKey('old-1')) && listed(MAILBOX.results).includes('old-1'),
-    `ack/legacy-kept (#4747): an older script's result whose entry left the inbox unread is still stored and listed (results [${listed(MAILBOX.results).join()}])`);
+    `ack/legacy-kept (#4747): an older script’s result whose entry left the inbox unread is still stored and listed (results [${listed(MAILBOX.results).join()}])`);
   const oldRead = (await read('old-1')) as AgentResult;
   ok(oldRead.ok === true && oldRead.id === 'old-1', 'ack/legacy-readable (#4747): and it still reads back whole');
 
@@ -1944,10 +1944,10 @@ section('state — what the panel shows');
   ok(!!s?.lastCommand && s.lastCommand.cmd === 'status' && s.lastCommand.headline.length > 0, 'the panel is told the last command and its headline');
   // #3113 (Q3113.7 A): in operation words, with a relative age; never the command id or a clock time.
   const at = Date.parse(s.lastCommand!.finishedAt);
-  ok(/^Listening for agent commands \(file mailbox, every 1 s\)\. Last: Status, .+, just now\.$/.test(agentLinkStatusText(s, at + 5000)), `the drawer's line reads: "${agentLinkStatusText(s, at + 5000)}"`);
+  ok(/^Listening for agent commands \(in this file, every 1 s\)\. Last: Status, .+, just now\.$/.test(agentLinkStatusText(s, at + 5000)), `the drawer’s line reads: "${agentLinkStatusText(s, at + 5000)}"`);
   ok(/, 2 min ago\.$/.test(agentLinkStatusText(s, at + 150_000)) && /, 3 h ago\.$/.test(agentLinkStatusText(s, at + 3 * 3_600_000 + 1)) && /, 2 d ago\.$/.test(agentLinkStatusText(s, at + 49 * 3_600_000)),
     `its age is relative: ${['2 min', '3 h', '2 d'].join(', ')} ago (read "${agentLinkStatusText(s, at + 150_000)}")`);
-  ok(agentLinkStatusText({ ...s, transports: { mailbox: true, bridge: true } }, at).includes('(file mailbox, every 1 s, and the desktop bridge)')
+  ok(agentLinkStatusText({ ...s, transports: { mailbox: true, bridge: true } }, at).includes('(in this file, every 1 s, and through the desktop bridge)')
     && agentLinkStatusText({ ...s, transports: { mailbox: false, bridge: false } }, at).startsWith('On, but not listening')
     && agentLinkStatusText({ ...s, inboxError: 'the inbox is not a JSON array' }, at).endsWith(' Inbox error: the inbox is not a JSON array.'),
     'the bridge, no transport and an inbox error each read in words');
@@ -1957,7 +1957,7 @@ section('state — what the panel shows');
   {
     const mb = { ...s, transports: { mailbox: true, bridge: false } };
     const heldLine = agentLinkStatusText(mb, at, true);
-    ok(heldLine.startsWith('Listening for agent commands (file mailbox, every 1 s). The desktop bridge is connected to Prism3 in another file, so its commands run there. To use it here, turn the agent link off in that file. Last: ')
+    ok(heldLine.startsWith('Listening for agent commands (in this file, every 1 s). The desktop bridge is connected to Prism3 in another file, so its commands run there. To use it here, turn the agent link off in that file. Last: ')
       && !agentLinkStatusText(mb, at).includes('another file')
       && !agentLinkStatusText({ ...s, transports: { mailbox: true, bridge: true } }, at, true).includes('another file')
       && agentLinkWord(mb)?.text === 'Listening · mailbox',
@@ -1975,11 +1975,11 @@ section('state — what the panel shows');
   ok(agentLinkWord({ ...s, transports: { mailbox: true, bridge: false } }, false)?.text === 'Listening · mailbox only'
     && agentLinkWord({ ...s, transports: { mailbox: true, bridge: false } }, true)?.text === 'Listening · mailbox'
     && agentLinkWord({ ...s, inboxError: 'x' }, false)?.text === 'Error',
-    `link/word-offline: the offline build's word is "Listening · mailbox only" (read "${agentLinkWord({ ...s, transports: { mailbox: true, bridge: false } }, false)?.text}")`);
+    `link/word-offline: the offline build’s word is "Listening · mailbox only" (read "${agentLinkWord({ ...s, transports: { mailbox: true, bridge: false } }, false)?.text}")`);
 }
 
 /* ── the short status (#2213, the owner's AS1 A): the Activity drawer's bar row ─────────────────────────── */
-section('short status — the drawer row\'s high-level words (AS1 A)');
+section('short status — the drawer row’s high-level words (AS1 A)');
 {
   // The words are the owner's, typed here as literals; the states are built here, not read from the link.
   const base: AgentLinkState = { v: 1, on: true, since: '2026-10-06T09:00:00.000Z', engineVersion: 'x', build: 'x', pollMs: 1000,
@@ -2033,11 +2033,11 @@ section('strip — minimizing resizes the window and never touches the link or i
   ok(JSON.stringify(sizes) === '[[900,700]]' && kept.length === 1 && kept[0][0] === 'prism3:ui-size', `strip/drag: a committed drag resizes to 900×700 and keeps it (${JSON.stringify({ sizes, kept })})`);
 
   const since0 = since();
-  ok(typeof since0[0] === 'string' && since0[0] === since0[1], `strip/since-start: the link's since is set, the same in the state and the record (${JSON.stringify(since0)})`);
+  ok(typeof since0[0] === 'string' && since0[0] === since0[1], `strip/since-start: the link’s since is set, the same in the state and the record (${JSON.stringify(since0)})`);
   posted.length = 0;
   linkWrites.length = 0;
   await toUi({ type: 'minimize-ui', minimized: true });
-  ok(JSON.stringify(since()) === JSON.stringify(since0), `strip/since-min: minimizing keeps the link's since, in the state and the record (${JSON.stringify({ was: since0, now: since() })})`);
+  ok(JSON.stringify(since()) === JSON.stringify(since0), `strip/since-min: minimizing keeps the link’s since, in the state and the record (${JSON.stringify({ was: since0, now: since() })})`);
   ok(JSON.stringify(sizes.at(-1)) === '[480,40]', `strip/size: Minimize resizes to the strip, 480×40, under the 380×420 floor (${JSON.stringify(sizes.at(-1))})`);
   // The window's top-left was window (300,100), canvas 100+300/2, 200+100/2: the first Minimize keeps it, by `resize`
   // alone. No `reposition` at all (review of #3420, S2): a reposition to `canvasSpace` would move the window on a host
@@ -2067,7 +2067,7 @@ section('strip — minimizing resizes the window and never touches the link or i
   ok(JSON.stringify(places) === '[[275,275]]', `strip/place-restore: Restore centers the window over the canvas, at zoom 2 (${JSON.stringify(places)})`);
   ok(JSON.stringify(sizes.at(-1)) === '[900,700]' && JSON.stringify(minimizedPosts()) === '[true,false]', `strip/restore: Restore returns to 900×700, the size from before, and answers ui-minimized false (${JSON.stringify({ last: sizes.at(-1), posts: minimizedPosts() })})`);
   ok(main.agentLink.state().on === true && timers.size === 1, 'strip/restore-link: after Restore the link is still on and its poll armed');
-  ok(JSON.stringify(since()) === JSON.stringify(since0), `strip/since-restore: Restore keeps the link's since, in the state and the record (${JSON.stringify({ was: since0, now: since() })})`);
+  ok(JSON.stringify(since()) === JSON.stringify(since0), `strip/since-restore: Restore keeps the link’s since, in the state and the record (${JSON.stringify({ was: since0, now: since() })})`);
   ok(offTrail() === 0, `strip/no-bounce: from Minimize to Restore the link never published off, to the panel or the record (${offTrail()} off)`);
   root.setSharedPluginData = origLinkSet;
 
@@ -2077,7 +2077,7 @@ section('strip — minimizing resizes the window and never touches the link or i
   const fid = root.getSharedPluginData('prism3', 'prism3:file-id');   // #4154: the id is a shared record
   const spot = kept.filter(([key]) => key.startsWith('prism3:strip-at:'));
   ok(fid.length > 0 && JSON.stringify(spot) === JSON.stringify([[`prism3:strip-at:${fid}`, { x: 1200, y: 800 }]]),
-    `strip/kept-spot: Restore keeps the strip's spot, window (1200,800), for this file, keyed by its id (${JSON.stringify({ fid, spot })})`);
+    `strip/kept-spot: Restore keeps the strip’s spot, window (1200,800), for this file, keyed by its id (${JSON.stringify({ fid, spot })})`);
 
   await toUi({ type: 'minimize-ui', minimized: true });
   // The window is centered at canvas (275,275), window (350,150): 275+(1200-350)/2, 275+(800-150)/2.
@@ -2116,20 +2116,20 @@ section('run-notice — a run that ends while minimized shows one short host not
   posted.length = 0;
 
   await toUi({ type: 'run-ended', line: 'Update file finished.' });
-  ok(notices.length === 0, `run-notice/full-window: with the full window up, a run's end shows no notice (${notices.length} shown)`);
+  ok(notices.length === 0, `run-notice/full-window: with the full window up, a run’s end shows no notice (${notices.length} shown)`);
 
   await toUi({ type: 'minimize-ui', minimized: true });
   await toUi({ type: 'run-ended', line: 'Update file finished.' });
   const n = notices[0];
   ok(notices.length === 1 && n.message === 'Update file finished.',
-    `run-notice/shown: minimized, a run's end shows one notice with the panel's line (${JSON.stringify(notices.map((x) => x.message))})`);
-  ok(n?.timeout === 6000 && !n?.error, `run-notice/snackbar: the notice stays 6000 ms and is not the host's error style (${JSON.stringify({ timeout: n?.timeout, error: n?.error })})`);
-  ok(n?.button?.text === 'Restore' && typeof n?.button?.action === 'function', `run-notice/action: the notice's one button is Restore (${JSON.stringify(n?.button?.text)})`);
+    `run-notice/shown: minimized, a run’s end shows one notice with the panel’s line (${JSON.stringify(notices.map((x) => x.message))})`);
+  ok(n?.timeout === 6000 && !n?.error, `run-notice/snackbar: the notice stays 6000 ms and is not the host’s error style (${JSON.stringify({ timeout: n?.timeout, error: n?.error })})`);
+  ok(n?.button?.text === 'Restore' && typeof n?.button?.action === 'function', `run-notice/action: the notice’s one button is Restore (${JSON.stringify(n?.button?.text)})`);
 
   // Q-MS8 A: a failure takes Figma's red style, with the same time and button. MUTATION: `error` dropped from `run-ended-failed` → by name.
   await toUi({ type: 'run-ended', line: 'Update file failed.', failed: true });
   const bad = notices.pop();
-  ok(bad?.message === 'Update file failed.' && bad.error === true && bad.timeout === 6000 && bad.button?.text === 'Restore', `run-notice/failed: minimized, a failed run's notice is in the host's error style, with Restore (${JSON.stringify(bad)})`);
+  ok(bad?.message === 'Update file failed.' && bad.error === true && bad.timeout === 6000 && bad.button?.text === 'Restore', `run-notice/failed: minimized, a failed run’s notice is in the host’s error style, with Restore (${JSON.stringify(bad)})`);
   await toUi({ type: 'run-ended', line: '   ' });
   await toUi({ type: 'run-ended', line: 42 });
   ok(notices.length === 1, `run-notice/empty: an empty or non-text line shows nothing (${notices.length} shown)`);
@@ -2140,7 +2140,7 @@ section('run-notice — a run that ends while minimized shows one short host not
     `run-notice/restore: Restore on the notice brings the full window back and answers ui-minimized false (${JSON.stringify({ posts: minimizedPosts(), last: sizes.at(-1) })})`);
 
   await toUi({ type: 'run-ended', line: 'Set up file finished.' });
-  ok(notices.length === 1, `run-notice/after-restore: once restored, a run's end shows no notice (${notices.length} shown)`);
+  ok(notices.length === 1, `run-notice/after-restore: once restored, a run’s end shows no notice (${notices.length} shown)`);
 
   ui.resize = origResize;
   delete host.notify;
@@ -2209,7 +2209,7 @@ section('add-notice — a Docs or Components add shows one host notice with View
   ok(notices.length === other + 2 && second?.message === 'Already in the next file update.' && second?.button?.text === 'View updates' && second?.timeout === 5000,
     `add-notice/again: a re-add shows "Already in the next file update." with View updates, 5000 ms (${JSON.stringify(second && { m: second.message, b: second.button?.text, t: second.timeout })})`);
   ok(first?.cancelled === true && second?.cancelled === false,
-    `add-notice/one-at-a-time: a second add cancels the first add's notice before showing its own (${JSON.stringify(notices.slice(other).map((x) => ({ m: x.message, c: x.cancelled })))})`);
+    `add-notice/one-at-a-time: a second add cancels the first add’s notice before showing its own (${JSON.stringify(notices.slice(other).map((x) => ({ m: x.message, c: x.cancelled })))})`);
 
   posted.length = 0;
   second?.button?.action();
@@ -2346,7 +2346,7 @@ section('agent-run — a command that writes the file is announced: busy on the 
     const res = (name === 'bridge' ? (posted.find((m) => m.type === 'agent-result' && (m.result as AgentResult)?.id === id) as { result: AgentResult }).result : await read(id)) as AgentResult;
     const last = notices.at(-1);
     ok(notices[0]?.cancelled === true && res.ok === false && !!res.stopped === (name === 'stopped') && notices.length === 2 && last?.message === line && !!last.error === red && last.timeout === 6000 && last.button?.text === button,
-      `Q-MS8 notice/${name}${strip ? ', minimized' : ''}: an agent's run that ${{ failed: 'failed is said in red, and where the reason is', threw: 'threw is said in red, and where the reason is, since it leaves a row', layers: 'was Layer edits and threw says where the reason is too', cleaned: 'failed with no row in History is said in red, and claims no reason in the panel', bridge: 'came over the bridge and failed takes down its start notice and is said in red', warned: 'ended with a warning finished, and is not red', stopped: 'was stopped is not red' }[name]} (${JSON.stringify([res.ok, last])})`);
+      `Q-MS8 notice/${name}${strip ? ', minimized' : ''}: an agent’s run that ${{ failed: 'failed is said in red, and where the reason is', threw: 'threw is said in red, and where the reason is, since it leaves a row', layers: 'was Layer edits and threw says where the reason is too', cleaned: 'failed with no row in History is said in red, and claims no reason in the panel', bridge: 'came over the bridge and failed takes down its start notice and is said in red', warned: 'ended with a warning finished, and is not red', stopped: 'was stopped is not red' }[name]} (${JSON.stringify([res.ok, last])})`);
     if (!strip) continue;
     posted.length = 0;
     if (button) last?.button?.action(); else await toUi({ type: 'minimize-ui', minimized: false });
@@ -2367,7 +2367,7 @@ section('agent-run — a command that writes the file is announced: busy on the 
 
   // WORDS: the main thread's copy of the operation words matches the panel's, where the panel has one.
   const differ = Object.entries(AGENT_RUN_WORDS).filter(([k, v]) => k in AGENT_CMD_WORDS && AGENT_CMD_WORDS[k] !== v).map(([k]) => k);
-  ok(differ.length === 0, `#2368 words: each announced command's words match the panel's (${differ.join(', ') || 'all match'})`);
+  ok(differ.length === 0, `#2368 words: each announced command’s words match the panel’s (${differ.join(', ') || 'all match'})`);
   watching = null;
   delete host.notify;
 }
@@ -2382,7 +2382,7 @@ section('strip-place — where Minimize and Restore put the window, against lite
   const here1 = { window: { x: 300, y: 100 }, canvas: { x: 400, y: 300 } };
   const strip = (b: typeof z1, zoom: number, here: typeof here1, spot: { x: number; y: number } | null) => j(stripPlacement(b, zoom, here, spot));
   // In place is null: `main.ts` then resizes and does not reposition (review of #3420, S2).
-  ok(strip(z1, 1, here1, null) === 'null', `strip-place/first: the first Minimize keeps the window's top-left, in place (${strip(z1, 1, here1, null)})`);
+  ok(strip(z1, 1, here1, null) === 'null', `strip-place/first: the first Minimize keeps the window’s top-left, in place (${strip(z1, 1, here1, null)})`);
   // Near the lower right, a 480×40 strip at (1650,1150) runs past the canvas's edge (1700,1200): it stays.
   const edge = { window: { x: 1550, y: 950 }, canvas: { x: 1650, y: 1150 } };
   ok(strip(z1, 1, edge, null) === 'null', `strip-place/no-clamp: a strip by the edge is not pulled inward (${strip(z1, 1, edge, null)})`);
@@ -2394,7 +2394,7 @@ section('strip-place — where Minimize and Restore put the window, against lite
   // 400+(1500-300), 300+(1000-100): (1600,1200), on the canvas, but a 480×40 strip there runs 380 past its right edge
   // (1700) and 40 past its bottom (1200). Reachable, so it goes back exactly there: no clamp on the remembered spot
   // either (review of #3420, N1; a clamp would give (1220,1160)).
-  ok(strip(z1, 1, here1, { x: 1500, y: 1000 }) === '{"x":1600,"y":1200}', `strip-place/spot-edge: a remembered spot by the canvas's edge is not pulled inward (${strip(z1, 1, here1, { x: 1500, y: 1000 })})`);
+  ok(strip(z1, 1, here1, { x: 1500, y: 1000 }) === '{"x":1600,"y":1200}', `strip-place/spot-edge: a remembered spot by the canvas’s edge is not pulled inward (${strip(z1, 1, here1, { x: 1500, y: 1000 })})`);
   // 400+(5000-300) = 5100 is past the canvas's right edge (1700): in place instead.
   ok(strip(z1, 1, here1, { x: 5000, y: 100 }) === 'null', `strip-place/spot-off: a spot off the visible canvas falls back to in place (${strip(z1, 1, here1, { x: 5000, y: 100 })})`);
   const away = { window: { x: -900, y: 100 }, canvas: { x: -500, y: 300 } };
@@ -2409,7 +2409,7 @@ section('strip-place — where Minimize and Restore put the window, against lite
   ok(at({ x: 0, y: 0, width: 600, height: 400 }, 1, 900, 700) === '{"x":0,"y":0}', `strip-place/clamp: a window larger than the canvas starts at its top-left (${at({ x: 0, y: 0, width: 600, height: 400 }, 1, 900, 700)})`);
 }
 
-section('strip-text — the strip\'s line for each state (#2949, Q2 A and Q3 A)');
+section('strip-text — the strip’s line for each state (#2949, Q2 A and Q3 A)');
 {
   const base: AgentLinkState = { v: 1, on: true, since: '2026-10-06T09:00:00.000Z', engineVersion: 'x', build: 'x', pollMs: 1000,
     transports: { mailbox: true, bridge: false }, lastCommand: null, inboxError: null, fileName: null };
@@ -2474,7 +2474,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     const { r, writes, mailbox, otherSame, handlers } = await run(cmd, args);
     ok(r.ok === true && !r.error && r.cmd === cmd && r.transport === 'mailbox' && r.v === AGENT_PROTOCOL_VERSION && r.engineVersion === ENGINE_VERSION
       && r.result?.verdict === null && Array.isArray(r.result?.logs),
-      `mailbox/${cmd}: answered ok over the mailbox, with no verdict (a read's value is its data) — ${JSON.stringify(r.error ?? r.result?.verdict ?? null)}`);
+      `mailbox/${cmd}: answered ok over the mailbox, with no verdict (a read’s value is its data) — ${JSON.stringify(r.error ?? r.result?.verdict ?? null)}`);
     ok(canon(atRead(r.result?.data)) === canon(want), `envelope/${cmd}: result.data is exactly the literal expectation — got ${canon(r.result?.data).slice(0, 400)}`);
     ok(writes.length === 0 && otherSame && handlers.length === 0 && mailbox.every(MAILBOX_OWN),
       `no-write/${cmd}: the shim logged no write (${writes.join(', ') || 'none'}), no root data outside ${MAILBOX.ns} moved, no ACTIONS handler ran, and the plugin wrote only its mailbox keys (${mailbox.join(', ')})`);
@@ -2500,7 +2500,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     // #6156 M10 and M39, by name. BY-NAME MUTATIONS: `f.visible === false` dropped from the audit's fill check; its stop at an instance deleted.
     const left = (await run('audit-frames', { ids: ['A7', 'A8'] })).r.result?.data as { frames: Array<{ id: string; counts: Record<string, number> }> };
     ok(left.frames[0]?.id === 'A7' && left.frames[0].counts.rawFills === 0, `#6156 audit/hidden-fill: a fill switched off is not a raw fill (${JSON.stringify(left.frames[0]?.counts)})`);
-    ok(left.frames[1]?.id === 'A8' && left.frames[1].counts.unstyledText === 0, `#6156 audit/instance-inside: text inside an instance is its library's, and isn't counted (${JSON.stringify(left.frames[1]?.counts)})`);
+    ok(left.frames[1]?.id === 'A8' && left.frames[1].counts.unstyledText === 0, `#6156 audit/instance-inside: text inside an instance is its library’s, and isn’t counted (${JSON.stringify(left.frames[1]?.counts)})`);
     const lists = await run('audit-frames', ARGS.auditLegacyLists);
     ok(canon(lists.r.result?.data) === canon(EXPECTED.auditLegacyLists), `audit/legacy-lists: a legacy text style and a legacy variable prefix count the layers that use them (${canon(lists.r.result?.data)})`);
     const shot = await run('snapshot', ARGS.snapshot);
@@ -2524,7 +2524,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     };
     {
       const { r, sx, button } = await usage({}, SIZES_ARGS);
-      ok(r.ok === true && canon(r.result?.data) === canon(SIZES_EXPECTED), `sizes/fixture: each size's variants and instances are counted by where they are — got ${canon(r.result?.data)}`);
+      ok(r.ok === true && canon(r.result?.data) === canon(SIZES_EXPECTED), `sizes/fixture: each size’s variants and instances are counted by where they are — got ${canon(r.result?.data)}`);
       const large = button?.sizes.find((s) => s.size === 'large');
       ok(large?.uncounted === 1 && large.incomplete === true, `sizes/uncounted: a variant whose instances Figma did not list is said, never read as unused (${JSON.stringify(large)})`);
       ok(sx.writes.length === 0, `sizes/no-write: the file is only read (${sx.writes.join(', ') || 'none'})`);
@@ -2546,7 +2546,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     {
       const { button, data } = await usage({ add: { SP2: [] }, set: { SP2: { noLoad: true } } });
       ok(data?.unreadable.some((u) => u.id === 'SP2') === true && button?.incomplete?.some((x) => x.includes('Screens')) === true && button.sizes.every((s) => s.incomplete === true),
-        `sizes/page: a page that couldn't be loaded marks every size incomplete, and is named (${JSON.stringify(data)})`);
+        `sizes/page: a page that couldn’t be loaded marks every size incomplete, and is named (${JSON.stringify(data)})`);
     }
     // With no `defs`, a set the file doesn't hold under its name is listed; one it holds is not.
     {
@@ -2601,7 +2601,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
       kept: [],
     };
     ok(canon(atRead(got)) === canon(want),
-      `activity/agent: an agent's build-components is logged as the agent's run, named by its command — got ${canon(atRead(got)).slice(0, 300)}`);
+      `activity/agent: an agent’s build-components is logged as the agent’s run, named by its command — got ${canon(atRead(got)).slice(0, 300)}`);
   }
   // #5343 (owner decision, 2026-12-14: Activity shows who ran each run): `activity` reads the History the file keeps
   // (#5176), as an earlier session, or another person, left it in the file: each run with who ran it and its engine,
@@ -2647,7 +2647,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
       ...wantKept,
     ];
     ok(canon(after?.kept) === canon(wantAfter),
-      `activity/kept-after-keep: a run the panel keeps between two reads is at the head of the next read's \`kept\`, by Someone at this engine, the earlier runs after it — got ${String(canon(after?.kept) ?? 'no kept').slice(0, 300)}`);
+      `activity/kept-after-keep: a run the panel keeps between two reads is at the head of the next read’s \`kept\`, by Someone at this engine, the earlier runs after it — got ${String(canon(after?.kept) ?? 'no kept').slice(0, 300)}`);
     store.set(SLOT, '{not json');
     const bad = await run('activity', {});
     ok(bad.r.ok === true && canon((bad.r.result?.data as { kept?: unknown })?.kept) === canon([]) && bad.writes.length === 0,
@@ -2682,7 +2682,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     await toUi({ type: 'ui-ready' });
     const sent = posted.filter((m) => m.type === 'restore-input');
     ok(sent.length === 1 && canon(sent[0].input) === canon(oldIcons) && store.get(key) === oldBlob,
-      `#5729 open: the panel is sent the stored icon names, and the file's brand is not rewritten (${canon(sent[0]?.input?.icons)}, kept ${store.get(key) === oldBlob})`);
+      `#5729 open: the panel is sent the stored icon names, and the file’s brand is not rewritten (${canon(sent[0]?.input?.icons)}, kept ${store.get(key) === oldBlob})`);
     store.set(key, '{"v":999}');
     const bad = (await run('context', {})).r.result?.data as { prism3?: { source?: string; brand?: unknown } };
     ok(bad?.prism3?.source === 'unreadable' && bad.prism3.brand === null, `context/brand: a stored brand this build cannot read says unreadable, not none (${canon(bad?.prism3)})`);
@@ -2705,7 +2705,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     const d = (await run('context', {})).r.result?.data as { sets?: { present?: number; due?: unknown }; prism3?: { engine?: { lastBuilt?: unknown } } };
     ok(d?.sets?.present === 2, `context/ledger/present: the two sets the ledger names are counted present (${canon(d?.sets)})`);
     ok(canon([...((d?.sets?.due ?? []) as { set: string }[])].sort((a, b) => codeUnitOrder(a.set, b.set))) === canon([{ set: 'badge', why: 'engine moved' }, { set: 'button', why: 'definition moved' }]),
-      `context/ledger/due: each due set names why — badge's older engine, button's moved definition (${canon(d?.sets?.due)})`);
+      `context/ledger/due: each due set names why — badge’s older engine, button’s moved definition (${canon(d?.sets?.due)})`);
     ok(d?.prism3?.engine?.lastBuilt === ENGINE_VERSION, `context/ledger/lastBuilt: the newest engine any set was built with (${canon(d?.prism3?.engine)})`);
     if (had === undefined) store.delete(key); else store.set(key, had);
   }
@@ -2758,7 +2758,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   /** What Activity holds this session, read through the agent link's own `activity` command. */
   const activityRuns = async (): Promise<any[]> => { const { id } = await send('activity', {}); await tick(); return ((await read(id)) as AgentResult).result?.data?.runs as any[] ?? []; };
 
-  ok(SET_OVERRIDE_MAX === MAX_CHANGES && MAX_CHANGES === 32, `set-override/max: the protocol's cap and the plan's are both 32 (${SET_OVERRIDE_MAX}, ${MAX_CHANGES})`);
+  ok(SET_OVERRIDE_MAX === MAX_CHANGES && MAX_CHANGES === 32, `set-override/max: the protocol’s cap and the plan’s are both 32 (${SET_OVERRIDE_MAX}, ${MAX_CHANGES})`);
 
   // The parse: every shape error is bad-args with its literal words, and nothing runs.
   const one = { mode: 'light', role: BORDER, palette: 'neutral', step: '400' };
@@ -2799,9 +2799,9 @@ section('set-override — color overrides: a preview that writes nothing, refusa
     `set-override/preview-verdict: "${verdictOf(pv)?.headline}" / "${verdictOf(pv)?.summary}"`);
   ok(JSON.stringify(pvd.changes?.[0]?.before) === JSON.stringify({ override: { palette: 'neutral', step: '600' }, resolved: { palette: 'neutral', step: '600' }, hex: '#5c5c61', ratio: 6.64, min: 3, against: 'background.primary' })
     && JSON.stringify(pvd.changes?.[0]?.after) === JSON.stringify({ override: { palette: 'neutral', step: '400' }, resolved: { palette: 'neutral', step: '400' }, hex: '#8f8f93', ratio: 3.22, min: 3, against: 'background.primary' }),
-    `set-override/before-names-real-palette: before is the stored neutral 600, never the row's accent (${JSON.stringify(pvd.changes?.[0]?.before?.override)})`);
+    `set-override/before-names-real-palette: before is the stored neutral 600, never the row’s accent (${JSON.stringify(pvd.changes?.[0]?.before?.override)})`);
   ok(typeof pvd.previewHash === 'string' && /^[0-9a-f]{16}$/.test(pvd.previewHash) && Array.isArray(pvd.newMisses) && pvd.newMisses.length === 0,
-    `set-override/preview-hash: a 16-digit previewHash (the brand's 8, then the changes' 8: #3693), no new misses (${pvd.previewHash})`);
+    `set-override/preview-hash: a 16-digit previewHash (the brand’s 8, then the changes' 8: #3693), no new misses (${pvd.previewHash})`);
   ok(!(await activityRuns()).some((x: any) => x.op === 'override'), 'set-override/preview-not-logged: Activity records no run for a preview');
 
   // The contrast refusal: the pair, its ratio and its minimum, and nothing stored.
@@ -2830,7 +2830,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   // A role the mode lacks is refused, not skipped; every refusal in a list comes back in one round.
   const un = await run({ changes: [{ mode: 'dark', role: 'interactive.primary.fill.hovr', palette: 'neutral', step: '700' }, { mode: 'light', role: 'background.secondary', palette: 'neutral', step: '100' },
     { mode: 'light', role: 'text.primary', clear: true }, { mode: 'light', role: 'text.secondary', palette: 'brand-neutral', step: '900' }], confirm: false });
-  ok(un.ok === false && verdictOf(un)?.headline === "Not saved — 4 changes can't be made as sent."
+  ok(un.ok === false && verdictOf(un)?.headline === "Not saved — 4 changes can\'t be made as sent."
     && JSON.stringify(dataOf(un).refusals?.map((x: any) => x.line)) === JSON.stringify([
       'Dark has no role interactive.primary.fill.hovr.',
       'Light · background.secondary is a ground — set it in Surfaces, so the roles measured on it follow.',
@@ -2852,11 +2852,11 @@ section('set-override — color overrides: a preview that writes nothing, refusa
     `set-override/refuses-glass: a brand glass role follows its source (${fsReason(0)}: "${fsLine(0)}")`);
   ok(fsReason(1) === 'follows-source' && fsLine(1) === 'Light · interactive.primary.hover-fill.hover follows its source color — change the source instead.',
     `set-override/refuses-hover-fill: the opaque outline hover fill follows its source (${fsReason(1)}: "${fsLine(1)}")`);
-  ok(fsReason(2) === 'locked' && fsLine(2) === "Light · border.focus isn't editable in Theme yet.",
+  ok(fsReason(2) === 'locked' && fsLine(2) === "Light · border.focus isn\'t editable in Theme yet.",
     `set-override/refuses-focus-ring: a focus ring is locked (${fsReason(2)}: "${fsLine(2)}")`);
   ok(fsReason(3) === 'locked' && fsLine(3) === 'Light · interactive.primary.icon.rest follows interactive.primary.text.rest while icons match text.',
     `set-override/refuses-carried-icon: an icon carried from its text is locked (${fsReason(3)}: "${fsLine(3)}")`);
-  ok(fs.ok === false && fsr.length === 4 && verdictOf(fs)?.headline === "Not saved — 4 changes can't be made as sent.",
+  ok(fs.ok === false && fsr.length === 4 && verdictOf(fs)?.headline === "Not saved — 4 changes can\'t be made as sent.",
     `set-override/refuses-set-elsewhere: four refusals, no other, one headline (${JSON.stringify(fsr.map((x) => x.reason))}, "${verdictOf(fs)?.headline}")`);
   putBrand(stored);
 
@@ -2870,7 +2870,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
     ['not-customizable', 'Brand-b-hc-light is generated, not edited — override Brand-b-light or Brand-b-dark instead.'],
     ['not-customizable', 'Brand-b-hc-dark is generated, not edited — override Brand-b-light or Brand-b-dark instead.'],
     ['not-customizable', 'High contrast dark is generated, not edited — override Light or Dark instead.'],
-  ]), `#4472 set-override/refuses-brand-hc: a brand's generated high contrast is refused by name, its light is not (${JSON.stringify(hcr.map((x) => x.line))})`);
+  ]), `#4472 set-override/refuses-brand-hc: a brand’s generated high contrast is refused by name, its light is not (${JSON.stringify(hcr.map((x) => x.line))})`);
   putBrand(stored);
 
   // The refusal headline counts the changes in a mode whose miss no one change owns (a dependent or a twin), all of
@@ -2913,7 +2913,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   calls.length = 0; prismWrites = 0;
   const cm = await run({ changes: [{ ...one, step: '500' }], confirm: true, previewHash: hash });
   ok(cm.ok === false && dataOf(cm).refusals?.[0]?.reason === 'changes-moved' && dataOf(cm).refusals?.length === 1,
-    `#3693 set-override/changes-moved: other changes than the preview's are refused as changes-moved, the only refusal (${JSON.stringify(dataOf(cm).refusals?.map((x: any) => x.reason))})`);
+    `#3693 set-override/changes-moved: other changes than the preview’s are refused as changes-moved, the only refusal (${JSON.stringify(dataOf(cm).refusals?.map((x: any) => x.reason))})`);
   ok(verdictOf(cm)?.headline === "Not saved — these changes aren't the ones previewed. Preview them first."
     && dataOf(cm).refusals?.[0]?.line === verdictOf(cm)?.headline,
     `#3693 set-override/changes-moved-copy: "${verdictOf(cm)?.headline}"`);
@@ -2922,7 +2922,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   // The refusal hands back the hash these changes WOULD need, and it differs from the echoed one only in its changes half.
   const cmHash = dataOf(cm).previewHash as string;
   ok(typeof cmHash === 'string' && cmHash.length === 16 && hash.length === 16 && cmHash.slice(0, 8) === hash.slice(0, 8) && cmHash.slice(8) !== hash.slice(8),
-    `#3693 set-override/hash-halves: the preview hash is the brand's 8 digits then the changes' 8, and only the changes half moved (${hash} → ${cmHash})`);
+    `#3693 set-override/hash-halves: the preview hash is the brand’s 8 digits then the changes' 8, and only the changes half moved (${hash} → ${cmHash})`);
   // A list reordered is a different list: the changes are applied in order, so their hash is too.
   const two = [one, { mode: 'dark', role: BORDER, palette: 'neutral', step: '400' }];
   const pvTwo = await run({ changes: two, confirm: false });
@@ -2957,12 +2957,12 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   const LIGHT = { [BORDER]: { palette: 'neutral', step: '400' } };
   ok(seen.length === 1 && JSON.stringify((seen[0][0] as { overrides?: { light?: unknown } }).overrides?.light) === JSON.stringify(LIGHT),
     `set-override/writes-through-apply: one ACTIONS.applyTheme call, with the planned overrides (${seen.length})`);
-  ok(go.ok === true && JSON.stringify(storedOverrides()) === JSON.stringify({ light: LIGHT }), `set-override/stored: the file's brand holds the new override (${JSON.stringify(storedOverrides())})`);
+  ok(go.ok === true && JSON.stringify(storedOverrides()) === JSON.stringify({ light: LIGHT }), `set-override/stored: the file’s brand holds the new override (${JSON.stringify(storedOverrides())})`);
   const vars = (shim as unknown as FileShim).vars;
   const v = vars.find((x: any) => x.name === 'ads/color/interactive/primary/border/rest');
   const light = (shim as unknown as FileShim).collections.find((c: any) => c.id === v?.variableCollectionId)?.modes.find((m: any) => m.name === 'light');
   const target = vars.find((x: any) => x.id === v?.valuesByMode?.[light?.modeId]?.id);
-  ok(target?.name === 'ads/core/palette/neutral/400', `set-override/variable: light's border aliases ads/core/palette/neutral/400 (${target?.name})`);
+  ok(target?.name === 'ads/core/palette/neutral/400', `set-override/variable: light’s border aliases ads/core/palette/neutral/400 (${target?.name})`);
   ok(versions.length === 1, `set-override/version: the Theme write saved one version first (${versions.join(' | ')})`);
   // 1060, not 980, since #5185: each status and brand ink carries its own tint as a second pair (4 families × 5 inks × 4 modes).
   // 980 since #5185 slice B: the twenty subtle inks are opt-in and Aurora leaves them off (1060 − 20 × 4 modes).
@@ -2975,13 +2975,13 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   ok(!posted.some((m) => m.type === 'apply-result'), 'set-override/one-verdict: the Theme write\'s own verdict is not posted; the run has one, override-result');
   const runRow = (await activityRuns()).find((x: any) => x.op === 'override' && x.verdict?.ok === true);
   ok(runRow?.by === 'agent' && runRow?.cmd === 'set-override' && JSON.stringify(runRow?.lines) === JSON.stringify(['Light · interactive.primary.border.rest: neutral 600 → neutral 400 (6.64:1 → 3.22:1)']),
-    `set-override/activity: one run, the agent's, its line before → after (${JSON.stringify(runRow?.lines)})`);
+    `set-override/activity: one run, the agent’s, its line before → after (${JSON.stringify(runRow?.lines)})`);
   // #4656: the Theme write's readings go on to the agent's sink, so the bridge hears the run is alive while it writes. EXPECTED,
   // typed here: Apply Theme's seven stage readings, each a boundary (so none is throttled), as phase apply-theme, and none
   // among the verdicts. MUTATION: `setOverride`'s inner sink keeping `run-progress` to itself → `#4656 set-override/progress`.
   const goStages = (go.progress ?? []).filter((p) => (p.phase as string) === 'apply-theme').map((p) => `${p.done}/${p.total}`);
   ok(JSON.stringify([...new Set(goStages)]) === JSON.stringify(['0/7', '1/7', '2/7', '3/7', '4/7', '5/7', '6/7']),
-    `#4656 set-override/progress: the Theme write's stage readings reach the agent as progress, phase apply-theme (${JSON.stringify(goStages)})`);
+    `#4656 set-override/progress: the Theme write’s stage readings reach the agent as progress, phase apply-theme (${JSON.stringify(goStages)})`);
   const goVerdicts = [verdictOf(go), ...((dataOf(go).earlierVerdicts ?? []) as { type?: string }[])];
   ok(!goVerdicts.some((x) => x?.type === 'run-progress'), `#4656 set-override/not-verdicts: no run-progress among its verdicts (${goVerdicts.map((x) => x?.type).join(', ')})`);
   ok(OP_TITLE.override === 'Color override', `set-override/row: the drawer names the row "Color override" (${OP_TITLE.override})`);
@@ -3006,7 +3006,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
     actions.applyTheme = real;
     const broke = posted.find((m) => m.type === 'override-result');
     ok(broke?.ok === false && broke.declined === undefined, `#6615 set-override/part-way: an override whose write failed is not marked declined (${broke?.headline}, ${broke?.declined})`);
-    ok(no.ok === false && panel?.declined === true && !('declined' in (verdictOf(no) ?? {})), `#6615 set-override/declined: the panel is told the override was declined, and the agent's verdict is as it was (${panel?.declined}, ${JSON.stringify(verdictOf(no))})`);
+    ok(no.ok === false && panel?.declined === true && !('declined' in (verdictOf(no) ?? {})), `#6615 set-override/declined: the panel is told the override was declined, and the agent’s verdict is as it was (${panel?.declined}, ${JSON.stringify(verdictOf(no))})`);
   }
 
   // The designer edits Theme while the agent's write runs: the panel keeps the edit, and is not sent the stored brand.
@@ -3058,7 +3058,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
 }
 
 /* ── stopped by a person ────────────────────────────────────────────────────────────────────────────── */
-section('stop — a person stops an agent\'s run from the Updates drawer, and its result says so (#4992 S5, board B9)');
+section('stop — a person stops an agent’s run from the Updates drawer, and its result says so (#4992 S5, board B9)');
 {
   // The update's own work is a stand-in, held mid-run. Its one boundary reads the person's Stop the way an applied update's
   // set boundary does (`agentStop.asked`, then `took` on the halt, `main.ts`), so what runs for real is the route from the
@@ -3092,11 +3092,11 @@ section('stop — a person stops an agent\'s run from the Updates drawer, and it
   const r = st.read as AgentResult;
   ok(JSON.stringify(Object.keys(r?.stopped ?? {})) === '["by","at"]' && r?.stopped?.by === 'person' && ISO.test(r?.stopped?.at ?? '') && r?.ok === false
     && st.stored.includes('"stopped":{"by":"person","at":"'),
-    `#4932 B9 stop/stopped: a person's Stop from the drawer on the agent's Update file writes "stopped": { "by": "person", "at": <ISO> } to the mailbox result, which reads not ok (${JSON.stringify({ stopped: r?.stopped, ok: r?.ok, stored: st.stored.slice(0, 40) })})`);
+    `#4932 B9 stop/stopped: a person’s Stop from the drawer on the agent’s Update file writes "stopped": { "by": "person", "at": <ISO> } to the mailbox result, which reads not ok (${JSON.stringify({ stopped: r?.stopped, ok: r?.ok, stored: st.stored.slice(0, 40) })})`);
   const free = (await runWith('no-stop', null)).read as AgentResult;
   ok(free?.ok === true && !('stopped' in (free ?? {})), `#4932 B9 stop/none: a run nobody stopped carries no "stopped" and stays ok (${JSON.stringify({ ok: free?.ok, stopped: (free as any)?.stopped })})`);
   const other = (await runWith('stop-other', 'an-earlier-run')).read as AgentResult;
-  ok(other?.ok === true && !('stopped' in (other ?? {})), `#4932 B9 stop/other-run: a Stop naming another run's id stops nothing (${JSON.stringify({ ok: other?.ok, stopped: (other as any)?.stopped })})`);
+  ok(other?.ok === true && !('stopped' in (other ?? {})), `#4932 B9 stop/other-run: a Stop naming another run’s id stops nothing (${JSON.stringify({ ok: other?.ok, stopped: (other as any)?.stopped })})`);
 
   // #4994: an agent's own Stop, over the bridge's path while the run goes on. The run is a stand-in, held until the Stop has
   // answered, so an answer that waited its turn would never come. (mutations: the dispatcher queuing `stop-run` like any
@@ -3135,7 +3135,7 @@ section('stop — a person stops an agent\'s run from the Updates drawer, and it
     `#4994 stop/agent: the run an agent started stops at its boundary, and its result says an agent stopped it (${JSON.stringify({ data: own.stop?.result?.data, stopped: own.run?.stopped, ok: own.run?.ok })})`);
   const wrong = await held('updateFile', 'update-file', APPLY, 'agent-goes-on', 'an-earlier-run');
   ok(wrong.stop?.ok === false && wrong.stop?.result?.data?.stopRun?.why === 'no agent run with that id is going now. A run a person started is stopped from the panel' && wrong.run?.ok === true && !('stopped' in wrong.run),
-    `#4994 stop/no such run: an id that isn't the run out now stops nothing, and says so (${JSON.stringify({ stop: wrong.stop?.result?.data, run: wrong.run?.ok })})`);
+    `#4994 stop/no such run: an id that isn’t the run out now stops nothing, and says so (${JSON.stringify({ stop: wrong.stop?.result?.data, run: wrong.run?.ok })})`);
   const whole = await held('buildComponents', 'build-components', { def: 'tag' }, 'agent-builds', 'agent-builds');
   ok(whole.stop?.ok === false && whole.stop?.result?.data?.stopRun?.why === 'build-components has no safe place to stop, so it runs to its end' && !('stopped' in (whole.run ?? { stopped: 1 })),
     `#4994 stop/no boundary: a command with no safe place to stop is not told to (${JSON.stringify({ stop: whole.stop?.result?.data, run: whole.run?.ok })})`);
@@ -3276,7 +3276,7 @@ section('run-code — a dev build runs code in the main thread and reports in ou
   g.PRISM3_DEV = true;
 }
 
-section('doc-settings — Documentation\'s settings are kept in the file and read back on ui-ready (#2909)');
+section('doc-settings — Documentation’s settings are kept in the file and read back on ui-ready (#2909)');
 {
   // The expected side is the literal the panel sent, normalized by hand here; the actual side is the file's record, read
   // again through a fresh `ui-ready`, which goes through `readDocSettings`, not the save's echo.
@@ -3289,7 +3289,7 @@ section('doc-settings — Documentation\'s settings are kept in the file and rea
   await toUi({ type: 'ui-ready' });
   const back = posted.find((m) => m?.type === 'doc-settings');
   ok(back?.settings?.panels === false && back?.settings?.cover === false && back?.settings?.styleGuide?.view === 'Theme',
-    `doc-settings/readback: ui-ready sends the file's record back — ${JSON.stringify(back)}`);
+    `doc-settings/readback: ui-ready sends the file’s record back — ${JSON.stringify(back)}`);
   // A malformed value reads as the default: the cover undecided until a read finds one or not (#5414), never turned off
   // by a save that did not say so. The save above turned it off, and that stands; usage panels not added (#4809), never added by a
   // save that did not say so. The style guides' settings stand too, for a save that says nothing of them (#5817).
@@ -3340,7 +3340,7 @@ section('strip-relaunch — a new launch puts the first Minimize on the spot thi
   g.figma = launch2;
   await import('./src/main?relaunch');
   for (let i = 0; i < 20; i++) await settle();
-  ok(asked.includes('prism3:strip-at:f-relaunch'), `strip-relaunch/read: at start, the plugin reads this file's spot by its id (${JSON.stringify(asked)})`);
+  ok(asked.includes('prism3:strip-at:f-relaunch'), `strip-relaunch/read: at start, the plugin reads this file’s spot by its id (${JSON.stringify(asked)})`);
   (onmessage as unknown as (m: unknown) => void)({ type: 'minimize-ui', minimized: true });
   for (let i = 0; i < 20; i++) await settle();
   // The window at canvas (250,250), window (300,100); the kept spot window (1200,800): 250+(1200-300)/2, 250+(800-100)/2.
@@ -3354,7 +3354,7 @@ section('strip-relaunch — a new launch puts the first Minimize on the spot thi
   for (let i = 0; i < 20; i++) await settle();
   const spots2 = kept2.filter(([key]) => key.startsWith('prism3:strip-at:'));
   ok(JSON.stringify(spots2) === JSON.stringify([['prism3:strip-at:f-relaunch', { x: 1000, y: 600 }]]) && rootWrites.length === 0,
-    `strip-relaunch/kept: on a file that holds an id, a read-only session's Restore keeps the spot under that id and writes nothing to the file (${JSON.stringify({ spots2, rootWrites })})`);
+    `strip-relaunch/kept: on a file that holds an id, a read-only session’s Restore keeps the spot under that id and writes nothing to the file (${JSON.stringify({ spots2, rootWrites })})`);
   g.figma = host;
 }
 
@@ -3441,10 +3441,10 @@ section('strip-read-only — a session that has written nothing leaves the file 
   await toUi({ type: 'updates-off', def: 'tag', off: true });
   const a1 = answer();
   ok(marks.get('prism3|updatesOff') === 'designer' && a1?.ok === true && a1.def === 'tag' && a1.off === true,
-    `updates-off/turn off: "Turn off updates" writes the designer's mark on the set and answers ok (${JSON.stringify(marks.get('prism3|updatesOff'))}; ${JSON.stringify(a1)})`);
+    `updates-off/turn off: "Turn off updates" writes the designer’s mark on the set and answers ok (${JSON.stringify(marks.get('prism3|updatesOff'))}; ${JSON.stringify(a1)})`);
   const f1 = await read();
   ok(f1?.due?.tag?.state === 'off' && f1.due.tag.by === 'designer',
-    `updates-off/read: the file's read says the set's updates are off, and who turned them off (${JSON.stringify(f1?.due?.tag)}; ${JSON.stringify(f1 ?? null).slice(0, 200)})`);
+    `updates-off/read: the file’s read says the set's updates are off, and who turned them off (${JSON.stringify(f1?.due?.tag)}; ${JSON.stringify(f1 ?? null).slice(0, 200)})`);
   posted.length = 0;
   await toUi({ type: 'updates-off', def: 'tag', off: false });
   const a2 = answer();
@@ -3470,7 +3470,7 @@ section('strip-read-only — a session that has written nothing leaves the file 
   await toUi({ type: 'updates-off', def: 'tab-item', off: true });
   const a4 = answer();
   ok(a4?.ok === true && newMarks.get('prism3|updatesOff') === 'designer' && (oldMarks.get('prism3|updatesOff') ?? '') === '',
-    `updates-off/current id: with sets under both the current and a former id, the mark goes on the current id's set, the one the update reads (current ${JSON.stringify(newMarks.get('prism3|updatesOff') ?? '')}; former ${JSON.stringify(oldMarks.get('prism3|updatesOff') ?? '')}; ${JSON.stringify(a4)})`);
+    `updates-off/current id: with sets under both the current and a former id, the mark goes on the current id’s set, the one the update reads (current ${JSON.stringify(newMarks.get('prism3|updatesOff') ?? '')}; former ${JSON.stringify(oldMarks.get('prism3|updatesOff') ?? '')}; ${JSON.stringify(a4)})`);
   r0.findAllWithCriteria = saved.find;
   root.children = saved.kids;
 }
@@ -3509,8 +3509,8 @@ section('mode limit — a file whose Figma plan allows fewer modes than Apply Th
     await toUi({ type: 'apply-theme', input: brand });
     const v = posted.filter((m) => m.type === 'apply-result').pop();
     const line = String(v?.lines?.[0] ?? '');
-    ok(v?.ok === false && /^This file's Figma plan allows 1 mode per collection; Prism3 needs \d+\. Move the file to a team on a plan with more modes\.$/.test(line) && String(v.summary).startsWith(line),
-      `#4157 mode limit/panel: Apply Theme is refused with one line naming the plan's cap and the modes it needs (${String(v?.headline)}: ${line})`);
+    ok(v?.ok === false && /^This file’s Figma plan allows 1 mode per collection; Prism3 needs \d+\. Move the file to a team on a plan with more modes\.$/.test(line) && String(v.summary).startsWith(line),
+      `#4157 mode limit/panel: Apply Theme is refused with one line naming the plan’s cap and the modes it needs (${String(v?.headline)}: ${line})`);
     ok(JSON.stringify(writes) === JSON.stringify(['createVariableCollection Prism3 mode check', 'addMode', 'remove']) && !store.has(k('prism3', 'brandInput')),
       `#4157 mode limit/panel: nothing is written but the probe, which removes its collection: no named version, variable, style or persisted brand (${writes.join(', ')})`);
     writes.length = 0;
@@ -3521,7 +3521,7 @@ section('mode limit — a file whose Figma plan allows fewer modes than Apply Th
     const r = (await read(id)) as AgentResult;
     const data = r.result?.data as { modeLimit?: { allowed: number; needed: number } } | undefined;
     ok(r.ok === false && data?.modeLimit?.allowed === 1 && (data.modeLimit.needed ?? 0) > 1 && line.includes(`needs ${data.modeLimit.needed}.`),
-      `#4157 mode limit/agent: the agent's apply-theme gets the same refusal, with the cap and the need as data (${JSON.stringify(data?.modeLimit)})`);
+      `#4157 mode limit/agent: the agent’s apply-theme gets the same refusal, with the cap and the need as data (${JSON.stringify(data?.modeLimit)})`);
   } finally {
     await toUi({ type: 'agent-link', on: false });
     for (const key of Object.keys(host)) if (!(key in saved)) delete host[key];

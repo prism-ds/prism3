@@ -17,7 +17,7 @@ The title or lead text of a component: one run of text in a label or body style,
 
 ## Anatomy
 
-Shown on the default member: ramp `body`, size `medium`, weight `regular`, surface `default`.
+Shown on the default variant: ramp `body`, size `medium`, weight `regular`, surface `default`.
 
 1. **Container** — The box around the text. It adds no padding.
 2. **Label** — The text. It fills the width it is given and wraps.
@@ -103,7 +103,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 28 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 28 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -111,8 +111,8 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/label` | text | every member |
+| `container` | frame | every variant |
+| `container/label` | text | every variant |
 
 ### Spacing and size
 
@@ -148,7 +148,7 @@ Keyed by `size`.
 
 Keyed by `size`, `weight`, `ramp`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium, weight=regular, ramp=body | `container/label` | `type.body.md.default` |
 | size=x-small, weight=regular, ramp=body | `container/label` | `type.body.xs.default` |

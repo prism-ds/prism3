@@ -17,7 +17,7 @@ The small icon + caption below a form field. In its default status it is persist
 
 ## Anatomy
 
-Shown on the default member: status `default`.
+Shown on the default variant: status `default`.
 
 1. **Glyph cell** — The status glyph's cell. Where the caption's line is taller than the glyph, it sets the glyph down so the glyph's middle is the first line's middle.
 2. **Caption cell** — The caption's column. It fills the row beside the glyph and, where the glyph is taller than the caption's line, sets the caption down so its first line centers on the glyph.
@@ -111,7 +111,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 4 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 4 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -119,9 +119,9 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `message` | frame | every member |
-| `message/captionCell` | frame | every member |
-| `message/captionCell/label` | text | every member |
+| `message` | frame | every variant |
+| `message/captionCell` | frame | every variant |
+| `message/captionCell/label` | text | every variant |
 | `message/glyphCell` | frame | status=error or warning or success |
 | `message/glyphCell/errorGlyph` | instance | status=error |
 | `message/glyphCell/warningGlyph` | instance | status=warning |
@@ -131,9 +131,9 @@ The token names and px values here are the ones the default brand settings give.
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -146,11 +146,11 @@ Keyed by nothing: one row covers every member.
 
 ### Type
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
-| every member | `message/captionCell/label` | `type.caption.md.default` |
+| every variant | `message/captionCell/label` | `type.caption.md.default` |
 
 ### Color
 

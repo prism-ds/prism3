@@ -17,7 +17,7 @@ One step in a Steps indicator. Its disc shows the step number, filled for the cu
 
 ## Anatomy
 
-Shown on the default member: status `upcoming`, orientation `horizontal`, size `medium`.
+Shown on the default variant: status `upcoming`, orientation `horizontal`, size `medium`.
 
 1. **Container** — The step: a row that holds its disc, its name and, across a horizontal row, the line to the next step. In a horizontal row it is as wide as they are. In a vertical list it fills the list, and a long name wraps. No padding and no fill.
 2. **Rail** — The disc and, down a vertical list, the line below it to the next step.
@@ -121,7 +121,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 16 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 16 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -129,9 +129,9 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/rail` | frame | every member |
-| `container/rail/marker` | frame | every member |
+| `container` | frame | every variant |
+| `container/rail` | frame | every variant |
+| `container/rail/marker` | frame | every variant |
 | `container/rail/marker/number` | text | status=upcoming or current |
 | `container/label` | text | status=upcoming or current or error |
 | `container/connectorCell` | frame | orientation=horizontal |
@@ -197,7 +197,7 @@ Keyed by `size`, `orientation`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/rail/marker/number` | `type.label.sm.emphasis` |
 | size=medium | `container/label` | `type.body.md.default` |

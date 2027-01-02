@@ -1269,10 +1269,10 @@ export const oneSpellingPerFont = <T extends FontNamed>(input: T): T => {
  *  differ only in case or spacing are one font, and `oneSpellingPerFont` has made them one name before this. */
 export const deriveTypefaces = (library: string[] = [], ...bindingSets: FontFamilyBinding[][]): Typeface[] => {
   const out: Typeface[] = [];
-  // DRAFT wording, listed in the #5679 PR body.
+  // Wording approved by the owner, 2027-01-01.
   const sameFont = (hit: Typeface, name: string): void => {
     if (hit.name.trim() !== name.trim())
-      throw new Error(`typography: the font families '${hit.name.trim()}' and '${name.trim()}' both resolve to the token name '${hit.slug}', which keeps only the letters a–z and the numbers 0–9. If they are one font, spell it the same way everywhere. If they are two, use a name for each that differs in those characters, such as the font's Latin name.`);
+      throw new Error(`The fonts '${hit.name.trim()}' and '${name.trim()}' get the same token name, '${hit.slug}', which keeps only a–z and 0–9. If they are one font, spell it the same way everywhere. If they are two, give each a name that differs in those characters.`);
   };
   for (const bindings of bindingSets) {
     for (const f of bindings) {

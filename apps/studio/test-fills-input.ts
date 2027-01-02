@@ -210,7 +210,7 @@ for (const [mode, want] of MODE_RULE) {
   reset({ ...structuredClone(prism3), surfaces: { dark: { base: 950 } } } as BrandInput); store.rebuild();
   for (const [mode, from, floor] of [['dark', 'dark', '900'], ['hc-dark', 'hc-dark', '850'], ['hc-light', 'light', '050']] as const) {
     const got = [F.floorModeOf(mode), F.floorAutoShortLabel(F.floorModeOf(mode))];
-    ok(got[0] === from && got[1] === `Auto · neutral ${floor}`, `#5792 previewing ${mode}, the contrast floor reads "Auto · neutral ${floor}" (got ${JSON.stringify(got)})`);
+    ok(got[0] === from && got[1] === `Automatic · neutral ${floor}`, `#5792 previewing ${mode}, the contrast floor reads "Automatic · neutral ${floor}" (got ${JSON.stringify(got)})`);
   }
 }
 // #1946: a custom mode's controls show what the engine renders for it, its own copied surfaces, not its source's live
@@ -258,7 +258,7 @@ for (const [mode, want] of MODE_RULE) {
   reset();
   Object.assign(store.brandState, { customModes: [{ name: 'paper', base: 'light' }], surfaces: { light: { base: 'white' }, paper: { floorStep: 400 } } });
   store.rebuild();
-  ok(store.lastError === 'The contrast floor has to match a page background in paper. Choose 050 or 100, or return to Auto.',
+  ok(store.lastError === 'The contrast floor has to match a page background in paper. Choose 050 or 100, or return to Automatic.',
     `#1946: a floor refusal on surfaces.<custom>.floorStep reads in the studio's words (read ${JSON.stringify(store.lastError)})`);
 }
 // The writes the controls make for the mode they are handed: that mode's key, nothing else.
@@ -884,19 +884,19 @@ const engineFloor = (mode: 'light' | 'dark'): { against?: string; secondary?: st
  *  the floor stays neutral 050 or 025. */
 type FloorCase = { brand: string; mode: 'light' | 'dark'; edit: () => void; label: string; floor: string; secondary: string; what: string };
 const FLOOR_CASES: FloorCase[] = [
-  { brand: 'prism3', mode: 'light', edit: () => {}, label: 'Auto · follows background.secondary (neutral 050)', floor: 'neutral.050', secondary: 'neutral.050', what: 'Page White (as loaded)' },
-  { brand: 'prism3', mode: 'light', edit: () => F.setSurfaceBase('light', '200'), label: 'Auto · follows background.secondary (neutral 250)', floor: 'neutral.250', secondary: 'neutral.250', what: 'Page neutral 200' },
-  { brand: 'prism3', mode: 'light', edit: () => F.setSurfaceBase('light', 'black'), label: 'Auto · neutral 950', floor: 'neutral.950', secondary: 'black', what: 'Page Black (a ladder end)' },
-  { brand: 'prism3', mode: 'light', edit: () => F.setSurfaceBase('light', '950'), label: 'Auto · neutral 950', floor: 'neutral.950', secondary: 'black', what: 'Page neutral 950 (a ladder end)' },
-  { brand: 'prism3', mode: 'dark', edit: () => {}, label: 'Auto · follows background.secondary (neutral 850)', floor: 'neutral.850', secondary: 'neutral.850', what: 'Page neutral 900 (as loaded: the engine resolves the Dark page to neutral.900, not black)' },
-  { brand: 'prism3', mode: 'dark', edit: () => F.setSurfaceBase('dark', '300'), label: 'Auto · follows background.secondary (neutral 250)', floor: 'neutral.250', secondary: 'neutral.250', what: 'Page neutral 300' },
-  { brand: 'prism3', mode: 'dark', edit: () => F.setSurfaceBase('dark', 'white'), label: 'Auto · neutral 050', floor: 'neutral.050', secondary: 'white', what: 'Page White (a ladder end)' },
-  { brand: 'prism3', mode: 'dark', edit: () => F.setSurfaceBase('dark', '050'), label: 'Auto · neutral 025', floor: 'neutral.025', secondary: 'white', what: 'Page neutral 050 (a ladder end)' },
-  { brand: 'harbor', mode: 'light', edit: () => F.setSurfaceBase('light', 'black'), label: 'Auto · neutral 950', floor: 'neutral.950', secondary: 'black', what: 'Page Black (a ladder end)' },
-  { brand: 'harbor', mode: 'dark', edit: () => F.setSurfaceBase('dark', 'white'), label: 'Auto · neutral 050', floor: 'neutral.050', secondary: 'white', what: 'Page White (a ladder end)' },
-  { brand: 'prism3', mode: 'light', edit: () => F.setSurfaceTier('light', 'secondary', '200'), label: 'Auto · follows background.secondary (neutral 200)', floor: 'neutral.200', secondary: 'neutral.200', what: 'Secondary at neutral 200' },
+  { brand: 'prism3', mode: 'light', edit: () => {}, label: 'Automatic · follows background.secondary (neutral 050)', floor: 'neutral.050', secondary: 'neutral.050', what: 'Page White (as loaded)' },
+  { brand: 'prism3', mode: 'light', edit: () => F.setSurfaceBase('light', '200'), label: 'Automatic · follows background.secondary (neutral 250)', floor: 'neutral.250', secondary: 'neutral.250', what: 'Page neutral 200' },
+  { brand: 'prism3', mode: 'light', edit: () => F.setSurfaceBase('light', 'black'), label: 'Automatic · neutral 950', floor: 'neutral.950', secondary: 'black', what: 'Page Black (a ladder end)' },
+  { brand: 'prism3', mode: 'light', edit: () => F.setSurfaceBase('light', '950'), label: 'Automatic · neutral 950', floor: 'neutral.950', secondary: 'black', what: 'Page neutral 950 (a ladder end)' },
+  { brand: 'prism3', mode: 'dark', edit: () => {}, label: 'Automatic · follows background.secondary (neutral 850)', floor: 'neutral.850', secondary: 'neutral.850', what: 'Page neutral 900 (as loaded: the engine resolves the Dark page to neutral.900, not black)' },
+  { brand: 'prism3', mode: 'dark', edit: () => F.setSurfaceBase('dark', '300'), label: 'Automatic · follows background.secondary (neutral 250)', floor: 'neutral.250', secondary: 'neutral.250', what: 'Page neutral 300' },
+  { brand: 'prism3', mode: 'dark', edit: () => F.setSurfaceBase('dark', 'white'), label: 'Automatic · neutral 050', floor: 'neutral.050', secondary: 'white', what: 'Page White (a ladder end)' },
+  { brand: 'prism3', mode: 'dark', edit: () => F.setSurfaceBase('dark', '050'), label: 'Automatic · neutral 025', floor: 'neutral.025', secondary: 'white', what: 'Page neutral 050 (a ladder end)' },
+  { brand: 'harbor', mode: 'light', edit: () => F.setSurfaceBase('light', 'black'), label: 'Automatic · neutral 950', floor: 'neutral.950', secondary: 'black', what: 'Page Black (a ladder end)' },
+  { brand: 'harbor', mode: 'dark', edit: () => F.setSurfaceBase('dark', 'white'), label: 'Automatic · neutral 050', floor: 'neutral.050', secondary: 'white', what: 'Page White (a ladder end)' },
+  { brand: 'prism3', mode: 'light', edit: () => F.setSurfaceTier('light', 'secondary', '200'), label: 'Automatic · follows background.secondary (neutral 200)', floor: 'neutral.200', secondary: 'neutral.200', what: 'Secondary at neutral 200' },
   // With a `floorStep` set the engine's floor is that step; the Auto option names the floor Auto would restore.
-  { brand: 'prism3', mode: 'light', edit: () => { F.setSurfaceTier('light', 'secondary', '200'); F.setSurfaceFloor('light', '100'); }, label: 'Auto · follows background.secondary (neutral 200)', floor: 'neutral.200', secondary: 'neutral.200', what: 'Secondary at neutral 200, floorStep 100 set' },
+  { brand: 'prism3', mode: 'light', edit: () => { F.setSurfaceTier('light', 'secondary', '200'); F.setSurfaceFloor('light', '100'); }, label: 'Automatic · follows background.secondary (neutral 200)', floor: 'neutral.200', secondary: 'neutral.200', what: 'Secondary at neutral 200, floorStep 100 set' },
 ];
 for (const c of FLOOR_CASES) {
   reset((exampleBrands as Record<string, BrandInput>)[c.brand]);
@@ -926,7 +926,7 @@ for (const brand of ['prism3', 'aurora', 'harbor']) {
       n++;
       const eng = engineFloor(mode);
       const shown = (eng.against ?? '').split('.').join(' ');
-      const want = eng.against === eng.secondary ? `Auto · follows background.secondary (${shown})` : `Auto · ${shown}`;
+      const want = eng.against === eng.secondary ? `Automatic · follows background.secondary (${shown})` : `Automatic · ${shown}`;
       if (eng.against !== eng.secondary) plain.push(key);
       const got = F.floorAutoLabel(mode);
       if (got !== want) wrong.push(`${key}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
@@ -944,7 +944,7 @@ store.rebuild();
 const textSec = roleIn(allModes(), 'text.secondary', 'light') as { path?: string; against?: string } | undefined;
 ok(textSecBefore?.against === 'neutral.050' && textSec?.against === 'neutral.200' && textSec.path !== textSecBefore.path,
   `Secondary at neutral 200: the engine re-derives the floor-gated text.secondary against neutral.200 (against ${textSecBefore?.against} → ${textSec?.against}, ${textSecBefore?.path} → ${textSec?.path})`);
-ok(F.floorAutoLabel('dark') === 'Auto · follows background.secondary (neutral 850)', `and Dark's floor Auto is untouched (read ${JSON.stringify(F.floorAutoLabel('dark'))})`);
+ok(F.floorAutoLabel('dark') === 'Automatic · follows background.secondary (neutral 850)', `and Dark's floor Auto is untouched (read ${JSON.stringify(F.floorAutoLabel('dark'))})`);
 
 // ── 10. the contrast floor offers only a page ground's step ───────────────────────────────────────────
 console.log('\n10. The contrast floor picker offers only a step a page ground sits on (owner decision Q57 A, #2227; oracle: literals, the engine)');
@@ -993,19 +993,19 @@ const withFloor = (mode: 'light' | 'dark', floorStep: number, base?: string | nu
   return b;
 };
 const REFUSAL_CASES: Array<{ input: BrandInput; want: string; wantImport: string; what: string }> = [
-  { input: withFloor('light', 400), want: 'The contrast floor has to match a page background in Light. Choose 050 or 100, or return to Auto.',
-    wantImport: 'The contrast floor has to match a page background in Light. Choose 050 or 100, or remove floorStep to use Auto.', what: 'Light, floor 400 on a White page (two steps)' },
-  { input: withFloor('dark', 400), want: 'The contrast floor has to match a page background in Dark. Choose 800, 850 or 900, or return to Auto.',
-    wantImport: 'The contrast floor has to match a page background in Dark. Choose 800, 850 or 900, or remove floorStep to use Auto.', what: 'Dark, floor 400 (three steps)' },
-  { input: withFloor('light', 400, 950), want: 'The contrast floor has to match a page background in Light. Choose 950, or return to Auto.',
-    wantImport: 'The contrast floor has to match a page background in Light. Choose 950, or remove floorStep to use Auto.', what: 'Light, floor 400 on a neutral 950 page (one step)' },
-  { input: withFloor('light', 400, 'black'), want: 'No page background in Light sits on a neutral step, so the contrast floor stays on Auto.',
-    wantImport: 'No page background in Light sits on a neutral step, so the contrast floor stays on Auto.', what: 'Light, floor 400 on a Black page (no step)' },
+  { input: withFloor('light', 400), want: 'The contrast floor has to match a page background in Light. Choose 050 or 100, or return to Automatic.',
+    wantImport: 'The contrast floor has to match a page background in Light. Choose 050 or 100, or remove floorStep to use Automatic.', what: 'Light, floor 400 on a White page (two steps)' },
+  { input: withFloor('dark', 400), want: 'The contrast floor has to match a page background in Dark. Choose 800, 850 or 900, or return to Automatic.',
+    wantImport: 'The contrast floor has to match a page background in Dark. Choose 800, 850 or 900, or remove floorStep to use Automatic.', what: 'Dark, floor 400 (three steps)' },
+  { input: withFloor('light', 400, 950), want: 'The contrast floor has to match a page background in Light. Choose 950, or return to Automatic.',
+    wantImport: 'The contrast floor has to match a page background in Light. Choose 950, or remove floorStep to use Automatic.', what: 'Light, floor 400 on a neutral 950 page (one step)' },
+  { input: withFloor('light', 400, 'black'), want: 'No page background in Light sits on a neutral step, so the contrast floor stays on Automatic.',
+    wantImport: 'No page background in Light sits on a neutral step, so the contrast floor stays on Automatic.', what: 'Light, floor 400 on a Black page (no step)' },
   // Both modes off-ground at once: the mode being reworded must be read with the OTHER mode's floor removed too, or
   // that floor throws and the engine's sentence passes through verbatim (#2250 review). The engine refuses Light first.
   { input: (() => { const b = withFloor('light', 400); (b.surfaces ??= {}).dark = { ...(b.surfaces.dark ?? {}), floorStep: 400 } as never; return b; })(),
-    want: 'The contrast floor has to match a page background in Light. Choose 050 or 100, or return to Auto.',
-    wantImport: 'The contrast floor has to match a page background in Light. Choose 050 or 100, or remove floorStep to use Auto.', what: 'Light and Dark both floor 400 (both off-ground)' },
+    want: 'The contrast floor has to match a page background in Light. Choose 050 or 100, or return to Automatic.',
+    wantImport: 'The contrast floor has to match a page background in Light. Choose 050 or 100, or remove floorStep to use Automatic.', what: 'Light and Dark both floor 400 (both off-ground)' },
 ];
 for (const c of REFUSAL_CASES) {
   let engine: string | null = null;
@@ -1031,9 +1031,9 @@ ok(!!store.lastError && store.lastError.startsWith('surfaces.light.base'), `#225
 // Q69 A: a background that moves off a set floor resets it to Auto, with the notice; one that keeps it does not.
 const RESET_CASES: Array<{ floor: string; edit: () => void; reset: boolean; notice: string | null; what: string }> = [
   { floor: '050', edit: () => F.setSurfaceTier('light', 'secondary', '200'), reset: true,
-    notice: 'The contrast floor is back on Auto — neutral 050 is no longer a page background in Light.', what: 'floor 050, Secondary moves to neutral 200' },
+    notice: 'The contrast floor is back on Automatic — neutral 050 is no longer a page background in Light.', what: 'floor 050, Secondary moves to neutral 200' },
   { floor: '100', edit: () => F.setSurfaceBase('light', '200'), reset: true,
-    notice: 'The contrast floor is back on Auto — neutral 100 is no longer a page background in Light.', what: 'floor 100, Primary moves to neutral 200' },
+    notice: 'The contrast floor is back on Automatic — neutral 100 is no longer a page background in Light.', what: 'floor 100, Primary moves to neutral 200' },
   { floor: '100', edit: () => F.setSurfaceTier('light', 'secondary', '200'), reset: false, notice: null, what: 'floor 100, Secondary moves to neutral 200 (Tertiary keeps 100)' },
 ];
 for (const c of RESET_CASES) {
@@ -1057,7 +1057,7 @@ F.clearFloorReset();
 F.setSurfaceTier('light', 'secondary', undefined);
 store.rebuild();
 ok(store.brandState.surfaces?.light?.floorStep === undefined && store.lastError === null
-  && F.floorResetNotice('light') === 'The contrast floor is back on Auto — neutral 200 is no longer a page background in Light.',
+  && F.floorResetNotice('light') === 'The contrast floor is back on Automatic — neutral 200 is no longer a page background in Light.',
   `#2250 floor 200 on Secondary 200, Secondary back to Auto: the floor resets, with the notice (floorStep ${store.brandState.surfaces?.light?.floorStep}, notice ${JSON.stringify(F.floorResetNotice('light'))})`);
 ok(F.floorResetNotice('dark') === null, '#2250 and the notice is Light\'s alone');
 

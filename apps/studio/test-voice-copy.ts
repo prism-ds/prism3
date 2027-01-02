@@ -96,7 +96,7 @@ ok(listNameOf('CodeInput.Cell') === 'Code input cell' && listNameOf('PageNav') =
 
 // ── 2. RETIRED ───────────────────────────────────────────────────────────────────────────────────
 const RETIRED: readonly [pattern: RegExp, name: string][] = [
-  [/^Auto: /, '#4189 "Auto:" (the form is "Auto · …")'],
+  [/^Auto: /, '#4189 "Auto:" (the form is "Automatic · …")'],
   [/Interactive Colors|Action Palette/, '#4190 V1 Title Case on the Interactive cards'],
   [/\ba11y\b/, '#4190 V2 "a11y"'],
   [/below their minimum|above their minimum/, '#4190 V3 "minimum" for the floor'],

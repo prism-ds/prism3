@@ -508,12 +508,12 @@ console.log('\na family, and when a sheet is due\n');
 console.log('\nits tab, and Clean up\n');
 {
   const { divider } = await open('divider'), u = await usage(divider), tabs = (n: Any): string[] => n.children.map((s: Any) => s.children[0].findAll((x: Any) => /^Tab \d+$/.test(x.name) && x.visible !== false).map((x: Any) => x.findAll((y: Any) => y.type === 'TEXT')[0].characters).join(' '));
-  is(tabs(u), ['Overview Guidance', 'Overview Guidance'], 'tabs/without a specs sheet, usage names its own two');
+  is(tabs(u), ['Overview Variants Guidance', 'Overview Variants Guidance', 'Overview Variants Guidance'], 'tabs/without a specs sheet, usage names its own three');
   await select(divider);
   const s = sheets()[0], own = s.children[0].findAll((x: Any) => /^Tab \d+$/.test(x.name) && x.visible !== false).map((x: Any) => x.findAll((y: Any) => y.type === 'TEXT')[0].characters);
-  is([tabs(u), own], [['Overview Guidance Specs', 'Overview Guidance Specs'], ['Overview', 'Guidance', 'Specs']], 'tabs/with one, each sheet names all three');
+  is([tabs(u), own], [['Overview Variants Guidance Specs', 'Overview Variants Guidance Specs', 'Overview Variants Guidance Specs'], ['Overview', 'Variants', 'Guidance', 'Specs']], 'tabs/with one, each sheet names all four');
   ok(await usageUnedited(fig, u), 'tabs/and that is no edit of the usage sheets');
-  is(tabs(await usage(divider)), ['Overview Guidance Specs', 'Overview Guidance Specs'], 'tabs/usage drawn again keeps it');
+  is(tabs(await usage(divider)), ['Overview Variants Guidance Specs', 'Overview Variants Guidance Specs', 'Overview Variants Guidance Specs'], 'tabs/usage drawn again keeps it');
   // Writing in the sheet: a frame people write in, as a component of somebody else's has.
   const f = host.node('FRAME'), t = host.node('TEXT'); Object.assign(f._own, { name: 'Write here: Purpose' }); Object.assign(t._own, { characters: 'Ours to say.' }); f._kids.push(t); t._setParent(f);
   const unwritten = await specPanelUnedited(sheets()[0]);
@@ -525,7 +525,7 @@ console.log('\nits tab, and Clean up\n');
   f.remove();
   await act((sink) => ACTIONS.panelsClean(true, [], 'specs', undefined, sink));
   const left = page.children.find((n: Any) => readPanelTag(n)?.state === 'live');
-  is([sheets().length, tabs(left), await usageUnedited(fig, left)], [0, ['Overview Guidance', 'Overview Guidance'], true], 'clean up/one with nothing of anybody’s goes, and its tab with it');
+  is([sheets().length, tabs(left), await usageUnedited(fig, left)], [0, ['Overview Variants Guidance', 'Overview Variants Guidance', 'Overview Variants Guidance'], true], 'clean up/one with nothing of anybody’s goes, and its tab with it');
 }
 {
   // A sheet that is Prism3's by every mark, with a layer of somebody's in it.

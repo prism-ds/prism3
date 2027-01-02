@@ -129,7 +129,7 @@ export const handModesNote = (modes: readonly HandMode[]): string => {
 /** The same, for the ones Prism3 only presumes are its own (#6782): nothing says who made them, so the line doesn't. DRAFT copy. */
 export const presumedModesNote = (modes: readonly HandMode[]): string => {
   const line = movesOf(modes.filter((m) => m.presumed)), one = modes.filter((m) => m.presumed).length === 1;
-  return line && `Renamed ${one ? 'a mode' : 'modes'} Prism3 writes again (${line}). ${one ? 'It is' : 'They are'} from before it kept track of its modes, so it can't tell who made ${one ? 'it' : 'them'}. Layers set to ${one ? 'it stay on it, with the values it' : 'them stay on them, with the values they'} had`;
+  return line && `Renamed ${one ? 'a mode' : 'modes'} Prism3 writes again (${line}). ${one ? 'It is' : 'They are'} from before it kept track of its modes, so it can’t tell who made ${one ? 'it' : 'them'}. Layers set to ${one ? 'it stay on it, with the values it' : 'them stay on them, with the values they'} had`;
 };
 /** Each move once, with the collections it was made in: `dark→dark-2 on size and control`. */
 const movesOf = (modes: readonly HandMode[]): string => {

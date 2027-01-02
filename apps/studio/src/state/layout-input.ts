@@ -131,7 +131,7 @@ const commitBreakpoints = (next: readonly Entry[], o: { keepFirst?: boolean } = 
     if (Object.keys(out).length) layout[f] = out;
     else delete layout[f];
   }
-  const merged = next.flatMap((e) => (e.from !== undefined && !clean.includes(e) && seen.has(e.px) ? [{ name: must(oldNames[e.from], `breakpoint ${e.from}'s name`), px: must(before[e.from], `breakpoint ${e.from}'s width`) }] : []));
+  const merged = next.flatMap((e) => (e.from !== undefined && !clean.includes(e) && seen.has(e.px) ? [{ name: must(oldNames[e.from], `breakpoint ${e.from}’s name`), px: must(before[e.from], `breakpoint ${e.from}’s width`) }] : []));
   return { dropped: oldNames.filter((n) => dropped.has(n)), ...(merged.length ? { merged } : {}) };
 };
 

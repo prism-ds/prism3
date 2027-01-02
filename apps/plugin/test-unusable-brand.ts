@@ -66,20 +66,20 @@ const bad: [string, any, string][] = [
   ['a blank font', { ...good, typography: { ...good.typography, families: { ...good.typography?.families, display: '' } } }, 'typography.families.display'],
   ['a size that can’t go', { ...good, componentSizes: { tag: ['small'] } }, 'componentSizes.tag'],
 ];
-const LINE = "Nothing was changed, because Prism3 can't use the brand saved in this file. Open Start, choose a brand and run Update file with Theme checked, then try again.";
+const LINE = "Nothing was changed, because Prism3 can’t use the brand saved in this file. Open Start, choose a brand and run Update file with Theme ticked, then try again.";
 for (const [label, brand, why] of bad) {
   save(serializeBrandInput(brand as BrandInput));
   for (const [name, act] of label === 'one breakpoint' ? RUNS : RUNS.slice(0, 2)) {
     const { said, touched } = await run(act), reasons = (said?.causes ?? []).flatMap((c: any) => c.reasons).join(' ');
     ok(said?.ok === false && String(said.summary).startsWith(LINE) && reasons.includes(why) && !touched, `${name}/${label}: refused, with the reason in its cause, and nothing written or saved (${said?.headline}; ${said?.summary}; ${reasons})`);
-    ok(!String(said?.summary).includes(why) && !(said?.lines ?? []).join().includes(why), `${name}/${label}: the line a problem report keeps doesn't hold the brand's own words`);
+    ok(!String(said?.summary).includes(why) && !(said?.lines ?? []).join().includes(why), `${name}/${label}: the line a problem report keeps doesn’t hold the brand’s own words`);
   }
 }
 {
   save('{"v":999,"input":{}}');
   for (const [name, act] of RUNS.slice(0, 2)) {
     const { said, touched } = await run(act);
-    ok(said?.ok === false && String(said.summary).startsWith("Nothing was changed, because this file's brand was saved by a Prism3 build this plugin can't read") && !touched, `${name}/unread: a brand in a form this plugin doesn't know is refused too (${said?.summary})`);
+    ok(said?.ok === false && String(said.summary).startsWith("Nothing was changed, because this file’s brand was saved by a Prism3 build this plugin can’t read") && !touched, `${name}/unread: a brand in a form this plugin doesn’t know is refused too (${said?.summary})`);
   }
 }
 for (const [label, raw] of [['no brand', ''], ['a brand that works', serializeBrandInput(good)]] as const) {

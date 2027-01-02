@@ -128,7 +128,7 @@ before you search the file's whole library listing: one call answers what a sear
   component id and `id` the set's node id. `key` is the published component set's key, read when the plugin last
   wrote the record, or `null` while the set is not published. Each property has a `name`, as the properties panel shows
   it, and a `type`. A `"VARIANT"` lists its `values` and its `default`, the one its `defaultVariant` gives.
-- **Placing a set.** `figma.getNodeByIdAsync(id)` gives the set: place its `defaultVariant`, or the member
+- **Placing a set.** `figma.getNodeByIdAsync(id)` gives the set: place its `defaultVariant`, or the variant
   whose name is the coordinate you need (`size=small, state=rest`). A non-variant property's key in
   `componentPropertyDefinitions` is its `name` followed by `#` and an id, so match on the name before the `#`.
 - **No manifest, or an empty one.** An empty string means the plugin has written none here: ask the owner to

@@ -38,24 +38,24 @@ export const STATUS_WORDS = {
   edited: 'Edited by hand: these parts differ',
   older: 'Older than the definition',
   none: 'No definition',
-  unknown: "Can't tell from this file",
-  /** DRAFT. */
+  unknown: "Can’t tell from this file",
+  /** DRAFT, except `damaged` (approved by the owner, 2027-01-01). */
   why: {
     library: 'The brand settings it was built with are in the library file.',
     unnamed: 'It comes from a library and carries no record of its build here.',
     renamed: 'It was built from a definition, and none has this name now.',
     unrecorded: 'No full record of how it was built.',
     nameOnly: 'It has the name of a component in this system, and no record of who built it.',
-    damaged: 'Some variants draw differently from what they are set to, or link to one that is gone. An update repairs them.',
+    damaged: 'Some variants draw differently from what they are set to, or link to one that is gone. Update file repairs them.',
     partWay: 'An update stopped before it finished.',
     absent: 'Variants in the definition are missing here.',
     differs: "Values differ, and no record says why.",
-    notCompared: "This file's brand settings can't be read.",
+    notCompared: "This file’s brand settings can’t be read.",
   } satisfies Record<UnknownReason, string>,
-  /** DRAFT. The line under a status. A component built with another brand's settings reads as older too, and nothing in it tells
+  /** DRAFT, except `matches` (approved by the owner, 2027-01-01). The line under a status. A component built with another brand's settings reads as older too, and nothing in it tells
    *  the two apart (asked of the owner on #4365). */
   under: {
-    matches: "What a read leaves out isn't checked, such as a layer's rotation or blend mode.",
+    matches: "Some things aren’t checked, such as a layer’s rotation or blend mode.",
     older: 'Built before the definition changed, or with other brand settings.',
     retained: (n: number): string => `${n} variant${n === 1 ? '' : 's'} the definition no longer has ${n === 1 ? 'is' : 'are'} kept and marked deprecated.`,
   },

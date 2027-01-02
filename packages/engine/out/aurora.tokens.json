@@ -18100,7 +18100,7 @@
         "instant": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.40}",
-          "$description": "motion duration instant — 40ms (tempo: snappy)",
+          "$description": "motion duration instant — 40ms (speed: snappy)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18112,7 +18112,7 @@
         "fast": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.80}",
-          "$description": "motion duration fast — 80ms (tempo: snappy)",
+          "$description": "motion duration fast — 80ms (speed: snappy)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18124,7 +18124,7 @@
         "normal": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.160}",
-          "$description": "motion duration normal — 160ms (tempo: snappy)",
+          "$description": "motion duration normal — 160ms (speed: snappy)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18136,7 +18136,7 @@
         "moderate": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.240}",
-          "$description": "motion duration moderate — 240ms (tempo: snappy)",
+          "$description": "motion duration moderate — 240ms (speed: snappy)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18148,7 +18148,7 @@
         "slow": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.400}",
-          "$description": "motion duration slow — 400ms (tempo: snappy)",
+          "$description": "motion duration slow — 400ms (speed: snappy)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18160,7 +18160,7 @@
         "slower": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.640}",
-          "$description": "motion duration slower — 640ms (tempo: snappy)",
+          "$description": "motion duration slower — 640ms (speed: snappy)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18172,7 +18172,7 @@
         "long": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.720}",
-          "$description": "motion duration long — 720ms (tempo: snappy)",
+          "$description": "motion duration long — 720ms (speed: snappy)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18184,7 +18184,7 @@
         "longer": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.880}",
-          "$description": "motion duration longer — 880ms (tempo: snappy)",
+          "$description": "motion duration longer — 880ms (speed: snappy)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18196,7 +18196,7 @@
         "longest": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.1040}",
-          "$description": "motion duration longest — 1040ms (tempo: snappy)",
+          "$description": "motion duration longest — 1040ms (speed: snappy)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18208,7 +18208,7 @@
         "slowest": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.1200}",
-          "$description": "motion duration slowest — 1200ms (tempo: snappy)",
+          "$description": "motion duration slowest — 1200ms (speed: snappy)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18220,7 +18220,7 @@
         "spin": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.800}",
-          "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every tempo",
+          "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18232,7 +18232,7 @@
         "sweep": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.1600}",
-          "$description": "motion duration sweep — 1600ms per pass of an indeterminate progress bar's segment across its track, the same at every tempo",
+          "$description": "motion duration sweep — 1600ms per pass of an indeterminate progress bar's segment across its track, the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18392,7 +18392,7 @@
         "show": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.400}",
-          "$description": "delay show — 400ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every tempo",
+          "$description": "delay show — 400ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18404,7 +18404,7 @@
         "min-show": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.500}",
-          "$description": "delay min-show — 500ms, the least time a shown busy indicator stays, so it does not flash; the same at every tempo",
+          "$description": "delay min-show — 500ms, the least time a shown busy indicator stays, so it does not flash; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18416,7 +18416,7 @@
         "hide": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.300}",
-          "$description": "delay hide — 300ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every tempo",
+          "$description": "delay hide — 300ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18428,7 +18428,7 @@
         "skip": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.300}",
-          "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every tempo",
+          "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -18440,7 +18440,7 @@
         "hold": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.2000}",
-          "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every tempo",
+          "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every speed",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -24502,7 +24502,7 @@
         "danger: the primary (hue 285) is not red, so danger gets its own red at hue 27.",
         "info: the action color 'accent' looks the same as the info color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.info to another hue.",
         "dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 2 (base radius 4px).",
-        "motion: 'snappy' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.",
+        "motion: 'snappy' speed sets the durations; each reduced-motion twin is a short fade of at most 100ms.",
         "shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1.3; tinted to hue 285 at 0.5. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.",
         "gradient: 2 brand gradient(s) — brand (linear 135°, 2 stops), glow (radial, 2 stops). Stops alias the color ramps and blend in oklch; a tool that blends only in sRGB gets a 5-stop sRGB version. Contrast for text on a gradient is computed at its worst-contrast stop.",
         "layout: 6 breakpoints (xs 0, sm 480, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12/12 by breakpoint); gutters 16/16/24/24/32/32px and margins 16/24/24/32/48/48px, from the spacing scale; containers max 1280px, narrow 720px.",

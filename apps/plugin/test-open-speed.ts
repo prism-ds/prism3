@@ -64,8 +64,8 @@ const cannot = (why: string): never => { throw new CannotRun(`cannot run: ${why}
 const rise = (was: number, now: number): number => now / was - 1;
 /** A reading of nothing is a reading that failed, on either side: it would read as no rise, or as 100% less. */
 const noticeable = (was: number, now: number): boolean => {
-  if (!(was > 0)) cannot(`main's reading is ${was}`);
-  if (!(now > 0)) cannot(`this tree's reading is ${now}`);
+  if (!(was > 0)) cannot(`main’s reading is ${was}`);
+  if (!(now > 0)) cannot(`this tree’s reading is ${now}`);
   return now - was > was * NOTICEABLE;
 };
 const change = (was: number, now: number): string => `${rise(was, now) >= 0 ? '+' : '−'}${(100 * Math.abs(rise(was, now))).toFixed(1)}%`;
@@ -74,7 +74,7 @@ const middle = (v: number[]): number => [...v].sort((a, b) => a - b)[v.length >>
 // Launched here, ahead of every page below, so each evaluate and CDP call has the suites' shared bound (#4647).
 const browser = await chromium.launch().catch((e: Error) => e);
 if (browser instanceof Error) {
-  console.error(`  ✗ this tree and main were both read\n      cannot run: Chromium didn't start: ${browser.message.split('\n')[0]}\n\n1 of 1 failed`);
+  console.error(`  ✗ this tree and main were both read\n      cannot run: Chromium didn’t start: ${browser.message.split('\n')[0]}\n\n1 of 1 failed`);
   process.exit(1);
 }
 let reading = 'nothing yet';
@@ -95,8 +95,8 @@ const LAUNCHED = `if (asked.includes('figma.showUI')) print('launched');`;
 const launchWork = async (mainJs: string, dir: string): Promise<number> => {
   const r = await run('valgrind', ['--tool=cachegrind', '--cache-sim=no', '--cachegrind-out-file=/dev/null',
     'qjs', '--script', '-I', join(dir, 'host.js'), '-I', mainJs, join(dir, 'launched.js')], dir);
-  if (r.code === null) return cannot(`valgrind isn't installed (${r.err.trim()}). On Debian or Ubuntu: apt-get install valgrind quickjs`);
-  if (r.code !== 0 || r.out.trim() !== 'launched') return cannot(`${mainJs} didn't launch in QuickJS (exit ${r.code}): ${(r.out + r.err).trim().slice(-600)}`);
+  if (r.code === null) return cannot(`valgrind isn’t installed (${r.err.trim()}). On Debian or Ubuntu: apt-get install valgrind quickjs`);
+  if (r.code !== 0 || r.out.trim() !== 'launched') return cannot(`${mainJs} didn’t launch in QuickJS (exit ${r.code}): ${(r.out + r.err).trim().slice(-600)}`);
   const refs = /I\s+refs:\s+([\d,]+)/.exec(r.err);
   return refs ? Number(refs[1]!.replace(/,/g, '')) : cannot(`valgrind printed no instruction count: ${r.err.slice(-300)}`);
 };
@@ -187,7 +187,7 @@ try {
   ok(behind >= 500, `self-check: a loading line is not read as the panel (read at ${n(behind)} ms, the panel drawn at 500)`);
 
   const { sha, label } = mainCommit(gitIn(REPO));
-  const [now, was] = await Promise.all([release(REPO, 'this tree\'s'), treeAt(REPO, sha).then((t) => release(t, 'main\'s'))]);
+  const [now, was] = await Promise.all([release(REPO, 'this tree’s'), treeAt(REPO, sha).then((t) => release(t, 'main’s'))]);
   console.log(`  compared with main at ${sha.slice(0, 8)} (${label})`);
 
   // 2. The main thread. The same launch with a loop in front of it must read higher, so the count is a count of work.
@@ -195,21 +195,21 @@ try {
   writeFileSync(slower, `for (let i = 0; i < 2e5; i++) globalThis.x = [i];\n${readFileSync(now.main, 'utf8')}`);
   const [mainWas, mainNow, mainSlower] = await Promise.all([was.main, now.main, slower].map((f) => launchWork(f, dir)));
   ok(mainSlower! > mainNow! + 1e8, `self-check: a loop in front of the launch reads higher (${n(mainSlower!)} against ${n(mainNow!)})`);
-  ok(!noticeable(mainWas!, mainNow!), `main thread: launch runs no more than ${100 * NOTICEABLE}% more instructions than main's (${n(mainWas!)} to ${n(mainNow!)}, ${change(mainWas!, mainNow!)})`,
+  ok(!noticeable(mainWas!, mainNow!), `main thread: launch runs no more than ${100 * NOTICEABLE}% more instructions than main’s (${n(mainWas!)} to ${n(mainNow!)}, ${change(mainWas!, mainNow!)})`,
     'Starting the plugin does noticeably more work. Look for work done as a module loads that could wait until it is used.');
 
   // 3. The panel.
   const [uiWas, uiNow] = [await panelWork(was.ui), await panelWork(now.ui)];
   const counts = `script run ${n(uiWas.script)} to ${n(uiNow.script)}, ${change(uiWas.script, uiNow.script)}; elements made ${n(uiWas.nodes)} to ${n(uiNow.nodes)}, ${change(uiWas.nodes, uiNow.nodes)}`;
   if (!noticeable(uiWas.script, uiNow.script) && !noticeable(uiWas.nodes, uiNow.nodes)) {
-    ok(true, `panel: it does no more than ${100 * NOTICEABLE}% more before its first paint than main's (${counts})`);
+    ok(true, `panel: it does no more than ${100 * NOTICEABLE}% more before its first paint than main’s (${counts})`);
   } else {
     console.log(`  the panel does over ${100 * NOTICEABLE}% more before its first paint (${counts}), so both are timed`);
     const paints: Record<'was' | 'now', number[]> = { was: [], now: [] };
     for (let i = 0; i < OPENS; i++) for (const k of i % 2 ? ['now', 'was'] as const : ['was', 'now'] as const)
       paints[k].push((await atPanelPaint(k === 'was' ? was.ui : now.ui, async () => async () => ({}))).paint);
     const [a, b] = [middle(paints.was), middle(paints.now)];
-    ok(!noticeable(a, b), `panel: its first paint is no more than ${100 * NOTICEABLE}% later than main's (${n(a)} to ${n(b)} ms, ${change(a, b)}, the middle of ${OPENS})`,
+    ok(!noticeable(a, b), `panel: its first paint is no more than ${100 * NOTICEABLE}% later than main’s (${n(a)} to ${n(b)} ms, ${change(a, b)}, the middle of ${OPENS})`,
       'Opening the panel is noticeably slower. Look for work done before the first paint that could wait until it is needed.');
   }
 } catch (e) {

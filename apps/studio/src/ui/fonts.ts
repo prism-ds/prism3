@@ -144,7 +144,8 @@ export const cutsOf = (family: string, fonts: HostFonts): FaceCut[] | null => {
  *  styles agree. A tie takes the HEAVIER cut since #5224 (it took the lighter before). */
 export { nearestCut };
 
-/** The notes a brand-face line can carry. DRAFT under `docs/voice-standard.md` (owner decision Q5 A: as drafted). */
+/** The notes a brand-face line can carry. DRAFT under `docs/voice-standard.md` (owner decision Q5 A: as drafted),
+ *  except `cutFigma` and `cutWeb` (approved by the owner, 2027-01-01). */
 export const FACE_NOTE = {
   fallbackFigma: (family: string): string => `${FONT_MISSING.lead([family])} Figma uses ${family}.`,
   /** The family is missing from this Figma too, so "Figma uses it" would be false. */
@@ -153,9 +154,9 @@ export const FACE_NOTE = {
     `${FONT_MISSING.lead([family])} It has no ${w} weight, so Figma skips this style.`,
   fallbackWeb: (family: string): string => FONT_MISSING.here([family]),
   cutFigma: (family: string, w: number, near: number): string =>
-    `${family} has no ${w} cut — shown at ${near}, its nearest. Apply skips this style in Figma.`,
+    `${family} has no ${w} weight, so this shows ${near}. Update file skips this style in Figma.`,
   cutWeb: (family: string, w: number, near: number): string =>
-    `${family} has no ${w} cut — shown at ${near}, its nearest. Browsers fake ${w} by thickening ${near}.`,
+    `${family} has no ${w} weight, so this shows ${near}. Browsers imitate ${w} by thickening ${near}.`,
 } as const;
 
 /** How one line draws a brand face: the weight CSS is given, whether synthesis is off, and the note, if any. */
@@ -207,6 +208,6 @@ export const missingCutsNote = (family: string, weights: readonly number[], font
     ?? cuts.map((c) => (c.italic ? (c.weight === 400 ? 'Italic' : `${WEIGHT_NAME[c.weight] ?? c.weight} Italic`) : WEIGHT_NAME[c.weight] ?? String(c.weight)));
   const n = names.length;
   const list = n <= 4 ? `: ${n === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[n - 1]}`}` : '';
-  const ws = missing.length === 1 ? `${missing[0]} has` : `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]} have`;
-  return `${family} has ${n} ${n === 1 ? 'style' : 'styles'}${list}. ${ws} no cut.`;
+  const ws = missing.length === 1 ? `${missing[0]}` : `${missing.slice(0, -1).join(', ')} or ${missing[missing.length - 1]}`;
+  return `${family} has ${n} ${n === 1 ? 'style' : 'styles'}${list}. It has no ${ws} weight.`;
 };

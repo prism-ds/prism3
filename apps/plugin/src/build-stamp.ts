@@ -76,5 +76,5 @@ const named = (s: BuildStamp): string => `engine ${s.engine}, ${new Date(s.at * 
 /** DRAFT (#6013): why nothing is written to this file, and the way out; null when this build may write. */
 export const newerFileMessage = (root: RecordNode): string | null => {
   const mine = thisBuild(), theirs = newerBuild(root, mine);
-  return mine && theirs ? `A newer release of Prism3 (${named(theirs)}) wrote this file, so this one (${named(mine)}) won't change it. Update Prism3: close it and open it again. If you added it from a folder, import a newer version. You can still look through the file here.` : null;
+  return mine && theirs ? `A newer release of Prism3 (${named(theirs)}) wrote this file, so this one (${named(mine)}) won’t change it. Update Prism3: close it and open it again. If you added it from a folder, import a newer version. You can still look through the file here.` : null;
 };

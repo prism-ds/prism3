@@ -250,7 +250,7 @@ await picture('agent-on');
 const inGuides = readdirSync(GUIDES).filter((f) => f.endsWith('.md')).flatMap((f) => [...readFileSync(join(GUIDES, f), 'utf8').matchAll(/^!\[[^\]]+\]\(img\/([\w-]+)-light\.png\)$/gm)].map((m) => `${m[1]} in ${f.slice(0, -3)}`)).sort();
 const listed = PICTURES.flatMap((p) => p.guides.map((g) => `${p.name} in ${g}`)).sort();
 ok(JSON.stringify(inGuides) === JSON.stringify(listed), 'the guides show the pictures this run takes', `guides: ${inGuides.join(', ')}; list: ${listed.join(', ')}`);
-ok(taken.size === PICTURES.length, `every picture's moment was reached (${taken.size} of ${PICTURES.length})`);
+ok(taken.size === PICTURES.length, `every picture’s moment was reached (${taken.size} of ${PICTURES.length})`);
 for (const p of PICTURES) ok(['light', 'dark'].every((t) => existsSync(join(GUIDES, `img/${p.name}-${t}.png`))), `the picture "${p.name}" is there in light and dark`);
 
 await browser.close();
