@@ -38882,6 +38882,50 @@ for (const [host, theme, w, brand] of [['web', 'light', 1280, null], ['figma', '
 }
 } // 5484-tiles
 
+if (runs('5484-local-fonts')) {
+console.log(`\n#5484 — on the web, a press lists this computer's fonts for the type-to-search fields (Q-CT27 A)\n${'='.repeat(78)}`);
+// The browser's Local Font Access call is stood in for, with a typed answer: Chromium here gives none. EXPECTED is typed:
+// one family twice (two styles) and one more, so the list holds two, sorted. MUTATIONS → by name: the families not
+// de-duplicated (local-fonts.ts) → `two families`; the button drawn in the plugin → `the panel`; a refusal swallowed
+// (local-fonts.ts) → `refused`.
+const FAKE = (kind) => { window.queryLocalFonts = kind === 'refused' ? async () => { throw new DOMException('denied', 'NotAllowedError'); }
+  : async () => [{ family: 'Zilla Slab' }, { family: 'Avenir Next' }, { family: 'Zilla Slab' }]; };
+for (const [host, kind] of [['web', 'listed'], ['web', 'refused'], ['web', 'none'], ['figma', 'listed']]) {
+  const where = `5484-local-fonts ${host} ${kind}`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  let step = 'opening';
+  try {
+    await page.evaluate(kind === 'none' ? () => { delete window.queryLocalFonts; Object.defineProperty(window, 'queryLocalFonts', { value: undefined, configurable: true }); } : FAKE, kind);
+    await goPlace(page, 'type');
+    const ask = page.locator('[data-p3="local-fonts-ask"]');
+    if (host === 'figma' || kind === 'none') {
+      ok((await ask.count()) === 0, `${where}: #5484 ${host === 'figma' ? 'the panel has Figma’s list and offers no press' : 'a browser that cannot list fonts offers no press'} (${await ask.count()})`);
+      continue;
+    }
+    step = 'the press';
+    await hooks.click(ask);
+    await page.waitForTimeout(300);
+    const field = page.locator('[data-p3="face-add-input"]');
+    await hooks.fill(field, 'a');
+    const got = await page.evaluate(() => ({ options: [...document.querySelectorAll('[data-p3="face-font-option"]')].map((n) => n.textContent),
+      list: document.querySelector('[data-p3="face-font-list"]')?.getAttribute('aria-label') ?? null,
+      line: document.querySelector('[data-p3="local-fonts-listed"]')?.textContent ?? null,
+      refused: document.querySelector('[data-p3="local-fonts-refused"]')?.textContent?.trim() ?? null,
+      ask: !!document.querySelector('[data-p3="local-fonts-ask"]'),
+      stored: Object.values(localStorage).some((v) => v.includes('Zilla Slab')) }));
+    if (kind === 'refused') {
+      ok(got.refused === 'The browser didn’t share its fonts. Type the name instead.' && got.ask && got.options.length === 0, `${where}: #5484 a refused list says so, keeps the press and leaves the field a plain one (${JSON.stringify(got)})`);
+    } else {
+      ok(JSON.stringify(got.options) === '["Avenir Next","Zilla Slab"]' && got.list === 'Fonts on this computer', `${where}: #5484 the field lists this computer's two families, sorted (${JSON.stringify(got)})`);
+      ok(got.line === '2 fonts on this computer listed. The list stays in this browser.' && !got.ask && !got.stored, `${where}: #5484 it says how many, drops the press and stores nothing (${JSON.stringify(got)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-local-fonts
+
 if (runs('5484-names')) {
 console.log(`\n#5484 — a Color or Type row leads with its plain name, and its token is one step away\n${'='.repeat(78)}`);
 // Q-CT3 A. No row of these pages draws a token name. Each token a row is for is at the foot of the picker the row opens,

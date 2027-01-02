@@ -16,7 +16,7 @@ import type { PageLends } from '../preview/brand';
 import { arabicLabelWarning } from '../state/engine-warnings';
 import { glyph, h, hook } from '../shell/dom';
 import { checkRow, inlineConfirm, leverBlock, leverOf, setText, stateLine, subLine, textField, type LeverBlock } from '../ui/lever-kit';
-import { fontCombo } from '../ui/font-combo';
+import { comboFonts, fontCombo } from '../ui/font-combo';
 import { faceStatus, FONT_MISSING, type HostFonts } from '../ui/fonts';
 
 /** The section's copy, the approved wireframe's, but for the two singulars (`stay` and `left` at 1), which are DRAFT. */
@@ -139,7 +139,8 @@ export const languagesRow = (o: LanguagesHost): { nodes: HTMLElement[]; drawn: D
     if (at) at.value = arabic()?.font ?? '';
   };
   const field = textField('p3-arabic-font', 'language-font', { describedBy: 'p3-arabic-font-missing p3-arabic-font-sizes p3-arabic-label-least', onCommit: commit });
-  const combo = fontCombo(field.el, o.fonts().hostFonts, { id: 'p3-arabic-font', list: 'language-font-list', option: 'language-font-option', picked: commit });
+  const listing = comboFonts(o.fonts().hostFonts);
+  const combo = fontCombo(field.el, listing.names, { id: 'p3-arabic-font', list: 'language-font-list', option: 'language-font-option', label: listing.label, picked: commit });
   field.el.addEventListener('keydown', (e) => { if (combo.key(e)) e.preventDefault(); });
   const missing = hook(stateLine('', 'warn'), 'language-font-missing');
   missing.id = 'p3-arabic-font-missing';

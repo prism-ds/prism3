@@ -67,7 +67,8 @@ import { foldBox, foldSection, searchFolds } from '../ui/section-fold';
 import { CHANGED_SAID, RESET_AUTOMATIC } from '../ui/changed';
 import { faceLacks, knownWeightsOf, nearestWeight, REQUIRED_WEIGHT_ROLES, HEADING_SIZE_FLOOR, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, CAPTION_SIZE_FLOOR, UNDERLINE_BOUNDS, type FacePin, type PerModeSizeGroup } from '@prism3/engine';
 import { faceStatus, FONT_MISSING, missingCutsNote, WEIGHT_NAME, type HostFonts } from '../ui/fonts';
-import { fontCombo } from '../ui/font-combo';
+import { LOCAL_FONTS_COPY, comboFonts, fontCombo } from '../ui/font-combo';
+import { canListLocalFonts, listLocalFonts, localFonts, localFontsRefused } from '../state/local-fonts';
 import { homeLine } from '../ui/home-line';
 import { arabic, languagesUsing, setLandOnLanguages } from '../state/languages-input';
 import { LANGUAGES_COPY } from './languages';
@@ -378,7 +379,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const field = textField('p3-face-add', 'face-add-input', { label: TYPE_COPY.addLabel });
     const input = field.el;
     input.placeholder = TYPE_COPY.addPlaceholder;
-    const combo = fontCombo(input, fonts().hostFonts, { id: 'p3-face-font', list: 'face-font-list', option: 'face-font-option' });
+    const listing = comboFonts(fonts().hostFonts);
+    const combo = fontCombo(input, listing.names, { id: 'p3-face-font', list: 'face-font-list', option: 'face-font-option', label: listing.label });
     const go = hook(h('button', 'p3-btn p3-btn-page'), 'face-add');
     go.type = 'button';
     go.append(glyph('plus'), h('span', 'p3-btn-label', TYPE_COPY.add));
@@ -398,7 +400,31 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     line.append(combo.el, go);
     wrap.append(line);
     if (addError) wrap.append(hook(stateLine(addError, 'warn'), 'face-add-error'));
+    const local = localRow();
+    if (local) wrap.append(local);
     return wrap;
+  };
+
+  /** #5484 (Q-CT27 A): on the web, where the browser can list this computer's fonts, the press that asks for them; then
+   *  how many it listed. Nothing in the plugin, which has Figma's list, or in a browser without the API. */
+  const localRow = (): HTMLElement | null => {
+    if (!canListLocalFonts()) return null;
+    const row = hook(h('div', 'p3-localfonts'), 'local-fonts');
+    const n = localFonts().length;
+    if (n) { row.append(hook(subLine(LOCAL_FONTS_COPY.listed(n)), 'local-fonts-listed')); return row; }
+    const ask = hook(h('button', 'p3-btn p3-btn-page'), 'local-fonts-ask');
+    ask.type = 'button';
+    ask.id = 'p3-local-fonts-ask';
+    ask.append(h('span', 'p3-btn-label', LOCAL_FONTS_COPY.ask));
+    ask.onclick = () => { void listLocalFonts(); };
+    row.append(ask);
+    if (localFontsRefused()) {
+      const why = hook(stateLine(LOCAL_FONTS_COPY.refused), 'local-fonts-refused');
+      why.id = 'p3-local-fonts-refused';
+      ask.setAttribute('aria-describedby', why.id);
+      row.append(why);
+    }
+    return row;
   };
 
   // ── the face for each text type, for the previewed mode ────────────────────────────────────────
