@@ -1694,6 +1694,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-face-stat[data-kind="warn"] { color: var(--p3-text); }
 .p3-facerow > .p3-btn-icon { min-height: var(--p3-ctl-h); min-width: var(--p3-ctl-h); }
 .p3-faceadd { display: grid; gap: var(--p3-space-100); }
+.p3-localfonts { display: grid; justify-items: start; gap: var(--p3-space-075); }   /* #5484: the web's font list */
 .p3-faceadd-row, .p3-famrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--p3-space-100); align-items: center; }
 .p3-famrow > .p3-selwrap:only-child { grid-column: 1 / -1; }
 /* ── Type (S6.3): Individual sizes, the weights matrix, the italic chips, the pins, line height and letter spacing,

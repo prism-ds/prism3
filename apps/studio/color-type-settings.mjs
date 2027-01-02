@@ -172,7 +172,8 @@ for (const place of ['color-fills', 'color-interactive', 'color-contrast']) {
 export const PARTS = { color: ['color-palettes', 'color-fills', 'color-contrast'], interactive: ['color-interactive'], type: ['type'] };
 
 /** Controls that set nothing: help, the ways around the page, and a picker's own parts. */
-const NOT_SETTINGS = [at('lever-info'), '[data-p3^="status-tile-"]', at('box-fold'), '.p3-jump-link', '.p3-next', at('step-picker') + ' *', at('value-picker') + ' *',
+const NOT_SETTINGS = [at('lever-info'), at('local-fonts-ask'),   // #5484: lists this computer's fonts, sets nothing
+   '[data-p3^="status-tile-"]', at('box-fold'), '.p3-jump-link', '.p3-next', at('step-picker') + ' *', at('value-picker') + ' *',
   at('changed-filters') + ' *', at('italic-reset'), at('lever-reset'), at('section-fold'), at('neutral-ramp-step'),
   at('mode-line-back'),   // #5484: the filters only hide rows; Reset only takes a choice back; the mode line's button only changes the mode in view
   // #5484: Contrast's group opens and closes, two lines lead to another view or mode, and a fix sets a color its own row sets.

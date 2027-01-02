@@ -39373,6 +39373,118 @@ for (const w of [320, 380]) {
 }
 } // 5484-fonts
 
+if (runs('5484-local-fonts')) {
+console.log(`\n#5484 — on the web, a press lists this computer's fonts for the type-to-search fields (Q-CT27 A)\n${'='.repeat(78)}`);
+// The browser's Local Font Access call is stood in for, with a typed answer: Chromium here gives none. EXPECTED is typed:
+// one family twice (two styles) and one more, so the list holds two, sorted. MUTATIONS → by name: the families not
+// de-duplicated (local-fonts.ts) → `two families`; the button drawn in the plugin → `the panel`; a refusal swallowed
+// (local-fonts.ts) → `refused`.
+const FAKE = (kind) => { window.queryLocalFonts = kind === 'refused' ? async () => { throw new DOMException('denied', 'NotAllowedError'); }
+  : async () => [{ family: 'Zilla Slab' }, { family: 'Avenir Next' }, { family: 'Zilla Slab' }];
+  // Counted, and held until the case lets it go, so what happens while the browser decides can be read.
+  const answer = window.queryLocalFonts;
+  window.__fontAsks = 0;
+  window.queryLocalFonts = async () => { window.__fontAsks++; await new Promise((go) => { window.__answerFonts = go; }); return answer(); }; };
+for (const [host, kind] of [['web', 'listed'], ['web', 'refused'], ['web', 'none'], ['figma', 'listed']]) {
+  const where = `5484-local-fonts ${host} ${kind}`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  let step = 'opening';
+  try {
+    await page.evaluate(kind === 'none' ? () => { delete window.queryLocalFonts; Object.defineProperty(window, 'queryLocalFonts', { value: undefined, configurable: true }); } : FAKE, kind);
+    await goPlace(page, 'type');
+    const ask = page.locator('[data-p3="local-fonts-ask"]');
+    if (host === 'figma' || kind === 'none') {
+      ok((await ask.count()) === 0, `${where}: #5484 ${host === 'figma' ? 'the panel has Figma’s list and offers no press' : 'a browser that cannot list fonts offers no press'} (${await ask.count()})`);
+      continue;
+    }
+    // MUTATIONS → by name (type.ts, local-fonts.ts): the browser asked as the row is drawn → `not asked before the press`;
+    // what is typed dropped by the redraw → `keeps what is typed`; no focus move → `focus goes to the field`.
+    ok((await page.evaluate(() => window.__fontAsks)) === 0, `${where}: #5484 the browser is not asked before the press`);
+    // The press is in Fonts, under the fields it fills, and seen without opening anything.
+    const placed = await page.evaluate(() => { const b = document.querySelector('[data-p3="local-fonts-ask"]'), last = [...document.querySelectorAll('[data-p3="font-pair"]')].at(-1);
+      return { shown: !!b?.checkVisibility(), below: !!b && !!last && b.getBoundingClientRect().top >= last.getBoundingClientRect().bottom, same: !!b && !!last && b.closest('.p3-lsec') === last.closest('.p3-lsec') }; });
+    ok(placed.shown && placed.below && placed.same, `${where}: #5484 the press sits in Fonts, under Headings and Body (${JSON.stringify(placed)})`);
+    const field = page.locator('[data-p3="face-add-input"]');
+    const said = () => page.evaluate(() => { const r = document.querySelector('[data-p3="local-fonts-said"]'), a = document.activeElement;
+      return { said: r?.textContent ?? null, live: r?.getAttribute('aria-live') ?? null, focus: a?.dataset?.p3 ?? a?.tagName }; });
+    step = 'the press';
+    await ask.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+    const waiting = await said();
+    const held = await page.evaluate(() => ({ line: document.querySelector('[data-p3="local-fonts-asking"]')?.textContent ?? null, off: document.querySelector('[data-p3="local-fonts-ask"]')?.getAttribute('aria-disabled') ?? null }));
+    await page.keyboard.press('Enter');
+    ok(waiting.said === 'Waiting for the browser to share its fonts.' && waiting.live === 'polite' && waiting.focus === 'local-fonts-ask' && held.line === waiting.said && held.off === 'true' && (await page.evaluate(() => window.__fontAsks)) === 1,
+      `${where}: #5484 it says the browser has been asked, and asks once (${JSON.stringify([waiting, held])})`);
+    if (kind === 'listed') {
+      step = 'typing while it waits';
+      await hooks.fill(field, 'Rob');
+      await page.evaluate(() => window.__answerFonts());
+      await page.waitForTimeout(300);
+      ok((await field.inputValue()) === 'Rob', `${where}: #5484 a slow answer keeps what is typed (${await field.inputValue()})`);
+      await hooks.fill(field, '');
+      // The same for a name half typed in Headings.
+      step = 'typing in Headings while it waits';
+      await page.reload();
+      await page.evaluate(FAKE, kind);
+      await goPlace(page, 'type');
+      await hooks.click(ask);
+      const head = page.locator('[data-p3="font-pair"][data-pair="headings"] [data-p3="font-pair-input"]');
+      await head.focus();
+      await hooks.fill(head, 'Zil');
+      await page.evaluate(() => window.__answerFonts());
+      await page.waitForTimeout(300);
+      const half = await page.evaluate(() => ({ value: document.activeElement?.value ?? null, focus: document.activeElement?.dataset?.p3 ?? null }));
+      ok(half.value === 'Zil' && half.focus === 'font-pair-input', `${where}: #5484 an answer keeps a name half typed in Headings (${JSON.stringify(half)})`);
+      // Again from the start, with focus left on the press.
+      step = 'focus';
+      await page.reload();
+      await page.evaluate(FAKE, kind);
+      await goPlace(page, 'type');
+      await ask.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(200);
+    }
+    await page.evaluate(() => window.__answerFonts());
+    await page.waitForTimeout(300);
+    const done = await said();
+    ok(done.focus === (kind === 'listed' ? 'font-pair-input' : 'local-fonts-ask') && done.said === (kind === 'listed' ? '2 fonts on this computer listed. The list stays in this browser.' : 'The browser didn’t share its fonts. Type the name instead.'),
+      `${where}: #5484 focus goes to ${kind === 'listed' ? 'the field' : 'the press'} and the answer is announced (${JSON.stringify(done)})`);
+    // MUTATION → by name: a pair's field left on Figma's list (type.ts) → `Headings and Body`.
+    if (kind === 'listed') {
+      const pairs = [];
+      for (const pair of ['headings', 'body']) {
+        const input = page.locator(`[data-p3="font-pair"][data-pair="${pair}"] [data-p3="font-pair-input"]`);
+        await input.focus();
+        await hooks.fill(input, 'a');
+        pairs.push(await page.evaluate((p) => { const r = document.querySelector(`[data-p3="font-pair"][data-pair="${p}"]`);
+          return { options: [...r.querySelectorAll('[data-p3="font-pair-option"]')].map((n) => n.textContent), list: r.querySelector('[data-p3="font-pair-list"]')?.getAttribute('aria-label') ?? null }; }, pair));
+        await input.press('Escape');
+        await input.press('Escape');
+      }
+      ok(pairs.every((x) => JSON.stringify(x.options) === '["Avenir Next","Zilla Slab"]' && x.list === 'Fonts on this computer'), `${where}: #5484 Headings and Body search this computer's fonts (${JSON.stringify(pairs)})`);
+      await openFolds(page);
+    }
+    await hooks.fill(field, 'a');
+    const got = await page.evaluate(() => ({ options: [...document.querySelectorAll('[data-p3="face-font-option"]')].map((n) => n.textContent),
+      list: document.querySelector('[data-p3="face-font-list"]')?.getAttribute('aria-label') ?? null,
+      line: document.querySelector('[data-p3="local-fonts-listed"]')?.textContent ?? null,
+      refused: document.querySelector('[data-p3="local-fonts-refused"]')?.textContent?.trim() ?? null,
+      ask: !!document.querySelector('[data-p3="local-fonts-ask"]'),
+      stored: Object.values(localStorage).some((v) => v.includes('Zilla Slab')) }));
+    if (kind === 'refused') {
+      ok(got.refused === 'The browser didn’t share its fonts. Type the name instead.' && got.ask && got.options.length === 0, `${where}: #5484 a refused list says so, keeps the press and leaves the field a plain one (${JSON.stringify(got)})`);
+    } else {
+      ok(JSON.stringify(got.options) === '["Avenir Next","Zilla Slab"]' && got.list === 'Fonts on this computer', `${where}: #5484 the field lists this computer's two families, sorted (${JSON.stringify(got)})`);
+      ok(got.line === '2 fonts on this computer listed. The list stays in this browser.' && !got.ask && !got.stored, `${where}: #5484 it says how many, drops the press and stores nothing (${JSON.stringify(got)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-local-fonts
+
 if (runs('5484-names')) {
 console.log(`\n#5484 — a Color or Type row leads with its plain name, and its token is one step away\n${'='.repeat(78)}`);
 // Q-CT3 A. No row of these pages draws a token name. Each token a row is for is at the foot of the picker the row opens,

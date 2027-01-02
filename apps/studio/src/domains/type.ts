@@ -67,7 +67,8 @@ import { foldBox, foldSection, searchFolds } from '../ui/section-fold';
 import { CHANGED_SAID, RESET_AUTOMATIC } from '../ui/changed';
 import { faceLacks, knownWeightsOf, nearestWeight, REQUIRED_WEIGHT_ROLES, HEADING_SIZE_FLOOR, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, CAPTION_SIZE_FLOOR, UNDERLINE_BOUNDS, type FacePin, type PerModeSizeGroup } from '@prism3/engine';
 import { faceStatus, FONT_MISSING, missingCutsNote, WEIGHT_NAME, type HostFonts } from '../ui/fonts';
-import { fontCombo } from '../ui/font-combo';
+import { LOCAL_FONTS_COPY, comboFonts, fontCombo } from '../ui/font-combo';
+import { canListLocalFonts, listLocalFonts, localFonts, localFontsAsking, localFontsRefused } from '../state/local-fonts';
 import { homeLine } from '../ui/home-line';
 import { arabic, languagesUsing, setLandOnLanguages } from '../state/languages-input';
 import { LANGUAGES_COPY } from './languages';
@@ -419,6 +420,17 @@ const watchFontAway = (): void => {
 /** Something drawn that search can hide and a refusal can mark. */
 type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock };
 
+/** Says how the ask for this computer's fonts is going. One region for the panel's life, outside what any redraw replaces. */
+let localRegion: HTMLElement | null = null;
+const sayLocal = (text: string): void => {
+  if (!localRegion) {
+    localRegion = hook(h('div', 'p3-sr'), 'local-fonts-said');
+    localRegion.setAttribute('aria-live', 'polite');
+    document.body.append(localRegion);
+  }
+  localRegion.textContent = text;
+};
+
 /** Mount the Type levers into `host`. Subscriptions are released through `cleanups`. */
 export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], lend: PageLends): void => {
   const root = hook(h('div', 'p3-levers-body'), 'type-levers');
@@ -501,7 +513,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const field = textField('p3-face-add', 'face-add-input', { label: TYPE_COPY.addLabel });
     const input = field.el;
     input.placeholder = TYPE_COPY.addPlaceholder;
-    const combo = fontCombo(input, fonts().hostFonts, { id: 'p3-face-font', list: 'face-font-list', option: 'face-font-option' });
+    const listing = comboFonts(fonts().hostFonts);
+    const combo = fontCombo(input, listing.names, { id: 'p3-face-font', list: 'face-font-list', option: 'face-font-option', label: listing.label });
     const go = hook(h('button', 'p3-btn p3-btn-page'), 'face-add');
     go.type = 'button';
     go.append(glyph('plus'), h('span', 'p3-btn-label', TYPE_COPY.add));
@@ -524,12 +537,51 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     return wrap;
   };
 
+  /** #5484 (Q-CT27 A): on the web, where the browser can list this computer's fonts, the press that asks for them; then
+   *  how many it listed. Nothing in the plugin, which has Figma's list, or in a browser without the API. */
+  const localRow = (): HTMLElement | null => {
+    if (!canListLocalFonts()) return null;
+    const row = hook(h('div', 'p3-localfonts'), 'local-fonts');
+    const n = localFonts().length;
+    if (n) { row.append(hook(subLine(LOCAL_FONTS_COPY.listed(n)), 'local-fonts-listed')); return row; }
+    const ask = hook(h('button', 'p3-btn p3-btn-page'), 'local-fonts-ask');
+    ask.type = 'button';
+    ask.id = 'p3-local-fonts-ask';
+    ask.append(h('span', 'p3-btn-label', LOCAL_FONTS_COPY.ask));
+    // Not `disabled` while the browser decides, which would drop the focus that is on it.
+    if (localFontsAsking()) ask.setAttribute('aria-disabled', 'true');
+    ask.onclick = () => { void askForFonts(); };
+    row.append(ask);
+    if (localFontsAsking()) row.append(hook(subLine(LOCAL_FONTS_COPY.asking), 'local-fonts-asking'));
+    if (localFontsRefused()) {
+      const why = hook(stateLine(LOCAL_FONTS_COPY.refused), 'local-fonts-refused');
+      why.id = 'p3-local-fonts-refused';
+      ask.setAttribute('aria-describedby', why.id);
+      row.append(why);
+    }
+    return row;
+  };
+
+  /** The press, and what is said and focused as the browser answers. The button goes once the fonts are listed, so focus
+   *  it held moves to Headings, the first field that now searches them. */
+  const askForFonts = async (): Promise<void> => {
+    if (localFontsAsking()) return;
+    const answered = listLocalFonts();
+    sayLocal(LOCAL_FONTS_COPY.asking);
+    await answered;
+    const n = localFonts().length;
+    sayLocal(n ? LOCAL_FONTS_COPY.listed(n) : LOCAL_FONTS_COPY.refused);
+    if (n && root.isConnected && document.activeElement === document.body) root.querySelector<HTMLElement>('[data-p3="font-pair-input"]')?.focus();
+  };
+
   // ── Headings and Body (#5484, Q-CT6) ──────────────────────────────────────────────
   /** One row per pair: a specimen, a type-to-search name field (#113's, over this Figma's fonts; a typed name on the web),
    *  and what it sets. A pair whose types differ reads Mixed and writes nothing until a name is given. */
   const fontPairs = (): Item[] => {
     const mode = currentMode;
     const f = fonts();
+    // The list the field searches: Figma's, or on the web this computer's once the browser has given it (Q-CT27 A).
+    const listing = comboFonts(f.hostFonts);
     return fontRows(mode).map((pair) => {
       const { groups, faces, shared } = pair;
       const row = hook(h('div', 'p3-fontpair'), 'font-pair');
@@ -557,7 +609,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       field.set(draft ? draft.text : shared);
       field.el.disabled = isDerived(mode);
       field.el.addEventListener('focus', () => { fontHeld = key; });
-      const combo = fontCombo(field.el, f.hostFonts, { id: `${id}-font`, list: `font-pair-list`, option: 'font-pair-option', picked: (name) => settleFont(key, 'pick', name) });
+      const combo = fontCombo(field.el, listing.names, { label: listing.label, id: `${id}-font`, list: `font-pair-list`, option: 'font-pair-option', picked: (name) => settleFont(key, 'pick', name) });
       field.el.addEventListener('keydown', (e) => {
         // The list takes its own keys first: Escape closes it, and Enter takes the option under the keyboard.
         if (combo.key(e)) { e.preventDefault(); return; }
@@ -1748,6 +1800,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const el = sectionShell(s.title, s.desc, 0);
     const out = fontPairs();
     for (const it of out) el.append(it.el);
+    const local = localRow();
+    if (local) el.append(local);
     return { el, items: out };
   };
   /** TY1 A (#2190): the typeface library, its own section, titled by the lever's own name, which it says once (BG1 A). */
@@ -1811,7 +1865,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     return nav;
   };
 
-  const render = (): void => {
+  /** `keep`: the font list changed under the person, so what they have typed in Add face stays. */
+  const render = (keep = false): void => {
     // What had focus, found again after the redraw (`keepFocus`, #2487 B5).
     const { key: focusKey, again } = keepFocus(root);
     // A text field's selection, kept with its focus: Tab into a field selects its value, and a redraw that put the caret
@@ -1848,7 +1903,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     parts.push(nr);
     root.replaceChildren(...parts);
     const add = root.querySelector<HTMLInputElement>('#p3-face-add');
-    if (add && typed && addError) add.value = typed;
+    if (add && typed && (addError || keep)) add.value = typed;
     for (const it of items) it.block?.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
     filter();
     const released = afterRelease;
@@ -1884,7 +1939,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     setSearchHits(q ? shown.filter((it) => !it.el.hidden).length : null);
   };
 
-  cleanups.push(subscribe('brand', render), subscribe('mode', () => { openPick = null; render(); }), subscribe('fonts', render));
+  cleanups.push(subscribe('brand', render), subscribe('mode', () => { openPick = null; render(); }), subscribe('fonts', () => render(true)));
   cleanups.push(subscribe('search', filter));
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });
   render();
