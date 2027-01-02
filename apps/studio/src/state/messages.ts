@@ -38,12 +38,12 @@ const TO_START: readonly [Button] = [{ label: 'Go to Start', hook: 'file-brand-s
 /** #5484 step 7: why a change was refused, in plain words, by what the refusal says. The common ones only (Q-MS2 A): any
  *  other is in Details alone. Studio's own sentence about the contrast floor is plain already (`floor-refusal.ts`). */
 const PLAIN: readonly (readonly [RegExp, string])[] = [
-  [/too different in hue from this palette/, 'That color is too different from the palette it was added to. Add it as its own palette instead.'],
+  [/too different in hue from this palette/, 'That color is too different from the palette it was added to. Add it as a brand color instead.'],
   [/ both land on step /, 'Two colors in one palette are too close in lightness. Keep one, or make one lighter or darker.'],
   [/would run out of order|non-monotonic lightness/, 'That color breaks the palette’s order from light to dark. Make it lighter or darker.'],
   [/is closer to (?:black|white) than /, 'That color is too close to black or white for a palette.'],
   [/screens can’t show .+ exactly/, 'That color is too vivid for a screen to show. Make it less vivid.'],
-  [/a palette takes at most/, 'One palette can’t take that many added colors. Remove one, or make it its own palette.'],
+  [/a palette takes at most/, 'One palette can’t take that many added colors. Remove one, or add one as its own brand color.'],
   [/lands on step 500, which must reach/, 'That color can’t be read on both white and black, as the palette’s middle shade has to be. Make it lighter or darker.'],
   [/ has no \d+ weight/, 'That font doesn’t come in a weight this brand uses. Choose another font or weight.'],
   [/at most seven breakpoints/, 'A brand can have seven breakpoints at most. Remove one.'],
