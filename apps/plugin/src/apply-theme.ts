@@ -31,7 +31,7 @@ import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeigh
 import { retireUnusedWeights } from './retire-weights';
 import { stampBuild } from './build-stamp';
 import { brandMark, markOf, pendingModeRenames, persistInput, restoreInput } from './persist-figma';
-import { heldAgrees, notedStyles, readValues, sayComing, stampHeld, writeNotes, type FileValues, type WriteNotes } from './file-moved';
+import { heldAgrees, notedStyles, readValues, sayComing, stampHeld, writeNotes, type Apart, type FileValues, type WriteNotes } from './file-moved';
 import { beforeStamps, recordAgrees } from './older-file';
 import { beforeMoves, handModesOf, modeMovesOf, modeNamesOf, modeStyleRules, renameModes } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
@@ -42,6 +42,8 @@ import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
 import { hostAsWritten, lostModesOf, noteModeNames, renamedModesOf, type NamedMode } from './written-modes';
 import { holdsRow, onlyWhatDiffers, plannedLinks } from './write-differs';
+import { handValues } from './hand-values';
+import { movedHere } from './theme-edits';
 import { variableDetails } from './variable-details';
 import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree, STYLE_RENAMES } from '@prism3/engine/figma';
 import { writeBrandTwins, bindBrandTwins, fillKeptModes, keptModesOf } from './write-brand';
@@ -89,8 +91,8 @@ export type ThemeWrite = { input: BrandInput; choices?: CollisionChoices; modesW
 /** Whether the file's values are its saved brand's: by the stamp, or, for a file from before there was one, by the record of what
  *  its last Theme wrote, wherever `next` writes (#6804, `older-file.ts`). With no `next`, wherever the saved brand would, read
  *  repaired, as every build reads it. */
-export const fileAgrees = async (host: ThemeHost, mark: string, now: FileValues | null, tick?: () => Promise<void>, next?: ThemeWrite): Promise<boolean> => {
-  if (await heldAgrees(host.root, mark, now, tick)) return true;
+export const fileAgrees = async (host: ThemeHost, mark: string, now: FileValues | null, tick?: () => Promise<void>, next?: ThemeWrite, /** #678 */ apart?: Apart): Promise<boolean> => {
+  if (await heldAgrees(host.root, mark, now, tick, apart)) return true;
   if (!now || !mark) return false;
   try {
     if (!beforeStamps(host.root)) return false;
@@ -99,7 +101,7 @@ export const fileAgrees = async (host: ThemeHost, mark: string, now: FileValues 
     // The two are of one brand most often, and each build is a pause of its own.
     const one = !!saved && markOf(saved) === markOf(write.input);
     let plans: ThemePlans | null = null;
-    return await recordAgrees(host, () => (plans = saved && themePlans(saved)), (stand) => dryWrite(write, stand, tick, (one && plans) || undefined), tick);
+    return await recordAgrees(host, () => (plans = saved && themePlans(saved)), (stand) => dryWrite(write, stand, tick, (one && plans) || undefined), tick, apart);
   } catch { return false; }   // a saved brand this build can't read
 };
 /** One Theme write over the stand-in `dry-run.ts` gives it. It saves no version, and asks the file nothing. */
@@ -216,6 +218,8 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       if (!notes.started) {
         const { mark } = brandMark(host.root), now = await readValues(host, tick);
         notes.start(now, (!mark && !!now?.bare) || await fileAgrees(host, mark, now, tick));
+        // #678: nobody was asked, so what the file's own record knows a person changed stays.
+        notes.hands = handValues(now, await movedHere(host, now, tick).catch(() => null) ?? []);
       }
       // THE IN-PROGRESS MARK (#3697 M3): the print of what was written is cleared before the first write and stamped again
       // after the last. A run that throws part-way, or a plugin closed mid-run, leaves new variables under the old stored
@@ -249,7 +253,7 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       const bindIn = bindingCollectionsOf(preflightPlanOf(exec, names));
       // ONLY WHAT DIFFERS (#6595): what each variable writer below is handed, so a value the file holds already isn't written.
       const byAlias = [...cutPlans, ...motionPlan, ...brandCuts].map((p) => ({ modes: p.modes, rows: p.rows.map((r) => ({ name: r.name, targetsByMode: r.aliasByMode })) }));
-      const vars = onlyWhatDiffers(host.variables, plannedLinks([{ modes: colorPlan.color.modes, rows: colorPlan.color.aliases }, ...floatPlan.map((p) => ({ modes: p.modes, rows: p.aliases })), ...byAlias]), bindIn, details);
+      const vars = onlyWhatDiffers(host.variables, plannedLinks([{ modes: colorPlan.color.modes, rows: colorPlan.color.aliases }, ...floatPlan.map((p) => ({ modes: p.modes, rows: p.aliases })), ...byAlias]), bindIn, details, notes.hands);
       // FLOAT axes (#146): core/dimension, space/radius/size/border-width/focus/opacity + layout. FIRST, since
       // the tinted wash moved into its variable (#1614, #1646): a wash's color value aliases an `opacity/<n>`
       // variable, so the opacity collection must exist before the color pass binds it. Nothing in the FLOAT
@@ -288,7 +292,7 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       const tv = await applyVarCollectionPlan(cutPlans, vars, mig, tick, bindIn, loadFace);
       // THE WEIGHT VARIABLES THE BRAND NO LONGER USES (#4474, owner decision A), after the weight roles alias their new
       // weights. Narrow: only `…/font/weight/<n>` in the font plan's own collection (`retire-weights.ts`).
-      const rw = await retireUnusedWeights(host.variables, cutPlans);
+      const rw = await retireUnusedWeights(host.variables, cutPlans, notes.hands?.any);
       // The Text Style port needs figma's style/font surface + figma.variables' getter (`theme-ports.ts`).
       await pace?.stage('text-styles', 5);
       const tr = await renameTextStylesForPlan(textPlan, textApiOf(host));   // #1040, as for the styles above
@@ -298,7 +302,7 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       await pace?.stage('motion', 6);
       const mv = await applyVarCollectionPlan(motionPlan, vars, mig, tick, bindIn);
       // The twins' own aliases, now that every primitive exists, then each twin no row reads any more removed (#5281 item 2).
-      const bl = await bindBrandTwins(brandCuts, bt, vars, mig, tick, bindIn, host, loadFace);
+      const bl = await bindBrandTwins(brandCuts, bt, vars, mig, tick, bindIn, host, loadFace, notes.hands?.any);
       bl?.refused.push(...await fillKeptModes(keptModes, brandPlan, host.variables, tick, loadFace));
       const cols = await host.variables.getLocalVariableCollectionsAsync();
       // THE OLD BRAND MODES (#5356, owner decision A): a mode on another collection that a brand in `brand` replaced (the
@@ -355,13 +359,14 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       // brand's. Never read back: another window's values could be in the file by now. Whole or not: a run that missed a
       // target still left these values with this brand.
       const held = notes.values();
-      await stampHeld(host.root, markOf(input), held, tick);
+      await stampHeld(host.root, markOf(input), held, tick, notes.hands?.places);
       // #7104: the name each mode was written under, so the next run knows one somebody renames.
       const ofTheme = new Set(planned.map((p) => p.collection)), given = new Set([...sought, ...moves.map((m) => m.to), ...handModes.map((m) => m.to)]);
       for (const c of cols) if (ofTheme.has(c.name)) { noteModeNames(c, given, modesBefore); await tick(); }
       const renamedModes: NamedMode[] = [];
       for (const c of await file.variables.getLocalVariableCollectionsAsync()) if (ofTheme.has(c.name)) { renamedModes.push(...renamedModesOf(c, wroteModes)); await tick(); }
-      return { held, details, lostModes, renamedModes, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames: [...sr, ...tr], modeMoves: moves };
+      const modeNames = new Map(cols.flatMap((c) => c.modes.map((m) => [m.modeId, m.name] as const)));
+      return { held, handsKept: notes.hands?.kept((m) => modeNames.get(m) ?? m) ?? [], details, lostModes, renamedModes, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames: [...sr, ...tr], modeMoves: moves };
       // Stopped or whole: what was written is Prism3's.
       } finally { details.stamp(); }
     },

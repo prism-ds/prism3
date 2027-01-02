@@ -120,7 +120,10 @@ const send = async (m: unknown, kind: string): Promise<any> => { posted.length =
 let n = 0;
 const agent = async (cmd: string, args: object): Promise<any> => { posted.length = 0; const id = `a${++n}`; toMain({ type: 'agent-command', command: { v: 1, id, cmd, issuedAt: new Date(realNow()).toISOString(), args } }); return until(() => posted.find((m) => m?.type === 'agent-result' && m.result?.id === id)?.result); };
 const take = (sent?: number): void => { if (sent !== undefined) toMain({ type: 'brand-taken', sent }); };
-const apply = (input: BrandInput, replace = false) => send({ type: 'apply-theme', input, ...(replace ? { replace } : {}) }, 'apply-result');
+const apply = (input: BrandInput, replace = false, edits?: { choice: 'keep' | 'overwrite'; print: string }) => send({ type: 'apply-theme', input, ...(replace ? { replace } : {}), ...(edits ? { edits } : {}) }, 'apply-result');
+/** The list Updates asks for, as it opens. */
+const listed = async (): Promise<any> => { await send({ type: 'file-sets-request', input: MINE, seq: ++n }, 'file-sets'); return send({ type: 'due-request', input: MINE, seq: ++n }, 'theme-edits'); };
+let print = '';
 /** Opens the panel, and waits for the read it starts: a Reset is answered after it. Nothing is taken, so it changes nothing. */
 const open = async (): Promise<any> => { const r = await send({ type: 'ui-ready' }, 'restore-input'); await send({ type: 'saved-input-request' }, 'saved-input'); return r.input; };
 const NEXT = withHue(313, { density: 'compact' });
@@ -137,7 +140,9 @@ const OPS: Op[] = [
   { name: 'reset', start: mine, every: 1, run: async () => { const r = await send({ type: 'saved-input-request' }, 'saved-input'); take(r.sent); return { ok: true, brand: r.input }; } },
   { name: 'load', start: mine, every: 1, before: async () => { lay(first, ALL); if ((await apply(MINE)).brandMoved?.loadable !== true) throw new Error('premise: Load is offered'); }, run: async () => { const r = await send({ type: 'saved-input-request' }, 'saved-input'); take(r.sent); return { ok: true, brand: r.input }; } },
   { name: 'write', start: mine, every: 1, stops: true, run: async () => ({ ok: (await apply(MINE)).ok }) },
-  { name: 'replace', start: mine, every: 4, stops: true, before: async () => { lay(first, ARRIVALS.variables); if (!(await apply(MINE)).brandMoved) throw new Error('premise: it asks'); }, run: async () => ({ ok: (await apply(MINE, true)).ok }) },
+  { name: 'replace', start: mine, every: 4, stops: true, before: async () => { lay(first, ALL); if ((await apply(MINE)).brandMoved?.loadable !== true) throw new Error('premise: it asks'); }, run: async () => ({ ok: (await apply(MINE, true)).ok }) },
+  // #678: what was changed is listed in Updates, and Prism3's is chosen over that list.
+  { name: 'listed', start: mine, every: 6, stops: true, before: async () => { lay(first, ARRIVALS.variables); const l = await listed(); if (!l.list?.length) throw new Error('premise: it is listed'); print = l.print; }, run: async () => ({ ok: (await apply(MINE, false, { choice: 'overwrite', print })).ok }) },
   { name: 'agent', start: mine, every: 3, stops: true, before: () => send({ type: 'due-request', input: withHue(312), seq: 1, unsaved: false }, 'file-due'), run: async () => { const r = await agent('apply-theme', { input: MINE }); take(posted.find((m) => m.type === 'restore-input')?.sent); return { ok: r.ok }; } },
   { name: 'set-override', start: mine, every: 4, stops: true, before: async () => { await send({ type: 'due-request', input: withHue(312), seq: 1, unsaved: false }, 'file-due'); hash = (await agent('set-override', { changes: CHANGE, confirm: false })).result.data.previewHash; }, run: async () => { const r = await agent('set-override', { changes: CHANGE, confirm: true, previewHash: hash }); take(posted.find((m) => m.type === 'restore-input')?.sent); return { ok: r.ok }; } },
   { name: 'part-way', start: mine, every: 3, stops: true, partWay: true, run: async () => ({ ok: (await apply(MINE)).ok }) },
@@ -163,6 +168,13 @@ const play = async (op: Op, k: number, kind: Arrival | null, stop = -1): Promise
   return { ...r, ...seen, arrived, undisturbed };
 };
 
+/** #678: each of the other window's values that is in the file now and that this window doesn't leave there, and whether all of those are still there. */
+const theirsIn = (left: Shot): (() => boolean) => {
+  const at = file.vars.flatMap((v: any) => Object.keys(v.valuesByMode).filter((m) => { const x = JSON.stringify(theirs.vars.get(v.id)?.[m]); return x === JSON.stringify(v.valuesByMode[m]) && x !== JSON.stringify(left.vars.get(v.id)?.[m]); }).map((m) => [v, m, JSON.stringify(v.valuesByMode[m])] as const));
+  return () => at.length > 0 && at.every(([v, m, x]: readonly [any, string, string]) => JSON.stringify(v.valuesByMode[m]) === x);
+};
+/** #678: whether every value of theirs that came in as a change is in the file still. */
+const allKept = (kind: Arrival, start: Shot): boolean => file.vars.every((v: any, i: number) => (kind === 'half' && !(i % 2)) || Object.keys(v.valuesByMode).every((m) => { const x = JSON.stringify(theirs.vars.get(v.id)?.[m]); return x === JSON.stringify(start.vars.get(v.id)?.[m]) || x === JSON.stringify(v.valuesByMode[m]); }));
 const whole = state(theirs), brandOf = (s: string): string => JSON.stringify(JSON.parse(JSON.parse(s)[2]).input?.primary);
 const only = process.env.ONLY, thin = process.env.FULL ? 1 : 3;
 for (const op of OPS) {
@@ -194,14 +206,18 @@ for (const op of OPS) {
     const now = shot(), holds = state(now);
     // Before the write: up to the version, whatever it is; until the write itself, a saved brand.
     if (op.stops && (i <= version || (i < alone.writes && kind.includes('brand')))) {
-      if (c.writes >= 0 || !c.undisturbed) { bad.push(`${where}: written over`); continue; }
+      // #678: an agent is stopped by no variable somebody changed: it goes on, and leaves each. The other window's variables alone are no different from that.
+      const keeps = (op.name === 'agent' || op.name === 'set-override') && (kind === 'variables' || kind === 'half');
+      if (keeps && c.writes >= 0 ? !allKept(kind, op.start) : c.writes >= 0 || !c.undisturbed) { bad.push(`${where}: written over`); continue; }
       stopped++;
     }
     // This window knows what it left, or a whole brand it was given.
     const given = c.brand ? JSON.stringify((c.brand as any).primary) : null;
     const knows = (holds === leaves && (!sent || given === JSON.stringify((sent as any).primary))) || (holds === whole && given === brandOf(whole));
-    const next = await apply(NEXT);
+    const stay = theirsIn(left), next = await apply(NEXT);
     if (knows) { clean++; if (!next.ok) bad.push(`${where}: asked with nothing of theirs there`); continue; }
+    // #678: or it goes on and leaves every value of theirs, named.
+    if (next.ok && stay() && /Kept your change/.test(next.summary)) { asked++; continue; }
     if (!next.brandMoved || state() !== holds) { bad.push(`${where}: the next Update file didn't ask`); continue; }
     asked++;
     await open();
@@ -265,7 +281,7 @@ if (!only || only === 'alone') {
     ok(said.every((s) => s === 'true true') && !told, `#6009 alone/${name}: what it noted is what the file holds, and one value moved is seen (${said.join(', ')}; ${told})`);
   }
   // A VALUE THIS WRITE LEAVES ALONE (#6595): Theme sets only what differs, and notes the rest as its own. The other window's colors
-  // land while this one writes the colors it had. Each is either put back or not known here, never kept and stamped as this window's.
+  // land while this one writes the colors it had. Each stays (#678) and is not known here, never stamped as this window's.
   {
     const f = figmaLike([plain]), mineNow = withHue(312, SHADOW);
     const at = (): Map<string, any> => structuredClone(new Map(f.vars.map((v: any) => [v.id, v.valuesByMode])));
@@ -288,7 +304,7 @@ if (!only || only === 'alone') {
       const theirsStay = JSON.stringify([...at()]) !== left;
       if (!theirsStay) over++; else if (await agrees(f, mineNow)) taken.push(`${t} of ${ticks}`); else notOurs++;
     }
-    ok(!taken.length && over > 0 && notOurs > 0, `#6009 left alone/never taken: another window's colors, landing while this one writes the colors it had, are put back (${over}) or not in the stamp (${notOurs}), never stamped as this window's (${taken.join(', ') || 'none'})`);
+    ok(!taken.length && over === 0 && notOurs > 0, `#6009 left alone/never taken: another window's colors, landing while this one writes the colors it had, stay (#678; ${over} put back) and are not in the stamp (${notOurs}), never stamped as this window's (${taken.join(', ') || 'none'})`);
   }
   // A mode a person made under a name Theme writes steps aside (#5279), and its values stay: this window knows them from the file.
   {

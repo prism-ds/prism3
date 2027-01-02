@@ -261,8 +261,8 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
   f.vars.forEach(refuse);
   const real = f.createVariable;
   f.createVariable = (...a) => refuse(real.apply(file, a));
-  // #7097: refused over those changes first, then told to go ahead.
-  await run((sink) => (main.ACTIONS.applyTheme as (...a: unknown[]) => Promise<void>)(BRAND, undefined, sink));
+  // #7097: refused over those changes first, by name (#678), then told to go ahead.
+  await run((sink) => (main.ACTIONS.applyTheme as (...a: unknown[]) => Promise<void>)(BRAND, undefined, sink, undefined, true));
   const applied = (await run((sink) => (main.ACTIONS.applyTheme as (...a: unknown[]) => Promise<void>)(BRAND, undefined, sink, undefined, true))).filter((m) => m.type === 'apply-result');
   f.createVariable = real;
   for (const [v, w] of kept) v.setValueForMode = w;

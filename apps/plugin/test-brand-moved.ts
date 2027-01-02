@@ -119,6 +119,13 @@ const values = (): string => JSON.stringify(file.vars.filter((v: any) => !v.remo
 let seq = 0;
 const due = (input: BrandInput, unsaved?: boolean) => send({ type: 'due-request', input, seq: ++seq, ...(unsaved === undefined ? {} : { unsaved }) }, 'file-due');
 
+/** #678: what was changed by hand is listed in Updates, and Prism3's is chosen over that list. */
+const listed = async (input: BrandInput): Promise<any> => { await send({ type: 'file-sets-request', input, seq: ++seq }, 'file-sets'); return send({ type: 'due-request', input, seq: ++seq, unsaved: false }, 'theme-edits'); };
+const prism3s = async (input: BrandInput): Promise<any> => {
+  const l = await listed(input);
+  return send({ type: 'apply-theme', input, edits: { choice: 'overwrite', print: l?.print ?? '' } }, 'apply-result');
+};
+
 /* ── the panel opens on 195 ── */
 const opened = await send({ type: 'ui-ready' }, 'restore-input');
 ok(hueIn(opened?.input) === 195, `premise: the panel opens on the file's brand, hue 195 (${hueIn(opened?.input)})`);
@@ -198,7 +205,9 @@ ok(r9?.ok === false && r9?.brandMoved?.loadable === false && !/Load the file/.te
 file.root.setSharedPluginData(NS, 'brandInput', '');
 const r9b = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
 ok(r9b?.ok === false && r9b?.brandMoved?.variables === true, `#6009 no brand/variables moved: with no saved brand, variables someone else wrote are still theirs, so it asks (${r9b?.ok}, ${JSON.stringify(r9b?.brandMoved)})`);
-await send({ type: 'apply-theme', input: withHue(312), replace: true }, 'apply-result');
+// #678: nothing in the file says whose its variables are, so Replace first sends the panel to the list of what it would change.
+const r9c = await send({ type: 'apply-theme', input: withHue(312), replace: true }, 'apply-result'), r9d = await prism3s(withHue(312));
+ok(r9c?.ok === false && r9c.brandMoved?.edits === true && r9d?.ok === true && hueIn(held()) === 312, `#678 no brand/listed first: Replace names what it would change before it does (${r9c?.ok}, ${JSON.stringify(r9c?.brandMoved)}, ${r9d?.ok})`);
 file.root.setSharedPluginData(NS, 'brandInput', '');
 const r10 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
 ok(good !== '' && r10?.ok === true && hueIn(held()) === 312, `#6009 no brand/written: a file whose brand is gone holds nothing to replace, so the panel's applies (${r10?.ok}, hue ${hueIn(held())})`);
@@ -253,13 +262,13 @@ const w5 = await send({ type: 'apply-theme', input: withHue(312), replace: true 
 ok(w5?.ok === true && hueIn(held()) === 312, `#6009 other window/replace: Replace it writes the panel's brand (${w5?.ok}, hue ${hueIn(held())})`);
 await inWindow(150);
 const w6 = await send({ type: 'apply-theme', input: withHue(313) }, 'apply-result');
-const w7 = await send({ type: 'apply-theme', input: withHue(313), replace: true }, 'apply-result');
+const w7 = await prism3s(withHue(313));
 const w8 = await send({ type: 'apply-theme', input: withHue(314) }, 'apply-result');
-ok(w6?.ok === false && w7?.ok === true && w8?.ok === true && hueIn(held()) === 314, `#6009 other window/replace unread: Replace works with no saved brand to go by, and the next write does not ask (${w6?.ok}, ${w7?.ok}, ${w8?.ok}, hue ${hueIn(held())})`);
+ok(w6?.ok === false && w7?.ok === true && w8?.ok === true && hueIn(held()) === 314, `#6009 other window/replace unread: Prism3's, chosen over the list, works with no saved brand to go by, and the next write does not ask (${w6?.ok}, ${w7?.ok}, ${w8?.ok}, hue ${hueIn(held())})`);
 onVersion = async () => { await inWindow(160); };
 const w9 = await send({ type: 'apply-theme', input: withHue(315) }, 'apply-result');
 ok(w9?.ok === false && !('modes' in w9) && w9?.brandMoved?.variables === true, `#6009 other window/during the version: variables that arrive while the version saves stop the write (${w9?.ok})`);
-await send({ type: 'apply-theme', input: withHue(312), replace: true }, 'apply-result');
+await prism3s(withHue(312));
 const core = file.collections.find((c: any) => c.name === 'core');
 file.createVariable('mine/1', core, 'FLOAT').setValueForMode(core.modes[0].modeId, 4);
 const w10 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
@@ -312,21 +321,23 @@ ok(panelSaw?.declined === true && !('declined' in v2), `#6615 agent/declined: th
 // #7097: the agent is asked what the panel is asked. The panel holds no edits of its own here.
 const reasonOf = (r: any): string => r?.result?.data?.refusals?.[0]?.reason;
 /** One color somebody changed by hand, in its first mode. */
-const handColor = (): { now(): string; set: string } => {
+const handColor = (): { name: string; now(): string; set: string } => {
   const c = file.collections.find((x: any) => x.name === 'core');
   const v = file.vars.find((x: any) => !x.removed && x.variableCollectionId === c.id && x.resolvedType === 'COLOR')!;
   const mode = c.modes[0].modeId, now = () => JSON.stringify(v.valuesByMode[mode]);
   v.setValueForMode(mode, { r: 0.123, g: 0.456, b: now().includes('0.789') ? 0.321 : 0.789, a: 1 });
-  return { now, set: now() };
+  return { name: v.name, now, set: now() };
 };
 await due(withHue(51), false);
 versions = 0;
 const color = handColor();
-const h1 = await agent(withHue(52));
-ok(h1?.ok === false && color.now() === color.set && hueIn(held()) === 51 && versions === 0 && reasonOf(h1) === 'theme-values-moved',
-  `#7097 agent/changed color kept: an agent's Theme run stops over a color somebody changed, before a version is saved (${h1?.ok}, ${reasonOf(h1)}, color ${color.now()}, ${versions} versions)`);
-ok(/Nothing was written/.test(String(h1?.result?.verdict?.summary)) && /replace: true/.test(String(h1?.result?.verdict?.summary)) && h1?.result?.verdict?.headline === '✗ not applied',
-  `#7097 agent/told what to do: the refusal says nothing was written and how to go ahead ("${h1?.result?.verdict?.summary}")`);
+// #678: it keeps the color and goes on, and its result names it. Asked to replace it, it is told first.
+const h1 = await agent(withHue(52)), saidH = (r: any): string => String(r?.result?.verdict?.summary), colorName = color.name.slice(color.name.indexOf('/') + 1);
+ok(h1?.ok === true && color.now() === color.set && hueIn(held()) === 52 && versions === 1 && saidH(h1).includes(`Kept your change to 1 variable: ${colorName}`),
+  `#7097 #678 agent/changed color kept: an agent's Theme run leaves a color somebody changed, and names it (${h1?.ok}, ${reasonOf(h1)}, color ${color.now()}, ${versions} versions)`);
+const h1b = await agent(withHue(52), { replace: true });
+ok(h1b?.ok === false && versions === 1 && reasonOf(h1b) === 'theme-values-moved' && saidH(h1b).includes(colorName) && /Nothing was written/.test(saidH(h1b)) && /replace: true/.test(saidH(h1b)) && h1b?.result?.verdict?.headline === '✗ not applied',
+  `#7097 agent/told what to do: the refusal names it, and says nothing was written and how to go ahead ("${saidH(h1b)}")`);
 const again7 = handColor();
 const h2 = await agent(withHue(52), { replace: true });
 ok(h2?.ok === false && again7.now() === again7.set, `#7097 agent/replace covers what it was told: a color changed since the refusal stops it again (${h2?.ok}, ${reasonOf(h2)})`);
@@ -336,7 +347,7 @@ const h4 = await agent(withHue(53));
 ok(h4?.ok === true && hueIn(held()) === 53, `#7097 agent/its own write is known: a second run is not stopped over the first, with the panel yet to take it (${h4?.ok}, ${reasonOf(h4)})`);
 onVersion = () => { color.set = handColor().set; };
 const h5 = await agent(withHue(54));
-ok(h5?.ok === false && color.now() === color.set && hueIn(held()) === 53, `#7097 agent/during the version: a color changed while the version saves is kept (${h5?.ok}, ${reasonOf(h5)})`);
+ok(h5?.ok === true && color.now() === color.set && hueIn(held()) === 54 && saidH(h5).includes('Kept your change to 1 variable'), `#7097 agent/during the version: a color changed while the version saves is kept (${h5?.ok}, ${reasonOf(h5)})`);
 const h6 = await agent(withHue(54), { replace: 'yes' });
 ok(h6?.ok === false && h6?.error?.code === 'bad-args', `#7097 agent/replace is true or nothing (${JSON.stringify(h6?.error)})`);
 
@@ -346,11 +357,12 @@ await agent(withHue(53), { replace: true }); await agent(withHue(53), { replace:
 const pv = file.vars.find((x: any) => !x.removed && x.resolvedType === 'COLOR' && x.variableCollectionId === file.collections.find((c: any) => c.name === 'core').id)!;
 const pm = Object.keys(pv.valuesByMode)[0]!, paintIt = () => pv.setValueForMode(pm, { r: 0.9, g: 0.1, b: 0.2, a: 1 });
 paintIt();
-const u1 = await agent(withHue(53)), u2 = await agent(withHue(53), { replace: true });
+const u1 = await agent(withHue(53), { replace: true }), u2 = await agent(withHue(53), { replace: true });
 paintIt();
 const u3 = await agent(withHue(53), { replace: true });
 ok(u1?.ok === false && u2?.ok === true && u3?.ok === false && JSON.stringify(pv.valuesByMode[pm]).includes('0.9'),
   `#7097 agent/replace is used once: a change put back after it is asked about again (${u1?.ok}, ${u2?.ok}, ${u3?.ok}, ${reasonOf(u3)})`);
+await agent(withHue(53), { replace: true });   // as Theme leaves it, for what follows
 
 // The panel's brand differs from the file's, but the panel holds no edits of its own: a teammate moved the file.
 await teammate(withHue(80));
@@ -393,7 +405,9 @@ await due(withHue(312), false);
 /** The panel's own write of `b`, over whatever is there: the start of each case. */
 const settle = async (b: BrandInput): Promise<void> => {
   let r = await send({ type: 'apply-theme', input: b }, 'apply-result');
-  if (r?.brandMoved) r = await send({ type: 'apply-theme', input: b, replace: true }, 'apply-result');
+  if (r?.brandMoved && !r.brandMoved.edits) r = await send({ type: 'apply-theme', input: b, replace: true }, 'apply-result');
+  // #678: a hand edit is kept by Replace, and what the file can't say is listed first.
+  if (!r?.ok || /Kept your change/.test(r.summary)) r = await prism3s(b);
   if (r?.ok !== true) throw new Error(`premise: the panel's brand is written (${r?.headline})`);
 };
 const reopen = async (): Promise<void> => { await send({ type: 'ui-ready' }, 'restore-input'); };
@@ -500,6 +514,15 @@ const o2 = await override(true, hash);
 ok(o2?.ok === false && why(o2) === 'file-moved' && values() === at140 && versions === 0, `#6009 set-override/stopped: one border color doesn't bring the old brand's palette back (${o2?.ok}, ${why(o2)}, ${versions} versions, "${o2?.result?.verdict?.summary}")`);
 const o3 = await override(false);
 ok(o3?.ok === false && why(o3) === 'file-moved', `#6009 set-override/preview: told at the preview too (${o3?.ok}, ${why(o3)})`);
+// #678: a color an update kept, and named, stops no override, which leaves it too.
+await settle(withHue(312));
+{
+  const mine678 = handColor();
+  await due(withHue(312), false);
+  const before = await override(false), k = await agent(withHue(312)), p = await override(false), o = await override(true, p?.result?.data?.previewHash);
+  ok(before?.ok === false && k?.ok === true && p?.ok === true && o?.ok === true && mine678.now() === mine678.set, `#678 set-override/past a kept color: refused until an update has kept it, then saved, with the color left (${before?.ok}, ${k?.ok}, ${p?.ok}, ${o?.ok} ${why(o)}, ${mine678.now() === mine678.set})`);
+  await agent(withHue(312), { replace: true }); await agent(withHue(312), { replace: true });
+}
 await settle(withHue(312));
 let at = '';
 for (const [name, other] of [['variables', () => windowWrites(withHue(150))], ['brand', () => teammate(withHue(160))]] as const) {
@@ -991,7 +1014,8 @@ console.log('\nan older file with two brands, and every place Theme writes in on
     });
     for (const x of moving.list) x.animationEntries = [{ id: 'by hand', props: { byHand: 1 } }];
     const asked = new Set(await ask());
-    if (!(await runApplyTheme(next, f as any)).guarded.ok) throw new Error('premise: Theme wrote over the edits');
+    // With nothing kept (#678): every place the writers reach.
+    if (!(await runApplyTheme(next, f as any, async (notes) => { notes.start(await readValues(f as any), true); })).guarded.ok) throw new Error('premise: Theme wrote over the edits');
     const over = values.filter(([v, m, was]) => v.removed || J(v.valuesByMode[m]) !== was), overLooks = looks.filter(([x, was]) => J(LOOKS.map((k) => x[k])) !== was);
     const missed = [...over.filter(([v, m]) => !asked.has(`${v.id}|${m}`)).map(([v, m]) => `${v.removed ? v.id : v.name}@${m}`), ...overLooks.filter(([x]) => !asked.has(x.id)).map(([x]) => x.name)];
     missed.push(...moving.list.filter((x) => x.animationEntries[0]?.id !== 'by hand' && !asked.has(x.id)).map((x) => x.name));
@@ -1134,6 +1158,7 @@ console.log('\na mode somebody renamed, and a variable they made, through the pa
   const apply = async (more: object = {}): Promise<any> => { const r = await send({ type: 'apply-theme', input: withHue(75), ...more }, 'apply-result'); return r?.brandMoved ? send({ type: 'apply-theme', input: withHue(75), replace: true, ...more }, 'apply-result') : r; };
   const has = (r: any, line: string): boolean => [...(r?.lines ?? []), r?.summary ?? ''].some((l: string) => l.includes(line));
   await apply();
+  await prism3s(withHue(75));   // #678: as Theme leaves it, with no edit kept from above
   const c = file.collections.find((x: any) => x.name === 'color') as any, dark = c.modes.find((m: any) => m.name === 'dark').modeId;
   c.renameMode(dark, 'Night');
   const renamed = await apply();

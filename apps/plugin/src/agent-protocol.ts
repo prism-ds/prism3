@@ -119,7 +119,8 @@ export type AgentArgs = {
    *  in that refusal's `data.conflicts`. One not given is refused again, as in the panel, and that refusal's `data.chosen`
    *  holds the choices already used, to send back with the new one. Refused too, with nothing written, when
    *  the file's brand, variables or styles changed since Prism3 last read or wrote them: `data.refusals[0].reason` is
-   *  `theme-brand-moved` or `theme-values-moved`. `replace: true` then writes over what that refusal was about, and nothing that changed since. */
+   *  `theme-brand-moved` or `theme-values-moved`. `replace: true` then writes over what that refusal was about, and nothing that changed since.
+   *  #678: a variable somebody changed by hand refuses nothing. It is kept, and the result names it. To write Prism3's over it, send `replace: true`: the refusal names them, and sent once more it goes ahead. */
   'apply-theme': { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'>; replace?: boolean };
   /** A `componentDefs` id; absent means Button, as for the UI message. */
   'build-components': { def?: string };

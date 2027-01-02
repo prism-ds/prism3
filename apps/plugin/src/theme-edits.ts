@@ -11,13 +11,15 @@
  *
  * "PRISM3'S" IS WHAT THE NEXT UPDATE WRITES, for the brand on screen, not what the last one wrote. It only reads.
  */
-import { themePlans, type ThemePlans } from './apply-theme';
-import { movedFrom, readValues } from './file-moved';
+import { dryWrite, themePlans, type ThemePlans, type ThemeWrite } from './apply-theme';
+import { dryRun, readOnce } from './dry-run';
+import { movedFrom, readValues, type FileValues } from './file-moved';
 import type { ListedEdit } from './messages';
-import { movedFromRecord } from './older-file';
+import { NOT_COMPARED, beforeStamps, holdsAlready, movedFromRecord, unvouched } from './older-file';
 import { brandMark, restoreInput } from './persist-figma';
 import { COLOR_NAMES } from './preflight';
 import { unrenamed } from './prune-figma';
+import { fnv } from './theme-emission';
 import type { ThemeHost } from './theme-ports';
 import { hexOf, valueOf } from './theme-record';
 import { pastedSince } from './variable-details';
@@ -26,10 +28,10 @@ import type { VarCollection, Variable, VariablesApi } from './write-figma';
 import { asWritten } from './written-modes';
 
 /** A place whose value isn't Prism3's: a variable's in some of its modes, or a style's. */
-export type Moved = { readonly id: string; readonly modes: readonly string[] };
+export type Moved = { readonly id: string; readonly modes: readonly string[]; /** An update before this kept it, in each of them, and said so. */ readonly kept?: true };
 type Shown = { readonly text: string; readonly color?: string };
 /** One edited place as the file holds it, before it is set beside a brand. */
-export type EditedHere = { readonly name: string; readonly collection: string; readonly modes: readonly { readonly name: string; /** The name Prism3 wrote it under, where somebody renamed it (#7104). */ readonly was: string; readonly yours: Shown }[] } | { readonly name: string; readonly style: StyleKind };
+export type EditedHere = { readonly id: string; readonly name: string; readonly collection: string; readonly modes: readonly { readonly name: string; /** The name Prism3 wrote it under, where somebody renamed it (#7104). */ readonly was: string; /** The variable it links to. */ readonly to?: string; readonly yours: Shown }[] } | { readonly id: string; readonly name: string; readonly style: StyleKind };
 
 /** What Prism3 writes at a place: the variable it links to, where it does, and the color it comes to. */
 export type Written = ReadonlyMap<string, { readonly modes: readonly string[]; readonly values: readonly Shown[] }>;
@@ -82,23 +84,56 @@ const editedHere = async (host: ThemeHost, moved: readonly Moved[]): Promise<Edi
     const to = byId.get(link.id)?.name, over = typeof wash?.opacity === 'object' ? byId.get(wash.opacity.id!)?.name : undefined;
     return to ? linked(to, over, comesTo(link, mode)) : { text: 'A library variable' };
   };
+  const nameOfLink = (x: unknown): string | undefined => byId.get((x as { type?: string; id?: string; color?: { id?: string } } | null)?.type === 'VARIABLE_ALIAS' ? (x as { id: string }).id : '')?.name;
   const out: EditedHere[] = [], styles = new Set<string>();
   for (const m of moved) {
     const v: Variable | undefined = byId.get(m.id), c = v && cols.get(v.variableCollectionId);
     if (!v || !c) { styles.add(m.id); continue; }
-    out.push({ name: v.name, collection: unrenamed(c.name), modes: asWritten(c).modes.flatMap((x, i) => (m.modes.includes(x.modeId) ? [{ name: c.modes[i]!.name, was: x.name, yours: shown(v.valuesByMode[x.modeId], x.name) }] : [])) });
+    out.push({ id: v.id, name: v.name, collection: unrenamed(c.name), modes: asWritten(c).modes.flatMap((x, i) => (m.modes.includes(x.modeId) ? [{ name: c.modes[i]!.name, was: x.name, to: nameOfLink(v.valuesByMode[x.modeId]), yours: shown(v.valuesByMode[x.modeId], x.name) }] : [])) });
   }
-  if (styles.size) for (const [style, list] of KINDS) for (const s of await host[list]() as unknown as readonly { id: string; name: string }[]) if (styles.has(s.id)) out.push({ name: s.name, style });
+  if (styles.size) for (const [style, list] of KINDS) for (const s of await host[list]() as unknown as readonly { id: string; name: string }[]) if (styles.has(s.id)) out.push({ id: s.id, name: s.name, style });
   return out;
 };
 
-/** What somebody changed in the theme this file holds: none in a file with no theme, and null where nothing says what Prism3 left there. */
-export const themeEditsHere = async (host: ThemeHost, tick?: () => Promise<void>): Promise<EditedHere[] | null> => {
+/** The places in the theme this file holds that somebody changed, in `values` as it was just read: none in a file with no theme, and null where nothing says what Prism3 left there. */
+export const movedHere = async (host: ThemeHost, values: FileValues | null, tick?: () => Promise<void>): Promise<Moved[] | null> => {
   const { mark } = brandMark(host.root);
   // A theme whose saved brand is gone has nothing to be set against.
-  if (!mark) return (await readValues(host, tick))?.bare ? [] : null;
-  const values = pastedSince(host.root) ? null : await readValues(host, tick);
-  const moved = (values && await movedFrom(host.root, mark, values, tick)) ?? await movedFromRecord(host, () => { const held = restoreInput(host.root); return held && themePlans(held); }, tick);
+  if (!mark) return values?.bare ? [] : null;
+  return (values && !pastedSince(host.root) ? await movedFrom(host.root, mark, values, tick) : null) ?? await movedFromRecord(host, () => { const held = restoreInput(host.root); return held && themePlans(held); }, tick);
+};
+/** One look at the file: the places a person's value may be lost at, in the order they were read. `sure`: the file says each isn't what Prism3 left there. Where it can't say, they are every place the
+ *  next write would change, whoever's it is (`dry-run.ts`, the real writers over a stand-in), and nothing may be written there until somebody has chosen. `print`: these places with these values, so a
+ *  choice made over one list is never taken for another. */
+export type ThemeLook = { readonly moved: readonly Moved[]; readonly sure: boolean; readonly print: string };
+export const lookAtTheme = async (host: ThemeHost, values: FileValues | null, next: () => ThemeWrite | null, tick?: () => Promise<void>): Promise<ThemeLook | null> => {
+  // A saved brand this build can't read throws, and so says nothing.
+  const known = await movedHere(host, values, tick).catch(() => null);
+  let moved = known, sure = !!known;
+  if (known && beforeStamps(host.root)) {
+    // The record of a file from before the stamps names each value Theme wrote, and not one an older version left in a mode of its own. The next write can reach those too, so each it would change is one more nobody can vouch for.
+    const write = next(), has = new Set(known.flatMap((m) => m.modes.map((x) => `${m.id}|${x}`)));
+    const odd = write ? (await unvouched(host, () => { const held = restoreInput(host.root); return held && themePlans(held); }, (stand) => dryWrite(write, stand, tick), tick)).map((x) => (x.includes('|') ? x : `${x}|`)).filter((x) => !has.has(x)) : [];
+    if (odd.length) { sure = false; moved = [...known, ...odd.map((x) => ({ id: x.slice(0, x.lastIndexOf('|')), modes: [x.slice(x.lastIndexOf('|') + 1)] }))]; }
+  }
+  if (!moved) {
+    const write = next();
+    if (!write || !values) return null;
+    const would = await dryRun(readOnce(host), (stand) => dryWrite(write, stand, tick)), by = new Map<string, Set<string>>();
+    const add = (id: string, mode: string): void => { by.set(id, (by.get(id) ?? new Set()).add(mode)); };
+    for (const { v, modeId } of would.values) add(v.id, modeId);
+    for (const v of would.removed) for (const m of Object.keys(v.valuesByMode)) add(v.id, m);
+    for (const { on, field, style, to } of would.fields) if (style && !NOT_COMPARED.has(field) && !holdsAlready(on, field, to)) add(on.id, '');
+    moved = [...by].map(([id, modes]) => ({ id, modes: [...modes] }));
+  }
+  const places = moved.flatMap(({ id, modes }) => modes.map((m) => `${id}|${m}|${values?.vars.get(id)?.[m] ?? ''}`)).sort();
+  return { moved, sure, print: places.length ? fnv(places.join('\n')) : '' };
+};
+/** A look as the list shows it. */
+export const editsIn = (host: ThemeHost, look: Pick<ThemeLook, 'moved'>): Promise<EditedHere[]> => editedHere(host, look.moved);
+/** What somebody changed, for a reader with no brand of its own to write. */
+export const themeEditsHere = async (host: ThemeHost, tick?: () => Promise<void>): Promise<EditedHere[] | null> => {
+  const moved = await movedHere(host, await readValues(host, tick), tick);
   return moved && editedHere(host, moved);
 };
 
@@ -123,3 +158,8 @@ export const editsBeside = (edits: readonly EditedHere[], written: Written, styl
 });
 /** The styles Theme writes from these plans, for `editsBeside`. */
 export const stylesBy = (p: ThemePlans): ReadonlySet<string> => new Set(([['text', p.textPlan], ['paint', p.stylesPlan.paints], ['effect', p.stylesPlan.effects], ['grid', p.gridPlan]] as const).flatMap(([k, rows]) => (rows as readonly { name: string }[]).map((r) => at(k, r.name))));
+/** The changed variables that list has no line for, as one Theme would take out has none: choosing Prism3's for what it shows is no word about these. */
+export const unseenIn = async (host: ThemeHost, look: ThemeLook, p: ThemePlans): Promise<Moved[]> => {
+  const written = writtenBy(p), shown = new Set((await editsIn(host, look)).filter((e) => editsBeside([e], written, new Set()).length).map((e) => e.id));
+  return look.moved.filter((m) => !shown.has(m.id));
+};

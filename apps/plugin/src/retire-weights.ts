@@ -32,7 +32,7 @@ const aliasTargets = (v: { valuesByMode?: Record<string, unknown> }): string[] =
   Object.values(v.valuesByMode ?? {}).flatMap((x) =>
     x && typeof x === 'object' && (x as { type?: unknown }).type === 'VARIABLE_ALIAS' ? [String((x as { id: unknown }).id)] : []);
 
-export const retireUnusedWeights = async (vars: VariablesApi, plans: readonly VarCollectionPlan[]): Promise<RetiredWeights> => {
+export const retireUnusedWeights = async (vars: VariablesApi, plans: readonly VarCollectionPlan[], /** #678: one whose value a person changed stays. */ edited?: (id: string, name: () => string) => boolean): Promise<RetiredWeights> => {
   const removed: string[] = [], kept: string[] = [];
   const collections = await vars.getLocalVariableCollectionsAsync();
   for (const p of plans) {
@@ -54,7 +54,7 @@ export const retireUnusedWeights = async (vars: VariablesApi, plans: readonly Va
       const name = v.name;   // read first: a removed variable throws on every read, as the host's does
       // 0 is Figma's blank, which an earlier Prism3 left there as it made the variable: nobody set it.
       const set = theirs.some((id) => v.valuesByMode[id] && JSON.stringify(v.valuesByMode[id]) !== JSON.stringify(v.valuesByMode[ours!]));
-      if (aliased.has(v.id) || set || !v.remove) { kept.push(name); continue; }
+      if (aliased.has(v.id) || set || !v.remove || edited?.(v.id, () => name)) { kept.push(name); continue; }
       v.remove();
       removed.push(name);
     }

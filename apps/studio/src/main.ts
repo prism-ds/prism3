@@ -23,7 +23,7 @@ import { brandTheme, type BrandInput, fitSrgb, hex, oklchToRgb, resolveAllModes,
 import { packaged, type NamedText } from './zip';
 import { componentSpecsFileNames, downloadComponentSpecs } from './state/component-specs-export';
 import { exportState, forgetFailed, runExport } from './state/export-run';
-import { hostCommit, type CheckedSetView, type HostCommit } from './write-adapter';
+import { hostCommit, type CheckedSetView, type HostCommit, type ThemeEditChoice } from './write-adapter';
 import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type HostSession, type OpKey } from './state/host-session';
 import type { PruneHold, SetResult, StyleGuideOptions } from '../../plugin/src/messages';
 import type { HostFonts } from './ui/fonts';
@@ -2522,10 +2522,11 @@ const RESTORE_OFF_HINT = "Off until a brand loads. This file's saved brand didn'
 const noBrand = (): 'none' | 'reading' | null => (restoreFailure ? null : firstRun() ? 'none' : userActed() ? null : 'reading');
 /** Apply Theme, the one place that posts it. The previous run's detail is stale the instant a new write starts, so it
  *  collapses with the state. */
+let themeChoice: ThemeEditChoice | undefined;   // #678: the running step's, kept for a second try over colliding names
 const runApply = (choices?: Parameters<typeof commit.postTheme>[1], replace?: true): void => {
   if (applyBusy() || restoreFailure || noBrand()) return;
   runWaits = false;   // #6615: Replace it, or a choice for the colliding names
-  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null, brandMoved: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), choices, earlierModeNames(), replace); modesLanded = modesPosted();
+  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null, brandMoved: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), choices, earlierModeNames(), replace, themeChoice); modesLanded = modesPosted();
 };
 /** #1909 (Q112 A): the collision choice. Apply runs Apply Theme again with a choice for every collision the refusal
  *  named; Cancel closes the list and the refusal stands. Nothing is kept: the choices ride this one post. */
@@ -2899,7 +2900,7 @@ const startStep = (replace?: true): void => {
   if (stripRun) stripRun = heard(stripRun, Date.now());
   const busy = 'This step is already running. Try again when it ends.';
   if (step === 'setup') { runFileSetup(!!updateRun.holdCover); if (host.fileSetupState !== 'pending') { endStep(false, busy); return; } }
-  else if (step === 'theme') { runApply(undefined, replace); if (host.applyState !== 'pending') { endStep(false, busy); return; } }
+  else if (step === 'theme') { themeChoice = updateRun.edits; runApply(undefined, replace); if (host.applyState !== 'pending') { endStep(false, busy); return; } }
   else if (step === 'update') {
     const u = updateRun.update;
     if (!u || componentBusy()) { endStep(false, busy); return; }
@@ -2937,8 +2938,9 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   if (step === 'specs' && m.kind === 'component-update-result') { endStep(m.ok, m.headline, m.completed, true); return; }
   if (step === 'theme' && m.kind === 'apply-result') {
     if (m.kept) runKept = { ...runKept, theme: m.kept };
-    if (!m.ok && m.brandMoved) runAsked = { run: updateRun!, activity: activityRun };
-    endStep(m.ok, m.headline, false, true, null, null, null, 0, !m.ok && (m.brandMoved || m.collisions) ? { asked: true } : {});
+    const moved = m.brandMoved && !m.brandMoved.edits;   // #678: what the row lists has no dialog
+    if (!m.ok && moved) runAsked = { run: updateRun!, activity: activityRun };
+    endStep(m.ok, m.headline, false, true, null, null, null, 0, !m.ok && (moved || m.collisions) ? { asked: true } : {});
     return;
   }
   if ((step === 'update' || step === 'cover') && updatePhase === 'recheck' && m.kind === 'update-check') {
@@ -3225,12 +3227,12 @@ const updateFileLend: UpdateFileLend = {
   // Asked as the Updates drawer opens: a refused brand's card, if it was dismissed, comes back, since that is what it blocks.
   check: (theme) => { recallOffers(); if (restoreFailure) { frame?.cards.recall('file-brand-refused'); frame?.cards.recall('file-brand-unreadable'); } askFileSets(theme); },
   checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); askCheck(defs, theme); },
-  run: (steps, sets, update, holdCover, docs) => {
+  run: (steps, sets, update, holdCover, docs, edits) => {
     if (updateRun || restoreFailure || noBrand()) return;
     updateReviewed = update?.checked ?? [];
     updateRefused = update?.refused ?? [];
     updateDropped = new Map();
-    beginRun(startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover, docs));
+    beginRun(startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover, docs, edits));
     startStep();
   },
   onStart: () => page === 'start' && startHasSteps() && startWaits() && (updateRun ? startDrawsAll(updateRun) : startDrewLast),

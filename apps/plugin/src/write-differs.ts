@@ -12,12 +12,15 @@
  * the step it would have set it: it is this window's as much as one it wrote. The writers don't know which it was, so what
  * they note after each write they note for both.
  *
+ * A VALUE SOMEBODY CHANGED is left here (#678, `hand-values.ts`), asked of the live value in the same step. One that already holds what Theme would write is no edit.
+ *
  * A DETAIL SOMEBODY SET ON A VARIABLE is left here too (#7102, `variable-details.ts`): every write of one goes through these.
  *
  * The writers themselves are unchanged. The agent paste runs them from scripts under a size ceiling (`mcp-paste.ts`), with
  * Figma's own variables, and writes everything, as it did.
  */
 import type { TextStylePlan } from '@prism3/engine/figma';
+import type { HandValues } from './hand-values';
 import type { Detail, VariableDetails } from './variable-details';
 import type { VarCollection, Variable, VariablesApi } from './write-figma';
 import type { TextStylesApi } from './write-text-styles';
@@ -53,7 +56,7 @@ export const plannedLinks = (plans: readonly { readonly modes: readonly string[]
  * name in the collections Theme writes (`bindIn`). Under any other link the plain value goes in first, as before, so no two
  * links can meet in a loop, and one whose target is missing ends plain and named.
  */
-export const onlyWhatDiffers = (vars: VariablesApi, links: PlannedLinks, bindIn: readonly string[], /** #7102 */ details?: VariableDetails): VariablesApi => {
+export const onlyWhatDiffers = (vars: VariablesApi, links: PlannedLinks, bindIn: readonly string[], /** #7102 */ details?: VariableDetails, /** #678 */ hands?: HandValues | null): VariablesApi => {
   let list: Variable[] = [], collections: VarCollection[] = [], targets: Map<string, string | null> | null = null;
   const modes = new Map<string, string>(), real = new WeakMap<Variable, Variable>();
   const modeName = (id: string): string => {
@@ -80,6 +83,15 @@ export const onlyWhatDiffers = (vars: VariablesApi, links: PlannedLinks, bindIn:
     return want.opacity ? !!held?.color && held.opacity?.id === targetOf(want.opacity) : !held?.color;
   };
   const isLink = (value: unknown): boolean => !!value && typeof value === 'object' && ((value as Held).type === 'VARIABLE_ALIAS' || !!(value as Held).color);
+  /** #678: whether a link leads back to the variable it is set on, through one a person set. Figma refuses that one, which would end the run there. Its plain value, written a pass before, is the same and stays. */
+  const loops = (id: string, to: Held): boolean => {
+    const byId = new Map(list.flatMap((x) => { try { return [[x.id, x] as const]; } catch { return []; } })), seen = new Set<string>(), next = [to];
+    for (let x = next.pop(); x; x = next.pop()) for (const a of [x.id, x.color?.id, x.opacity?.id]) {
+      if (a === id) return true;
+      if (a && !seen.has(a)) { seen.add(a); next.push(...Object.values(byId.get(a)?.valuesByMode ?? {}).filter(isLink) as Held[]); }
+    }
+    return false;
+  };
   const looked = (v: Variable): Variable => {
     let id: string | undefined;
     /** #7102: is what `v` holds for a detail a person's, where `want` is Theme's? */
@@ -96,7 +108,10 @@ export const onlyWhatDiffers = (vars: VariablesApi, links: PlannedLinks, bindIn:
       get valuesByMode() { return v.valuesByMode; },
       setValueForMode: (modeId, value) => {
         const held = v.valuesByMode[modeId];
-        if (!same(held, value) && (isLink(value) || !linked(v, modeId, held as Held | undefined))) v.setValueForMode(modeId, value);
+        if (same(held, value) || (!isLink(value) && linked(v, modeId, held as Held | undefined)) || hands?.theirs((id ??= v.id), modeId, held, () => v.name)) return;
+        if (hands?.places.size && isLink(value) && loops((id ??= v.id), value as Held)) return;
+        v.setValueForMode(modeId, value);
+        hands?.wrote((id ??= v.id), modeId, v.valuesByMode[modeId]);
       },
       // Read only to compare it with the name Theme is about to give: where that is the one held, no write follows to say so.
       get codeSyntax() { const held = v.codeSyntax; theirs('code', held?.WEB, held?.WEB); return held; },

@@ -19,11 +19,11 @@
  *   same/float32        the same on a host that hands numbers back at float32. `Math.fround` dropped, or `/ 100` from
  *                       `samePct` → fails.
  *   color/writes        one color changed: every variable write is a value that moved, and each that moved is written.
- *   edited/<what>       somebody changes every value, link or text style field: Theme puts back every one.
- *                       A comparison dropped from `same`, `looked` or `holdsRow` → the arm of that field.
+ *   edited/<what>       somebody changes every value or link of the variables: each stays (#678). Or every one of a text style's field: Theme puts back every one.
+ *                       `theirs` not asked in `looked` → a variable's; a comparison dropped from `holdsRow` → the arm of that field.
  *   details/<what>      a description, scopes, a code name or the publishing switch set by hand is left and named (#7102). `asked` always false (`variable-details.ts`) → fails;
  *                       the held value printed in place of Prism3's → the second Theme of each fails; `unsure` not noted → `…, an older file`; no print on a stop → `details/stopped`.
- *   meanwhile/kept      a value another window lands while Theme runs, before its turn, is met by a read made at its turn.
+ *   meanwhile/kept      a value another window lands while Theme runs, before its turn, is met by a read made at its turn, and left (#678).
  *                       The values read once a run → fails.
  *   miss/plain          a link whose target is gone goes back to the plain value, and is named, as before. `linked` going by
  *                       the target's name alone → fails.
@@ -136,7 +136,7 @@ console.log('One color changed');
   ok(differing(linesOf(fresh), linesOf(f)).length === 0, 'color/file: the file is what a new file with that brand holds');
 }
 
-console.log('Somebody changed it first: every one is put back');
+console.log('Somebody changed it first: a variable\'s value stays (#678), and a text style\'s field is put back');
 {
   const other = (f: FileShim, v: Any): Any => f.vars.find((x) => x !== v && x.resolvedType === v.resolvedType && !Object.values(x.valuesByMode).some(isLink))!;
   const nudge = (x: Any): Any => (typeof x === 'number' ? x + 0.25 : typeof x === 'string' ? `${x} edited` : 'r' in x ? { ...x, r: x.r > 0.5 ? x.r - 0.01 : x.r + 0.01 }
@@ -149,7 +149,7 @@ console.log('Somebody changed it first: every one is put back');
     'a color\'s alpha': [(f) => values(f, (_v, x) => (x && typeof x === 'object' && 'r' in x ? { ...x, a: 0.5 } : undefined)), 200],
     'a link to another variable': [(f) => values(f, (v, x) => (x?.type === 'VARIABLE_ALIAS' ? { ...x, id: other(f, v).id } : undefined)), 1000],
     'a link made plain': [(f) => { const plain = new Map(f.vars.map((v) => [v.resolvedType, Object.values(other(f, v).valuesByMode)[0]])); values(f, (v, x) => (isLink(x) ? plain.get(v.resolvedType) : undefined)); }, 1000],
-    'a plain value made a link': [(f) => { const sound = new Set(f.vars.filter((v) => v.resolvedType === 'FLOAT').slice(0, 1)); values(f, (v, x) => (v.resolvedType === 'FLOAT' && !isLink(x) && !sound.has(v) ? { type: 'VARIABLE_ALIAS', id: [...sound][0].id } : undefined)); }, 200],
+    'a plain value made a link': [(f) => { const sound = new Set(f.vars.filter((v) => v.resolvedType === 'FLOAT' && !Object.values(v.valuesByMode).some(isLink)).slice(0, 1)); values(f, (v, x) => (v.resolvedType === 'FLOAT' && !isLink(x) && !sound.has(v) ? { type: 'VARIABLE_ALIAS', id: [...sound][0].id } : undefined)); }, 200],
     'a wash\'s opacity': [(f) => values(f, (_v, x) => (x?.color ? { ...x, opacity: 0.5 } : undefined)), 4],
     'a style\'s description': [text((s) => { s.description += ' edited'; }), 50],
     'a style\'s font': [text((s) => { s.fontName = { ...s.fontName, style: 'Mine' }; }), 50],
@@ -169,8 +169,8 @@ console.log('Somebody changed it first: every one is put back');
     edit(f);
     const edited = differing(was, linesOf(f)).length;
     await again(f);
-    const left = differing(was, linesOf(f));
-    ok(edited >= least && left.length === 0, `edited/${what}: ${edited} changed, ${left.length} left${left.length ? ` (${left[0]!.slice(0, 160)})` : ''}`);
+    const left = differing(was, linesOf(f)), kept = !what.startsWith('a style') && !what.startsWith('an underline');
+    ok(edited >= least && left.length === (kept ? edited : 0), `edited/${what}: ${edited} changed, ${left.length} left${left.length && !kept ? ` (${left[0]!.slice(0, 160)})` : ''}`);
   }
 }
 console.log('Somebody set a description, scopes, a code name or the publishing switch: theirs stays (#7102)');
@@ -337,7 +337,7 @@ console.log('Somebody set a description, scopes, a code name or the publishing s
   const f = await themed(), was = linesOf(f), motion = new Set(themePlans(BRAND).motionPlan.flatMap((p) => p.rows.map((r) => r.name)));
   let landed = 0;
   await again(f, { tick: () => { if (landed) return; for (const v of f.vars) if (motion.has(v.name) && v.resolvedType === 'TIMING') for (const [m, x] of Object.entries(v.valuesByMode)) if (typeof x === 'number') { v.valuesByMode[m] = x + 1; landed++; } } });
-  ok(landed > 5 && differing(was, linesOf(f)).length === 0, `meanwhile/kept: ${landed} values that land before their turn are read at their turn, and set (${differing(was, linesOf(f)).length} left)`);
+  ok(landed > 5 && differing(was, linesOf(f)).length === landed, `meanwhile/kept: ${landed} values that land before their turn are read at their turn, and stay (#678) (${differing(was, linesOf(f)).length} left)`);
 }
 
 console.log('A link that is missed, and two that change places');

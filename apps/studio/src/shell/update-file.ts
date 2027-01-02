@@ -93,12 +93,12 @@ import { runStoppedClean } from '../state/run-ending';
 import { subscribe } from '../state/store';
 import { rtlEntry, type Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, notesAfter, choicesOf, chosenOf, replaceOnly, waitsUnchecked, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, editsByVariant, EDITS_INLINE, unlistOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
+import { themeChoiceOf, sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, notesAfter, choicesOf, chosenOf, replaceOnly, waitsUnchecked, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, editsByVariant, EDITS_INLINE, unlistOf, defaultTicks, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
 import { fromAgent } from '../state/agent-setup';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
-import type { CheckedSetView, IconOfferView, ListedEditView, MovesView, SizesOfferView } from '../write-adapter';
+import type { CheckedSetView, IconOfferView, MovesView, SizesOfferView, ThemeEditChoice, ThemeEditsView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
 import { HISTORY_COPY, RUN_COPY, type Activity, type HistoryState, type Kind, type UnseenWrite, type UpdateReading, historyWords } from './activity';
 import { mountToast } from './toast';
@@ -217,7 +217,7 @@ export type UpdateFileLend = {
     /** #5484: the layers a Show in Figma found no longer in the file. */
     readonly layersGone: readonly string[];
     /** #678: the variables and styles somebody changed: null where the host can't tell, absent before it has read them. */
-    readonly themeEdits?: readonly ListedEditView[] | null;
+    readonly themeEdits?: ThemeEditsView | null;
     /** #5823: a person's write out now that is not Update file's run, or null. */
     readonly own?: AgentRunView | null;
   };
@@ -245,7 +245,7 @@ export type UpdateFileLend = {
     /** #3421 (Q39 A): each Kept edits set's own choice, when any is run. */
     readonly sets?: Readonly<Record<string, HandEditChoice>>;
     /** #4100: the icons ticked for removal, by node id. */
-    readonly retire?: readonly string[]; readonly dropSizes?: readonly string[] } | null, /** #5415: the Cover row is held. */ holdCover?: boolean, /** #6801: Docs' own run. */ docs?: boolean) => void;
+    readonly retire?: readonly string[]; readonly dropSizes?: readonly string[] } | null, /** #5415: the Cover row is held. */ holdCover?: boolean, /** #6801: Docs' own run. */ docs?: boolean, /** #678: what Theme does with the variables somebody changed. */ edits?: ThemeEditChoice) => void;
   readonly stop: () => void;
   /** #4992 S5 (board B9): a person's Stop on the agent's run `id` (`agent-stop`). Absent, no Stop is offered. */
   readonly stopAgent?: (id: string) => void;
@@ -476,6 +476,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let checkedFor: readonly string[] | null = null;
   /** #5484: the sets whose edits are open, and the ones whose every variant is shown. */
   const THEME = 'theme';   // the Theme row's own, among them (#678)
+  let themeHeld: ThemeEditChoice | null = null;   // #678: the choice made there, and the list it was made over
   const editsOpen = new Set<string>(), editsAll = new Set<string>();
   /** #3422 Q44 A: the live recount as this opening found it. Theme's default and its state read it, and the first read
    *  asks against the brand it picks, so the button's count, the Queue and the counts agree for the whole opening. */
@@ -618,6 +619,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     docsRun = null;
     picks = NO_PICKS;
     over.clear(); dropped.clear(); seenEdits.clear();
+    themeHeld = null;
     found.clear(); builtByRun.clear();
     retireFor = sizesFor = null;
     cleanHeld.clear(); cleanAsked.clear();
@@ -1379,6 +1381,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       readonly line: string | null; readonly held: boolean; readonly more: boolean }[] = [];
     const lateRows: (typeof drawnRows)[number][] = [];
     let inGroup = '';
+    let themeWaits = false;   // #678
     const RUN_ROLES = new Set(['update-blocked-row', 'update-row-setup', 'update-row-theme', 'update-add-row', 'update-due-row', 'update-kept-row', 'update-row-panels', 'update-row-guides', 'update-row-specs', 'update-row-cover', 'update-row-retire', 'update-row-sizes']);
     /** A Queue row (`listRow`), and the run's record of it: a row the run checks out is listed there in its group. */
     const pickRow = (o: ListRow & { readonly late?: boolean }): HTMLElement => {
@@ -1634,20 +1637,36 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const brandLines = themeChanges && !countOut && !liveAtOpen?.error ? brandChangeLines(liveAtOpen?.brands ?? null, shownName(), undefined, undefined, lend.read().savedBrand).map((l) => line('update-theme-brand', l)) : [];
       // #678 (Q-HE4 A): what somebody changed here, wherever the file holds a theme, "Up to date" included, since that word can't cover an edit.
       // The host can't tell only where the file holds one, set up or not.
-      const found = r.themeEdits === null || !fresh || themeMatchesOf(liveAtOpen) || liveAtOpen?.themeDetail ? r.themeEdits : undefined;
+      const its = r.themeEdits === null || !fresh || themeMatchesOf(liveAtOpen) || liveAtOpen?.themeDetail || r.themeEdits?.unsure ? r.themeEdits : undefined, found = its && its.list;
+      const choice = themeChoiceOf(its, themeHeld), lost = !!its && !!themeHeld && themeHeld.print !== its.print && themeHeld.choice === 'overwrite' && choice !== null;
+      themeWaits = on && choice === null;
+      const seg = found?.length ? segment('update-theme-choice', UPDATE_COPY.keptChoice(UPDATE_COPY.themeRow), (['keep', 'overwrite'] as const).map((c) => [c, UPDATE_COPY.handChoice[c]] as const), choice, (c) => {
+        refocus = 'theme-choice';
+        touched = true;
+        themeHeld = { choice: c, print: its!.print };
+        // Prism3's is written by this step, so choosing it puts Theme in, up to date or not.
+        if (c === 'overwrite' && !t.theme) toggleTheme();
+        paint();
+      }) : null;
+      seg?.paint(choice, null);
+      seg?.el.querySelectorAll<HTMLElement>('[role="radio"]').forEach((b, i) => { b.dataset.key = b.getAttribute('aria-checked') === 'true' || (choice === null && i === 0) ? 'theme-choice' : 'theme-choice/other'; });
+      seg?.el.classList.add('p3-upd-choice', 'p3-upd-choice-under');
       const row = pickRow({ role: 'update-row-theme', id: 'theme', tile: { row: 'theme' }, name: UPDATE_COPY.themeRow,
         line: themeState !== null && themeState !== UPDATE_COPY.themeCurrent ? hook(h('p', 'p3-sub p3-upd-setline', themeState), 'update-theme-state') : null,
-        word: state, held: !on && !!themeChanges, end: chev, extra: [...agentBrandLine(), ...brandLines], badge: found?.length ? handBadge() : null,
+        word: state, held: !on && !!themeChanges, end: chev, extra: [...agentBrandLine(), ...brandLines], badge: found?.length ? handBadge(its!.unsure ? UPDATE_COPY.notCheckedBadge : undefined) : null, choice: seg?.el ?? null,
         box: pick('update-pick', on ? 'remove-item=theme' : 'add-item=theme', UPDATE_COPY.groupTheme, on, toggleTheme, on ? 'add-item=theme' : 'remove-item=theme') });
-      // #678 (Q-HE4 A): ticked, the row says the update writes over what somebody changed. After the row is recorded for the run, whose own row doesn't carry it; the checkbox is described by it.
-      const words = found === null ? [UPDATE_COPY.themeUnsure, ...(on ? [UPDATE_COPY.themeWritesAll] : [])].join(' ') : found?.length && on ? UPDATE_COPY.useWhy(found.length, 0) : null;
+      // #678 (Q-HE4 A): what the update does with what somebody changed, as chosen. After the row is recorded for the run, whose own row doesn't carry it; the checkbox is described by it.
+      const words = its === null ? [UPDATE_COPY.themeUnsure, ...(on ? [UPDATE_COPY.themeWritesAll] : [])].join(' ') : !found?.length ? null
+        : [lost ? UPDATE_COPY.themeDropped(themeHeld!.choice) : '', choice === null ? UPDATE_COPY.themeChoose(found.length) : choice === 'overwrite' ? (on ? UPDATE_COPY.useWhy(found.length, 0) : '') : on && its!.styles ? UPDATE_COPY.themeStyles(its!.styles) : ''].filter(Boolean).join(' ') || null;
       const text = row.querySelector('.p3-upd-qtext');
       if (words) {
         const note = line('update-theme-edits', words);
         note.id = 'p3-upd-theme-edits';
+        row.dataset.tall = 'true';
         text?.append(note);
         row.querySelector('[role="checkbox"]')?.setAttribute('aria-describedby', note.id);
       }
+      if (found?.length && choice === 'keep' && its!.contrast) { text?.append(line('update-theme-contrast', its!.contrast)); row.dataset.tall = 'true'; }
       const edits = found?.length ? editsOf(THEME, { list: found, noBaseline: 0 }, () => {}, UPDATE_COPY.themeRow, UPDATE_COPY.themeEditsAll) : null;
       if (edits) text?.append(...edits.press);
       list.append(row);
@@ -2057,7 +2076,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #6297: it names the setup only where this run does one, so it follows Set up file's checkbox.
     go.textContent = fresh && steps.includes('setup') ? UPDATE_COPY.goFresh : lib.count ? UPDATE_COPY.goLibrary(lib.count) : UPDATE_COPY.go;
     // #4992 S5 (board B10): the queue waits behind an agent's write, and nothing starts by itself when it ends (A).
-    go.disabled = steps.length === 0 || !!r.off || waiting || rereading || !!r.agent;
+    go.disabled = steps.length === 0 || !!r.off || waiting || rereading || !!r.agent || themeWaits;
     if (r.off) go.title = r.off;
     go.onclick = () => {
       if (go.disabled || !answered && asks) return;
@@ -2112,8 +2131,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // file's place in the foot.
       refocus = 'stop';
       // #6631: a hand-edit choice goes only with a set whose own row shows it, never with one sent for its usage panel alone.
+      const stood = themeChoiceOf(r.themeEdits, themeHeld), themeEditsSent = has('theme') && r.themeEdits?.print && stood ? { choice: stood, print: r.themeEdits.print } : undefined;
       lend.run(steps, steps.includes('sets') ? runQueue : [],
-        (updatable.length || retireOn) && answered ? { defs: updatable, previewHash: exact ? answered.previewHash : '', checked: answered.sets, refused: (answered.refused ?? []).map((x) => x.def), handEdits: t2.handEdits, sets: keptChoicesOf(t2, updatable.filter((id) => offered.has(id) && (t2.update.has(id) || keptSets.includes(id)))), ...(retireOn ? { retire: icons!.offer.map((x) => x.id) } : {}), ...(sizesOn ? { dropSizes: sizeOffer.map((x) => x.def) } : {}) } : null, !!f.cover && !t2.cover, docsList);
+        (updatable.length || retireOn) && answered ? { defs: updatable, previewHash: exact ? answered.previewHash : '', checked: answered.sets, refused: (answered.refused ?? []).map((x) => x.def), handEdits: t2.handEdits, sets: keptChoicesOf(t2, updatable.filter((id) => offered.has(id) && (t2.update.has(id) || keptSets.includes(id)))), ...(retireOn ? { retire: icons!.offer.map((x) => x.id) } : {}), ...(sizesOn ? { dropSizes: sizeOffer.map((x) => x.def) } : {}) } : null, !!f.cover && !t2.cover, docsList, themeEditsSent);
+      themeHeld = null;   // this run has it
       paint();
     };
     // #4882 (Q-DX2 A): everything Docs' run waits for has answered: it starts, once. It is left on this list for the person to
@@ -2132,7 +2153,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const after: HTMLElement[] = [];
     // #3713 (3 of 4): a disabled Update file says why, and names it as its description. A set that can run but was held
     // makes it "the queue is empty", not the blocked sets' fault. The empty Queue says it in its own words above.
-    const why = goWhyOf({ off: r.off, waiting: waiting || rereading, steps: steps.length, blocked: updating.length ? [] : blocked.map(nameOf), agent: r.agent?.title ?? null, counting: countOut, toChoose: toChoose.length });
+    const why = goWhyOf({ off: r.off, waiting: waiting || rereading, steps: steps.length, blocked: updating.length ? [] : blocked.map(nameOf), agent: r.agent?.title ?? null, counting: countOut, toChoose: toChoose.length, themeWaits });
     // #6758: with only sets ticked, the check's own line is the reason, not an empty queue.
     if (failedNote && !steps.length && !r.off) go.setAttribute('aria-describedby', failedNote.id);
     else if (why) {

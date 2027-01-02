@@ -31,7 +31,11 @@ import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugi
 export type CollisionView = { readonly key: string; readonly kind: string; readonly name: string; readonly detail: string };
 /** #6009: a refused apply whose file holds another brand by now; `loadable` when this build can read that one, `variables`
  *  when the plugin can't tell whether its variables and styles are its saved brand's, so there is no brand to load. */
-export type BrandMoved = { readonly loadable: boolean; readonly variables?: true };
+export type BrandMoved = { readonly loadable: boolean; readonly variables?: true; /** #678: what moved is on Updates' Theme row, so no dialog asks. */ readonly edits?: true };
+/** #678: what somebody changed in the file's variables and styles. `print` goes back with the choice made over this list. `unsure`: nothing says whose these are, so they wait for one. `styles`: how
+ *  many of them are styles, which an update still writes over. `contrast`: what keeping them breaks, in words. */
+export type ThemeEditsView = { readonly list: readonly ListedEditView[]; readonly print: string; readonly unsure?: true; readonly styles: number; readonly contrast: string };
+export type ThemeEditChoice = { readonly choice: 'keep' | 'overwrite'; readonly print: string };
 /** The person's choice for each collision, by key (#1909, Q112 A). */
 export type CollisionChoices = Readonly<Record<string, 'skip' | 'rename'>>;
 
@@ -167,7 +171,7 @@ export type HostMessage =
   | { kind: 'docs-state'; seq: number; state: DocsState | null; busy: boolean; error: string | null }
   | { kind: 'layers-gone'; ids: string[] }
   /** #678: the variables and styles somebody changed, or null where the host can't tell. */
-  | { kind: 'theme-edits'; list: readonly ListedEditView[] | null }
+  | { kind: 'theme-edits'; edits: ThemeEditsView | null }
   /** #7131: the layers asked for that are in view now. */
   | { kind: 'layers-shown'; ids: readonly string[] }
   | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; sheetLeaveOut?: boolean; error: string | null }
@@ -297,7 +301,7 @@ export interface HostCommit {
    *  payload is the `BrandInput` — the main thread rebuilds the write plan + runs the executor,
    *  reusing #108 verbatim. Typed loosely (`unknown`) here to avoid a web→engine type import in
    *  the DOM layer; the plugin bridge + main thread carry the real `BrandInput` type. */
-  postTheme(input: unknown, collisions?: CollisionChoices, modesWere?: ModesWere, replace?: boolean): void;
+  postTheme(input: unknown, collisions?: CollisionChoices, modesWere?: ModesWere, replace?: boolean, /** #678 */ edits?: ThemeEditChoice): void;
   /** Ask the host to materialise one component set onto the canvas (#483; Figma only, no-op on web,
    *  which has no canvas to build onto).
    *
@@ -856,7 +860,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'apply-result': (m) => {
     const collisions = m.ok ? null : collisionsOf(m.collisions);
     return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null,
-      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true, ...((m.brandMoved as { variables?: unknown }).variables === true ? { variables: true as const } : {}) } : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}), ...addedOf(m.added), ...declinedOf(m), ...(typeof m.kept === 'string' ? { kept: m.kept } : {}) };
+      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true, ...((m.brandMoved as { variables?: unknown }).variables === true ? { variables: true as const } : {}), ...((m.brandMoved as { edits?: unknown }).edits === true ? { edits: true as const } : {}) } : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}), ...addedOf(m.added), ...declinedOf(m), ...(typeof m.kept === 'string' ? { kept: m.kept } : {}) };
   },
   // The default says "built" without a count, because an older host that sends no headline sends no
   // counts to put in one either.
@@ -1080,7 +1084,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // #4881. An answer with no list is dropped (the panel keeps what it knew); ids that are not strings are dropped.
   'docs-leads': (m) => (Array.isArray(m.leads) ? { kind: 'docs-leads', leads: (m.leads as unknown[]).filter(str) } : null),
   // #678: null is its own answer, that the host can't tell.
-  'theme-edits': (m) => (m.list === null ? { kind: 'theme-edits', list: null } : Array.isArray(m.list) ? { kind: 'theme-edits', list: listOf(m.list).list ?? [] } : null),
+  'theme-edits': (m) => (m.list === null ? { kind: 'theme-edits', edits: null } : Array.isArray(m.list) ? { kind: 'theme-edits', edits: { list: listOf(m.list).list ?? [], print: typeof m.print === 'string' ? m.print : '', ...(m.unsure === true ? { unsure: true as const } : {}), styles: isCount(m.styles) ? m.styles : 0, contrast: typeof m.contrast === 'string' ? m.contrast : '' } } : null),
   // #4882: the layers asked for that the file no longer holds.
   'layers-gone': (m) => (Array.isArray(m.ids) ? { kind: 'layers-gone', ids: (m.ids as unknown[]).filter(str) } : null),
   'layers-shown': (m) => (Array.isArray(m.ids) ? { kind: 'layers-shown', ids: (m.ids as unknown[]).filter(str) } : null),   // #7131
@@ -1171,12 +1175,13 @@ export const toHostMessage = (data: unknown): HostMessage | null => {
  *  main thread via `parent.postMessage` and listens for the main thread's replies. */
 const figmaCommit = (): HostCommit => ({
   isFigma: true,
-  postTheme(input, collisions, modesWere, replace) {
+  postTheme(input, collisions, modesWere, replace, edits) {
     // `input` is `unknown` at this seam (see `postTheme`), so it is cast to the wire's `BrandInput` here. The choices
     // (#1909) ride only when there are some, so a plain Apply posts exactly what it did before.
     const msg: ApplyTheme = collisions && Object.keys(collisions).length ? { type: 'apply-theme', input: input as ApplyTheme['input'], collisions: { ...collisions } } : { type: 'apply-theme', input: input as ApplyTheme['input'] };
     if (replace) msg.replace = true;   // #6009: "Replace it"
     if (modesWere) msg.modesWere = modesWere;
+    if (edits) msg.edits = { ...edits };
     post(msg);
   },
   postComponents(def) {
