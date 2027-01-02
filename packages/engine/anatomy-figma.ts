@@ -1695,6 +1695,11 @@ export const figmaAnatomyPlan = (
    * is applied only where the appearance HAS that structure, which is asked by resolving the same
    * slot at rest. Ink (`label` / `icon`) is unconditional: every appearance has ink.
    *
+   * UNLESS THE DEF NAMES A FILL FOR THE STATE (#7199). A part with no fill at rest may still take one when disabled, as an
+   * unchecked Checkbox and a Radio's circle do. The def says so through its own templates, with `disabled` as the state
+   * (`unchecked.fill.disabled`), and only there: an appearance that names nothing keeps having no structure to disable. A border has no
+   * such way out: `applyExactColor` writes `filled.border.disabled` on a filled button, which draws no disabled edge (#5976).
+   *
    * THE KEY SPELLING IS THE DEF'S, NOT THIS FILE'S (#758). This function used to build its keys from
    * a template hardcoded to `{intent}.{appearance}.{slot}` — Button's two axes, written in here as
    * though they were every component's. Five of the seven defs carry neither axis, so they resolved no
@@ -1743,8 +1748,8 @@ export const figmaAnatomyPlan = (
    * already gated per mode, and was bound by the def and reached at no coordinate in the grid.
    *
    * So the ink asks for the ON-FILL form where a disabled fill actually lands, and the plain form
-   * otherwise — the same `restKey` question the structural guard asks, which is why the two now read as
-   * one rule rather than two. `outline` and `text` have no fill to sit on, so they keep page ink.
+   * otherwise — asked by resolving `fill` at this same coordinate, so the ink and the ground beneath it
+   * are one rule rather than two. `outline` and `text` have no fill to sit on, so they keep page ink.
    */
   const STRUCTURAL = new Set(['fill', 'border']);
   // `indicator` is INK, not structure, and the distinction is about the GROUND rather than the node's
@@ -1769,19 +1774,22 @@ export const figmaAnatomyPlan = (
   const paintKeyOf = (slot: string): string | undefined => {
     if (!def.paintKeys?.length) return undefined;
     if (state === 'disabled') {
-      if (STRUCTURAL.has(slot) && !restKey(slot)) return undefined;
+      if (STRUCTURAL.has(slot) && !restKey(slot)) return slot === 'fill' ? templateKeyOf(slot) : undefined;
       // `disabled.<slot>.on-fill` is a QUALIFIED form of the same slot, not a slot of its own — the
       // node being painted is still the label or the glyph, and only the ground beneath it changed.
       // Keying it that way is what keeps the vocabulary check honest: the slot segment stays a word the
       // projector dispatches, so a def cannot smuggle an unreachable key in behind the qualifier.
-      const onFill = INK.has(slot) && !!def.tokens['disabled.fill'] && restKey('fill');
+      const onFill = INK.has(slot) && !!paintKeyOf('fill');
       const key = (onFill && def.tokens[`disabled.${slot}.on-fill`] && `disabled.${slot}.on-fill`) || `disabled.${slot}`;
       // Same inverse rewrite as the template branch below: a disabled control on an inverse ground binds
       // `color.inverse.disabled.*`, which exists for exactly this pairing (#1134). The cross-cutting
       // branch never sees `{surface}`, so the rewrite happens on the resolved ref, not the key.
       return def.tokens[key] ? key : undefined;
     }
-    for (const template of def.paintKeys) {
+    return templateKeyOf(slot);
+  };
+  const templateKeyOf = (slot: string): string | undefined => {
+    for (const template of def.paintKeys ?? []) {
       // A SLOT-FREE template answers only the part's primary paint slot — see `PRIMARY_PAINT_SLOTS`
       // for the measurement. Without this, `icon`'s `tone.{tone}` answered `border` with the same
       // variable it answered `fill`, and every glyph in the set came back outlined.

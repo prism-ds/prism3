@@ -44889,6 +44889,23 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
       await smallPut(page, { ...SMALL_INFO, id: 'test-said' });
       await smallDrop(page, 'test-kept');
       await stays([null, 'message-more', false, '1 more'], `${wide}: replaced: the stack opened for a card shuts when it goes`);
+      // The second review. MUTATIONS: the shutting line run after the opening one → `moved on`; `openedFor` kept on a press of
+      // "1 more" → `opened again`.
+      const other = { ...SMALL_INFO, id: 'test-said', actions: [{ label: 'See', hook: 'card-act' }] };
+      await clear(); await smallPut(page, SMALL_INFO, other, kept);
+      await from(mine('test-kept', 'card-act'));
+      await smallPut(page, worse);
+      await page.locator(mine('test-said', 'card-act')).focus();
+      await smallDrop(page, 'test-kept');
+      await stays(['test-said', 'card-act', false, 'Show less'], `${wide}: moved on: the card that has focus still shows when the one the stack opened for goes`);
+      await clear(); await smallPut(page, SMALL_INFO, kept);
+      await from(mine('test-kept', 'card-act'));
+      await smallPut(page, other);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await page.locator('[data-p3="message-more"]').focus();
+      await smallDrop(page, 'test-kept');
+      await stays([null, 'message-more', false, 'Show less'], `${wide}: opened again by a press: it stays open when the first card goes`);
       await clear(); await smallPut(page, SMALL);
       await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
       await hooks.click(page.locator('[data-p3="card-dismiss"]')); await settle(page);
