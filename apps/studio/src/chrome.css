@@ -3436,3 +3436,7 @@ div.p3-docs-edit > .p3-btn { margin-block: calc(-1 * var(--p3-space-100)); }
 .p3-start-agentdoes { margin: var(--p3-space-100) 0; padding-left: var(--p3-space-300); }
 .p3-start-check { display: inline-grid; justify-items: center; margin: 0 0 var(--p3-space-150); padding: var(--p3-space-150) var(--p3-space-300); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-md); }
 .p3-start-checknumber { font-size: calc(2 * var(--p3-fs-14)); font-variant-numeric: tabular-nums; color: var(--p3-text); }
+
+/* #6310 (Q-AG7 A): the Theme row's line for an agent's brand. */
+.p3-upd-agentline { display: flex; align-items: center; gap: var(--p3-space-075); }
+.p3-upd-agentdot { width: var(--p3-space-150); height: var(--p3-space-150); }
