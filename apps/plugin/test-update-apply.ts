@@ -1376,10 +1376,8 @@ section('structure — an update that changes a hand-edited member\'s structure 
       ok(o.updated.includes(NAME) && !o.skipped.length && content === k.content && (JSON.stringify(member().fills) === JSON.stringify(RED)) === (k.choice === 'keep'),
         `structure/${k.kind} written: under ${k.choice} the member is updated, its layers ${k.content}, its edited fill ${k.choice === 'keep' ? 'kept' : 'overwritten'} (${o.updated.length} updated; ${content}; ${JSON.stringify(o.skipped)})`);
     }
-    // #4116 (owner A): the guide says a recolor keeps the set updating unless an update changes that variant's layers. A
-    // structural skip around the recolor turns the WHOLE set's updates off (#3948); a written member leaves them on.
-    // Mutation: `restructured` skips left out of `around` in `plan()` → `#4116 structure/<kind>: … updates off`.
-    ok((o.turnedOff === true) === k.skips, `#4116 structure/${k.kind}: under ${k.choice} the set's updates are ${k.skips ? '' : 'not '}turned off (turnedOff ${String(o.turnedOff)})`);
+    // #6418: and a structural skip around the recolor leaves the set's updates on, as a written member does.
+    ok(w.set().getSharedPluginData('prism3', 'updatesOff') === '', `#4116 structure/${k.kind}: under ${k.choice} the set's updates stay on`);
   }
 }
 
@@ -3329,7 +3327,7 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
   // (`name=status-success` / `name=status-success-solid` since #5123, which made `check` / `check-circle` no pair), and a
   // miss names a member by its whole name, so the skip on `name=status-success` (a layer added by hand) must not swallow
   // the record refused on `name=status-success-solid`. Mutation: the skipped-member
-  // filter matching by substring again → `recordfail/prefix`.
+  // filter matching by substring again → `recordfail/prefix`. #6418: the skipped one is behind in its version alone, so the run says nothing of it is held back.
   const plans = plansOf('icon');
   const w = await singleWorld(plans, ['color/icon/secondary']);
   const t = { def: 'icon', plans: reinked(plans), single: true };
@@ -5843,9 +5841,6 @@ section('damage under a record — a member drawn wrong reads "to update" whatev
   ok(st === 'handEdited' && p.counts.update === 0 && p.counts.handEdited === 1 && !!black && previewLine(p) === `${TAG}: 45 variants. 1 variant edited by hand.`,
     `damage/under a layer dry run: the member counts as edited by hand, not to update, and its paint is still listed (${st}; ${JSON.stringify(p.counts)}; ${black ? `${black.part}.${black.field}: ${black.from}` : 'no paint line'}; ${previewLine(p)})`);
   for (const choice of ['keep', 'overwrite', 'accept'] as const) {
-    // #2956: each choice meets the set with its updates on. The skip turns them off by itself (`updates off/…` and the
-    // survival suite cover that), which would leave the next choice's run with no member to skip.
-    (w.set().setSharedPluginData as (a: string, b: string, c: string) => void)('prism3', 'updatesOff', '');
     const res = await applyUpdate(w.host, w.api as any, [{ def: TAG, plans: w.plans }], previewHashOf(await previewUpdate(w.host, [{ def: TAG, plans: w.plans }])), { choices: { handEdits: choice } });
     const why = res.outcomes[0]?.skipped.find((x) => x.member === String(m.name))?.reason ?? '';
     ok(why.startsWith('a layer was added or removed by hand, and it draws other than Prism3 expects (') && why.includes(String(m.name)) && why.includes(`${hit}: stored #000000`) && dumpOf(m) === before,
@@ -8124,7 +8119,7 @@ section('rebuild warning — what the check names is what a real write rebuilds 
   }
 
   // ---- a variant edited by hand (the review's Q2, option B): the check runs before the choice, so it says "if
-  // overwritten", and each choice does what it says. Then the set whose updates the run turned off (M1).
+  // overwritten", and each choice does what it says. Then a set whose updates are off (M1).
   const old = reshape(({ label, cell }, f) => [f('content', [label, cell])]);
   const editLabel = (w: World): string => { const m = membersOf(w.set())[0]; (childNamed(childNamed(m, 'content'), 'label') as unknown as { opacity: number }).opacity = 0.5; return String(m.name); };
   for (const choice of ['keep', 'accept', 'overwrite'] as const) {
@@ -8135,8 +8130,9 @@ section('rebuild warning — what the check names is what a real write rebuilds 
     ok(lineOf(r.pre) === LINE('content/label (1 variant, if overwritten)') && sorted(r.did) === sorted(choice === 'overwrite' ? { 'content/label': 1 } : {}),
       `rebuild write/edited, ${choice}: a label edited by hand is warned of as rebuilt only if overwritten, and ${choice === 'overwrite' ? 'is' : 'is not'} (the write rebuilt ${sorted(r.did)}; ${lineOf(r.pre)})`);
     if (choice !== 'keep') continue;
-    // M1. The run above left the edited variant and turned the set's updates off. The check says so and warns of nothing,
+    // M1. A person then turns the set's updates off. The check says so and warns of nothing,
     // and a run changes no id, whatever its choice. Mutation: the updates-off guard on `rebuiltLayers` dropped → this arm.
+    w.set().setSharedPluginData('prism3', 'updatesOff', 'designer');
     const again = await run(w, plans, 'overwrite');
     ok(!!again.p.updatesOff && again.same && lineOf(again.pre) === '' && again.p.rebuiltLayers === undefined && !('rebuilds' in checkedSetOf(again.p, ROW)),
       `rebuild write/updates off: a set whose updates are off warns of nothing, in its lines, its data or its row, and Overwrite changes no id (updates off: ${String(again.p.updatesOff)}; ids ${again.same ? 'unchanged' : 'changed'}; ${lineOf(again.pre) || 'no line'}; ${JSON.stringify(again.p.rebuiltLayers ?? null)})`);
@@ -10048,9 +10044,9 @@ section('updates off — a set whose updates are off is left as it is, reported 
   // THE DUE READ: an Updates off set reads `off` over due, kept edits and current, so the badge never counts it.
   const e = { engine: 'e1', def: 'd1', rev: 1 } as never;
   const ledger = { a: e, b: { engine: 'e1', def: 'old', rev: 1 }, c: { engine: 'e1', def: 'd1', rev: 1, held: { members: 1, changes: ['x'] } } } as never;
-  const due = dueOf(ledger, ['a', 'b', 'c', 'd'], () => e, undefined, { a: 'designer', b: 'auto', c: 'auto' });
+  const due = dueOf(ledger, ['a', 'b', 'c', 'd'], () => e, undefined, { a: 'designer', b: 'designer', c: 'designer' });
   const plain = dueOf(ledger, ['a', 'b', 'c', 'd'], () => e);
-  ok(JSON.stringify(due) === JSON.stringify({ a: { state: 'off', by: 'designer' }, b: { state: 'off', by: 'auto' }, c: { state: 'off', by: 'auto' }, d: { state: 'unrecorded' } })
+  ok(JSON.stringify(due) === JSON.stringify({ a: { state: 'off', by: 'designer' }, b: { state: 'off', by: 'designer' }, c: { state: 'off', by: 'designer' }, d: { state: 'unrecorded' } })
     && plain.b.state === 'due' && plain.c.state === 'kept',
     `updates off/due: the mark reads over current, due and kept edits, and nothing else moves (${JSON.stringify(due)})`);
 }
@@ -10195,12 +10191,11 @@ section('description — a def summary that moved reaches a set whose members ar
 
 section('behind — a set whose run skipped a member still behind its plan is not recorded as current (#3907)');
 {
-  // A member edited by hand, then an update that changes its structure: under Keep the member is skipped whole and the
-  // run turns the set's updates off by itself (#2956). The skipped member is still behind its plan, so the as-built
-  // ledger must not record the set as built from today's def: once the designer turns updates back on, the due read
-  // has to offer it again. Expected values typed here. Mutations: `ledgerAfter`'s `behind` filter dropped →
-  // `behind/ledger`, `behind/back on`; the dry run's `behind` flag dropped → the same two and `behind/flag`; the flag set
-  // on every state → `behind/control`.
+  // A member edited by hand, then an update that changes its structure: under Keep the member is skipped whole, and nothing can write it until
+  // somebody answers. So the set is recorded with what that holds back, and is listed under Kept edits, not as due after every run (#6418). A member
+  // left behind for any other reason keeps the set due. Expected values typed here. Mutations: `ledgerAfter`'s `behind` filter dropped →
+  // `behind/other reason`; every member behind counted in it, as before #6418 → `behind/ledger`; `leftBehind` not asked → the same, `behind/listed`;
+  // the dry run's `behind` flag dropped → `behind/flag`; the flag set on every state → `behind/control`.
   const NAME = 'type=select, selection=unselected, size=medium, state=rest';
   const RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
   const e = { engine: 'e1', def: 'today', rev: 1 } as never;
@@ -10216,14 +10211,13 @@ section('behind — a set whose run skipped a member still behind its plan is no
     const res = await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), { choices: { handEdits: 'keep' } });
     const o = res.outcomes[0];
     const ledger = ledgerAfter(res.outcomes, () => e, { [TAG]: old } as never);
-    ok(o.turnedOff === true && o.updated.length === 44 && JSON.stringify(o.behind) === JSON.stringify([NAME]) && !(TAG in ledger),
-      `behind/ledger: the run skips the member, turns updates off, and records no entry for the set (${o.turnedOff}; ${o.updated.length} updated; ${JSON.stringify(o.behind)}; ${JSON.stringify(Object.keys(ledger))})`);
-    // The old entry stands. Turned back on (no off mark), the due read offers the set again; off, it reads `off`.
-    const merged = { [TAG]: old, ...ledger } as never;
-    const offRead = dueOf(merged, [TAG], () => e, undefined, { [TAG]: 'auto' });
-    const backOn = dueOf(merged, [TAG], () => e);
-    ok(offRead[TAG].state === 'off' && backOn[TAG].state === 'due',
-      `behind/back on: with updates off it reads off, and turned back on it reads due, never current (${JSON.stringify(offRead[TAG])}; ${JSON.stringify(backOn[TAG])})`);
+    const now = (ledger as Record<string, { held?: unknown }>)[TAG];
+    ok(o.updated.length === 44 && JSON.stringify(o.behind) === JSON.stringify([NAME]) && JSON.stringify(o.held?.members) === JSON.stringify([NAME]) && !!o.held?.changes.length && JSON.stringify(now?.held) === JSON.stringify({ members: 1, changes: o.held!.changes }),
+      `behind/ledger: the run skips the member, updates the rest, and records the set with what that member holds back (${o.updated.length} updated; ${JSON.stringify(now)})`);
+    const read = dueOf({ [TAG]: now } as never, [TAG], () => e);
+    ok(read[TAG].state === 'kept', `behind/listed: it is then listed under Kept edits, neither due nor current (${JSON.stringify(read[TAG])})`);
+    const other = ledgerAfter([{ ...o, behind: [NAME, 'another'] }], () => e, { [TAG]: old } as never);
+    ok(!(TAG in other), `behind/other reason: with a member behind that no edit holds, the set isn't recorded, so it stays due (${JSON.stringify(Object.keys(other))})`);
   }
   {
     // CONTROL: a member Prism3 built, with a layer added by hand, whose own plan this update leaves alone. It is skipped

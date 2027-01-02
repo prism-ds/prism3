@@ -611,9 +611,9 @@ export type Cause = {
 
 /** #6419: how one set of an applied update went. `did`: `updated`; `current`, already up to date; `check`, written with something left to look at; `left`,
  *  nothing written, because of the edits on it; `off`, its updates are off; `failed`, stopped or not updated. `edits`: a
- *  person's edits still in it. `turnedOff`: this run turned its updates off. `loose` (#6823): the components moved out of a
+ *  person's edits still in it.  `loose` (#6823): the components moved out of a
  *  set that its update changed, by name. */
-export type SetResult = { readonly def: string; readonly did: 'updated' | 'current' | 'check' | 'left' | 'off' | 'failed'; readonly edits?: number; readonly turnedOff?: true; readonly loose?: readonly string[] };
+export type SetResult = { readonly def: string; readonly did: 'updated' | 'current' | 'check' | 'left' | 'off' | 'failed'; readonly edits?: number; readonly loose?: readonly string[] };
 
 /** Messages the main thread sends TO the UI iframe. */
 export type MainToUi =

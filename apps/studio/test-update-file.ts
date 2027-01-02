@@ -42,7 +42,7 @@
  * answer overtaken by a newer request never shows`.
  */
 import { readFileSync } from 'node:fs';
-import { editsByVariant, unlistOf, retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, seenOf, leftOutOf, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, NO_PICKS, cleared, pickedOf, picksAfter, ticksUsed, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { editsByVariant, unlistOf, retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, seenOf, leftOutOf, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, NO_PICKS, cleared, pickedOf, picksAfter, ticksUsed, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -593,15 +593,13 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
 
 // ── #2956 (owner decisions 2026-11-17): Updates off ───────────────────────────────────────────────────────────────────
 // The approved strings are TYPED HERE, never read from the copy table they test. Mutations: `offSetsOf` reading `due` →
-// `#2956 off list`; `offReasonOf` ignoring `by` → `#2956 off reason`; the status not pushed → `#2956 off status`.
+// `#2956 off list`; the status not pushed → `#2956 off status`.
 {
   const CATO = [entry('button'), entry('tag'), entry('badge')] as unknown as Catalog;
   const FO = { present: ['button', 'tag', 'badge'], setUp: true, error: null,
-    due: { button: { state: 'off', by: 'auto' }, tag: { state: 'off', by: 'designer' }, badge: { state: 'due', reason: 'definition' } } } as const;
+    due: { button: { state: 'off', by: 'designer' }, tag: { state: 'off', by: 'designer' }, badge: { state: 'due', reason: 'definition' } } } as const;
   ok(same(offSetsOf(CATO, FO), ['button', 'tag']) && same(dueSetsOf(CATO, FO), ['badge']) && badgeCount(CATO, FO, null, null) === 1,
     `#2956 off list: a set whose updates are off is listed under Updates off, never Due, and never counted (${JSON.stringify(offSetsOf(CATO, FO))}; badge ${badgeCount(CATO, FO, null, null)})`);
-  ok(offReasonOf(FO.due.button) === 'Turned off when an update couldn’t apply around your edits.' && offReasonOf(FO.due.tag) === null && offReasonOf(FO.due.badge) === null,
-    '#2956 off reason: the quiet reason line only when the update turned it off by itself');
   ok(same(statusesOf('tag', FO, new Map(), 'done'), ['off']) && same(statusesOf('button', FO, new Map([['button', { members: 4, edited: 1 }]]), 'done'), ['off', 'hand']),
     '#2956 off status: the set reads Updates off, beside Hand-edited when both');
   ok(UPDATE_COPY.off === 'Updates off' && UPDATE_COPY.status.off === 'Updates off' && UPDATE_COPY.turnOff === 'Turn off updates' && UPDATE_COPY.turnOn === 'Turn updates back on',
