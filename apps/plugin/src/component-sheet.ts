@@ -22,7 +22,8 @@
  * A PIECE GOES IN WHOLE (#7202). Figma lays the sheet out again for each layer added to it and each size set in it, and a section
  * grows to a hundred rows. So what has to wait, a text's style or a variable, is done first. Then a row is put together off the
  * sheet and placed in one step, so no sheet ever holds half a row. Until then its texts are in the row's own frame: a plugin closed
- * at that moment leaves one loose layer on the page and not one for each text.
+ * at that moment leaves one loose layer on the page and not one for each text, and the next draw of the component takes it away
+ * (`strayRow`). What somebody puts in a waiting row, or takes out of it, is theirs, as in the sheet.
  *
  * TAKEN APART WHILE IT IS DRAWN. Nothing is put in a sheet, a section or a row that somebody has deleted or taken out (`put`).
  * The sheet deleted ends the draw (`SheetStopped`). A row or a section gone ends only what was going in it: the rest is drawn, but
@@ -61,7 +62,7 @@ export const SHEET_KEY = 'componentSheet';
 export const SHEET_FROM = 'componentSheetFrom';
 export const SHEET_PRINT = 'componentSheetPrint';
 /** On a sheet that isn't finished, and on each finished piece of one: the piece as drawn. A holder's print, after `=`, leaves its
- *  layers out. */
+ *  layers out. A row still waiting off the sheet holds, after `?`, its component and what is in it (`Waiting`). */
 export const SHEET_OPEN = 'componentSheetOpen';
 export const SHEET_PIECE = 'componentSheetPiece';
 /** Ends the name of a sheet that isn't finished. DRAFT wording. */
@@ -87,6 +88,18 @@ export interface SheetResult { drawn: boolean; /** Not drawn whole: part of it w
 /** `at`: the sheet's own layer. Figma copies a layer's data with it, so one that names another layer is a copy somebody made: theirs. */
 type Tag = { id: string; name: string; key?: string; at?: string };
 const tagOf = (n: PNode): Tag | null => { try { const t = JSON.parse(n.getSharedPluginData?.(SHEET_NS, SHEET_KEY) || 'null') as Tag | null; return t?.at === undefined || t.at === String(n.id) ? t : null; } catch { return null; } };
+/** A row that isn't in its sheet yet: the component, and each layer in it, by its id, with its words. A copy's layers have ids of their own. */
+type Waiting = Tag & { has: [id: string, words: string | null][] };
+/** Whether `n` is a row a closed plugin left waiting for a sheet of this component, and nobody has changed it since. */
+const strayRow = (n: PNode, of: Tag): boolean => {
+  const was = n.type === 'FRAME' && !n.removed ? dataOf(n, SHEET_PIECE) : '';
+  if (was[0] !== '?') return false;
+  try {
+    const w = JSON.parse(was.slice(1)) as Waiting, kids = n.children ?? [];
+    return sameComponent(w, of) && kids.length === w.has.length
+      && kids.every((c, i) => String(c.id) === w.has[i][0] && (c.type === 'TEXT' ? c.characters === '' || c.characters === w.has[i][1] : !c.children?.length));
+  } catch { return false; }
+};
 /** One component from two files is one component: by its key where both have one, else by its id. */
 export const sameComponent = (a: Tag, b: Tag): boolean => (a.key && b.key ? a.key === b.key : a.id === b.id);
 
@@ -219,9 +232,12 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
   };
   /** Put `x` in a piece that isn't in the sheet yet. What the piece holds is in the sheet once the piece is (`put`), so nothing may wait in between. */
   const held: string[] = [], hold = (into: PartNode, x: PartNode): void => { into.appendChild?.(x); held.push(String(x.id)); };
-  const api = facade(host, { createFrame: () => add(host.createFrame()), createText: () => { const t = add(host.createText()); if (nest) hold(nest, t as unknown as PartNode); return t; } });
-  /** The row whose texts are being made. Each is put in it at once. */
+  const api = facade(host, { createFrame: () => add(host.createFrame()), createText: () => { const t = add(host.createText()); if (nest) wait(t as unknown as PartNode); return t; } });
+  /** The row whose texts are being made, and each layer that waits in it. Each is put in it at once. */
   let nest: PartNode | null = null;
+  const waiting = new Map<PNode, PartNode>(), wait = (x: PartNode): void => { nest!.appendChild?.(x); waiting.set(x as unknown as PNode, nest!); };
+  /** Whether somebody has taken a layer out of the row it waited in. */
+  const strayed = (x: PNode): boolean => { const row = waiting.get(x); return !!row && !x.removed && String((x.parent as PNode | null)?.id) !== String(row.id); };
   const k = await kitOf(api, page, miss);
   // The header and Text parts are a style guide's too, and narrower or wider there: each follows the width it's put at.
   // Their fonts are loaded first, and one whose fonts won't load is left as built.
@@ -234,6 +250,8 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
   /** Each section people write: the section it's in, and its frame as drawn, until somebody's takes its place. */
   const homes = new Map<string, Home>();
 
+  // What a closed plugin left of a sheet of this component, on this page or the one that is open.
+  for (const at of new Set<unknown>([page, (host as { currentPage?: unknown }).currentPage ?? page])) for (const x of [...(at as SheetPage).children as readonly PNode[]]) if (strayRow(x, plan.component)) x.remove?.();
   const sheet = k.frame(`${plan.title} specs${UNFINISHED}`, 'VERTICAL') as PartNode, n = sheet as unknown as PNode;
   /** Each finished piece as it was printed, and what each holder should hold, in order. A holder's print leaves its layers out. */
   const pieces: { of: PNode; view: PNode; print: string }[] = [], holds = new Map<PNode, string[]>();
@@ -248,14 +266,14 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     if (!of.removed) of.setSharedPluginData?.(SHEET_NS, SHEET_PIECE, `${holder ? '=' : ''}${print}`);
     pieces.push({ of, view, print });
   };
+  const madeIds = (): Set<string> => new Set((made as unknown as PNode[]).filter((x) => !x.removed).map((x) => String(x.id)));
+  /** Whether `x` holds a layer that isn't ours, however deep. A stage's own layers come from its part. */
+  const foreign = (x: PNode, ids: Set<string>): boolean => (x.children ?? []).some((c) => !ids.has(String(c.id)) || (c.type === 'FRAME' && !authorOf(c) && !grounds.some((g) => String(g.id) === String(c.id)) && foreign(c, ids)));
   /** Whether anybody has changed what is drawn so far. A layer of ours that isn't finished yet is not a change. */
   const changed = async (): Promise<boolean> => {
     for (const { of, view, print } of pieces) if (of.removed || (await panelPrint(view, false, mains)) !== print) return true;
-    const ids = new Set((made as unknown as PNode[]).filter((x) => !x.removed).map((x) => String(x.id)));
-    // A layer that isn't ours, however deep, and in a piece that isn't finished too. A stage's own layers come from its part.
-    const stages = new Set(grounds.map((g) => String(g.id)));
-    const foreign = (x: PNode): boolean => (x.children ?? []).some((c) => !ids.has(String(c.id)) || (c.type === 'FRAME' && !authorOf(c) && !stages.has(String(c.id)) && foreign(c)));
-    if (foreign(n) || examplesRead(n as unknown as SgNode, mains) !== 'same') return true;
+    const ids = madeIds();
+    if (foreign(n, ids) || examplesRead(n as unknown as SgNode, mains) !== 'same') return true;
     for (const [h, want] of holds) if ((h.children ?? []).map((c) => String(c.id)).filter((id) => want.includes(id) || !ids.has(id)).join() !== want.join()) return true;
     return false;
   };
@@ -268,8 +286,16 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
   const onPage = (x: PNode): boolean => !x.removed && String((x.parent as PNode | null)?.id) === String((page as unknown as PNode).id);
   /** Whether somebody has put the sheet somewhere else: on this page, on another, or in a group. */
   const moved = (): boolean => !onPage(n) || n.x !== start.x || n.y !== start.y;
-  /** Take back what this draw made: what it never put in the sheet, and unless `keep`, what is in it. The rest somebody took out. */
-  const takeBack = (keep: boolean): void => { for (const x of made as unknown as PNode[]) try { if (!x.removed && !(placed.has(String(x.id)) && (keep || !within(x)))) x.remove?.(); } catch { /* gone with the layer that held it */ } };
+  /** Take back what this draw made: what it never put in the sheet, and unless `keep`, what is in it. The rest somebody took out. A
+   *  row that waited and holds something of theirs stays, with all that is in it. */
+  const takeBack = (keep: boolean): void => {
+    const ids = madeIds(), theirs = new Set<string>();
+    for (const x of made as unknown as PNode[]) try {
+      if (x.removed || (placed.has(String(x.id)) && (keep || !within(x)))) continue;
+      if (!placed.has(String(x.id)) && (strayed(x) || theirs.has(String((x.parent as PNode | null)?.id)) || (x.type === 'FRAME' && foreign(x, ids)))) { theirs.add(String(x.id)); continue; }
+      x.remove?.();
+    } catch { /* gone with the layer that held it */ }
+  };
   /** Draw one thing into `into`. Where somebody has deleted or taken out what it was going in, the draw goes on without it. */
   let cut = false;
   const go = async (into: PartNode, draw: () => Promise<void>): Promise<void> => {
@@ -470,14 +496,20 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
         const note = c.note ?? (variable ? hexFor(variable, into as unknown as PNode) : undefined);
         if (p && 'var' in p && !note) undrawn(c.text);
         const sw = drawn ? swatch(p!, variable) : undefined;
-        if (sw) hold(row, sw);
+        if (sw) wait(sw);
         const texts = ([[c.text, head ? 'note' : 'small', head || !i ? 'quiet' : 'ink'], [note, 'note', 'quiet']] as const).flatMap(([words, face, ink]) => (words ? [k.text(face === 'note' ? 'Note' : 'Text', breakName(words, room), face, ink)] : []));
-        return { width, room, sw, texts, styled: p && 'style' in p ? inStyle(sw!, p.style) : null };
+        return { width, room, sw, texts, words: [...(sw ? [null] : []), ...[c.text, note].flatMap((x) => (x ? [breakName(x, room)] : []))], styled: p && 'style' in p ? inStyle(sw!, p.style) : null };
       });
       nest = null;
+      const own = row as unknown as PNode, words = parts.flatMap((c) => c.words);
+      own.setSharedPluginData?.(SHEET_NS, SHEET_PIECE, `?${JSON.stringify({ ...plan.component, has: (own.children ?? []).map((x, i) => [String(x.id), words[i]]) } satisfies Waiting)}`);
+      /** Whether somebody has deleted the row or a layer that waits in it, or taken one out. */
+      const apart = (): boolean => own.removed === true || [...waiting].some(([x, r]) => r === row && (x.removed || strayed(x)));
       let ready: PartNode[][];
       try { ready = await Promise.all(parts.map((c) => Promise.all(c.texts))); await Promise.all(parts.map((c) => c.styled)); }
-      catch (e) { if ((row as unknown as PNode).removed) throw new SheetStopped('apart'); throw e; }
+      catch (e) { if (apart()) throw new SheetStopped('apart'); throw e; }
+      if (apart()) throw new SheetStopped('apart');
+      waiting.clear();
       // From here to `put`, nothing waits.
       for (const [i, { width, room, sw }] of parts.entries()) {
         const cell = k.frame(i ? 'Value' : 'Name', 'HORIZONTAL', { itemSpacing: 10 }), text = k.frame('Words', 'VERTICAL', { itemSpacing: 2 });
