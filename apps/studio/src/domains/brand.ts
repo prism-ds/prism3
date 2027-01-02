@@ -25,7 +25,7 @@
  *
  * SEARCH (Q3) filters this panel in place, by each lever's label, description and key.
  */
-import { brandState, currentMode, lastError, rebuild, rp, searchQuery, setCurrentMode, setPage, setSearchHits, subscribe, theme } from '../state/store';
+import { dropTypedNames, brandState, currentMode, lastError, rebuild, rp, searchQuery, setCurrentMode, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import {
   MODE_NAME, MODE_ROWS, ROOT_RE, currentRoot, hcDarkLocked, modesOn, namespaceNote,
   planModeOff, renameNamespace, setModeOff, setModeOn, setName, shownName, takeIdFromName,
@@ -242,6 +242,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     // The full-width dashed add row every growing list ends on (the owner's QA-R1).
     const add = addRowButton('file-brand-add', BRANDS_COPY.add, () => {
       nameNote = null;
+      dropTypedNames();
       const slug = addBrandCopy(main);
       if (slug === null) { refuseBrands(); return; }
       edit('customModes', () => {});
@@ -284,7 +285,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     } else body.push(plan.off.length > 1 ? 'No overrides are set in either mode.' : 'No overrides are set in this mode.');
     // An added brand's own mode doesn't stop the change (#1946): it carries its own per-mode input, so the confirm has
     // nothing to say about it.
-    body.push(`Turning ${MODE_NAME[mode]} on again starts from Auto.`);
+    body.push(`Turning ${MODE_NAME[mode]} on again starts from Automatic.`);
     return inlineConfirm('mode-off-confirm', {
       // Every item the list names counts: role overrides, per-mode settings, anchors and surfaces.
       title: `Turn off ${MODE_NAME[mode]}${plan.off.length > 1 ? ' and high contrast dark' : ''}${plan.drops.length ? `: drops ${plural(plan.drops.length, 'setting')}` : ''}`,

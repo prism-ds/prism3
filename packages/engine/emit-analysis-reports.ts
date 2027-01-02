@@ -36,7 +36,7 @@
  *  · WHERE A BINDING LANDS IS SUMMARIZED PER AXIS, NOT PER MEMBER. Button projects 576 members; listing
  *    each one per token would make the page unreadable and the JSON tens of megabytes. Each part records
  *    the member count and, per axis, the values it was bound at — an axis bound at every value it has is
- *    left out, so an empty `where` reads "every member". The summary loses which values co-occur; the
+ *    left out, so an empty `where` reads "every variant". The summary loses which values co-occur; the
  *    member count says how much it lost.
  *  · NO ENGINE VERSION, NO DATE. A fold restamps the engine version and would rewrite four files that
  *    describe nothing new; a report changes only when a def or the emission does.
@@ -614,7 +614,7 @@ const header = (title: string, intro: string[], twin: string): string[] => [
 ];
 const whereText = (u: PartUse, total: number): string => {
   const axes = Object.entries(u.where);
-  const span = axes.length ? axes.map(([a, v]) => `${a}: ${v.join(', ')}`).join(' · ') : 'every member';
+  const span = axes.length ? axes.map(([a, v]) => `${a}: ${v.join(', ')}`).join(' · ') : 'every variant';
   const hidden = u.hiddenAt ? `, hidden at ${Object.entries(u.hiddenAt).map(([a, v]) => `${a}=${v.join(' or ')}`).join(', ')}` : '';
   return `${span}${hidden} (${u.members} of ${total})`;
 };
@@ -623,14 +623,14 @@ const renderTokenUsage = (t: ReturnType<typeof tokenUsage>) => {
   const used = Object.keys(t.tokens).length;
   const data = {
     $schema: 'prism3-report/token-usage/1', generated: true, sources: SOURCES,
-    note: 'tokens: every token a definition declares or the design-file projection binds, keyed by path below the root. components.<id>.keys are the definition binding keys that name it; keysNotDrawn lists those of them no member draws, when another key draws the same token; parts.<part>.where lists, per axis, the values the part is bound at — an axis bound at every value is left out, so an empty where means every member; parts.<part>.hiddenAt names the axis values where the part is there and built hidden. byComponent is the inverse. unused lists emitted tokens nothing binds.',
+    note: 'tokens: every token a definition declares or the design-file projection binds, keyed by path below the root. components.<id>.keys are the definition binding keys that name it; keysNotDrawn lists those of them no member draws, when another key draws the same token; parts.<part>.where lists, per axis, the values the part is bound at — an axis bound at every value is left out, so an empty where means every variant; parts.<part>.hiddenAt names the axis values where the part is there and built hidden. byComponent is the inverse. unused lists emitted tokens nothing binds.',
     summary: { emitted: t.universe, used, unusedSemantic: t.unused.semantic.length, unusedPrimitive: t.unused.primitive.length, components: Object.keys(t.perComponent).length },
     tokens: t.tokens, byComponent: t.perComponent, unused: t.unused,
   };
   const md: string[] = header('Token usage', [
     `Where each token is bound: by which component, on which part, and at which variants and states. ${used} of ${t.universe} emitted tokens are bound by at least one component.`,
     '',
-    'Two sources feed each entry. **Keys** are the binding keys in the component definition. **Parts** are where the design-file projection draws the token; "where" lists the axis values a part is bound at, leaves out any axis bound at every value, and counts the members. A key marked "not drawn" names the token but no member draws it; another key on the row does.',
+    'Two sources feed each entry. **Keys** are the binding keys in the component definition. **Parts** are where the design-file projection draws the token; "where" lists the axis values a part is bound at, leaves out any axis bound at every value, and counts the variants. A key marked "not drawn" names the token but no member draws it; another key on the row does.',
   ], 'token-usage.json');
   md.push('## Contents', '', '- [By token](#by-token)', '- [By component](#by-component)', '- [Tokens no component binds](#tokens-no-component-binds)', '');
   md.push('## By token', '');
@@ -646,7 +646,7 @@ const renderTokenUsage = (t: ReturnType<typeof tokenUsage>) => {
   }
   md.push('## By component', '', 'Every token each component uses. "Declared, not drawn" names tokens the definition binds that no design-file part draws; "drawn, not declared" names tokens the projection binds that the definition does not list (a value the projection derives, such as an inverse-surface twin or a corner rung).', '');
   for (const [id, c] of Object.entries(t.perComponent)) {
-    md.push(`### ${id}`, '', `${c.tokens.length} token(s); ${c.members} design-file member(s).`, '');
+    md.push(`### ${id}`, '', `${c.tokens.length} token(s); ${c.members} design-file variant(s).`, '');
     md.push(c.tokens.map(code).join(', ') || '(none)', '');
     if (c.declaredNotDrawn.length) md.push(`Declared, not drawn: ${c.declaredNotDrawn.map(code).join(', ')}`, '');
     if (c.drawnNotDeclared.length) md.push(`Drawn, not declared: ${c.drawnNotDeclared.map(code).join(', ')}`, '');

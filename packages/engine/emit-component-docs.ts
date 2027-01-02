@@ -198,7 +198,7 @@ export const renderMarkdown = (def: ComponentDef): string => {
         fields(s.fields);
         break;
       case 'anatomy':
-        if (s.specimen.length) out.push(`Shown on the default member: ${s.specimen.map((x) => `${x.axis} ${code(x.value)}`).join(', ')}.`, '');
+        if (s.specimen.length) out.push(`Shown on the default variant: ${s.specimen.map((x) => `${x.axis} ${code(x.value)}`).join(', ')}.`, '');
         s.parts.forEach((p, i) => out.push(`${i + 1}. **${p.name}**${p.optional ? ' (optional)' : ''}${p.caption ? ` — ${mdEscape(p.caption)}` : ''}`));
         out.push('');
         break;

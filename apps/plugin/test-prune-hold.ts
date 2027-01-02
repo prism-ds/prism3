@@ -101,7 +101,7 @@ const plant = (tag: string): Record<string, () => boolean> => {
   const rootName = String(anchor.name).split('/')[0];
   const colorCol = file.collections.find((c: any) => c.id === anchor.variableCollectionId);
   const otherCol = file.collections.find((c: any) => c !== colorCol && file.vars.some((v: any) => v.variableCollectionId === c.id && String(v.name).startsWith(`${rootName}/`)));
-  if (!colorCol || !otherCol) throw new Error('premise: Apply Theme wrote no two collections in the brand\'s namespace');
+  if (!colorCol || !otherCol) throw new Error('premise: Apply Theme wrote no two collections in the brand’s namespace');
   const v = (name: string, col: any, type = 'COLOR'): any => file.createVariable(name, col, type);
   const inColor = [v(`${rootName}/color/zz-${tag}-1`, colorCol), v(`${rootName}/color/zz-${tag}-2`, colorCol)];
   const inOther = [v(`${rootName}/zz-${tag}/1`, otherCol, 'FLOAT')];
@@ -145,9 +145,9 @@ const plant = (tag: string): Record<string, () => boolean> => {
   const kept = { styleXl: at.styleXl(), colorVars: at.colorVars(), strandedA: at.strandedA(), modeXl: at.modeXl(), furnTag: at.furnTag() };
   const gone = { style2xl: !at.style2xl(), otherVars: !at.otherVars(), strandedB: !at.strandedB(), mode2xl: !at.mode2xl(), furnButton: !at.furnButton() };
   ok(r?.applied === true && Object.values(kept).every(Boolean),
-    `#5198 s4 hold/held survive: the held grid style, collection's stale variables, stranded collection, mode and set's labels are all still in the file (${JSON.stringify({ applied: r?.applied, ok: r?.ok, kept })})`);
+    `#5198 s4 hold/held survive: the held grid style, collection’s stale variables, stranded collection, mode and set’s labels are all still in the file (${JSON.stringify({ applied: r?.applied, ok: r?.ok, kept })})`);
   ok(r?.applied === true && Object.values(gone).every(Boolean),
-    `#5198 s4 hold/the rest goes: the grid style, the other collection's stale variables, the stranded collection, the mode and the set's labels not held are removed (${JSON.stringify({ gone, summary: String(r?.summary ?? '').slice(0, 200) })})`);
+    `#5198 s4 hold/the rest goes: the grid style, the other collection’s stale variables, the stranded collection, the mode and the set’s labels not held are removed (${JSON.stringify({ gone, summary: String(r?.summary ?? '').slice(0, 200) })})`);
 }
 
 // ── #6140, the second review of #6479: WHAT AN AGENT IS TOLD, over its own link. Its check lists items, and a confirm that keeps
@@ -165,7 +165,7 @@ const plant = (tag: string): Record<string, () => boolean> => {
   ok(check?.ok === true && /grid → xl is outside/.test(said) && !/renamed/.test(said.replace(/"renamed":/g, '')), `#6140 agent/check: the check names the dropped grid style, and never says somebody renamed it (${said.slice(0, 700)})`);
   const done = await run('g2', { input: THREE, confirm: true, previewHash: check?.result?.data?.prunePlan ? check.result.data.previewHash : '' });
   const summary = String(done?.result?.verdict?.summary ?? '');
-  ok(done?.ok === true && /^Kept, as Prism3 can't be sure of these: /.test(summary) && !/no stale items|Nothing removed/.test(summary) && at.styleXl() && at.modeXl() && at.otherVars(), `#6140 agent/confirm: a confirm that kept everything says only that it was kept ("${summary}")`);
+  ok(done?.ok === true && /^Kept, as Prism3 can’t be sure of these: /.test(summary) && !/no stale items|Nothing removed/.test(summary) && at.styleXl() && at.modeXl() && at.otherVars(), `#6140 agent/confirm: a confirm that kept everything says only that it was kept ("${summary}")`);
   ok(['grid style xl', 'layout mode xl', `variables in ${other}`, `collection ${(at.strandedAName as unknown as () => string)()}`].every((x) => summary.includes(x)), `#6140 agent/kinds: each kept item is named with its kind ("${summary}")`);
   await send({ type: 'agent-link', on: false }, ['agent-link-state']);
 }
@@ -203,7 +203,7 @@ const plant = (tag: string): Record<string, () => boolean> => {
   const offered = (pv?.groups?.modes ?? []).some((g: any) => g.collection === 'color' && g.names.includes('Night'));
   await send({ type: 'prune', input: THREE, confirm: true, previewHash: pv?.previewHash, hold: { also: [] } }, ['prune-result']);
   const names2 = color.modes.map((m: any) => m.name);
-  ok(offered && pv.groups.why['mode=color/Night']?.w === 'unchecked' && names2.includes('Night') && names2.includes('dark'), `#6140 renamed mode: it's listed as not checked, and a confirm that ticks nothing leaves it (${JSON.stringify({ offered, why: pv?.groups?.why?.['mode=color/Night'], names2 })})`);
+  ok(offered && pv.groups.why['mode=color/Night']?.w === 'unchecked' && names2.includes('Night') && names2.includes('dark'), `#6140 renamed mode: it’s listed as not checked, and a confirm that ticks nothing leaves it (${JSON.stringify({ offered, why: pv?.groups?.why?.['mode=color/Night'], names2 })})`);
   const p2 = await send({ type: 'prune', input: THREE, confirm: false }, ['prune-result']);
   color.getPublishStatusAsync = async () => 'CURRENT';
   const r2 = await send({ type: 'prune', input: THREE, confirm: true, previewHash: p2?.previewHash, hold: { also: ['mode=color/Night'] } }, ['prune-result']);
@@ -264,7 +264,7 @@ const plant = (tag: string): Record<string, () => boolean> => {
   const r = await send({ type: 'panels-clean', confirm: true, hold: ['SET:tag'] }, ['panels-clean-result']);
   const state = Object.fromEntries(Object.entries(panels).map(([k, p]) => [k, p.removed ? 'removed' : 'kept']));
   ok(r?.applied === true && panels.tag.removed === false,
-    `#5198 s4 hold/held panel survives: the held set's usage panel is still in the file (${JSON.stringify({ applied: r?.applied, ok: r?.ok, state })})`);
+    `#5198 s4 hold/held panel survives: the held set’s usage panel is still in the file (${JSON.stringify({ applied: r?.applied, ok: r?.ok, state })})`);
   ok(r?.applied === true && panels.button.removed === true && panels.badge.removed === true,
     `#5198 s4 hold/other panels go: the panels of the sets not held are removed (${JSON.stringify({ state, removed: r?.removed })})`);
   root.children.splice(root.children.indexOf(page), 1);
@@ -272,4 +272,4 @@ const plant = (tag: string): Record<string, () => boolean> => {
 
 console.log = log;
 if (failed) { console.error(`\n${failed} check(s) failed`); process.exit(1); }
-console.log(`\nClean up's holds through main.ts: all checks pass — ${executed} assertions executed`);
+console.log(`\nClean up’s holds through main.ts: all checks pass — ${executed} assertions executed`);

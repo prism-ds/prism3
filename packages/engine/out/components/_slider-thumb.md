@@ -17,7 +17,7 @@ The handle a Slider moves along its track: a solid disc in the neutral text colo
 
 ## Anatomy
 
-Shown on the default member: size `medium`.
+Shown on the default variant: size `medium`.
 
 1. **Frame** — The thumb, exactly the disc's size, so the track never moves with state. The halo overflows it.
 2. **Press halo** — The outer 4px of the halo, painted only while pressed. Centered on the frame and larger than it, so it overflows on every side.
@@ -94,7 +94,7 @@ No copy of its own.
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 15 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 15 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -102,10 +102,10 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `frame` | frame | every member |
-| `frame/pressHalo` | frame | every member |
-| `frame/pressHalo/hoverHalo` | frame | every member |
-| `frame/pressHalo/hoverHalo/disc` | frame | every member |
+| `frame` | frame | every variant |
+| `frame/pressHalo` | frame | every variant |
+| `frame/pressHalo/hoverHalo` | frame | every variant |
+| `frame/pressHalo/hoverHalo/disc` | frame | every variant |
 | `frame/focusRing` | instance | state=focus-visible |
 
 ### Spacing and size

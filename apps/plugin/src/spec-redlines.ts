@@ -94,7 +94,7 @@ export const drawRedlines = async (
   const every = all.flatMap((a) => a.laid);
   if (!every.length) return 0;
   // A label needs a loaded face: without the template's, Figma refuses the text, so the redlines are left out and named.
-  if (!face) { out.misses.push('redlines: the template\'s text face could not be loaded'); return 0; }
+  if (!face) { out.misses.push('redlines: the template’s text face could not be loaded'); return 0; }
   // Labels are measured once written, so a tier knows how wide each one is.
   const labels = new Map<Laid, PNode>();
   for (const l of every) {
@@ -130,7 +130,7 @@ export const drawRedlines = async (
       right: deepest('right') < 0 ? 0 : LINE_GAP + (deepest('right') + 1) * (TICK + 4 + sideW('right')),
     };
     for (const [k, side] of [['paddingTop', 'top'], ['paddingBottom', 'bottom'], ['paddingLeft', 'left'], ['paddingRight', 'right']] as const) {
-      if (need[side] > Number(stage[k] ?? 0)) { try { stage[k] = Math.ceil(need[side]); } catch { out.misses.push(`the specimen's ${side} gutter could not grow`); } }
+      if (need[side] > Number(stage[k] ?? 0)) { try { stage[k] = Math.ceil(need[side]); } catch { out.misses.push(`the specimen’s ${side} gutter could not grow`); } }
     }
     void spec;
   }

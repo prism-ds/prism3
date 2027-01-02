@@ -130,7 +130,7 @@ export const publishBlock = (text: string): HTMLElement => {
   copy.type = 'button';
   head.append(h('b', undefined, 'Publish description'), copy);
   const body = hook(h('pre', 'p3-op-publish-text', text), 'op-publish-text');
-  const state = hook(h('p', 'p3-note', "Paste it into Publish library in Figma's Assets panel."), 'op-publish-state');
+  const state = hook(h('p', 'p3-note', "Paste it into Publish library in Figma’s Assets panel."), 'op-publish-state');
   state.setAttribute('aria-live', 'polite');
   const select = (): void => {
     const r = document.createRange();
@@ -843,7 +843,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       if (el) el.progress = prog;
       top.append(prog, when);
       // True of this plugin: the build lands each set on its own page and shows it (v6's line).
-      if (e.k === 'components') top.append(h('p', 'p3-note', "Build set switches Figma to the set's page."));
+      if (e.k === 'components') top.append(h('p', 'p3-note', "Build set switches Figma to the set’s page."));
       return parts;
     }
     const kind = kindOfResult(res);

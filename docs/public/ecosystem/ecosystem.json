@@ -113,10 +113,10 @@
       "kind": "input",
       "status": "shipped",
       "column": "inputs",
-      "purpose": "A brand brief in Markdown with YAML front matter. It is a round-trip artifact: the studio exports it, and any lane can read it back in. Two dialects are read: the engine's own and the standard design.md.",
+      "purpose": "A brand brief in Markdown with YAML front matter. It is a round-trip artifact: the Studio exports it, and any lane can read it back in. Two dialects are read: the engine's own and the standard design.md.",
       "inputs": [
         "Written by a person or an agent",
-        "Exported from the studio"
+        "Exported from the Studio"
       ],
       "outputs": [
         "A BrandInput, through the parser"
@@ -151,7 +151,7 @@
     },
     {
       "id": "web",
-      "label": "Web studio",
+      "label": "Web Studio",
       "role": "theming",
       "kind": "lane",
       "status": "shipped",
@@ -179,7 +179,7 @@
       "kind": "lane",
       "status": "shipped",
       "column": "lanes",
-      "purpose": "The same studio UI, running inside Figma. On top of everything the web studio does, it writes into the open file: variables, styles, component sets and style guides, and it keeps them current.",
+      "purpose": "The same Studio UI, running inside Figma. On top of everything the web Studio does, it writes into the open file: variables, styles, component sets and style guides, and it keeps them current.",
       "inputs": [
         "Levers set by hand",
         "A design.md",
@@ -431,7 +431,7 @@
       "kind": "artifact",
       "status": "shipped",
       "column": "outputs",
-      "purpose": "Generated from the code and checked against it in CI. Four reports cover token usage, component dependencies, a side-by-side comparison of components, and icon usage. The agent reference lists every MCP tool, agent link command and command-line entry point, and llms.txt points an agent to both.",
+      "purpose": "Generated from the code and checked against it on every change. Reports cover token usage, component dependencies, component comparison, prop names, icon usage and a recorded agent eval. The agent reference lists every MCP tool, agent link command and command-line entry point, and llms.txt points an agent to both.",
       "inputs": [
         "Component definitions",
         "The generated token tree",
@@ -812,7 +812,7 @@
     {
       "from": "engine",
       "to": "reports-reference",
-      "what": "Reports read off the definitions and the emission, and the reference read off the code",
+      "what": "Reports generated from the definitions and the tokens, and the reference from the code",
       "status": "shipped"
     },
     {
@@ -1683,7 +1683,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Updates › Kept edits: a background pass reads each set's hand edits. Keep leaves an edited member as it is and reports what it stopped writing; Overwrite and Accept are the other choices",
+          "via": "Updates › Kept edits: a background pass reads each set's hand edits. Keep leaves an edited variant as it is and reports what it stopped writing; Overwrite and Accept are the other choices",
           "sources": [
             "apps/plugin/src/update-plan.ts",
             "apps/plugin/src/update-apply.ts",
@@ -1788,7 +1788,7 @@
     },
     {
       "id": "adopt-members",
-      "label": "Adopt members built by hand",
+      "label": "Adopt variants built by hand",
       "group": "Write to Figma",
       "lanes": {
         "agent": {

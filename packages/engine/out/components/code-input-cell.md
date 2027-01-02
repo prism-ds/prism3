@@ -17,7 +17,7 @@ One cell of a code input: a box that shows one character of the code. It is draw
 
 ## Anatomy
 
-Shown on the default member: size `medium`, style `outline`, status `default`.
+Shown on the default variant: size `medium`, style `outline`, status `default`.
 
 1. **Container** — The cell: one box per character, as wide and tall as its size sets. Set to fill, it shares the row with the other cells and stops at 32px wide.
 2. **Content** — Centers the character, or the caret on the active empty cell.
@@ -103,7 +103,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 48 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 48 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -111,8 +111,8 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/content` | frame | every member |
+| `container` | frame | every variant |
+| `container/content` | frame | every variant |
 | `container/content/digit` | text | state=filled or focus-visible-filled |
 | `container/content/caret` | frame | state=focus-visible |
 
@@ -298,7 +298,7 @@ Keyed by `size`, `state`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/content/digit` | `type.title.sm.strong` |
 | size=small | `container/content/digit` | `type.body.md.default` |

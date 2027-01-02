@@ -128,7 +128,7 @@ panel({ type: 'agent-link', on: true });
 const stale = await read(early.sent);
 ok(stale.ok === false && stale.error?.code === 'stale' && untouched(), `early/stale: it is refused, and nothing was written (${j(stale.error)})`);
 
-say('\nsetup — from an empty file to a brand and two components, by the page\'s own steps');
+say('\nsetup — from an empty file to a brand and two components, by the page’s own steps');
 const status = await ask('status');
 ok(status.ok === true && status.fileName === 'Untitled' && status.result.data.status.file.brandInput === 'absent' && untouched(), `setup/status: it names the file, says it has no brand, and writes nothing (${j(status.fileName)})`);
 await new Promise((res) => later(res, 100));   // Prism3 clears what was read the next time it looks
@@ -147,7 +147,7 @@ for (const [i, id] of PLAN.entries()) {
   const built = await ask(steps[3].cmd, steps[3].args.replace('button', id));
   ok(built.ok === true && setsIn().includes(id) && j(queued()) === j(PLAN.slice(i + 1)), `setup/${id}: the set is in the file, and off the list (${built.result?.verdict?.headline}; left: ${queued().join(', ') || 'none'})`);
 }
-ok(longest < 20_000, `setup/short: no answer the script returned is too long for the agent's tool (${longest} characters)`);
+ok(longest < 20_000, `setup/short: no answer the script returned is too long for the agent’s tool (${longest} characters)`);
 
 const held = JSON.stringify(brandHeld());
 say('\nversion — the page, the plugin and the file are not from the same one');
@@ -156,7 +156,7 @@ const old = await ask('file-setup', '{}', WRITE.replace('"v":1', '"v":2'));
 ok(WRITE.includes('"v":1') && old.error?.code === 'bad-version', `version/scripts: scripts from another version are refused by name (${j(old.error)})`);
 g.PRISM3_BUILD_AT = OLDER;
 const newer = await ask('apply-theme', `{"input": ${block('json brand').replace('#5b3df5', '#c02020')}}`);
-ok(newer.error?.code === 'newer-file' && /Update Prism3/.test(newer.error.message) && JSON.stringify(brandHeld()) === held && file.vars.length === before, `version/file: an older Prism3 doesn't write to a newer one's file, and says how to update (${j(newer.error)})`);
+ok(newer.error?.code === 'newer-file' && /Update Prism3/.test(newer.error.message) && JSON.stringify(brandHeld()) === held && file.vars.length === before, `version/file: an older Prism3 doesn’t write to a newer one’s file, and says how to update (${j(newer.error)})`);
 g.PRISM3_BUILD_AT = NOW;
 
 say('\nwrong — a mistake in the request');
@@ -167,7 +167,7 @@ ok(args.error?.code === 'bad-args' && args.error.message.includes('id'), `wrong/
 const id = await ask('add-queue', '{"ids": ["link", "buton"], "on": true}');
 ok(id.ok === false && String(id.result?.verdict?.error).includes('buton') && queued().length === 0, `wrong/id: the id is named, and none of the list is kept (${j(id.result?.verdict?.error)})`);
 
-say('\nunsaved — the person has changes in Prism3 that aren\'t in the file');
+say('\nunsaved — the person has changes in Prism3 that aren’t in the file');
 // What the panel sends as the person works: its own brand, and that the file doesn't hold it.
 panel({ type: 'due-request', input: { ...brandHeld().input, primary: '#0a7d55' }, unsaved: true, seq: 1 });
 await new Promise((res) => later(res, 100));

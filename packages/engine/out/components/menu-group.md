@@ -17,7 +17,7 @@ A run of Menu.Item rows inside a Menu, with an optional heading above them. Use 
 
 ## Anatomy
 
-Shown on the default member: type `section`.
+Shown on the default variant: type `section`.
 
 1. **Container** — The group: an optional heading over its items.
 2. **Heading cell** (optional) — Holds the heading, inset to line up with the items' labels.
@@ -97,7 +97,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 1 member. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 1 variant. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -105,21 +105,21 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/headingCell` | frame | every member |
-| `container/headingCell/heading` | text | every member |
-| `container/items` | slot | every member |
-| `container/items/item1` | instance | every member |
-| `container/items/item2` | instance | every member |
-| `container/items/item3` | instance | every member |
+| `container` | frame | every variant |
+| `container/headingCell` | frame | every variant |
+| `container/headingCell/heading` | text | every variant |
+| `container/items` | slot | every variant |
+| `container/items/item1` | instance | every variant |
+| `container/items/item2` | instance | every variant |
+| `container/items/item3` | instance | every variant |
 
 ### Spacing and size
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -128,11 +128,11 @@ Keyed by nothing: one row covers every member.
 
 ### Type
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
-| every member | `container/headingCell/heading` | `type.label.sm.emphasis` |
+| every variant | `container/headingCell/heading` | `type.label.sm.emphasis` |
 
 ### Color
 

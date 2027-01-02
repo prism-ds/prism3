@@ -227,11 +227,11 @@ export const floorModeOf = (mode: string): string => {
 export const floorAutoLabel = (mode: string): string => {
   const roles = brandState.surfaces?.[mode]?.floorStep == null ? rolesIn(mode) : autoFloorRoles(mode);
   const floor = roles['foreground.brand']?.against;
-  if (!floor) return 'Auto';
+  if (!floor) return 'Automatic';
   const shown = (s: string): string => s.split('.').join(' ');
   const sec = stepOfPath(roles[SURFACE_TOKENS.secondary]?.path);
   const secKey = sec ? `${sec.palette}.${sec.step}` : roles[SURFACE_TOKENS.secondary]?.path?.split('.').pop();
-  return floor === secKey ? `Auto · follows ${SURFACE_TOKENS.secondary} (${shown(floor)})` : `Auto · ${shown(floor)}`;
+  return floor === secKey ? `Automatic · follows ${SURFACE_TOKENS.secondary} (${shown(floor)})` : `Automatic · ${shown(floor)}`;
 };
 /** The role the Auto floor follows in `mode` (`background.secondary`), or null when Auto is not on that tier's step
  *  (the ladder's ends). The accessible name says it after the visible label (owner, option 1 on #2193). */
@@ -249,7 +249,7 @@ export const floorAutoFollows = (mode: string): string | null => {
 export const floorAutoShortLabel = (mode: string): string => {
   const roles = brandState.surfaces?.[mode]?.floorStep == null ? rolesIn(mode) : autoFloorRoles(mode);
   const floor = roles['foreground.brand']?.against;
-  return floor ? `Auto · ${floor.split('.').join(' ')}` : 'Auto';
+  return floor ? `Automatic · ${floor.split('.').join(' ')}` : 'Automatic';
 };
 /** `mode`'s roles as the engine resolves them with `surfaces.<mode>.floorStep` removed: the brand Auto would leave.
  *  One extra resolve per theme, only while a floor is set, cached by the theme object as `resolvedModes` is. */

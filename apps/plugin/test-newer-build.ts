@@ -92,10 +92,10 @@ const stamps = (): Record<string, { at: number }> => readStamps(root as never);
 console.log('\nopen — a file with no stamp, or none that reads, works as before (#6013)');
 as(undefined);
 let r = await ask({ type: 'apply-theme', input: A }, ['apply-result']);
-ok(r?.ok === true && !data.has(`prism3/${BUILT_BY_KEY}`), `#6013 open/no build time: a build that can't say when its source is from writes, and stamps nothing (${j(r?.headline)})`);
+ok(r?.ok === true && !data.has(`prism3/${BUILT_BY_KEY}`), `#6013 open/no build time: a build that can’t say when its source is from writes, and stamps nothing (${j(r?.headline)})`);
 as(OLDER);
 r = await ask({ type: 'apply-theme', input: B }, ['apply-result']);
-ok(r?.ok === true && stamps().theme?.at === OLDER, `#6013 open/no stamp: a file from before stamps takes the older build's write, which stamps it (${j(stamps())})`);
+ok(r?.ok === true && stamps().theme?.at === OLDER, `#6013 open/no stamp: a file from before stamps takes the older build’s write, which stamps it (${j(stamps())})`);
 for (const bad of ['not json', '[]', 'null', '{"theme":{"at":"9999999999"}}', '{"theme":null}', '{"theme":{"engine":"9","rev":1,"at":null}}', '{"theme":{"engine":"9","rev":1,"at":99999999999}}']) {
   data.set(`prism3/${BUILT_BY_KEY}`, bad);
   if (newerFileMessage(root as never) !== null) { ok(false, `#6013 open/malformed: ${bad} locks the file`); break; }
@@ -106,11 +106,11 @@ ok(r?.ok === true && stamps().theme?.at === OLDER, `#6013 open/malformed: a stam
 console.log('\nnewer — the newer build writes, and says so');
 as(NEWER);
 r = await ask({ type: 'apply-theme', input: B }, ['apply-result']);
-ok(r?.ok === true && stamps().theme?.at === NEWER, `#6013 newer/stamped: a newer build writes an older build's file, and the theme's stamp is its own (${j(stamps())})`);
+ok(r?.ok === true && stamps().theme?.at === NEWER, `#6013 newer/stamped: a newer build writes an older build’s file, and the theme’s stamp is its own (${j(stamps())})`);
 
 console.log('\nolder — every write the panel can send is refused, and nothing is written');
 as(OLDER);
-const WORDS = /^A newer release of Prism3 \(engine \S+, 2026-12-04 00:00 UTC\) wrote this file, so this one \(engine \S+, 2026-12-01 00:00 UTC\) won't change it\. Update Prism3: close it and open it again\. If you added it from a folder, import a newer version\. You can still look through the file here\.$/;
+const WORDS = /^A newer release of Prism3 \(engine \S+, 2026-12-04 00:00 UTC\) wrote this file, so this one \(engine \S+, 2026-12-01 00:00 UTC\) won’t change it\. Update Prism3: close it and open it again\. If you added it from a folder, import a newer version\. You can still look through the file here\.$/;
 const before = values();
 const WRITES: [string, unknown, string[]][] = [
   ['apply-theme', { type: 'apply-theme', input: A }, ['apply-result']],
@@ -134,7 +134,7 @@ for (const [name, msg, kinds] of WRITES) {
 {
   const x = await ask({ type: 'updates-off', def: 'divider', off: true }, ['updates-off']);
   const own = posted.find((m: any) => m?.type === 'updates-off') as any;
-  ok(x?.type === 'refused' && own?.ok === false && own.def === 'divider' && /won't change it/.test(own.error), `#6015 updates off, newer file: refused, and answered with why (${j(own)})`);
+  ok(x?.type === 'refused' && own?.ok === false && own.def === 'divider' && /won’t change it/.test(own.error), `#6015 updates off, newer file: refused, and answered with why (${j(own)})`);
 }
 for (const [name, msg, kind] of [
   ['doc-settings-save', { type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, 'doc-settings'],
@@ -151,14 +151,14 @@ const sets = await ask({ type: 'file-sets-request', input: A }, ['file-sets']);
 const due = await ask({ type: 'due-request', input: A, seq: 7 }, ['file-due']);
 // #5083: the answer carries its request's number, on the path that replaces it for a newer file too; none asked, none said.
 const tagged = await ask({ type: 'file-sets-request', input: A, seq: 41 }, ['file-sets']);
-ok(tagged?.seq === 41 && tagged.newer === true && sets !== null && !('seq' in sets), `#5083 the file's read answers with the number it was asked with (${j([tagged?.seq, sets?.seq ?? null])})`);
+ok(tagged?.seq === 41 && tagged.newer === true && sets !== null && !('seq' in sets), `#5083 the file’s read answers with the number it was asked with (${j([tagged?.seq, sets?.seq ?? null])})`);
 ok(sets?.newer === true && WORDS.test(sets.error) && j(sets.due) === '{}' && due?.theme === false && j(due.due) === '{}' && WORDS.test(due.error),
   `#6013 older/not due: a brand that differs offers no Theme and no set, and both reads carry the reason (${j({ theme: due?.theme, due: due?.due, newer: sets?.newer })})`);
 await ask({ type: 'file-sets-request', input: A }, ['file-sets']);
 ok(notices.length === 1 && WORDS.test(notices[0]), `#6013 older/said: the canvas says so once, not at every read (${notices.length})`);
 const saved = await ask({ type: 'saved-input-request' }, ['saved-input']);
 const preview = await ask({ type: 'prune', input: B, confirm: false }, ['prune-result']);
-ok(saved?.input?.id === B.id && !saved.error && preview?.type === 'prune-result' && preview.applied === false, `#6013 older/reads: the brand and Clean up's preview still read (${j(saved?.input?.id)}, ${j(preview?.headline)})`);
+ok(saved?.input?.id === B.id && !saved.error && preview?.type === 'prune-result' && preview.applied === false, `#6013 older/reads: the brand and Clean up’s preview still read (${j(saved?.input?.id)}, ${j(preview?.headline)})`);
 
 console.log('\npanel — the refusal ends the request, in its own words');
 {
@@ -186,7 +186,7 @@ console.log('\nagent — a write is refused by code; a read and a layer edit are
   const d = await run('docs-select', { output: 'specs', choice: 'all' });
   ok(d?.ok === false && WORDS.test(d.result?.verdict?.error ?? ''), `#6013 agent/docs: a Docs choice fails with the reason (${j(d?.result?.verdict)})`);
   const q = await run('activity', {}), e = await run('set-properties', { version: 'v', edits: [{ id: '9:9', props: { Label: 'x' } }] });
-  ok(q?.ok === true && e?.error?.code !== 'newer-file', `#6013 agent/reads: a read answers, and a layer edit isn't Prism3's own drawing, so it isn't refused here (${j([q?.ok, e?.error?.code ?? 'ran'])})`);
+  ok(q?.ok === true && e?.error?.code !== 'newer-file', `#6013 agent/reads: a read answers, and a layer edit isn’t Prism3's own drawing, so it isn’t refused here (${j([q?.ok, e?.error?.code ?? 'ran'])})`);
   await ask({ type: 'agent-link', on: false }, ['agent-link-state']);
 }
 
@@ -198,7 +198,7 @@ as(NEWER + 1);
 r = await ask({ type: 'apply-theme', input: B }, ['apply-result']);
 ok(r?.ok === true && stamps().theme?.at === NEWER + 1, `#6013 updated/later: so does a later one, a rollback included, and its stamp takes over (${j(stamps().theme)})`);
 
-console.log('\ncheck — an older build\'s update check writes nothing, so the lock holds');
+console.log('\ncheck — an older build’s update check writes nothing, so the lock holds');
 {
   // The review's four steps: only Docs holds the newer stamp, on a record that never said whether usage panels are added.
   for (const k of [BUILT_BY_KEY, DOC_SETTINGS_KEY]) data.delete(`prism3/${k}`);
@@ -227,7 +227,7 @@ console.log('\nfolder — a build from a folder never locks anyone out, and a ne
   as(NEWER, true);
   const f = await apply(B);
   await ask({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } }, ['doc-settings']);
-  ok(f?.ok === true && j(Object.entries(stamps()).map(([k, v]) => [k, v.at])) === j([['theme', OLDER]]), `#6013 folder/stamp kept: a newer folder build writes, and leaves the release's stamp as it was (${j(stamps())})`);
+  ok(f?.ok === true && j(Object.entries(stamps()).map(([k, v]) => [k, v.at])) === j([['theme', OLDER]]), `#6013 folder/stamp kept: a newer folder build writes, and leaves the release’s stamp as it was (${j(stamps())})`);
   as(OLDER);
   const back = await apply(A);
   ok(back?.ok === true, `#6013 folder/release still writes: the older release writes the file after it (${j(back?.code ?? back?.headline)})`);
@@ -254,12 +254,12 @@ console.log('\nrecord — sets and Docs are stamped, each by name; fields nobody
   ok(newerFileMessage(node as never) !== null, '#6013 record/any: one newer record is enough to hold the file');
   // A run already going when a newer build writes ends by recording what it wrote: it never takes the newer name off.
   recordSets(node as never, { tag: entry });
-  ok(readStamps(node as never)['set:tag']?.at === NEWER, `#6013 record/never lowered: an older build's write leaves a newer stamp (${j(readStamps(node as never)['set:tag'])})`);
+  ok(readStamps(node as never)['set:tag']?.at === NEWER, `#6013 record/never lowered: an older build’s write leaves a newer stamp (${j(readStamps(node as never)['set:tag'])})`);
   as(NEWER);
   d2.set(`prism3/${DOC_SETTINGS_KEY}`, JSON.stringify({ panels: true, panelsAdded: true, cover: true, coverAdded: true, styleGuide: null, later: { keep: ['me'] } }));
   saveDocSettings(node as never, { panels: true, cover: true, styleGuide: { view: null } });
   const kept = JSON.parse(d2.get(`prism3/${DOC_SETTINGS_KEY}`)!);
-  ok(j(kept.later) === '{"keep":["me"]}' && kept.panelsAdded === true && kept.styleGuide?.view === null, `#6013 docs/unknown kept: a save writes a field it doesn't know back as found (${j(kept)})`);
+  ok(j(kept.later) === '{"keep":["me"]}' && kept.panelsAdded === true && kept.styleGuide?.view === null, `#6013 docs/unknown kept: a save writes a field it doesn’t know back as found (${j(kept)})`);
   ok(readStamps(node as never).docs?.at === NEWER, '#6013 record/docs: a Docs save stamps its own record');
   const full = { ...node, setSharedPluginData: () => { throw new Error('too large'); } };
   let threw = false; try { (await import('./src/build-stamp')).stampBuild(full as never, ['theme']); } catch { threw = true; }

@@ -185,7 +185,7 @@ const emitAndGate = (theme: Theme, resolvedOut: string, designPath: string, sour
     const failed = failedContracts(emitted.modes);
     for (const f of failed.slice(0, LISTED_FAILURES)) console.error(`   ❌ ${f}`);
     if (failed.length > LISTED_FAILURES) console.error(`   … and ${failed.length - LISTED_FAILURES} more`);
-    console.error(`   ❌ ${stats.modeChecks - stats.modePass} mode contrast contract(s) failed`);
+    console.error(`   ❌ ${stats.modeChecks - stats.modePass} contrast checks failed`);
   }
   if (broken || contractsFail) process.exit(1);
   console.log(`  ✓ ${theme.id} generated cleanly — all aliases resolve, all contrast contracts hold`);

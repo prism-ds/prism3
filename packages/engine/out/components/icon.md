@@ -17,7 +17,7 @@ A small vector glyph standing in for a concept, drawn on a square base-4/base-8 
 
 ## Anatomy
 
-Shown on the default member: name `arrow-down`, tone `inherit`.
+Shown on the default variant: name `arrow-down`, tone `inherit`.
 
 1. **Glyph** — The glyph's outline, drawn on a square and scaled to the box it is placed in.
 
@@ -99,7 +99,7 @@ Name a meaningful icon for the concept or the action it fires, in a word or two,
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 63 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 63 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -107,13 +107,13 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `glyph` | glyph | every member |
+| `glyph` | glyph | every variant |
 
 ### Spacing and size
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
 ### Color
 

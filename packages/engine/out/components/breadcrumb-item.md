@@ -17,7 +17,7 @@ One step in a Breadcrumbs trail. An ancestor is an underlined link to a page abo
 
 ## Anatomy
 
-Shown on the default member: kind `ancestor`, separator `chevron`, size `medium`.
+Shown on the default variant: kind `ancestor`, separator `chevron`, size `medium`.
 
 1. **Container** — The item: a row that hugs its link, text or button and the separator after it, with no padding and no fill.
 2. **Crumb** — An ancestor: a Link, inline and default weight, underlined at every state, at the item's size. Its state is set on the item.
@@ -115,7 +115,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 10 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 10 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -123,9 +123,9 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
+| `container` | frame | every variant |
 | `container/crumb` | instance | kind=ancestor |
-| `container/separator` | instance | 4 of 10 members |
+| `container/separator` | instance | 4 of 10 variants |
 | `container/separatorSlash` | instance | separator=slash |
 | `container/label` | text | kind=current |
 | `container/overflow` | instance | kind=overflow |
@@ -152,7 +152,7 @@ Keyed by `size`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/label` | `type.body.md.default` |
 | size=small | `container/label` | `type.body.sm.default` |

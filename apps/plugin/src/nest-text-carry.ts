@@ -272,11 +272,11 @@ export const changedLook = async (c: NestTextCapture, inst: NestNode | undefined
 // own wording from the owner before it ships.
 
 /** The line for a trailing icon that is not a down arrow, the owner's wording (#5115 Q5 A, owner-approved 2026-12-22). */
-export const ARROW_LINE = "Couldn't keep this item's trailing icon: a Nav item can only show a menu arrow there.";
+export const ARROW_LINE = "Couldn’t keep this item’s trailing icon: a Nav item can only show a menu arrow there.";
 /** Any other value on the nested Link that a Nav item can't hold, such as a `state` override: one sentence per value,
  *  owner-approved 2026-12-07 (#5099). Each value gets the whole approved sentence, rather than one sentence listing
  *  several, so every line reads exactly as approved and no plural form is invented for the owner. */
-const lostLine = (prop: string, value: string): string => `Couldn't keep this item's "${prop}" setting (${value}): a Nav item has no place for it.`;
+const lostLine = (prop: string, value: string): string => `Couldn’t keep this item’s "${prop}" setting (${value}): a Nav item has no place for it.`;
 
 /** Which item, as a designer finds it: `"‹label›" on ‹page›`, owner-approved 2026-12-07 (#5099). The label is the one
  *  the item carries. An item with no label to carry (one whose only change has nowhere to go) is named by its layer
@@ -297,7 +297,7 @@ const savedValues = (c: NestTextCapture, names: readonly string[]): string => na
 export const nestTextLine = (c: NestTextCapture): string => {
   const where = who(c);
   if (c.changed?.length) return changedLine(where, savedValues(c, c.changed));
-  if (c.owned) return `${where}: part of another component, so that component's update handles it.`;
+  if (c.owned) return `${where}: part of another component, so that component’s update handles it.`;
   const head = labelOf(c) !== undefined ? ['keeps its label.'] : toWrite(c) ? [] : ['nothing to carry.'];
   return [`${where}:`, ...head, ...(c.arrow ? [ARROW_LINE] : []), ...c.lost].join(' ');
 };
@@ -312,7 +312,7 @@ export const nestTextLines = (m: NestTextCarry): string[] => {
   const n = m.instances.length;
   const lossy = m.instances.filter(nestLossy).length;
   const count = `${n} item${n === 1 ? '' : 's'} in this file`;
-  return [`Nav item: page names move from the old link onto each item's own label. ${count}${lossy ? `, ${lossy} with something that couldn't be kept` : ''}.`, ...m.instances.filter((c) => c.owned || nestLossy(c) || labelOf(c) !== undefined).map(nestTextLine)];
+  return [`Nav item: page names move from the old link onto each item’s own label. ${count}${lossy ? `, ${lossy} with something that couldn’t be kept` : ''}.`, ...m.instances.filter((c) => c.owned || nestLossy(c) || labelOf(c) !== undefined).map(nestTextLine)];
 };
 
 // ---- the fill -------------------------------------------------------------------------------------------------
@@ -372,7 +372,7 @@ export const fillNestText = async (setName: string, live: Map<string, NestNode>,
     if (look.length) {
       const at = labelLayer(inst, to), off = at ? await wear(at, look) : look.map((w) => w.field);
       for (const f of off) {
-        out.misses.push(`${where}: the label's ${fieldName(f)} ${at ? 'could not be put back' : 'has no layer to go on'}`);
+        out.misses.push(`${where}: the label’s ${fieldName(f)} ${at ? 'could not be put back' : 'has no layer to go on'}`);
         out.refused.push(refusedLine(on, savedValues(c, [f])));
         if (!out.pending.includes(c.id)) out.pending.push(c.id);
       }

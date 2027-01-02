@@ -49,7 +49,9 @@ export const mainsOf = async (...sheets: readonly unknown[]): Promise<Mains> => 
 
 /** Every word in an example, shown or not. */
 const wordsIn = (n: SgNode): string => JSON.stringify(((n.findAll?.((x) => (x as SgNode).type === 'TEXT') ?? []) as SgNode[]).map((t) => get(t, 'characters')));
-const exampleMarks = (sheet: SgNode): string[] => examplesOn(sheet).map((n) => { const w = wordsIn(n); return `${fnv(w, false)}${fnv(w, true)}`; });
+/** A short mark of an example's words. */
+export const exampleMark = (n: unknown): string => { const w = wordsIn(n as SgNode); return `${fnv(w, false)}${fnv(w, true)}`; };
+const exampleMarks = (sheet: SgNode): string[] => examplesOn(sheet).map(exampleMark);
 /** On a sheet: a short mark of each example's words as drawn, for one whose component can't be read, or lined up, any more. */
 const EXAMPLES_KEY = 'docExamples';
 type Data = { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void };
@@ -83,10 +85,10 @@ const partChanged = (example: SgNode, main: SgNode | undefined): boolean => {
   return now(pairsOf(Object.fromEntries(keys.map((k) => [k, String(has[k].value)])))) !== now(was);
 };
 /** Whether somebody typed on an example, or changed the part Prism3 set in it: `edited`, its words aren't its component's; `unsure`, it can't be laid beside its component,
- *  and nothing says its words are the ones drawn. */
-export const examplesRead = (sheet: SgNode, mains: Mains): Reading => {
+ *  and nothing says its words are the ones drawn. `noted`: the marks of the ones a draw has just made. */
+export const examplesRead = (sheet: SgNode, mains: Mains, noted: Iterable<string> = []): Reading => {
   const all = examplesOn(sheet), marks = all.length ? exampleMarks(sheet) : [];
-  const drawn = new Set(((sheet as Data).getSharedPluginData?.('prism3', EXAMPLES_KEY) ?? '').split(','));
+  const drawn = new Set([...((sheet as Data).getSharedPluginData?.('prism3', EXAMPLES_KEY) ?? '').split(','), ...noted]);
   let out: Reading = 'same';
   for (const [i, n] of all.entries()) {
     if (partChanged(n, mains.get(String(n.id)))) return 'edited';

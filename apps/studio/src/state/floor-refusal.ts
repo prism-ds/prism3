@@ -52,16 +52,16 @@ export type RefusalWhere = 'studio' | 'import';
 export const floorRefusalText = (mode: FloorMode, steps: readonly string[], where: RefusalWhere = 'studio'): string =>
   steps.length
     ? `The contrast floor has to match a page background in ${label(mode)}. Choose ${listOf(steps)}, ` +
-      (where === 'import' ? 'or remove floorStep to use Auto.' : 'or return to Auto.')
-    : `No page background in ${label(mode)} sits on a neutral step, so the contrast floor stays on Auto.`;
+      (where === 'import' ? 'or remove floorStep to use Automatic.' : 'or return to Automatic.')
+    : `No page background in ${label(mode)} sits on a neutral step, so the contrast floor stays on Automatic.`;
 
 /** The line under an empty floor picker (Q70 A, the owner's wording). */
 export const floorNoneText = (mode: FloorMode): string =>
-  `No page background in ${label(mode)} sits on a neutral step, so the floor stays Auto.`;
+  `No page background in ${label(mode)} sits on a neutral step, so the floor stays Automatic.`;
 
 /** The notice when a page background moves off the floor's step and the studio resets the floor (Q69 A, Q75 A). */
 export const floorResetText = (mode: FloorMode, palette: string, step: string): string =>
-  `The contrast floor is back on Auto — ${palette} ${step} is no longer a page background in ${label(mode)}.`;
+  `The contrast floor is back on Automatic — ${palette} ${step} is no longer a page background in ${label(mode)}.`;
 
 /** The line under a focus ring's row when a background moved under the brand's pick and the studio put the ring back on
  *  Automatic (#1966), as a floor off its grounds is. DRAFT. */

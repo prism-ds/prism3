@@ -264,14 +264,14 @@ ok(stepOf(ru) === 'update' && same(ru.update, { defs: ['button'], previewHash: '
 
 // ── #3082 Q811 A: a due set's one-line reason, from what moved ─────────────────────────────────────────────────────
 // The expected lines are typed here, DRAFT words (Q2909.10 A); the moved lists are planted.
-ok(engineWhy({ parts: [{ part: 'focus-ring', facets: ['size'] }], added: [], dropped: [], set: false }) === 'Engine update: focus ring size',
+ok(engineWhy({ parts: [{ part: 'focus-ring', facets: ['size'] }], added: [], dropped: [], set: false }) === 'Prism3 update: focus ring size',
   'Q811 A why: an engine update names the part and what moved in it');
-ok(engineWhy({ parts: [{ part: 'label', facets: ['type', 'color'] }], added: ['leading-icon'], dropped: ['dot'], set: true }) === 'Engine update: label text and color, adds leading icon, drops dot, 1 more',
+ok(engineWhy({ parts: [{ part: 'label', facets: ['type', 'color'] }], added: ['leading-icon'], dropped: ['dot'], set: true }) === 'Prism3 update: label text and color, adds leading icon, drops dot, 1 more',
   'Q811 A why: parts added and dropped are named, three at most, then how many more');
-ok(engineWhy({ parts: [], added: [], dropped: [], set: false }) === 'Engine update: its drawing changed', 'Q811 A why: a move with nothing to name still reads as an engine update');
-ok(UPDATE_COPY.dueWhy({ state: 'due', reason: 'executor' }) === 'Engine update: Prism3 draws components differently' && UPDATE_COPY.dueWhy({ state: 'due', reason: 'definition' }) === 'Due · its settings changed',
+ok(engineWhy({ parts: [], added: [], dropped: [], set: false }) === 'Prism3 update: its drawing changed', 'Q811 A why: a move with nothing to name still reads as an engine update');
+ok(UPDATE_COPY.dueWhy({ state: 'due', reason: 'executor' }) === 'Prism3 update: it draws components differently' && UPDATE_COPY.dueWhy({ state: 'due', reason: 'definition' }) === 'Due · its settings changed',
   'Q811 A why: the executor and a setting each have their own line');
-ok(UPDATE_COPY.dueWhy({ state: 'due', reason: 'engine' }) === 'Engine update: built by an earlier Prism3, so the changes can’t be listed',
+ok(UPDATE_COPY.dueWhy({ state: 'due', reason: 'engine' }) === 'Prism3 update: built by an earlier version, so the changes can’t be listed',
   '#3090 finding 1 why: an engine update over a set recorded with no print says so, never "built before Prism3 kept a record"');
 
 // ── #3081 Q810 A: the badge counts everything Update file would change, live ─────────────────────────────────────────
@@ -416,7 +416,7 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
   // #7203: and the variants that check listed an edit on, so a set that has changed since can name the others.
   ok(same(seenOf(['button'], [{ def: 'button', hash: 'a', drawn: '1', list: [{ member: 'size=large' }, { member: 'size=large' }, { member: 'size=small' }] }] as never, [{ def: 'button', hash: 'a', drawn: '1' }] as never), { button: ['a', '1', ['size=large', 'size=small']] }),
     '#7203 held to: with each variant the person was shown an edit on, once');
-  ok(UPDATE_COPY.keptLine({ members: 12, changes: ['border → color/x'] }) === '12 variants keep out 1 of Prism3’s values: border → color/x',
+  ok(UPDATE_COPY.keptLine({ members: 12, changes: ['border → color/x'] }) === '12 variants keep your edits in place of 1 of Prism3’s values: border → color/x',
     'Q39 A copy: a Kept edits set\'s line names its members and each change held back');
 }
 
@@ -444,8 +444,8 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
     ['component Prism3 swaps to is not in this file: provider-logo/default', 'Can’t update yet — it swaps to Provider logo, which this file doesn’t have. Add Provider logo on Components first.'],
     ['fonts: Inter Bold will not load, so text could not be written', 'Can’t update yet — these fonts won’t load: Inter Bold. Install or turn them on in Figma, then open this again.'],
     ['an axis Prism3 removed would collapse variants onto one coordinate, and they cannot stay in the set', 'Can’t update yet — a property it drops would merge variants into one.'],
-    ['the axes change, and 12 members not built by Prism3 would be left on the old ones (a; b; c)', 'Can’t update yet — its properties change, and 12 variants not built by Prism3 would be left behind. Remove the extra variants in Figma, or send it with Report a problem.'],
-    ['renaming size=small would give it the name of another member (size=sm)', 'Can’t update yet — renaming size=small would clash with size=sm. Rename or remove one of them in Figma.'],
+    ['the axes change, and 12 variants not built by Prism3 would be left on the old ones (a; b; c)', 'Can’t update yet — its properties change, and 12 variants not built by Prism3 would be left behind. Remove the extra variants in Figma, or send it with Report a problem.'],
+    ['renaming size=small would give it the name of another variant (size=sm)', 'Can’t update yet — renaming size=small would clash with size=sm. Rename or remove one of them in Figma.'],
     ['2 variants share the coordinate size=medium (1:2, 1:3) — the set is refused rather than one picked', 'Can’t update yet — 2 variants share one name, size=medium. Rename or remove the extra one in Figma.'],
     ["the variants disagree on the axis list ([size] vs [size,tone]), so Figma cannot read the set's properties (#1780)", 'Can’t update yet — its variants don’t all have the same properties. Fix the variant names in Figma.'],
     // D3721.1 b: a shape not known here gets one fixed line and Report a problem, never the engine's words.
@@ -490,7 +490,7 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
     `#3713 theme ticked: the row skips what Theme clears and leads with what still blocks (got "${BT(['3 variables Prism3 binds are not in this file (a, b, c)', 'text styles not in this file: x', 'component Prism3 swaps to is not in this file: provider-logo/default'])}")`);
   ok(B(['3 variables Prism3 binds are not in this file (a, b, c)', 'component Prism3 swaps to is not in this file: provider-logo/default']) === 'Can’t update yet — it needs 3 variables this file doesn’t have. Add Theme to this update to write them. 1 more reason.',
     '#3713 theme ticked (control): with Theme not ticked, the variables still lead and the swap target is counted');
-  ok(UPDATE_COPY.checked({ def: 'tag', hash: 'h', members: 4, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: true, upToDate: false, themeBlocked: true, reasons: ['1 variable Prism3 binds is not in this file (a)'] }, true) === 'Updated after Theme — Theme writes the variables and styles it binds first',
+  ok(UPDATE_COPY.checked({ def: 'tag', hash: 'h', members: 4, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: true, upToDate: false, themeBlocked: true, reasons: ['1 variable Prism3 binds is not in this file (a)'] }, true) === 'Updated after Theme — Theme first writes the variables and styles it uses',
     '#3713 (#3421 kept): a set only Theme blocks, with Theme ticked, still reads Updated after Theme');
 }
 
@@ -702,13 +702,13 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     const PAGES = ['↳ Flush Icon Button', '↳ Code Cell'];
     const pitems = cleanItemsOf({ groups: { ...groups, pages: PAGES }, panels: null, tables: [], setName: String });
     const prow = pitems.filter((x) => x.group === 'pages');
-    ok(same(prow.map((x) => [x.key, x.name, x.line, x.word, x.n]), PAGES.map((p) => [`page=${p}`, p.slice(2), 'Page a move left empty · Prism3 can’t tell who made it', 'Empty', 1]))
+    ok(same(prow.map((x) => [x.key, x.name, x.line, x.word, x.n]), PAGES.map((p) => [`page=${p}`, p.slice(2), 'Page left empty by a move · Prism3 can’t tell who made it', 'Empty', 1]))
       && pitems.at(-1)?.group === 'pages' && same(prow[0]?.tile, { row: 'setup' }),
       `#5392 rows: each empty former page its own row, last, named as the file's page list shows it (${JSON.stringify(prow.map((x) => [x.name, x.line, x.word]))})`);
     // #6846: the host gives each page a reason, as it gives a style, so its row starts unticked and keeps its own line.
     // MUTATION: the page keys left out of the host's `why` → `#6846 main/pages start unticked` in `test-prune-main`.
     const asked = cleanItemsOf({ groups: { ...groups, pages: PAGES, why: { [`page=${PAGES[0]}`]: { w: 'unchecked' } } }, panels: null, tables: [], setName: String }).filter((x) => x.group === 'pages');
-    ok(same(asked.map((x) => [x.why, x.line]), [['unchecked', 'Page a move left empty · Prism3 can’t tell who made it'], [undefined, 'Page a move left empty · Prism3 can’t tell who made it']])
+    ok(same(asked.map((x) => [x.why, x.line]), [['unchecked', 'Page left empty by a move · Prism3 can’t tell who made it'], [undefined, 'Page left empty by a move · Prism3 can’t tell who made it']])
       && same(cleanRemovalOf(asked, new Set([`page=${PAGES[1]}`])).prune?.also, [`page=${PAGES[0]}`]), `#6846 rows: a page with a reason starts unticked, and ticking it is what tells the prune to take it (${JSON.stringify(asked.map((x) => [x.why, x.line]))})`);
     ok(cleanItemsOf({ groups, panels: null, tables: [], setName: String }).every((x) => x.group !== 'pages'), '#5392 rows: an older host sends no pages and draws no page row');
     const pr = cleanRemovalOf(prow, new Set([`page=${PAGES[1]}`]));

@@ -17,7 +17,7 @@ Shows that system work is under way and, when the system can measure it, how far
 
 ## Anatomy
 
-Shown on the default member: shape `linear`, type `determinate`, status `active`, size `medium`.
+Shown on the default variant: shape `linear`, type `determinate`, status `active`, size `medium`.
 
 1. **Container** — The column: the label and value, the track, and the message at complete and error. A linear bar fills the width it is placed in.
 2. **Header** — The label at the start and the value at the end, on one baseline, above the track and never inside it. A floor holds it one height whether or not a value shows, so a determinate and an indeterminate bar measure the same.
@@ -147,7 +147,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 12 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 12 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -155,25 +155,25 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
+| `container` | frame | every variant |
 | `container/header` | frame | shape=linear |
 | `container/header/label` | text | shape=linear |
-| `container/header/value` | text | 2 of 12 members |
+| `container/header/value` | text | 2 of 12 variants |
 | `container/track` | frame | shape=linear |
 | `container/track/fill` | frame | shape=linear |
-| `container/track/rest` | frame | 3 of 12 members |
-| `container/track/dotGlyph` | glyph | 3 of 12 members |
-| `container/header/valueComplete` | text | 1 of 12 members |
+| `container/track/rest` | frame | 3 of 12 variants |
+| `container/track/dotGlyph` | glyph | 3 of 12 variants |
+| `container/header/valueComplete` | text | 1 of 12 variants |
 | `container/messageComplete` | instance | status=complete |
 | `container/messageError` | instance | status=error |
-| `container/track/lead` | frame | 1 of 12 members |
+| `container/track/lead` | frame | 1 of 12 variants |
 | `container/ringRow` | frame | shape=circular |
 | `container/ringRow/ring` | frame | shape=circular |
 | `container/ringRow/ring/ringGlyph` | glyph | shape=circular |
-| `container/ringRow/ring/arcGlyph` | glyph | 6 of 12 members |
-| `container/ringRow/ringValue` | text | 4 of 12 members |
-| `container/ringRow/ring/fullRingGlyph` | glyph | 2 of 12 members |
-| `container/ringRow/ringValueComplete` | text | 2 of 12 members |
+| `container/ringRow/ring/arcGlyph` | glyph | 6 of 12 variants |
+| `container/ringRow/ringValue` | text | 4 of 12 variants |
+| `container/ringRow/ring/fullRingGlyph` | glyph | 2 of 12 variants |
+| `container/ringRow/ringValueComplete` | text | 2 of 12 variants |
 
 ### Spacing and size
 
@@ -223,7 +223,7 @@ Keyed by `size`, `shape`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/header/label` | `type.label.md.emphasis` |
 | size=medium | `container/header/value` | `type.body.sm.default` |

@@ -356,11 +356,11 @@ console.log('\n9. #3391: an override is labeled by the palette it names, and rem
   // the removal is atomic (#3697 M1), so the engine's refusal refuses the removal and leaves the brand as it was.
   const i = store.brandState.brandColors!.findIndex((b) => b.name === BC);
   const effects = P.removalEffects(BC);
-  ok(effects.includes(`1 role is still overridden to it: ${ROLE} — the color can't be removed until it's re-picked.`),
+  ok(effects.includes(`1 role is still overridden to it: ${ROLE} — the color can’t be removed until it’s re-picked.`),
     `#3391 warning: removing ${BC} lists the override that still names it (${JSON.stringify(effects)})`);
   store.brandState.overrides!.dark = { 'interactive.primary.text.rest': { palette: BC, step: '700' }, [ROLE]: { palette: BC, step: STEP } };
   const two = P.removalEffects(BC).at(-1);
-  ok(two === `2 roles are still overridden to it: ${ROLE}, interactive.primary.text.rest — the color can't be removed until each is re-picked.`,
+  ok(two === `2 roles are still overridden to it: ${ROLE}, interactive.primary.text.rest — the color can’t be removed until each is re-picked.`,
     `#3391 warning: two roles across two modes are counted once each (got "${two}")`);
   ok(!P.removalEffects('primary').some((e) => e.includes('overridden')), 'a palette no override names gets no override line');
   // `brandTheme` alone takes it: the refusal comes when the modes resolve, which every build does.
@@ -693,7 +693,7 @@ console.log('\n13. #3549: removing a brand color drops its interactive column\'s
   // "won't build" line. An override on a role of another column that names accent-y still is.
   store.brandState.overrides.light![BORDER('primary')] = { palette: 'accent-y', step: '600' };
   const effects = P.removalEffects('accent-y');
-  ok(effects.at(-1) === `1 role is still overridden to it: ${BORDER('primary')} — the color can't be removed until it's re-picked.`,
+  ok(effects.at(-1) === `1 role is still overridden to it: ${BORDER('primary')} — the color can’t be removed until it’s re-picked.`,
     `#3549 confirm: only the override that outlives the removal is held, not the column's own (${JSON.stringify(effects)})`);
   delete store.brandState.overrides.light![BORDER('primary')];
 

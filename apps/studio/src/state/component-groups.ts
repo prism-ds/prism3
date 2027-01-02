@@ -217,7 +217,7 @@ export const groupsOf = (catalog: Catalog): GroupSection[] => {
     const ids = g.page !== null && PAGE_ORDERED.includes(g.page) ? g.ids
       : [...g.ids].sort((a, b) => nameOf(ltrIdOf(a)).localeCompare(nameOf(ltrIdOf(b)), 'en') || +(a !== ltrIdOf(a)) - +(b !== ltrIdOf(b)));
     const pageIsComponents = g.section === 'Components' || g.section === 'Subcomponents';
-    const label = g.page && (pageIsComponents || ids.length > 1) ? sentenceCase(g.page) : words(nameOf(must(ids[0], `${key}'s first id`)));
+    const label = g.page && (pageIsComponents || ids.length > 1) ? sentenceCase(g.page) : words(nameOf(must(ids[0], `${key}’s first id`)));
     return { key, label, page: g.page, kind: g.kind, ids, family: ids.length > 1 };
   });
   const sectionOf = (r: GroupRow): SectionKind =>

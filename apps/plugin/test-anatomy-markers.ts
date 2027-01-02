@@ -61,7 +61,7 @@ const nothing = new Set<string>();
 const wrongIn = (id: string, frame: Any, marks: readonly { n: number; part: string; path: string[]; container: boolean }[]): string[] => {
   const out: string[] = [], drawn: number[] = [];
   for (const room of frame.findAll((n: Any) => n.name === 'Numbered')) {
-    const spec = room._kids.find((n: Any) => n.name === 'specimen'), groups = room._kids.filter((n: Any) => /^part \d+$/.test(n.name)), all = seenIn(spec);
+    const spec = room.findAll((n: Any) => n.name === 'specimen')[0], groups = room._kids.filter((n: Any) => /^part \d+$/.test(n.name)), all = seenIn(spec);
     const of = (g: Any, name: string): Box[] => g._kids.filter((n: Any) => n.name === name).map(box);
     for (const g of groups) {
       const m = marks.find((x) => `part ${x.n}` === g.name)!, part = m.path.reduce((at: Any, step) => findIn(at, step), spec), who = `${m.n} (${m.part})`;

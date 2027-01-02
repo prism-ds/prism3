@@ -250,7 +250,7 @@ section('replaced — a member deleted by hand comes back with its reactions, an
   const back = member(w, S('hover'));
   ok(!!back && String(back.id) !== oldId && JSON.stringify(named(w, back)) === JSON.stringify([`ON_PRESS→${S('pressed')}`]), `replaced/reactions back: the new Hover member (${back && String(back.id)}, was ${oldId}) changes to Pressed while pressing (${back ? named(w, back).join('; ') : 'absent'})`);
   const dangling = membersOf(w).flatMap((m) => named(w, m).filter((l) => l.endsWith('→?')).map((l) => `${m.name}: ${l}`));
-  ok(dangling.length === 0 && named(w, member(w, S('rest'))).includes(`ON_HOVER→${S('hover')}`), `replaced/no dangling: every reaction in the set names a member of it, the Rest member's hover the new one (${dangling.slice(0, 2).join('; ')})`);
+  ok(dangling.length === 0 && named(w, member(w, S('rest'))).includes(`ON_HOVER→${S('hover')}`), `replaced/no dangling: every reaction in the set names a member of it, the Rest member’s hover the new one (${dangling.slice(0, 2).join('; ')})`);
   const after = (await previewUpdate(w.host, targets(w, TAG))).sets[0];
   ok(after.counts.current === 45, `replaced/current: the next dry run reads all 45 current (${JSON.stringify(after.counts)})`);
 }
@@ -287,7 +287,7 @@ section('orphan — a destination the host still resolves, to a node with no par
     child.opacity = 0.5;
     const he = (await previewUpdate(w.host, targets(w, TAG))).sets[0];
     const heRest = he.states.find((s) => s.member === T('rest'));
-    ok(heRest?.state === 'update' && he.handEdits.some((h) => h.member === T('rest')) && !he.handEdits.some((h) => h.member === T('rest') && h.path === REACTIONS_PATH), `orphan/hand-edited: with a layer's opacity edited by hand, the dangling Rest member reads to update, its reactions never a hand edit (${JSON.stringify(heRest)}; ${JSON.stringify(he.handEdits.filter((h) => h.member === T('rest')))})`);
+    ok(heRest?.state === 'update' && he.handEdits.some((h) => h.member === T('rest')) && !he.handEdits.some((h) => h.member === T('rest') && h.path === REACTIONS_PATH), `orphan/hand-edited: with a layer’s opacity edited by hand, the dangling Rest member reads to update, its reactions never a hand edit (${JSON.stringify(heRest)}; ${JSON.stringify(he.handEdits.filter((h) => h.member === T('rest')))})`);
     child.opacity = op;
     // A layer RENAMED by hand reads as one removed and one added: a structural edit, which the apply skips under every
     // choice, so the member counts as edited by hand, its dangle on its state (#2674), and its reactions still never a
@@ -343,12 +343,12 @@ section('hand — a reaction removed by hand is a hand edit, with the usual choi
   ok(p.counts.handEdited === 1 && p.counts.current === 44, `hand/only it: one member hand-edited, the other 44 current (${JSON.stringify(p.counts)})`);
   // The default keeps it, and the next dry run still reports it.
   const kept = await confirm(w, TAG);
-  ok(JSON.stringify(named(w, member(w, T('rest')))) === JSON.stringify([`ON_PRESS→${T('pressed')}`]), `hand/kept: the update leaves the designer's reactions as they are (${named(w, member(w, T('rest'))).join('; ')}; ${applyVerdict(kept.res).lines[0]})`);
+  ok(JSON.stringify(named(w, member(w, T('rest')))) === JSON.stringify([`ON_PRESS→${T('pressed')}`]), `hand/kept: the update leaves the designer’s reactions as they are (${named(w, member(w, T('rest'))).join('; ')}; ${applyVerdict(kept.res).lines[0]})`);
   const again = (await previewUpdate(w.host, targets(w, TAG))).sets[0];
   ok(again.handEdits.some((h) => h.member === T('rest') && h.path === REACTIONS_PATH), `hand/still reported: the next dry run still lists it (${JSON.stringify(again.handEdits)})`);
   // Overwrite writes the plan's over it, and the member is then current.
   await confirm(w, TAG, { handEdits: 'overwrite' });
-  ok(JSON.stringify(named(w, member(w, T('rest')))) === JSON.stringify([`ON_HOVER→${T('hover')}`, `ON_PRESS→${T('pressed')}`]), `hand/overwritten: overwrite puts the plan's reactions back (${named(w, member(w, T('rest'))).join('; ')})`);
+  ok(JSON.stringify(named(w, member(w, T('rest')))) === JSON.stringify([`ON_HOVER→${T('hover')}`, `ON_PRESS→${T('pressed')}`]), `hand/overwritten: overwrite puts the plan’s reactions back (${named(w, member(w, T('rest'))).join('; ')})`);
   const last = (await previewUpdate(w.host, targets(w, TAG))).sets[0];
   ok(last.counts.current === 45, `hand/current: then all 45 current (${JSON.stringify(last.counts)})`);
 }
@@ -372,7 +372,7 @@ section('hand — a reaction removed by hand is a hand edit, with the usual choi
   const ledger = ledgerAfter(res.outcomes, () => e, { [TAG]: { engine: 'e1', def: 'earlier', rev: 1 } } as never);
   ok(st?.state === 'handEdited' && !st.behind && o.skipped.some((x) => x.member === T('rest') && x.reason === 'a layer was added or removed by hand')
     && !o.behind && JSON.stringify(ledger[TAG]) === JSON.stringify(e),
-    `hand/not behind: a member differing only by its hand-edited reactions and a layer added by hand is skipped, and the set is recorded as built from today's def (${JSON.stringify(st)}; ${JSON.stringify(o.behind ?? null)}; ${JSON.stringify(ledger[TAG] ?? null)})`);
+    `hand/not behind: a member differing only by its hand-edited reactions and a layer added by hand is skipped, and the set is recorded as built from today’s def (${JSON.stringify(st)}; ${JSON.stringify(o.behind ?? null)}; ${JSON.stringify(ledger[TAG] ?? null)})`);
 }
 
 /* ── converge ───────────────────────────────────────────────────────────────────────────────────────────── */
@@ -393,8 +393,8 @@ section('converge — a set built before reactions existed is updated once, then
   ok(membersOf(w).every((m) => reactionsOf(m).length === 0), 'premise: no member carries a reaction');
   const { pre, res } = await confirm(w, TAG);
   const lines = previewVerdict(pre).lines.filter((l) => l.includes('prototype reactions'));
-  ok(lines.length === 2 && lines.some((l) => l === `tag · the member · prototype reactions: Prism3 expects While hovering → state=hover; While pressing → state=pressed, the file has none (9 variants).`)
-    && lines.some((l) => l === `tag · the member · prototype reactions: Prism3 expects While pressing → state=pressed, the file has none (9 variants).`), `converge/dry run: the missing reactions are named, plan against file (${lines.join(' | ')})`);
+  ok(lines.length === 2 && lines.some((l) => l === `tag · the variant · prototype reactions: Prism3 expects While hovering → state=hover; While pressing → state=pressed, the file has none (9 variants).`)
+    && lines.some((l) => l === `tag · the variant · prototype reactions: Prism3 expects While pressing → state=pressed, the file has none (9 variants).`), `converge/dry run: the missing reactions are named, plan against file (${lines.join(' | ')})`);
   ok(pre.sets[0].handEdits.length === 0, `converge/no hand edits: a record from before reactions claims nothing about them (${JSON.stringify(pre.sets[0].handEdits.slice(0, 2))})`);
   ok(applyVerdict(res).ok, `converge/apply: ${applyVerdict(res).headline} (${applyVerdict(res).lines.join(' | ')})`);
   const total = membersOf(w).reduce((k, m) => k + reactionsOf(m).length, 0);
@@ -439,7 +439,7 @@ section('touch — Rest keeps While pressing, and a file built under the hover-o
   ok(seeded === 9 && JSON.stringify(named(w, member(w, S('rest')))) === JSON.stringify([`ON_HOVER→${S('hover')}`]), `premise: 9 Rest members seeded hover-only, ${S('rest')} among them (${named(w, member(w, S('rest'))).join('; ')})`);
   const { pre, res } = await confirm(w, TAG);
   const lines = previewVerdict(pre).lines.filter((l) => l.includes('prototype reactions'));
-  ok(lines.length === 1 && lines[0] === 'tag · the member · prototype reactions: Prism3 expects While hovering → state=hover; While pressing → state=pressed, the file has While hovering → state=hover (9 variants).',
+  ok(lines.length === 1 && lines[0] === 'tag · the variant · prototype reactions: Prism3 expects While hovering → state=hover; While pressing → state=pressed, the file has While hovering → state=hover (9 variants).',
     `touch/dry run: the missing press reaction on Rest is named as a reaction difference (${lines.join(' | ')})`);
   ok(pre.sets[0].handEdits.length === 0 && pre.sets[0].states.filter((x) => x.state === 'update').length === 9, `touch/not hand-edited: the 9 Rest members read to update, none hand-edited (${JSON.stringify(pre.sets[0].counts)}; ${JSON.stringify(pre.sets[0].handEdits.slice(0, 2))})`);
   ok(applyVerdict(res).ok, `touch/apply: ${applyVerdict(res).headline} (${applyVerdict(res).lines.join(' | ')})`);
@@ -527,7 +527,7 @@ section('all three — reactions, set moves and page reorders in one run: one ve
   const tabRest = kids(tabSet).find((m) => axesOf(String(m.name)).get('state') === 'rest' && String(m.name) === String(TAB_REST.name))!;
   const sib = (state: string): string => String(TAB_REST.name).replace('state=rest', `state=${state}`);
   ok(tagTotal === 27 && JSON.stringify(byName(tabSet, tabRest)) === JSON.stringify([`ON_HOVER→${sib('hover')}`, `ON_PRESS→${sib('pressed')}`]),
-    `all three/reactions: the 27 tag reactions written and the tab Rest member's hover repaired (${tagTotal}; ${byName(tabSet, tabRest).join('; ')})`);
+    `all three/reactions: the 27 tag reactions written and the tab Rest member’s hover repaired (${tagTotal}; ${byName(tabSet, tabRest).join('; ')})`);
   ok(JSON.stringify(sets.map((n) => [Number(n.x), Number(n.y)])) === JSON.stringify(fresh)
     && JSON.stringify(names()) === JSON.stringify(['Cover', '---', 'Components', '↳ Badge', '↳ Divider', '↳ Tabs']),
     `all three/moved: each set where a fresh build put it, and the pages in order (${JSON.stringify(sets.map((n) => Number(n.x)))}; ${JSON.stringify(names())})`);

@@ -63,7 +63,7 @@ const world = async (ids: string[] = ['tag'], first?: AnatomyPlan[]) => {
 };
 const tag = (plans: AnatomyPlan[]): UpdateTarget[] => [{ def: 'tag', plans }];
 const gapOf = (m: Any): string | undefined => part(m, 'content').boundVariables?.itemSpacing?.id;
-const SAY = (rest: string): string => `This set won't update as it is. Prism3 has no record of how it built 1 variant, so it can't tell whether somebody edited it (${A}). To replace it with Prism3's, choose Use Prism3's for this set. ${rest}.`;
+const SAY = (rest: string): string => `This set won’t update as it is. Prism3 has no record of how it built 1 variant, so it can't tell whether somebody edited it (${A}). To replace it with Prism3's, choose Use Prism3's for this set. ${rest}.`;
 const KEEPS = 'To keep it as it is and update the rest, choose Keep mine. Later updates then leave it alone too', SAYS = SAY(KEEPS);
 
 say('One variant with no record, somebody’s color on it (#7098)');
@@ -71,8 +71,8 @@ say('One variant with no record, somebody’s color on it (#7098)');
   const w = await world(), m = w.at(A);
   w.forget(m); part(m, 'labelCheck').fills = clone(RED);
   const row = checkedSetOf((await w.check(tag(NEXT), true)).sets[0]!, 'tag');
-  ok(row.rebuilds === SAYS && row.noBaseline === 1 && row.handEdited === 0 && !row.blocked && previewVerdict(await w.check(tag(NEXT))).lines.includes(`tag · ${SAYS}`), `waits/said before: the set's row and the check both say it waits, for which variant, and both ways out (${row.rebuilds})`);
-  ok(JSON.stringify(row.list) === JSON.stringify([{ id: m.id, member: A, variant: 'select · unselected · medium · rest', unchecked: true, fields: [] }]), `waits/list: the row's list holds the variant, to show in Figma (${JSON.stringify(row.list)})`);
+  ok(row.rebuilds === SAYS && row.noBaseline === 1 && row.handEdited === 0 && !row.blocked && previewVerdict(await w.check(tag(NEXT))).lines.includes(`tag · ${SAYS}`), `waits/said before: the set’s row and the check both say it waits, for which variant, and both ways out (${row.rebuilds})`);
+  ok(JSON.stringify(row.list) === JSON.stringify([{ id: m.id, member: A, variant: 'select · unselected · medium · rest', unchecked: true, fields: [] }]), `waits/list: the row’s list holds the variant, to show in Figma (${JSON.stringify(row.list)})`);
   ok(JSON.stringify(row.overwriteEnds) === JSON.stringify({ line: SAYS, needs: ['tag'], accept: true }), `waits/ends: the panel is told that Overwrite or Accept as baseline for this set ends it (${JSON.stringify(row.overwriteEnds)})`);
   for (const [what, choices] of [['no choice', undefined], ['Keep', { handEdits: 'keep' }], ['Keep for the set', { handEdits: 'overwrite', sets: { tag: { handEdits: 'keep' } } }]] as [string, UpdateChoices | undefined][]) {
     const was = w.faces(), { o, v } = await w.run(tag(NEXT), choices);
@@ -124,7 +124,7 @@ for (const [what, edit, kept] of [
   w.forget(m); edit(m);
   const was = faceOf(m), one = await w.run(tag(NEXT), { handEdits: 'accept' }), as = faceOf(m) === was, moved = gapOf(w.at(B)) === 'V:space/999', quiet = (await w.check(tag(NEXT))).sets[0]!;
   const two = await w.run(tag(LATER), { handEdits: 'keep' }), still = kept(m);
-  ok(!one.o.refused && as && one.o.updated.length === TAG.length && moved && quiet.counts.noBaseline === 0 && !quiet.handEdits.length && one.v.lines.some((l) => l.includes(`${TAG.length - 1} updated in place`) && l.includes('1 with no as-built record before kept as it is and recorded so')),
+  ok(!one.o.refused && as && one.o.updated.length === TAG.length && moved && quiet.counts.noBaseline === 0 && !quiet.handEdits.length && one.v.lines.some((l) => l.includes(`${TAG.length - 1} updated in place`) && l.includes('1 with no record of how Prism3 built it before kept as it is and recorded so')),
     `accept/kept ${what}: the variant stays just as it is, the rest update, and it is recorded, so nothing waits after (${as}; ${one.o.updated.length}; ${JSON.stringify(quiet.counts)}; ${one.v.lines[0]})`);
   ok(!two.o.refused && still && gapOf(w.at(B)) === 'V:space/998', `accept/later ${what}: the next version updates the set with Keep, and it is still there (${still})`);
   await w.run(tag(NEXT), { handEdits: 'overwrite' });
@@ -136,7 +136,7 @@ for (const [what, edit, kept] of [
   w.forget(m);
   const CANT = "Keep mine can't keep it here: this update adds, removes or moves layers in it, so it would leave that one as it is", row = checkedSetOf((await w.check(tag(fewer))).sets[0]!, 'tag');
   const was = faceOf(m), { o } = await w.run(tag(fewer), { handEdits: 'accept' });
-  ok(row.rebuilds?.includes(SAY(CANT)) === true && !row.overwriteEnds?.accept && row.overwriteEnds?.stuck === 1, `accept/restructured, said before: the row says Accept as baseline can't keep it here, and doesn't offer it as a way out (${JSON.stringify(row.overwriteEnds)}; ${row.rebuilds})`);
+  ok(row.rebuilds?.includes(SAY(CANT)) === true && !row.overwriteEnds?.accept && row.overwriteEnds?.stuck === 1, `accept/restructured, said before: the row says Accept as baseline can’t keep it here, and doesn’t offer it as a way out (${JSON.stringify(row.overwriteEnds)}; ${row.rebuilds})`);
   ok(faceOf(m) === was && o.skipped.length === 1 && o.skipped[0]!.member === A && o.updated.length === TAG.length - 1 && w.set().getSharedPluginData('prism3', 'updatesOff') === '', `accept/restructured: where the version drops a layer the variant is left whole and named, the rest update, and the set's updates stay on (#6418) (${JSON.stringify(o.skipped)}; ${o.updated.length})`);
   const over = await w.run(tag(fewer), { handEdits: 'overwrite' });
   ok(over.o.updated.includes(A) && !part(m, 'leadingVisual'), `accept/restructured, then overwrite: Overwrite writes it (${over.o.updated.length})`);
@@ -177,14 +177,14 @@ for (const [what, edit, kept] of [
   await w.run(tag(NEXT), { handEdits: 'accept' });
   const was = w.members().map(gapOf).join(), { o, v } = await w.run(tag(LATER), { handEdits: 'keep' }), line = v.lines.find((l) => l.startsWith('tag:')) ?? '';
   ok(row.rebuilds?.includes('To keep them as they are, choose Keep mine. Later updates then leave them alone too.') === true, `accept/all, said before: no rest to update is promised (${row.rebuilds?.slice(-130)})`);
-  ok(w.members().map(gapOf).join() === was && !was.includes('space/998') && !/[1-9]\d* updated|updated [1-9]|hand edit/.test(`${v.headline} ${line}`) && line.includes(`${TAG.length} kept as they are by an earlier choice`), `accept/all, the next version: none of them took it, and the result doesn't say they did (${o.updated.length}; ${v.headline} | ${line})`);
+  ok(w.members().map(gapOf).join() === was && !was.includes('space/998') && !/[1-9]\d* updated|updated [1-9]|hand edit/.test(`${v.headline} ${line}`) && line.includes(`${TAG.length} kept as they are by an earlier choice`), `accept/all, the next version: none of them took it, and the result doesn’t say they did (${o.updated.length}; ${v.headline} | ${line})`);
 }
 {
   // A record in an earlier format is there, and can't be read: the check doesn't say there is none.
   const w = await world(), m = w.at(A);
   m.setSharedPluginData('prism3', BASELINE_KEY, JSON.stringify({ v: 1, nodes: {} }));
   const p = (await w.check(tag(NEXT))).sets[0]!, line = checkedSetOf(p, 'tag').rebuilds ?? '';
-  ok(p.counts.earlierRecord === 1 && line.includes('Prism3 has no record it can read of how it built 1 variant'), `earlier record: the row says it can't be read, not that there is none (${line.slice(0, 120)})`);
+  ok(p.counts.earlierRecord === 1 && line.includes('Prism3 has no record it can read of how it built 1 variant'), `earlier record: the row says it can’t be read, not that there is none (${line.slice(0, 120)})`);
 }
 
 say('What a choice was made over');

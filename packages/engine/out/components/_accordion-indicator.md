@@ -17,7 +17,7 @@ The glyph an Accordion header shows to say whether its section is open: a chevro
 
 ## Anatomy
 
-Shown on the default member: indicator `chevron`, expansion `collapsed`, size `medium`.
+Shown on the default variant: indicator `chevron`, expansion `collapsed`, size `medium`.
 
 1. **Frame** — The glyph's box, one icon square at the Accordion's size. Exactly one glyph shows in it.
 2. **Chevron down glyph** — Closed: a chevron pointing down.
@@ -90,7 +90,7 @@ The indicator holds no copy.
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 12 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 12 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -98,11 +98,11 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `frame` | frame | every member |
-| `frame/chevronDownGlyph` | instance | 3 of 12 members |
-| `frame/chevronUpGlyph` | instance | 3 of 12 members |
-| `frame/plusGlyph` | instance | 3 of 12 members |
-| `frame/minusGlyph` | instance | 3 of 12 members |
+| `frame` | frame | every variant |
+| `frame/chevronDownGlyph` | instance | 3 of 12 variants |
+| `frame/chevronUpGlyph` | instance | 3 of 12 variants |
+| `frame/plusGlyph` | instance | 3 of 12 variants |
+| `frame/minusGlyph` | instance | 3 of 12 variants |
 
 ### Spacing and size
 

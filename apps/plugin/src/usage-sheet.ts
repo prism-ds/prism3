@@ -34,8 +34,10 @@ import { anatomyMembers, find, partMarkers, reveal, type MarkedSpecimen, type An
 import { byTail } from './brand-type';
 import { boundable, tailFinder } from './host-lookups';
 import { USAGE_WORDS, words, type UsageExample, type UsagePlan, type UsageRow, type UsageSection, type UsageSheet, type UsageStage, type UsageTable } from './usage-plan';
-import { drawTable, tableMembers, tableOn, tableShows, type TableOn } from './variant-table';
+import { drawTable, scaleOf, tableMembers, tableOn, tableShows, type TableOn } from './variant-table';
 import { RTL_SAMPLES } from './rtl-samples';
+import { partsOf, propertyOf } from './other-variants';
+import { checksSvg, seeThrough, valuesOf } from './see-through';
 import { partWith, recordExample, setPart } from './shown-words';
 import { withFaces } from './stand-in-faces';
 import { contrast, formatRatio, type RGB } from '@prism3/engine';
@@ -86,11 +88,15 @@ export interface UsageDrawing {
  *  where the set has no such value. */
 export const memberFor = (set: PNode, where: Readonly<Record<string, string>>): PNode | undefined => lookIn(set).member(where);
 /** A set read once: the default's values, each variant's, and `memberFor` over them. Asked for every example, and Button has 576 variants. */
-interface Look { base: Record<string, string>; all: readonly Record<string, string>[]; /** The names of the parts it can switch on, and has off. */ switches: readonly string[]; member(where: Readonly<Record<string, string>>): PNode | undefined }
+interface Look { base: Record<string, string>; all: readonly Record<string, string>[]; /** The parts it switches beside its variants, by name, whether each is on by default, and for one the default doesn't have, the nearest variant that does. */ switches: readonly { name: string; on: boolean; at?: Record<string, string> }[]; member(where: Readonly<Record<string, string>>): PNode | undefined }
 const lookIn = (set: PNode): Look => {
   const kids = set.children ?? [], all = kids.map((m) => variantValues(m.name)), base = all[0] ?? {};
   const defs = ((set as unknown as { componentPropertyDefinitions?: Record<string, { type?: string; defaultValue?: unknown }> }).componentPropertyDefinitions ?? {});
-  return { base, all, switches: Object.entries(defs).filter(([, d]) => d.type === 'BOOLEAN' && d.defaultValue === false).map(([k]) => words(k.replace(/#[^#]*$/, '').replace(/^↳\s*/, ''))), member: (where) => {
+  /** The variant that has a layer this switches, nearest the default: none where the default has one, or nothing says which does. */
+  const holds = (m: PNode, k: string): boolean => !!(m as unknown as PartNode).findAll?.((x) => (x as unknown as { componentPropertyReferences?: { visible?: string } }).componentPropertyReferences?.visible === k).length;
+  const nearest = (k: string): Record<string, string> | undefined => (!kids[0] || holds(kids[0], k) ? undefined : all.filter((_, i) => holds(kids[i], k)).sort((a, b) => apart(a) - apart(b))[0]);
+  const apart = (v: Record<string, string>): number => Object.keys(base).filter((x) => v[x] !== base[x]).length;
+  return { base, all, switches: Object.entries(defs).filter(([, d]) => d.type === 'BOOLEAN').map(([k, d]) => { const at = nearest(k); return { name: k.replace(/#[^#]*$/, ''), on: d.defaultValue !== false, ...(at ? { at } : {}) }; }), member: (where) => {
     let best: PNode | undefined, most = -1;
     for (const [i, v] of all.entries()) {
       if (!Object.entries(where).every(([k, x]) => v[k] === x)) continue;
@@ -118,14 +124,22 @@ const tableOf = (set: Look, t: UsageTable, called?: string): TableOn => {
   const inside = [...t.cols, ...t.rows].filter((a) => a.inside).map((a) => a.prop), part = inside.length ? partWith(set.member({}), inside) : undefined;
   return tableOn(set.base, t, set.member, called, Object.fromEntries(Object.entries(part?.componentProperties ?? {}).map(([k, p]) => [k, String(p.value)])));
 };
+/** A section's tables and its line, as `from` has them. The right-to-left one holds a value where it can, and only the parts to switch on. */
+const sectionOn = (x: UsageSection, from: Look): { tables: UsageTable[]; line: string } => {
+  const filled = x.rtl && Object.entries(from.base).find(([k]) => from.all.some((v) => v[k] === 'filled'))?.[0];
+  const spread = !x.spread ? null : 'prop' in x.spread ? propertyOf(from, x.spread.prop) : partsOf(from, x.spread.size, filled ? { [filled]: 'filled' } : {}, !!x.rtl);
+  const tables = [...(x.table ? [x.table] : []), ...(spread?.tables ?? [])], scale = Math.min(1, ...tables.map((t) => scaleOf(tableOf(from, t))));
+  return { tables, line: [x.rtl ? x.line : spread?.line ?? x.line, ...(x.rtl && spread ? [USAGE_WORDS.tinted] : []), ...(scale < 1 ? [USAGE_WORDS.smaller(Math.round(scale * 100))] : [])].filter(Boolean).join(' ') };
+};
 /** `status` → `statuses`; one that is plural already (`columns`) stays. */
 const plural = (s: string): string => (/[^aeious]s$/.test(s) ? s : /is$/.test(s) ? s.replace(/is$/, 'es') : /(s|x|ch|sh)$/.test(s) ? `${s}es` : /[^aeiou]y$/.test(s) ? s.replace(/y$/, 'ies') : `${s}s`);
 /** What a set has that the examples on `sheet` don't show (#7135, Q7185.1 A): its variant properties with a value in none of them, then the
  *  parts that are off until somebody switches them on. Read off the set and the examples, so a property leaves the line once a table shows it. */
 const notShown = (here: Look, sheet: UsageSheet, turned?: PNode): string[] => {
   const { all, base, switches } = here, there = turned && lookIn(turned);
-  const on = sheet.sections.flatMap((x) => { const from = x.rtl ? there : here; return x.table && from ? tableMembers(tableOf(from, x.table)) : []; }).map((m) => variantValues(m.name));
-  const left = [...Object.keys(base).filter((k) => all.some((v) => !on.some((o) => o[k] === v[k]))).map(words), ...switches];
+  const shown = sheet.sections.flatMap((x) => { const from = x.rtl ? there : here; return from ? sectionOn(x, from).tables.map((t) => ({ t, on: tableOf(from, t) })) : []; });
+  const on = shown.flatMap((x) => tableMembers(x.on)).map((m) => variantValues(m.name)), flipped = new Set(shown.flatMap(({ t }) => [...t.cols, ...t.rows].flatMap((a) => Object.values(a.cases ?? {}).flatMap((c) => Object.keys(c.on ?? {})))));
+  const left = [...Object.keys(base).filter((k) => all.some((v) => !on.some((o) => o[k] === v[k]))).map(words), ...switches.filter((x) => !x.on && !flipped.has(x.name)).map((x) => words(x.name.replace(/^↳\s*/, '')))];
   return left.length ? [USAGE_WORDS.notShown([...new Set(left)])] : [];
 };
 /** How many variants a set has, by property: how many values each has, or only its name for one that is on or off. */
@@ -137,14 +151,14 @@ const inSet = (here: Look, sheet: UsageSheet, turned?: PNode): string[] => {
   });
   return [USAGE_WORDS.variants(all.length, of), ...(turned ? [USAGE_WORDS.more((turned.children ?? []).length, String(turned.name))] : []), ...notShown(here, sheet, turned)];
 };
-/** The sheets a file gets: one that has only the right-to-left section is left out where the file lacks that set. */
-const sheetsOf = (plan: UsagePlan, turned?: PNode): UsagePlan['sheets'] => plan.sheets.filter((s) => s.id !== 'variants' || turned || s.sections.some((x) => !x.rtl));
+/** The sheets a file gets: a Variants sheet with nothing to show from the sets the file has is left out. */
+const sheetsOf = (plan: UsagePlan, here: Look, there?: Look): UsagePlan['sheets'] => plan.sheets.filter((s) => s.id !== 'variants' || s.sections.some((x) => { const from = x.rtl ? there : here; return !!from && sectionOn(x, from).tables.some((t) => tableMembers(tableOf(from, t)).length); }));
 /** Every example a plan draws from `set` and its right-to-left set, by its place, and what is counted from them: the variant and its
  *  caption. What moves when the set's sizes do. */
 export const usageExamples = (set: PNode, plan: UsagePlan, turned?: PNode, here = lookIn(set), there = turned && lookIn(turned)): string[] =>
-  sheetsOf(plan, turned).flatMap((sheet) => [...(sheet.notes.some((n) => n.inSet) ? inSet(here, sheet, turned) : []), ...sheet.sections.flatMap((s) => {
+  sheetsOf(plan, here, there).flatMap((sheet) => [...(sheet.notes.some((n) => n.inSet) ? inSet(here, sheet, turned) : []), ...sheet.sections.flatMap((s) => {
     const from = s.rtl ? there : here;
-    return from ? [...(s.stages ?? []).flatMap((g) => shownOn(from, g).found.map(({ e, m }) => `${m.id} ${e.caption}`)), ...(s.table ? tableShows(tableOf(from, s.table), SECTION_W) : [])] : [];
+    return from ? [...(s.stages ?? []).flatMap((g) => shownOn(from, g).found.map(({ e, m }) => `${m.id} ${e.caption}`)), ...sectionOn(s, from).tables.flatMap((t) => tableShows(tableOf(from, t), SECTION_W))] : [];
   })]);
 
 /** Show the specs' tab in the headers of a component's usage sheets, or take it off. Whether anything changed. */
@@ -294,22 +308,44 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     s.name = 'Stage';
     return add(into, s);
   };
-  /** A copy of a variant in `into`, or nothing where Figma makes none. */
-  const specimen = (into: PartNode, m: PNode): PNode | undefined => {
+  /** A checkerboard as big as `m` is drawn, for a piece that is nothing but a see-through fill (`see-through.ts`). Undefined for any other, and, with a miss, where Figma makes none: the example is then on the plain ground. */
+  const sheer = new Map<PNode, boolean>();
+  const board = (into: PartNode, m: PNode, scale: number): PartNode | undefined => {
+    if (!sheer.has(m)) sheer.set(m, seeThrough(m, vars));
+    const draws = api as unknown as { createNodeFromSvg?(svg: string): PartNode };
+    if (!sheer.get(m) || !draws.createNodeFromSvg) return undefined;
+    const step = roleAt('space/200'), square = Number(step && valuesOf(vars, step.id)[0]) || 16;
+    let b: PartNode | undefined;
+    try {
+      b = draws.createNodeFromSvg(checksSvg(Math.round(Number(m.width) * scale), Math.round(Number(m.height) * scale), square));
+      made.push(b as unknown as PNode);
+      b.name = 'See-through';
+      k.paint(b, 'stage');
+      // Every layer, however deep Figma puts the shape: one that isn't noted as made here would read as somebody's.
+      for (const c of b.findAll?.(() => true) ?? []) { made.push(c as unknown as PNode); if (!['GROUP', 'FRAME'].includes(String(c.type))) { c.name = 'Squares'; k.paint(c, 'squares'); } }
+      return add(into, b);
+    } catch { miss(`the checkerboard under ${plan.def}`); drop(b); return undefined; }
+  };
+  /** A copy of a variant in `into`, or nothing where Figma makes none. `scale`: how much smaller it will be drawn, for what is under it. */
+  const specimen = (at: PartNode, m: PNode, scale = 1): PNode | undefined => {
     const i = m.createInstance?.();
     if (!i) { miss(`an example of ${plan.def}`); return undefined; }
     made.push(i);
     w.copy(i, m);
     // The name a hand-edit check knows an example by: what is in it is the set's, and no edit of the sheet but for words typed on it (`examplesRead`).
     i.name = 'specimen';
-    return add(into, i as unknown as PartNode) as unknown as PNode;
+    w.example(i);
+    const under = board(at, m, scale);
+    add(under ?? at, i as unknown as PartNode);
+    if (under) { i.x = 0; i.y = 0; }
+    return i;
   };
   /** One of the right-to-left set's variants, as it is on that set, saying the sample Arabic. */
-  const turnedSpecimen = async (into: PartNode, m: PNode): Promise<PNode | undefined> => {
+  const turnedSpecimen = async (into: PartNode, m: PNode, scale = 1): Promise<PNode | undefined> => {
     // Each font comes first, so its words change the moment it's made.
     const says = (n: PNode): PNode[] => ((n as unknown as PartNode).findAll?.((t) => t.type === 'TEXT' && Object.prototype.hasOwnProperty.call(RTL_SAMPLES, String(t.characters))) ?? []) as unknown as PNode[];
     for (const t of says(m)) { const f = (t as unknown as PartNode).fontName; if (typeof f === 'object') await loads(f as { family: string; style: string }); }
-    const i = specimen(into, m), pin = ctx.turned?.pin;
+    const i = specimen(into, m, scale), pin = ctx.turned?.pin;
     if (!i) return undefined;
     try { if (pin) await withFaces((f) => api.loadFontAsync(f), () => i.setExplicitVariableModeForCollection?.(pin.collection, pin.modeId)); } catch { miss('the right-to-left examples are not in their script’s type'); }
     for (const t of says(i)) try { t.characters = RTL_SAMPLES[String(t.characters)]; } catch { miss('the right-to-left examples keep the words their set has'); }
@@ -337,21 +373,39 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     for (const { e, m } of found) {
       // A provider's own colors don't follow the mode, so its example is the variant that reads on this ground (#5242).
       const shown = on ? groundExample(set, m, on) : m, ink = shown ? null : fixedInk(m);
-      if (ink && on) grounds.push(`The ${g.mode} example of ${plan.def} is drawn at ${formatRatio(contrast(ink, on))} on its ground, under the ${NON_TEXT_FLOOR}:1 floor for a non-text mark; no member of its set clears it, so it shows the default`);
+      if (ink && on) grounds.push(`The ${g.mode} example of ${plan.def} is drawn at ${formatRatio(contrast(ink, on))} on its ground, under the ${NON_TEXT_FLOOR}:1 floor for a non-text mark; no variant of its set clears it, so it shows the default`);
       await example(s, shown ?? m, groundCaption(e.caption, m, shown ?? m), g.inverse ? 'inverseQuiet' : 'quiet');
     }
   };
+  /** Take an example out again, with the board under it: it would show something its name denies. */
+  const without = (i: PNode): undefined => { const under = i.parent as PNode | null | undefined; drop((under?.name === 'See-through' ? under : i) as unknown as PartNode); return undefined; };
   /** Set the part in an example. One that Figma won't set is taken out, as it would show another state than its name says. */
-  const setInside = (i: PNode | undefined, id: string, inside: Readonly<Record<string, string>>): void => {
-    if (!i || !Object.keys(inside).length) return;
-    try { setPart(i, id, inside); } catch { miss(`the part inside ${plan.def} has no ${Object.entries(inside).map(([p, v]) => `${words(p)} ${words(v)}`).join(', ')}`); drop(i as unknown as PartNode); }
+  const setInside = (i: PNode | undefined, id: string, inside: Readonly<Record<string, string>>): PNode | undefined => {
+    if (!i || !Object.keys(inside).length) return i;
+    try { setPart(i, id, inside); return i; } catch { miss(`the part inside ${plan.def} has no ${Object.entries(inside).map(([p, v]) => `${words(p)} ${words(v)}`).join(', ')}`); return without(i); }
   };
-  /** A table of variants, from the set or its right-to-left set. Whether it holds any. */
-  const drawVariants = async (into: PartNode, t: UsageTable, rtl: boolean): Promise<boolean> => {
-    const on = rtl ? tableOf(there!, t, String(ctx.turned!.set.name)) : tableOf(here, t);
-    on.lost.forEach(miss);
-    if (!on.cols.length && !on.rows.length) return false;
-    await drawTable(k, into, on, SECTION_W, { example: async (at, m, inside) => setInside(rtl ? await turnedSpecimen(at, m) : specimen(at, m), [...t.cols, ...t.rows].find((a) => a.inside)?.inside ?? '', inside), made: (n) => { made.push(n as unknown as PNode); }, drop });
+  /** What is switched on a copy, and how much smaller it is drawn. One whose switch Figma refuses is taken out too. */
+  const dressed = (i: PNode | undefined, on: Record<string, boolean>, scale: number): PNode | undefined => {
+    if (!i) return undefined;
+    const c = i as unknown as Placed & { rescale?(f: number): void; setProperties?(p: Record<string, boolean>): void }, own = Object.keys(c.componentProperties ?? {});
+    try {
+      const props = Object.entries(on).map(([name, v]) => { const key = own.find((x) => x.replace(/#[^#]*$/, '') === name); if (!key) throw new Error(name); return [key, v] as const; });
+      if (props.length) c.setProperties!(Object.fromEntries(props));
+    } catch { miss(`${plan.def} could not be shown with ${Object.entries(on).map(([n, v]) => `${words(n.replace(/^↳\s*/, ''))} ${v ? 'on' : 'off'}`).join(', ')}`); return without(i); }
+    if (scale < 1) try { c.rescale?.(scale); } catch { miss(`some examples of ${plan.def} are at their full size`); }
+    return i;
+  };
+  /** What evens each table's rows, once Figma has laid them out. */
+  const evens: (() => void)[] = [];
+  /** Tables of variants, from the set or its right-to-left set, one under another. Whether there are any. */
+  const drawVariants = async (into: PartNode, tables: readonly UsageTable[], rtl: boolean): Promise<boolean> => {
+    const ons = tables.map((t) => (rtl ? tableOf(there!, t, String(ctx.turned!.set.name)) : tableOf(here, t)));
+    ons.flatMap((on) => on.lost).forEach(miss);
+    const some = ons.filter((on) => on.cols.length || on.rows.length);
+    if (!some.length) return false;
+    const at = some.length > 1 ? add(into, k.frame('Tables', 'VERTICAL', { itemSpacing: 40 })) : into;
+    if (at !== into) { k.wide(at, SECTION_W); k.bind(at, 'itemSpacing', 'space/500'); }
+    for (const on of some) evens.push(await drawTable(k, at, on, SECTION_W, { example: async (cell, m, { on: flip, inside }, scale) => dressed(setInside(rtl ? await turnedSpecimen(cell, m, scale) : specimen(cell, m, scale), [...on.cols, ...on.rows].find((a) => a.inside)?.inside ?? '', inside), flip, scale), made: (n) => { made.push(n as unknown as PNode); }, drop }));
     return true;
   };
   /** The numbered examples: the default, then one more for each variant that shows a part the ones before it don't. */
@@ -370,7 +424,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       left = left.filter((m) => !here.includes(m));
       if (x && here.length) marked.push({ spec: x.spec, stage: x.stage as unknown as PNode, marks: here });
     }
-    for (const m of left) miss(refused.has(m) ? `part ${m.n} (${m.part}) stayed hidden, because Figma refused to show it` : `part ${m.n} (${m.part}) is shown by no member of ${plan.def}'s set`);
+    for (const m of left) miss(refused.has(m) ? `part ${m.n} (${m.part}) stayed hidden, because Figma refused to show it` : `part ${m.n} (${m.part}) is shown by no variant of ${plan.def}’s set`);
   };
   const doDont = async (into: PartNode, d: { do: string[]; dont: string[] }): Promise<void> => {
     const two = add(into, k.frame('Do and Don’t', 'HORIZONTAL', { itemSpacing: TWO_GAP })), width = (SECTION_W - TWO_GAP) / 2, inner = width - 80;
@@ -398,7 +452,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
   const outer = k.frame(`${plan.title} usage`, 'HORIZONTAL', { itemSpacing: USAGE_GAP });
   outer.clipsContent = false;
   w.root = outer as unknown as PNode;
-  const sheets = sheetsOf(plan, ctx.turned?.set), tabs = sheets.map((s) => W.sheets[s.id]);
+  const sheets = sheetsOf(plan, here, there), tabs = sheets.map((s) => W.sheets[s.id]);
   for (const s of sheets) {
     const sheet = add(outer, k.frame(W.sheets[s.id], 'VERTICAL'));
     k.wide(sheet, USAGE_SHEET_W);
@@ -441,13 +495,15 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     if (s.place) { const own = words(main, s.place, W.examples, '', SECTION_W); own.at.visible = false; await own.sealed(); }
     for (const x of s.sections) {
       if (x.rtl && !ctx.turned) continue;
-      const sec = add(main, k.frame(x.title, 'VERTICAL')), line = codeRuns(x.line);
+      const from = x.rtl ? there! : here, laid = x.table || x.spread ? sectionOn(x, from) : null;
+      if (laid && !laid.tables.length) continue;
+      const sec = add(main, k.frame(x.title, 'VERTICAL')), line = codeRuns(laid?.line ?? x.line);
       k.wide(sec, SECTION_W);
       await w.seal(sec, true);
       const h = await place(got.parts.section, sec, { Title: x.title, Description: line.text }, SECTION_W, 'section');
       if (line.runs.length) await dress(textIn(h, 'Description'), line.runs);
       await w.seal(h);
-      if (x.table && !await drawVariants(sec, x.table, !!x.rtl)) { drop(sec); continue; }
+      if (laid && !await drawVariants(sec, laid.tables, !!x.rtl)) { drop(sec); continue; }
       if (x.stages?.length || x.marks?.length) {
         const stages = add(sec, k.frame('Stages', 'VERTICAL', { itemSpacing: STAGE_GAP }));
         k.wide(stages, SECTION_W);
@@ -462,5 +518,5 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     }
   }
   const markers = partMarkers(api, misses);
-  return { frame: outer as unknown as PNode, misses, grounds, built: got.built, mark: () => markers.drawMarkers(marked) };
+  return { frame: outer as unknown as PNode, misses, grounds, built: got.built, mark: () => { for (const even of evens) even(); return markers.drawMarkers(marked); } };
 };

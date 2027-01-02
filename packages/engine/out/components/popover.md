@@ -17,7 +17,7 @@ A non-modal panel anchored to the button that opened it. It holds content the us
 
 ## Anatomy
 
-Shown on the default member: placement `bottom`.
+Shown on the default variant: placement `bottom`.
 
 1. **Panel** — The panel: the raised surface, its edge, its shadow and its corners. It pads all four sides.
 2. **Header** (optional) — The header: the title, then the close button at the end edge. Shown by default.
@@ -131,7 +131,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 1 member. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 1 variant. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -139,22 +139,22 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `panel` | frame | every member |
-| `panel/header` | frame | every member |
-| `panel/header/titleBox` | frame | every member |
-| `panel/header/titleBox/title` | text | every member |
-| `panel/header/close` | instance | every member |
-| `panel/body` | slot | every member |
-| `panel/body/placeholder` | text | every member |
-| `panel/footer` | instance | every member |
+| `panel` | frame | every variant |
+| `panel/header` | frame | every variant |
+| `panel/header/titleBox` | frame | every variant |
+| `panel/header/titleBox/title` | text | every variant |
+| `panel/header/close` | instance | every variant |
+| `panel/body` | slot | every variant |
+| `panel/body/placeholder` | text | every variant |
+| `panel/footer` | instance | every variant |
 
 ### Spacing and size
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -163,12 +163,12 @@ Keyed by nothing: one row covers every member.
 
 ### Type
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
-| every member | `panel/header/titleBox/title` | `type.label.md.emphasis` |
-| every member | `panel/body/placeholder` | `type.body.sm.default` |
+| every variant | `panel/header/titleBox/title` | `type.label.md.emphasis` |
+| every variant | `panel/body/placeholder` | `type.body.sm.default` |
 
 ### Color
 

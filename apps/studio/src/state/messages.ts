@@ -33,18 +33,18 @@ const list = <T extends Record<string, Entry>>(all: T): T => all;
 
 /** #5484 step 7, DRAFT: the file's brand, refused by the engine or unreadable to the host. `why` is written for whoever edits the
  *  design.md, or is the host's own, so it sits behind Details (Q-MS2 A). */
-const FILE_BRAND = (why: string): Words => ({ title: "This file's brand couldn't be opened", body: 'Update file and Clean up are off, so nothing in the file gets overwritten.', detail: why });
+const FILE_BRAND = (why: string): Words => ({ title: "This file’s brand couldn’t be opened", body: 'Update file and Clean up are off, so nothing in the file gets overwritten.', detail: why });
 const TO_START: readonly [Button] = [{ label: 'Go to Start', hook: 'file-brand-start' }];
 /** #5484 step 7, DRAFT: why a change was refused, in plain words, by what the refusal says. The common ones only (Q-MS2 A): any
  *  other is in Details alone. Studio's own sentence about the contrast floor is plain already (`floor-refusal.ts`). */
 const PLAIN: readonly (readonly [RegExp, string])[] = [
-  [/too far from the palette's hue/, 'That color is too different from the palette it was added to. Add it as its own palette instead.'],
+  [/too different in hue from this palette/, 'That color is too different from the palette it was added to. Add it as its own palette instead.'],
   [/ both land on step /, 'Two colors in one palette are too close in lightness. Keep one, or make one lighter or darker.'],
   [/would run out of order|non-monotonic lightness/, 'That color breaks the palette’s order from light to dark. Make it lighter or darker.'],
-  [/is closest to (?:black|white) /, 'That color is too close to black or white for a palette.'],
-  [/ is outside sRGB;/, 'That color is too vivid for a screen to show. Make it less vivid.'],
+  [/is closer to (?:black|white) than /, 'That color is too close to black or white for a palette.'],
+  [/screens can’t show .+ exactly/, 'That color is too vivid for a screen to show. Make it less vivid.'],
   [/a palette takes at most/, 'One palette can’t take that many added colors. Remove one, or make it its own palette.'],
-  [/lands on step 500, which must read/, 'That color can’t be read on both white and black, as the palette’s middle shade has to be. Make it lighter or darker.'],
+  [/lands on step 500, which must reach/, 'That color can’t be read on both white and black, as the palette’s middle shade has to be. Make it lighter or darker.'],
   [/ has no \d+ weight/, 'That font doesn’t come in a weight this brand uses. Choose another font or weight.'],
   [/at most seven breakpoints/, 'A brand can have seven breakpoints at most. Remove one.'],
   [/first breakpoint must be 0px/, 'The first breakpoint has to be 0px.'],
@@ -52,7 +52,7 @@ const PLAIN: readonly (readonly [RegExp, string])[] = [
 /** A message beside a field: what to say, and the technical text kept for Details. */
 export type Said = { readonly text: string; readonly why: string | null };
 /** The same reason in plain words, or null where only Details can say it. A message beside a field asks it too (step 6). */
-export const plainReason = (why: string): string | null => /^The contrast floor has to match a page background in [^.]+\. Choose [\d, or]+ or return to Auto\.$/.test(why) ? why : PLAIN.find(([re]) => re.test(why))?.[1] ?? null;
+export const plainReason = (why: string): string | null => /^The contrast floor has to match a page background in [^.]+\. Choose [\d, or]+ or return to Automatic\.$/.test(why) ? why : PLAIN.find(([re]) => re.test(why))?.[1] ?? null;
 const plainOf = (why: string): string => plainReason(why) ?? 'Details says why.';
 const NOT_APPLIED = (why: string): Words => ({ title: 'That change wasn’t applied', body: `${plainOf(why)} You’re seeing your last working theme.`, detail: why });
 
@@ -73,7 +73,7 @@ const fileMessages = () => list({
   /** #6310 (Q-ST1 A), DRAFT: an agent's brand opened in place of Start. */
   'agent-brand-set': { type: 'banner', level: 'info', say: (name: string) => ({ title: `Your agent set up this file with ${name}.` }) },
   /** #6310 (Q-ST1 A), DRAFT: the same, waiting while Start holds what was typed there. */
-  'agent-brand-waits': { type: 'banner', level: 'info', say: (name: string) => ({ title: `Your agent set up this file with ${name}.` }), actions: [{ label: 'Open it', hook: 'agent-brand-open' }] },
+  'agent-brand-waits': { type: 'banner', level: 'info', say: (name: string) => ({ title: `Your agent set up this file with ${name}.` }), actions: [{ label: 'Open the file’s brand', hook: 'agent-brand-open' }] },
   /** #6614 (owner B), DRAFT: an agent's brand took the place of one picked on Start that the file never held. */
   'agent-brand-replaced': { type: 'banner', level: 'info', say: (name: string, picked: string) => ({ title: `Your agent’s brand replaced ${picked}`,
     body: `This file now has ${name}. You had picked ${picked} here and not added it to the file.`, act: `Bring ${picked} back` }),
@@ -82,14 +82,14 @@ const fileMessages = () => list({
   'file-set-up': { type: 'banner', level: 'info', say: (name: string) => ({ title: `This file is set up with ${name}.` }), actions: [{ label: 'See what’s in this file', hook: 'file-summary-open' }] },
   /** #3697 R9: the file's brand, held because it arrived after the designer acted. On a card, as the kept work is (#5484 step 7). DRAFT. */
   'file-brand-held': { type: 'banner', level: 'info', say: () => ({ title: 'This file has its own brand', body: 'You chose another first, so yours is on screen.' }),
-    actions: [{ label: "Open the file's brand", hook: 'error-fix' }] },
+    actions: [{ label: "Open the file’s brand", hook: 'error-fix' }] },
   /** #6739 (owner A, 2026-12-31), DRAFT: the file's saved brand is another one than this window knows. A line in the strip
    *  under the top bar, until the brand is loaded or the file holds this window's again. */
   'file-brand-moved': { type: 'banner', level: 'warning', say: () => ({ title: "This file's brand changed.", body: 'Yours is still on screen.' }),
-    actions: [{ label: "Load the file's brand", hook: 'file-brand-load' }] },
+    actions: [{ label: "Load the file’s brand", hook: 'file-brand-load' }] },
   /** #6739 (Q6, the owner's to answer), DRAFT: the same, with no brand chosen here yet, as on Start in an empty file. */
   'file-brand-first': { type: 'banner', level: 'warning', say: () => ({ title: 'This file has a brand now.' }),
-    actions: [{ label: "Load the file's brand", hook: 'file-brand-load' }] },
+    actions: [{ label: "Load the file’s brand", hook: 'file-brand-load' }] },
   /** #6739, DRAFT: the same, where this build can't read the file's brand. */
   'file-brand-moved-unread': { type: 'banner', level: 'info', say: (first = false) => ({ title: first ? 'This file has a brand now.' : "This file's brand changed.", body: "This version of Prism3 can't read it, so it can't be loaded here." }) },
   /** #4206: a stored brand migrated as it loaded. On a card (#5484 step 7; Q-MS10 A), DRAFT. */
@@ -131,7 +131,7 @@ const FILE = typeof PRISM3_HOST === 'undefined' || PRISM3_HOST === 'figma' ? fil
 export const MESSAGES = { ...FILE, ...list({
   /** #1997, #6060: the web's saved brand, refused or damaged. #5484 step 7, DRAFT. */
   'saved-brand-refused': { type: 'banner', level: 'danger', say: (why: string | null) => ({
-    title: "Your saved brand couldn't be opened",
+    title: "Your saved brand couldn’t be opened",
     body: 'Studio started without it. Choosing a brand replaces it.',
     detail: why ?? 'It’s damaged, or another version of Studio saved it.' }),
   actions: [{ label: 'Export saved brand', hook: 'refused-brand-export' }, { label: 'Clear it', hook: 'refused-brand-clear' }] },

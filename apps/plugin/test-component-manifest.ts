@@ -96,9 +96,9 @@ const want = {
 ok(JSON.stringify(one.sets[0]) === JSON.stringify(want), `#4469 entry/tooltip: ${JSON.stringify(one.sets[0])}`);
 const button = sets.find((s) => s.def === 'button');
 const lead = button?.properties.find((p) => p.name === 'leading icon');
-ok(!!lead && lead.type === 'VARIANT' && lead.axis === 'leading' && lead.slot === true, `#4469 entry/slot axis: Button's 'leading icon' is a slot-presence variant whose code name is 'leading' — ${JSON.stringify(lead)}`);
+ok(!!lead && lead.type === 'VARIANT' && lead.axis === 'leading' && lead.slot === true, `#4469 entry/slot axis: Button’s 'leading icon' is a slot-presence variant whose code name is 'leading' — ${JSON.stringify(lead)}`);
 const swap = button?.properties.find((p) => p.type === 'INSTANCE_SWAP');
-ok(!!swap && swap.type === 'INSTANCE_SWAP' && swap.default === SWAP_TARGET, `#4469 entry/swap: a swap's default is its starting component's name — ${JSON.stringify(swap)}`);
+ok(!!swap && swap.type === 'INSTANCE_SWAP' && swap.default === SWAP_TARGET, `#4469 entry/swap: a swap’s default is its starting component's name — ${JSON.stringify(swap)}`);
 
 console.log('4. a variant default is the first member the executor builds');
 {
@@ -108,12 +108,12 @@ console.log('4. a variant default is the first member the executor builds');
   const set = page.children.find((n) => n.type === 'COMPONENT_SET');
   const entry = manifestSetOf('field-message', plans, r.id);
   const defaults = entry.properties.flatMap((p) => (p.type === 'VARIANT' ? [`${p.name}=${p.default}`] : [])).join(', ');
-  ok(!!set && set.children?.[0]?.name === defaults, `#4469 default/first member: the built set's first child is '${set?.children?.[0]?.name}', the manifest's defaults '${defaults}'`);
-  ok(!!r.id && set?.id === r.id, `#4469 default/id: the id listed is the built set's (${r.id})`);
+  ok(!!set && set.children?.[0]?.name === defaults, `#4469 default/first member: the built set’s first child is '${set?.children?.[0]?.name}', the manifest’s defaults '${defaults}'`);
+  ok(!!r.id && set?.id === r.id, `#4469 default/id: the id listed is the built set’s (${r.id})`);
   ok(planComponentName(plans[0]) === defaults, '#4469 default/plan: and it is the first plan\'s coordinate');
 }
 
-console.log('4a. each entry carries the set\'s key, as the host gives it (owner decision Q2 A)');
+console.log('4a. each entry carries the set’s key, as the host gives it (owner decision Q2 A)');
 {
   const plans = plansOf('field-message');
   const page = { id: '0:1', children: [] as KeyedNode[] };
@@ -141,7 +141,7 @@ console.log('4a. each entry carries the set\'s key, as the host gives it (owner 
 console.log('5. the record fits one plugin-data entry');
 // A published set's key is 40 characters on Figma; a placeholder of that length, plainly not one, stands in for each.
 const bytes = entryBytes(manifestText({ ...catalog, sets: sets.map((s) => ({ ...s, id: '12345:67890', key: `K:${'x'.repeat(38)}` })) }));
-ok(bytes < MANIFEST_MAX_BYTES * 0.75, `#4469 size/catalog: every set listed, with long ids and 40-character keys, is ${bytes} bytes, under three quarters of Figma's ${MANIFEST_MAX_BYTES}`);
+ok(bytes < MANIFEST_MAX_BYTES * 0.75, `#4469 size/catalog: every set listed, with long ids and 40-character keys, is ${bytes} bytes, under three quarters of Figma’s ${MANIFEST_MAX_BYTES}`);
 
 ok(entryBytes('') === Buffer.byteLength(MANIFEST_NS + MANIFEST_KEY) && entryBytes('a↳é😀') === Buffer.byteLength(`${MANIFEST_NS}${MANIFEST_KEY}a↳é😀`),
   '#4469 size/bytes: the hand count of UTF-8 bytes agrees with Node\'s, across one-, two-, three- and four-byte characters');
@@ -161,7 +161,7 @@ ok(root.data.has('prism3/componentManifest') && MANIFEST_NS === 'prism3' && MANI
 const back = readManifest(root);
 ok(back?.sets.map((s) => s.def).join() === 'tooltip,field-message' && back.engine === '1.0.0', `#4469 store/round trip: ${back?.sets.map((s) => s.def).join()}`);
 const stored = JSON.parse(root.data.get('prism3/componentManifest') ?? '{}') as { sets?: Record<string, unknown>[] };
-ok(JSON.stringify(stored.sets?.map((s) => [s.id, s.key])) === '[["1:1","K:1"],["1:2",null]]', `#4469 key/record: the written record holds each set's key, a string or null, by name (${JSON.stringify(stored.sets?.map((s) => [s.id, s.key]))})`);
+ok(JSON.stringify(stored.sets?.map((s) => [s.id, s.key])) === '[["1:1","K:1"],["1:2",null]]', `#4469 key/record: the written record holds each set’s key, a string or null, by name (${JSON.stringify(stored.sets?.map((s) => [s.id, s.key]))})`);
 const moved = { ...a, id: '2:1' };
 const merged = mergeManifest(back, [moved], '1.0.1', (id) => (id !== '1:2' ? 'K:2' : undefined));
 ok(merged.sets.length === 1 && merged.sets[0].id === '2:1' && merged.sets[0].key === 'K:2' && merged.engine === '1.0.1', `#4469 store/merge: a set is replaced by def and one whose node is gone is dropped — ${JSON.stringify(merged.sets.map((s) => [s.def, s.id]))}`);
@@ -174,7 +174,7 @@ ok(readManifest(root) === null, '#4469 store/malformed: an unreadable record rea
 let refused = '';
 const huge: Manifest = { v: MANIFEST_V, engine: 'x', sets: Array.from({ length: 400 }, (_, i) => ({ ...sets.find((s) => s.def === 'button')!, key: null, def: `d${i}` })) };
 try { writeManifest(root, huge); } catch (e) { refused = (e as Error).message; }
-ok(/over Figma's 100000/.test(refused) && root.getSharedPluginData(MANIFEST_NS, MANIFEST_KEY) === '{not json', `#4469 store/ceiling: an oversize record is refused by name and nothing is written — ${refused}`);
+ok(/over Figma’s 100000/.test(refused) && root.getSharedPluginData(MANIFEST_NS, MANIFEST_KEY) === '{not json', `#4469 store/ceiling: an oversize record is refused by name and nothing is written — ${refused}`);
 
 console.log('7. the skill names the record the plugin writes');
 const skill = readFileSync(join(ROOT, 'skills/prism3-rebind/before-you-write.md'), 'utf8');

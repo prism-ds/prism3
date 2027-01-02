@@ -1311,7 +1311,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 
 - custom modes: brand-b-light (started from light), brand-b-dark (started from dark) — each keeps the copy of that mode's settings taken when it was made, and later changes to that mode do not reach it.
 - overrides: color overrides in light, brand-b-light — those roles point at the chosen ramp steps; a pick below its contrast floor is warned, not blocked.
-- modeLevers: global levers overridden in brand-b-light, brand-b-dark (radius, font family, weight, line height, letter spacing, motion tempo, shadow, density) — rebuilt the same way as the base; the token set is unchanged.
+- modeLevers: global levers overridden in brand-b-light, brand-b-dark (radius, font family, weight, line height, letter spacing, motion speed, shadow, density) — rebuilt the same way as the base; the token set is unchanged.
 - namespace: tokens emit under 'pds3.*' instead of the default 'prism.*'.
 - primary: the brand color is pinned at step 450 (hue 259.73) — the ramp is built around it.
 - brand color: 'accent' added (hue 231.97).
@@ -1324,7 +1324,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 - danger: the primary (hue 259.73) is not red, so danger gets its own red at hue 27.
 - info: the brand color looks the same as the info color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.info to another hue.
 - dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 1 (base radius 4px).
-- motion: 'standard' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.
+- motion: 'standard' speed sets the durations; each reduced-motion twin is a short fade of at most 100ms.
 - shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 260 at 0.35. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.
 - gradient: 2 brand gradient(s) — brand (linear 135°, 2 stops), glow (radial, 2 stops). Stops alias the color ramps and blend in oklch; a tool that blends only in sRGB gets a 5-stop sRGB version. Contrast for text on a gradient is computed at its worst-contrast stop.
 - layout: 5 breakpoints (sm 0, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12 by breakpoint); gutters 16/16/24/24/32px and margins 16/24/24/32/48px, from the spacing scale; containers max 1440px, narrow 720px.
@@ -3668,7 +3668,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 - danger: the primary (hue 285) is not red, so danger gets its own red at hue 27.
 - info: the action color 'accent' looks the same as the info color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.info to another hue.
 - dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 2 (base radius 4px).
-- motion: 'snappy' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.
+- motion: 'snappy' speed sets the durations; each reduced-motion twin is a short fade of at most 100ms.
 - shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1.3; tinted to hue 285 at 0.5. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.
 - gradient: 2 brand gradient(s) — brand (linear 135°, 2 stops), glow (radial, 2 stops). Stops alias the color ramps and blend in oklch; a tool that blends only in sRGB gets a 5-stop sRGB version. Contrast for text on a gradient is computed at its worst-contrast stop.
 - layout: 6 breakpoints (xs 0, sm 480, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12/12 by breakpoint); gutters 16/16/24/24/32/32px and margins 16/24/24/32/48/48px, from the spacing scale; containers max 1280px, narrow 720px.
@@ -4858,7 +4858,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 - action: the primary palette, by default — actionPalette is not set.
 - danger: the brand's hue 27.
 - dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 1 (base radius 4px).
-- motion: 'relaxed' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.
+- motion: 'relaxed' speed sets the durations; each reduced-motion twin is a short fade of at most 100ms.
 - shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 65 at 0.15. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.
 - gradient: none — the brand declares no gradients, and none are added by default.
 - layout: 5 breakpoints (sm 0, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12 by breakpoint); gutters 16/16/24/24/32px and margins 16/24/24/32/48px, from the spacing scale; containers max 1440px, narrow 720px.

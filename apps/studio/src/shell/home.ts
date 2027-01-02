@@ -55,7 +55,7 @@ export const libraryMeta = (l: LibraryFileView): string => {
   if (v.length > 1) return `Prism3 library · built by Prism3 ${v[0]}–${v[v.length - 1]} (${v.length} versions on this page)`;
   // DRAFT (#2879): when only variables or styles from it are on this page, no component was there to carry a stamp.
   return l.instances > 0
-    ? 'Prism3 library · version not recorded — its components carry no build stamp'
+    ? 'Prism3 library · version not recorded — its components don’t say which version built them'
     : 'Prism3 library · version not recorded — no component from it is on this page';
 };
 
@@ -78,7 +78,7 @@ export const rebindText = (l: LibraryFileView): string =>
 
 /** What the button copies, for the person to paste to their agent. DRAFT (#2879): the wireframe doesn't write it. */
 export const rebindPrompt = (l: LibraryFileView): string =>
-  `Use the prism3-rebind skill to move this Figma file's layers from another library onto ${inSentence(l)}, screen by screen, keeping every instance attached. Work through the Prism3 agent link.`;
+  `Use the prism3-rebind skill to move this Figma file’s layers from another library onto ${inSentence(l)}, screen by screen, keeping every instance attached. Work through the Prism3 agent link.`;
 
 export type Home = {
   /** The home's region, the page's `main` while it shows. */

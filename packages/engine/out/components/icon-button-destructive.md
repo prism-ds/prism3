@@ -18,7 +18,7 @@ An icon-only trigger for a destructive action — delete, remove, discard — in
 
 ## Anatomy
 
-Shown on the default member: appearance `ghost`, size `medium`, shape `square`, surface `default`.
+Shown on the default variant: appearance `ghost`, size `medium`, shape `square`, surface `default`.
 
 1. **Icon** — The one icon and the whole content, hidden from screen readers because the button carries the name; it matches a standalone icon at the same size.
 2. **Spinner** — Takes the icon's place while the button is busy, at the icon's size, so the button keeps its size.
@@ -119,7 +119,7 @@ The accessible name is a verb naming the action ("Close", "More actions"), never
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 216 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 216 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -127,12 +127,12 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
+| `container` | frame | every variant |
 | `container/icon` | swap | state=rest or hover or pressed or focus-visible or disabled |
 | `container/spinner` | swap | state=pending |
 | `container/focusRing` | instance | state=focus-visible |
 
-Code-only states, with no design-file member: `inactive`.
+Code-only states, with no design-file variant: `inactive`.
 
 ### Spacing and size
 
@@ -699,7 +699,7 @@ Keyed by `appearance`, `shape`, `surface`, `state`.
 ### Nesting and properties
 
 - `container/icon` is a swap slot, property `swap icon`
-- `container/spinner` holds `spinner/medium`, `spinner/small`, `spinner/large`, by member; it is not a swap
+- `container/spinner` holds `spinner/medium`, `spinner/small`, `spinner/large`, by variant; it is not a swap
 - `container/focusRing` nests `focus-ring` at `surface=default`; follows `surface`
 
 | Property | Type | Default |

@@ -88,7 +88,7 @@ ok(JSON.stringify(S.densityIn('dark')) === JSON.stringify({ value: 'spacious', o
   'the readers report Dark\'s own values');
 S.setDensity('dark', undefined);
 S.setRadiusScale('dark', undefined);
-ok(pristine(), 'Return to Auto on both prunes modeLevers: the brand is the one loaded, byte for byte');
+ok(pristine(), 'Return to Automatic on both prunes modeLevers: the brand is the one loaded, byte for byte');
 // A value equal to Light's is written as a value, as the legacy select wrote it.
 S.setRadiusScale('dark', Number(p3.radiusScale ?? 1));
 ok(JSON.stringify(bs().modeLevers) === JSON.stringify({ dark: { radius: Number(p3.radiusScale ?? 1) } }), `previewing Dark, Light's own value is written (${JSON.stringify(bs().modeLevers)})`);

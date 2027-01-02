@@ -295,8 +295,8 @@ export const figmaInModes = (line: string, byMode: Array<[string, number]>): str
 export const figmaDurationPrimitiveDescription = (ms: number): string => `${ms}ms — duration primitive`;
 export const figmaDurationDescription = (role: string, ms: number, byMode: Array<[string, number]>, reduced: boolean): string => {
   const t = msWithModes(ms, byMode);
-  if (role === 'sweep') return reduced ? `${t} per progress sweep with reduce motion on` : `${t} per progress sweep, at every tempo`;
-  if (role === 'spin') return reduced ? `${t} per spinner turn with reduce motion on` : `${t} per spinner turn, at every tempo`;
+  if (role === 'sweep') return reduced ? `${t} per progress sweep with reduce motion on` : `${t} per progress sweep, at every speed`;
+  if (role === 'spin') return reduced ? `${t} per spinner turn with reduce motion on` : `${t} per spinner turn, at every speed`;
   return reduced ? `${t} — ${role} duration with reduce motion on` : `${t} — ${role} duration`;
 };
 export const figmaStaggerDescription = (ms: number, byMode: Array<[string, number]>): string => `${msWithModes(ms, byMode)} between siblings`;
@@ -314,7 +314,7 @@ export const figmaSpringDurationDescription = (name: string, ms: number): string
 /** A motion distance (#4589): the px an element slides, and the space step it follows. */
 export const figmaMotionDistanceDescription = (name: string, px: number, step: string): string =>
   `${px}px — ${name} slide distance, on space/${step}`;
-/** A delay step (G6 B), the same at every tempo. */
+/** A delay step (G6 B), the same at every speed. */
 export const figmaDelayDescription = (step: string, ms: number): string =>
   step === 'hold' ? `${ms}ms — a swapped label stays this long before the first returns` : step === 'show' ? `${ms}ms — wait before showing, so a fast result shows nothing` : step === 'min-show' ? `${ms}ms — least time a shown indicator stays`
     : step === 'hide' ? `${ms}ms — a tooltip stays this long after the pointer leaves` : step === 'skip' ? `${ms}ms — the next tooltip shows at once within this` : `${ms}ms — ${step} delay`;
