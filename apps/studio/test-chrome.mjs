@@ -38889,7 +38889,11 @@ console.log(`\n#5484 — on the web, a press lists this computer's fonts for the
 // de-duplicated (local-fonts.ts) → `two families`; the button drawn in the plugin → `the panel`; a refusal swallowed
 // (local-fonts.ts) → `refused`.
 const FAKE = (kind) => { window.queryLocalFonts = kind === 'refused' ? async () => { throw new DOMException('denied', 'NotAllowedError'); }
-  : async () => [{ family: 'Zilla Slab' }, { family: 'Avenir Next' }, { family: 'Zilla Slab' }]; };
+  : async () => [{ family: 'Zilla Slab' }, { family: 'Avenir Next' }, { family: 'Zilla Slab' }];
+  // Counted, and held until the case lets it go, so what happens while the browser decides can be read.
+  const answer = window.queryLocalFonts;
+  window.__fontAsks = 0;
+  window.queryLocalFonts = async () => { window.__fontAsks++; await new Promise((go) => { window.__answerFonts = go; }); return answer(); }; };
 for (const [host, kind] of [['web', 'listed'], ['web', 'refused'], ['web', 'none'], ['figma', 'listed']]) {
   const where = `5484-local-fonts ${host} ${kind}`;
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
@@ -38902,10 +38906,42 @@ for (const [host, kind] of [['web', 'listed'], ['web', 'refused'], ['web', 'none
       ok((await ask.count()) === 0, `${where}: #5484 ${host === 'figma' ? 'the panel has Figma’s list and offers no press' : 'a browser that cannot list fonts offers no press'} (${await ask.count()})`);
       continue;
     }
-    step = 'the press';
-    await hooks.click(ask);
-    await page.waitForTimeout(300);
+    // MUTATIONS → by name (type.ts, local-fonts.ts): the browser asked as the row is drawn → `not asked before the press`;
+    // what is typed dropped by the redraw → `keeps what is typed`; no focus move → `focus goes to the field`.
+    ok((await page.evaluate(() => window.__fontAsks)) === 0, `${where}: #5484 the browser is not asked before the press`);
     const field = page.locator('[data-p3="face-add-input"]');
+    const said = () => page.evaluate(() => { const r = document.querySelector('[data-p3="local-fonts-said"]'), a = document.activeElement;
+      return { said: r?.textContent ?? null, live: r?.getAttribute('aria-live') ?? null, focus: a?.dataset?.p3 ?? a?.tagName }; });
+    step = 'the press';
+    await ask.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+    const waiting = await said();
+    const held = await page.evaluate(() => ({ line: document.querySelector('[data-p3="local-fonts-asking"]')?.textContent ?? null, off: document.querySelector('[data-p3="local-fonts-ask"]')?.getAttribute('aria-disabled') ?? null }));
+    await page.keyboard.press('Enter');
+    ok(waiting.said === 'Waiting for the browser to share its fonts.' && waiting.live === 'polite' && waiting.focus === 'local-fonts-ask' && held.line === waiting.said && held.off === 'true' && (await page.evaluate(() => window.__fontAsks)) === 1,
+      `${where}: #5484 it says the browser has been asked, and asks once (${JSON.stringify([waiting, held])})`);
+    if (kind === 'listed') {
+      step = 'typing while it waits';
+      await hooks.fill(field, 'Rob');
+      await page.evaluate(() => window.__answerFonts());
+      await page.waitForTimeout(300);
+      ok((await field.inputValue()) === 'Rob', `${where}: #5484 a slow answer keeps what is typed (${await field.inputValue()})`);
+      await hooks.fill(field, '');
+      // Again from the start, with focus left on the press.
+      step = 'focus';
+      await page.reload();
+      await page.evaluate(FAKE, kind);
+      await goPlace(page, 'type');
+      await ask.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(200);
+    }
+    await page.evaluate(() => window.__answerFonts());
+    await page.waitForTimeout(300);
+    const done = await said();
+    ok(done.focus === (kind === 'listed' ? 'face-add-input' : 'local-fonts-ask') && done.said === (kind === 'listed' ? '2 fonts on this computer listed. The list stays in this browser.' : 'The browser didn’t share its fonts. Type the name instead.'),
+      `${where}: #5484 focus goes to ${kind === 'listed' ? 'the field' : 'the press'} and the answer is announced (${JSON.stringify(done)})`);
     await hooks.fill(field, 'a');
     const got = await page.evaluate(() => ({ options: [...document.querySelectorAll('[data-p3="face-font-option"]')].map((n) => n.textContent),
       list: document.querySelector('[data-p3="face-font-list"]')?.getAttribute('aria-label') ?? null,

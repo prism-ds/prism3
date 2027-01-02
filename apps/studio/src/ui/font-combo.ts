@@ -100,6 +100,7 @@ export const comboFonts = (host: readonly string[]): { names: readonly string[];
 /** #5484 (Q-CT27 A): every string here is a DRAFT, pending the owner's approval. */
 export const LOCAL_FONTS_COPY = {
   ask: 'Show fonts on this computer',
+  asking: 'Waiting for the browser to share its fonts.',
   listName: 'Fonts on this computer',
   listed: (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 'font' : 'fonts'} on this computer listed. The list stays in this browser.`,
   refused: 'The browser didn’t share its fonts. Type the name instead.',

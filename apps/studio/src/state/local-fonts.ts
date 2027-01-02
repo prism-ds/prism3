@@ -27,13 +27,19 @@ export const localFonts = (): readonly string[] => names;
 /** Whether the last ask gave no list: refused, or the browser answered with none. */
 export const localFontsRefused = (): boolean => refused;
 
-/** Ask the browser, from a press. Redraws what shows a font field when it answers. */
+/** Whether the browser has been asked and has not answered. */
+export const localFontsAsking = (): boolean => asking;
+
+/** Ask the browser, from a press. Redraws what shows a font field as it asks, and again when it answers. */
 export const listLocalFonts = async (): Promise<void> => {
   const q = query();
   if (!q || asking) return;
   asking = true;
+  refused = false;
+  const answer = q();   // still inside the press, which the browser requires
+  invalidate('fonts');
   try {
-    names = [...new Set((await q()).map((f) => f.family))].sort((a, b) => a.localeCompare(b));
+    names = [...new Set((await answer).map((f) => f.family))].sort((a, b) => a.localeCompare(b));
     refused = names.length === 0;
   } catch {
     refused = true;

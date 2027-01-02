@@ -68,7 +68,7 @@ import { CHANGED_SAID, RESET_AUTOMATIC } from '../ui/changed';
 import { faceLacks, knownWeightsOf, nearestWeight, REQUIRED_WEIGHT_ROLES, HEADING_SIZE_FLOOR, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, CAPTION_SIZE_FLOOR, UNDERLINE_BOUNDS, type FacePin, type PerModeSizeGroup } from '@prism3/engine';
 import { faceStatus, FONT_MISSING, missingCutsNote, WEIGHT_NAME, type HostFonts } from '../ui/fonts';
 import { LOCAL_FONTS_COPY, comboFonts, fontCombo } from '../ui/font-combo';
-import { canListLocalFonts, listLocalFonts, localFonts, localFontsRefused } from '../state/local-fonts';
+import { canListLocalFonts, listLocalFonts, localFonts, localFontsAsking, localFontsRefused } from '../state/local-fonts';
 import { homeLine } from '../ui/home-line';
 import { arabic, languagesUsing, setLandOnLanguages } from '../state/languages-input';
 import { LANGUAGES_COPY } from './languages';
@@ -303,6 +303,17 @@ const NONE = '__none__';   // a sentinel no font family can be called (the legac
 /** Something drawn that search can hide and a refusal can mark. */
 type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock };
 
+/** Says how the ask for this computer's fonts is going. One region for the panel's life, outside what any redraw replaces. */
+let localRegion: HTMLElement | null = null;
+const sayLocal = (text: string): void => {
+  if (!localRegion) {
+    localRegion = hook(h('div', 'p3-sr'), 'local-fonts-said');
+    localRegion.setAttribute('aria-live', 'polite');
+    document.body.append(localRegion);
+  }
+  localRegion.textContent = text;
+};
+
 /** Mount the Type levers into `host`. Subscriptions are released through `cleanups`. */
 export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], lend: PageLends): void => {
   const root = hook(h('div', 'p3-levers-body'), 'type-levers');
@@ -416,8 +427,11 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     ask.type = 'button';
     ask.id = 'p3-local-fonts-ask';
     ask.append(h('span', 'p3-btn-label', LOCAL_FONTS_COPY.ask));
-    ask.onclick = () => { void listLocalFonts(); };
+    // Not `disabled` while the browser decides, which would drop the focus that is on it.
+    if (localFontsAsking()) ask.setAttribute('aria-disabled', 'true');
+    ask.onclick = () => { void askForFonts(); };
     row.append(ask);
+    if (localFontsAsking()) row.append(hook(subLine(LOCAL_FONTS_COPY.asking), 'local-fonts-asking'));
     if (localFontsRefused()) {
       const why = hook(stateLine(LOCAL_FONTS_COPY.refused), 'local-fonts-refused');
       why.id = 'p3-local-fonts-refused';
@@ -425,6 +439,18 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       row.append(why);
     }
     return row;
+  };
+
+  /** The press, and what is said and focused as the browser answers. The button goes once the fonts are listed, so focus
+   *  it held moves to the field that now searches them. */
+  const askForFonts = async (): Promise<void> => {
+    if (localFontsAsking()) return;
+    const answered = listLocalFonts();
+    sayLocal(LOCAL_FONTS_COPY.asking);
+    await answered;
+    const n = localFonts().length;
+    sayLocal(n ? LOCAL_FONTS_COPY.listed(n) : LOCAL_FONTS_COPY.refused);
+    if (n && root.isConnected && document.activeElement === document.body) root.querySelector<HTMLElement>('#p3-face-add')?.focus();
   };
 
   // ── the face for each text type, for the previewed mode ────────────────────────────────────────
@@ -1611,7 +1637,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     return nav;
   };
 
-  const render = (): void => {
+  /** `keep`: the font list changed under the person, so what they have typed in Add face stays. */
+  const render = (keep = false): void => {
     // What had focus, found again after the redraw (`keepFocus`, #2487 B5).
     const { key: focusKey, again } = keepFocus(root);
     const typed = root.querySelector<HTMLInputElement>('#p3-face-add')?.value ?? '';
@@ -1643,7 +1670,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     parts.push(nr);
     root.replaceChildren(...parts);
     const add = root.querySelector<HTMLInputElement>('#p3-face-add');
-    if (add && typed && addError) add.value = typed;
+    if (add && typed && (addError || keep)) add.value = typed;
     for (const it of items) it.block?.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
     filter();
     const released = afterRelease;
@@ -1677,7 +1704,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     setSearchHits(q ? shown.filter((it) => !it.el.hidden).length : null);
   };
 
-  cleanups.push(subscribe('brand', render), subscribe('mode', () => { openPick = null; render(); }), subscribe('fonts', render));
+  cleanups.push(subscribe('brand', render), subscribe('mode', () => { openPick = null; render(); }), subscribe('fonts', () => render(true)));
   cleanups.push(subscribe('search', filter));
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });
   render();
