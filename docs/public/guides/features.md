@@ -7,7 +7,7 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 - Web Studio: Studio in a browser. <!-- src: apps/studio/build-site.mjs@"/**\n * Site build (#104). Produces the directory Vercel publishes.".."* plus the repo's `docs"#eef7ea11 -->
 - Figma plugin: the same Studio inside Figma <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#4eda6b39 -->, plus **Update file**, which writes to the file. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 - Agent, through the agent link: an AI agent driving the open plugin. See [Use the agent link](agent-link.md). <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS"#6f82c64a -->
-- Agent, through the Prism3 MCP server: an AI agent using the engine directly, with no Figma file. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#3a61260a -->
+- Agent, through the Prism3 MCP server: an AI agent using the engine directly, with no Figma file. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#6cea77fa -->
 
 ✓ means the surface can do it. – means it can't.
 
@@ -18,7 +18,7 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 | Start from a color, an example or a `design.md` <!-- feature: start-brand --> | ✓ | ✓ | – | ✓ from a `design.md` (`theme_from_brief`) |
 | Start from the colors and type in a Figma file <!-- feature: load-from-figma --> | ✓ Start › Open a scan | ✓ Start › From this Figma file | ✓ `scan-facts` reads the file for a scan | – |
 | Set levers with a live preview <!-- feature: set-levers, preview --> | ✓ | ✓ | – | ✓ list the levers (`list_levers`), no preview |
-| Check contrast in every mode <!-- feature: contrast-results --> | ✓ Color › Contrast <!-- src: apps/studio/src/shell/pages.ts@"id: 'color', label: 'Color'".."id: 'contrast', label: 'Contrast'"#57aa5980 --> | ✓ Color › Contrast | – | ✓ `theme_brand`, `theme_from_brief` |
+| Check contrast in every mode <!-- feature: contrast-results --> | ✓ Color › Contrast <!-- src: apps/studio/src/shell/pages.ts@"id: 'color', label: 'Color'".."id: 'contrast', label: 'Contrast'"#e1ce5738 --> | ✓ Color › Contrast | – | ✓ `theme_brand`, `theme_from_brief` |
 | Keep the working brand <!-- feature: remember-brand --> | ✓ in this browser <!-- src: apps/studio/src/persist-local.ts@"/** Storage key for the working".."catch { return { text }; }"#b6f9f70a --> | ✓ in the Figma file, when Update file writes the theme <!-- src: apps/plugin/src/persist-figma.ts@"export const NS = 'prism3".."root.setSharedPluginData"#ba150bb3 --> | – | – |
 | Import a `design.md` brief <!-- feature: read-design-md --> | ✓ | ✓ | – | ✓ `theme_from_brief` |
 | Check a brand without generating it <!-- feature: validate-brand --> | – | – | – | ✓ `validate_brand` |
