@@ -52,6 +52,13 @@ export const USAGE_WORDS = {
   anatomyLine: 'Each part’s number is on the example.',
   sizesLine: 'Chosen once, when placed.',
   statesLine: (look: string | undefined, inverse: boolean, codeOnly: readonly string[]): string => `${look ? `Each ${look} in each state` : 'Each state'}${inverse ? ', on both surfaces' : ''}.${codeOnly.length ? ` ${cap(listed(codeOnly))} ${codeOnly.length > 1 ? 'exist' : 'exists'} in code only.` : ''}`,
+  parts: 'Optional parts', allOn: 'all on',
+  partsLine: (off: boolean, on: boolean, several: boolean): string => `${off ? `Each part that is off by default, switched on by itself${several ? ', then all of them' : ''}. Their names are tinted.` : ''}${on ? `${off ? ' ' : ''}Each part that is on by default, switched off.` : ''}`,
+  tinted: 'A tinted name is a part that is off by default.',
+  movedTo: (where: string): string => `Shown on ${where}, the nearest to the default that has every one.`,
+  nearLine: 'No one variant comes in all of these, so each name says what else is different.',
+  smaller: (percent: number): string => `Drawn at ${percent}% of its size.`,
+  inOrder: (sizes: readonly string[]): string[] => inOrder(sizes),
   inSet: 'In this set',
   /** `of`: the properties, each with how many values it has. */
   variants: (n: number, of: readonly string[]): string => `${n} variant${n === 1 ? '' : 's'}${of.length ? `: ${of.join(', ')}` : ''}.`,
@@ -89,12 +96,16 @@ export interface UsageExample { where: Record<string, string>; caption: string }
 export interface UsageStage { mode?: string; inverse?: true; examples: UsageExample[]; /** Shown where the set has none of them. */ otherwise?: UsageExample }
 /** A property of the set, by the name its variants carry, and the values shown. `sizes`: each name says how tall it is, and which is the default.
  *  `inside`: the property is a part's inside it, which the set shows as its own (Checkbox's box), and this is that component's id. */
-export interface UsageAxis { prop: string; values: readonly string[]; sizes?: { default: string }; inside?: string }
+export interface UsageAxis { prop: string; values: readonly string[]; sizes?: { default: string }; inside?: string; /** What each value stands for, where it is a case and not a value of the property. */ cases?: Readonly<Record<string, UsageCase>> }
+/** One example that isn't a plain value: its name, the values it has beside the table's, and what is switched on or off on the copy. */
+export interface UsageCase { name: string; where?: Record<string, string>; on?: Record<string, boolean>; /** Off until somebody switches it on. */ tint?: true }
 /** A table of variants: the properties across and down, the outermost first. What doesn't fit across goes down (`variant-table.ts`). */
-export interface UsageTable { cols: UsageAxis[]; rows: UsageAxis[] }
+export interface UsageTable { cols: UsageAxis[]; rows: UsageAxis[]; /** What every example has. */ where?: Record<string, string> }
+/** Examples the set itself says (`other-variants.ts`): every part it switches, or each value of one property. */
+export type UsageSpread = { parts: true; size?: string } | { prop: string }
 /** A row: its name, linked to a def's set where it names one, and its text, or a line of names each linked to theirs. */
 export interface UsageRow { name: string; def?: string; text?: string; links?: LinkItem[] }
-export interface UsageSection { id: string; title: string; line: string; stages?: UsageStage[]; table?: UsageTable; /** Drawn from the component's right-to-left set, and only where the file has it. */ rtl?: true; marks?: AnatomyMark[]; doDont?: { do: string[]; dont: string[] }; rows: UsageRow[] }
+export interface UsageSection { id: string; title: string; line: string; stages?: UsageStage[]; table?: UsageTable; spread?: UsageSpread; /** Drawn from the component's right-to-left set, and only where the file has it. */ rtl?: true; marks?: AnatomyMark[]; doDont?: { do: string[]; dont: string[] }; rows: UsageRow[] }
 export interface UsageSheet { id: 'overview' | 'variants' | 'guidance'; notes: UsageNote[]; /** An empty place over the sections, hidden until somebody writes in it. */ place?: PlaceId; sections: UsageSection[] }
 export interface UsagePlan { def: string; title: string; lede: string; sheets: UsageSheet[]; hash: string }
 /** Raise when the sheets' drawing moves without the plan moving, so every drawn one reads as due. 2: no number on the Anatomy
@@ -169,7 +180,7 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
   const others = (fam && fam.lead === def.id ? fam.members.filter((m) => m !== def.id) : []).flatMap((m) => componentDefs.filter((d) => d.id === m));
   const overview: UsageSheet = { id: 'overview', notes: [], sections: [] }, variants: UsageSheet = { id: 'variants', notes: [], sections: [] }, guidance: UsageSheet = { id: 'guidance', notes: [], place: 'examples', sections: [] };
   const note = (s: UsageSheet, title: string, text: string[], list?: boolean, place?: PlaceId): void => { const t = text.map(plain).filter(Boolean); if (t.length) s.notes.push({ title, text: t, ...(list ? { list: true as const } : {}), ...(place ? { place } : {}) }); };
-  const section = (s: UsageSheet, x: UsageSection): void => { if (x.rows.length || x.stages?.length || x.table || x.marks?.length || x.doDont) s.sections.push(x); };
+  const section = (s: UsageSheet, x: UsageSection): void => { if (x.rows.length || x.stages?.length || x.table || x.spread || x.marks?.length || x.doDont) s.sections.push(x); };
 
   // THE NARROW COLUMN: what it is for, when to use it and when not, and its last change.
   const o = of('overview');
@@ -231,9 +242,17 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
     section(overview, { id: 'related', title: W.related, line: W.linksLine, rows });
   }
 
+  // THE OTHER VARIANTS (#7135 step 3): the parts that are switched, then each property no table above shows.
+  const on = (vs: readonly string[]): boolean => vs.every((v) => /^(true|false)$/.test(v)), f = def.figmaProperties, stated = !!states && states.values.length > 1;
+  if (f && (Object.keys(f.booleans ?? {}).length || f.slotAxes?.length || axes.some((x) => x.values.length > 1 && on(x.values)))) section(variants, { id: 'parts', title: W.parts, line: '', rows: [], spread: { parts: true, ...(size ? { size: size.shown } : {}) } });
+  for (const x of axes) if (x.values.length > 1 && !on(x.values) && x !== size && !(stated && (x === look || x.name === 'surface' || x.shown === states.name))) {
+    const kind = of('styles')?.axes.find((d) => d.axis === x.name)?.kind;
+    section(variants, { id: `each-${x.name}`, title: cap(words(x.shown)), line: kind === 'runtime' ? W.runtime : W.placed, rows: [], spread: { prop: x.shown } });
+  }
+
   // RIGHT TO LEFT, AT THE END OF VARIANTS (#7135, Q7135.4 A): only for a brand with a right-to-left script (#5510).
   const turned = [def, ...others].filter((d) => ctx.rtl?.(d.id)), inRtl = (states ?? inside?.states)?.values.filter((v) => RTL_STATES.includes(v));
-  if (turned.includes(def)) section(variants, { id: 'rtl', title: W.rtl, line: inside ? W.rtlInside(`rtl/${def.id}`, inRtl!.map(words)) : W.rtlLine(`rtl/${def.id}`, (inRtl ?? []).map(words), inRtl?.length !== states?.values.length), rows: [], rtl: true, table: inside ? insideTable(inRtl) : table(inRtl) });
+  if (turned.includes(def)) section(variants, { id: 'rtl', title: W.rtl, line: inside ? W.rtlInside(`rtl/${def.id}`, inRtl!.map(words)) : W.rtlLine(`rtl/${def.id}`, (inRtl ?? []).map(words), inRtl?.length !== states?.values.length), rows: [], rtl: true, table: inside ? insideTable(inRtl) : table(inRtl), spread: { parts: true } });
   if (variants.sections.length) {
     variants.notes.push({ title: W.inSet, text: [], inSet: true });
     if (!turned.length && ctx.rtl?.(def.id) === false && of('usage')?.rtl) note(variants, W.rtl, [W.noRtlSet]);

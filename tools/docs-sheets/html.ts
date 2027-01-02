@@ -70,10 +70,12 @@ export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> =
     // A glyph: its paths, on the artboard they were drawn on (`both-ways.ts`).
     if (n._own._art) return `<svg style="${esc([...s, `width:${n.width}px`, `height:${n.height}px`].join(';'))}" viewBox="0 0 ${n._own._art.join(' ')}">${(n.children as Any[]).map((v) => `<path d="${esc(v.vectorPaths.map((p: Any) => p.data).join(' '))}" fill="${color(v, shown(v.fills)[0])}" opacity="${v.opacity ?? 1}"/>`).join('')}</svg>`;
     const bound = (k: string): Any => (n.boundVariables?.[k] ? valueAt(n, n.boundVariables[k].id) : undefined);
-    const fills = shown(n.fills), layer = (p: Any): string => {
+    if (n._own?.zoomed) s.push(`zoom:${n._own.zoomed}`);
+    // A shape's fill is its paths', drawn below, and no box behind them.
+    const fills = n.type === 'VECTOR' && n.svg ? [] : shown(n.fills), layer = (p: Any): string => {
       if (!p.gradientStops) return `linear-gradient(${color(n, p)},${color(n, p)})`;
       const stops = p.gradientStops.map((g: Any) => `${color(n, g)} ${g.position * 100}%`).join(',');
-      return p.type === 'GRADIENT_RADIAL' ? `radial-gradient(${stops})` : `linear-gradient(135deg,${stops})`;
+      return p.type === 'GRADIENT_RADIAL' ? `radial-gradient(${stops})` : `linear-gradient(${p.gradientTransform ? Math.round(Math.atan2(p.gradientTransform[0][0], -p.gradientTransform[0][1]) * 180 / Math.PI) : 135}deg,${stops})`;
     };
     if (n.opacity !== undefined && n.opacity !== 1 && !n.boundVariables?.opacity) s.push(`opacity:${n.opacity}`);
     const cast = (n.effects as Any[] ?? []).filter((e) => e.visible !== false && /SHADOW/.test(e.type)).map((e) => `${e.type === 'INNER_SHADOW' ? 'inset ' : ''}${e.offset.x}px ${e.offset.y}px ${e.radius}px ${e.spread ?? 0}px ${color(n, { color: e.color })}`);
@@ -95,13 +97,13 @@ export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> =
       `padding:${Math.max(0, (n.paddingTop ?? 0) - B('strokeTopWeight'))}px ${Math.max(0, (bound('paddingRight') ?? n.paddingRight ?? 0) - B('strokeRightWeight'))}px ${Math.max(0, (n.paddingBottom ?? 0) - B('strokeBottomWeight'))}px ${Math.max(0, (bound('paddingLeft') ?? n.paddingLeft ?? 0) - B('strokeLeftWeight'))}px`,
       `align-items:${{ CENTER: 'center', MAX: 'flex-end', BASELINE: 'baseline' }[String(n.counterAxisAlignItems)] ?? 'flex-start'}`,
       `justify-content:${{ CENTER: 'center', MAX: 'flex-end', SPACE_BETWEEN: 'space-between' }[String(n.primaryAxisAlignItems)] ?? 'flex-start'}`);
-    if (n.around === undefined && !grows && !stretch && (!auto || !hug('h'))) s.push(`width:${bound('width') ?? n.width}px`);
-    if (n.around === undefined && !tall && (!auto || !hug('v'))) s.push(`height:${bound('height') ?? n.height}px`);
+    if (n.around === undefined && !grows && !stretch && (!auto || !hug('h'))) s.push(`width:${bound('width') ?? n.width / (n._own?.zoomed ?? 1)}px`);
+    if (n.around === undefined && !tall && (!auto || !hug('v'))) s.push(`height:${bound('height') ?? n.height / (n._own?.zoomed ?? 1)}px`);
     if (n.minHeight) s.push(`min-height:${n.minHeight}px`);
     if (n.minWidth) s.push(`min-width:${n.minWidth}px`);
     if (n.clipsContent && n.type !== 'COMPONENT_SET') s.push('overflow:hidden');
     // A drawn icon, in its own color.
-    if (n.svg) return `<div${id(n)} style="${esc([...s, `color:${color(n, n.svgInk?.[0])}`].join(';'))}">${String(n.svg).replace('<svg', '<svg style="display:block;width:100%;height:100%"').replace(/(fill|stroke)="(?!none)[^"]*"/g, '$1="currentColor"')}</div>`;
+    if (n.svg) return `<div${id(n)} style="${esc([...s, `color:${color(n, (n.svgInk ?? shown(n.fills))?.[0])}`].join(';'))}">${String(n.svg).replace('<svg', '<svg style="display:block;width:100%;height:100%"').replace(/(fill|stroke)="(?!none)[^"]*"/g, '$1="currentColor"')}</div>`;
     // An absolute child is placed from the padding box, which a CSS border moves in: put back.
     const kids = (n.children as Any[]).map((k) => draw(k, n)).join('');
     return `<div${id(n)} style="${esc(s.join(';'))}">${auto || !st ? kids : `<div style="position:absolute;left:${-B('strokeLeftWeight')}px;top:${-B('strokeTopWeight')}px">${kids}</div>`}</div>`;

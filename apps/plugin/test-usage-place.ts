@@ -502,7 +502,7 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
     ['a section renamed', (_f: F, s: Any) => { s.findAll((x: Any) => x.name === 'Properties' && x.type === 'FRAME')[0].name = 'Our properties'; }],
   ] as [string, (f: F, s: Any) => void][]) {
     const f = await file(); await f.draw(); const old = f.sheets(); let done = false;
-    f.host.wait = () => { const s = f.host.pages.flatMap((p: Any) => p.findAll((x: Any) => / usage$/.test(x.name) && x !== old && x.type === 'FRAME'))[0]; if (!done && s?.children[1]?.findAll((x: Any) => x.name === 'Accessibility').length && s.children[0].findAll((x: Any) => x.name === 'Properties').length) { done = true; act(f, s); } };
+    f.host.wait = () => { const s = f.host.pages.flatMap((p: Any) => p.findAll((x: Any) => / usage$/.test(x.name) && x !== old && x.type === 'FRAME'))[0]; if (!done && s?.children.at(-1)?.findAll((x: Any) => x.name === 'Accessibility').length && s.children[0].findAll((x: Any) => x.name === 'Properties').length) { done = true; act(f, s); } };
     await f.draw(); f.host.wait = null;
     const mine = f.sheets(), o = await f.draw();
     is([done, o.kept, mine.removed], [true, ['Divider usage (edited)'], false], `#6887 new/${what} while it is drawn: the next draw keeps it`);
@@ -559,6 +559,22 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
   ok(n > 30 && !wrong.length, `#6887 fresh/none of ${n} components’ new sheets reads as somebody’s (${wrong.join(', ') || 'none'})`);
 }
 // ── Variants (#7135) ──
+{
+  // The checkerboard under a Veil is Prism3's work, and what somebody does to it is theirs.
+  const f = await file('veil'); await f.draw();
+  const boards = (): Any[] => f.sheets().findAll((n: Any) => n.name === 'See-through');
+  const first = [boards().length > 0, await sheetsRead(f.sheets())], again = await f.draw();
+  is([first, again.replaced, again.kept], [[true, 'same'], 1, []], 'Variants/the checkerboard under a Veil reads as nobody’s, and the next draw replaces it');
+  f.host.svgGroup = true; await f.draw();
+  is([boards()[0].children[0].type, await sheetsRead(f.sheets()), (await f.draw()).kept], ['GROUP', 'same', []], 'Variants/and so it does where Figma puts its shape in a group');
+  f.host.svgGroup = false; f.host.refuseSvg = true;
+  const plain = await f.draw().catch(() => null);
+  is([plain?.drawn, boards().length, f.sheets().findAll((n: Any) => n.name === 'specimen').length > 9, plain?.misses.includes('the checkerboard under veil'), await sheetsRead(f.sheets())], [true, 0, true, true, 'same'], 'Variants/where Figma refuses it, the examples are on the plain ground, and the run says so');
+  f.host.refuseSvg = false; await f.draw();
+  boards()[0].children[0].fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
+  const o = await f.draw();
+  is([o.replaced, o.kept.length], [0, 1], 'Variants/one somebody recolored: the sheets are set aside whole');
+}
 {
   // The part Prism3 set in an example is Prism3's as it set it, and a person's in any other state (Q3 C).
   const f = await file('checkbox-row'), box = (e: Any): Any => e.findAll((n: Any) => n.componentProperties?.state)[0];
