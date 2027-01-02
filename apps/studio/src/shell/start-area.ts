@@ -532,13 +532,15 @@ const stepsPage = (lend: StartLend): Node[] => {
     const line = hook(h('p', 'p3-review-hint', v.line), 'start-step-line');
     el.append(mark);
     if (r.running && v.state === 'running') {
-      const stop = btn('start-stop', 'Stop');
-      stop.setAttribute('aria-label', r.running.stop);
-      if (r.running.stopping) stop.setAttribute('aria-disabled', 'true');
-      stop.onclick = () => { if (!L.read().running?.stopping) L.stop(); };
+      // #7206: no Stop where there is nothing left to stop: setting the file up with no step after it, and the last set of the
+      // longer one, which is finished whatever is pressed.
+      const stop = r.running.last && !r.running.stopping ? null : btn('start-stop', 'Stop');
+      stop?.setAttribute('aria-label', r.running.stop);
+      if (r.running.stopping) stop?.setAttribute('aria-disabled', 'true');
+      if (stop) stop.onclick = () => { if (!L.read().running?.stopping) L.stop(); };
       const bar = hook(h('progress', 'p3-op-prog') as HTMLProgressElement, 'start-step-bar');
       bar.setAttribute('aria-label', STEPS_COPY.progress);
-      el.append(row('p3-start-wayhead', [name, stop]), bar, line);
+      el.append(row('p3-start-wayhead', stop ? [name, stop] : [name]), bar, line);
       return el;
     }
     const why = v.failed ? hook(h('p', 'p3-start-err', v.failed), 'start-step-failed') : null;
@@ -551,7 +553,7 @@ const stepsPage = (lend: StartLend): Node[] => {
   const paint = (): void => {
     const r = L.read(), v = startSteps(r), run = r.running;
     // What the run says as it goes changes in place: the clock, the words and the bar.
-    const shape = JSON.stringify([v.steps.map((s) => (s.state === 'running' ? [s.key] : s)), run?.stopping, run?.stop, r.off]);
+    const shape = JSON.stringify([v.steps.map((s) => (s.state === 'running' ? [s.key] : s)), run?.stopping, run?.stop, run?.last, r.off]);
     if (shape !== drawn) {
       drawn = shape;
       const held = list.contains(document.activeElement);

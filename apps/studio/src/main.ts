@@ -502,6 +502,8 @@ const startRead = (): StartRead => {
     origin: provenance.origin, name: shownName(brandState), color: hex(oklchToRgb(brandState.primary)), themed: fileThemed === true, present: f && !f.error ? f.present.length : null,
     total: c?.length ?? 0, done: startDone,
     running: k && now ? { step: k, line: now.line ?? '', clock: now.clock, stopping: updateRun!.stopping, stop: updateFileLend.read().stopLabel() ?? 'Stop',
+      // #7206: in setting the file up, Stop has something to stop only while a step of the run comes after it and Theme.
+      last: k === 'setup' ? !updateRun!.steps.some((s) => startStepOf(s) !== 'setup') : !!updateFileLend.read().stopLast(),
       ...(k === 'sets' ? { at: now.built.length + part, of: Math.max(run?.ids.length ?? 1, 1) } : { at: mine.filter((s) => updateRun!.results.some((r) => r.step === s)).length + part, of: mine.length }) } : null,
     off: updateRun ? null : writeOff() ?? (host.agentWrite ? UPDATE_COPY.agentWaits : null),
   };
@@ -664,6 +666,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #6713: Theme's own write moves what is due as a brand change does, so an open Queue takes the count that covers it.
   // #6725: and so does an agent's write, which ends for the panel with `agent-finished` alone.
   if (m.kind === 'apply-result' || (m.kind === 'agent-finished' && prev.agentWrite?.id === m.id)) brandMoved(); else if (DUE_AFTER.has(m.kind)) recountDue();
+  // #7203: a write can leave a table behind its variables, and the catalog held says how the file stood before it. The drawer
+  // reads it as it opens and on Check again, so one left open after Theme listed no style guides while Docs did.
+  if (commit.isFigma && host.styleGuideCatalog && !updateRun && (m.kind === 'apply-result' || (m.kind === 'agent-finished' && prev.agentWrite?.id === m.id))) commit.requestStyleGuideCatalog();
   // #5411: style guides just set to None, or a clean-up answered: the host reads again which tables Clean up offers.
   if (commit.isFigma && guidesNone() && (m.kind === 'style-guide-cleanup-result' || (m.kind === 'doc-settings' && readSaved(prev.docSettings?.styleGuide)?.choice !== 'none'))) commit.requestStyleGuideCatalog();
   // #2956: "Turn off updates" / "Turn updates back on" answered, written or not: Update file reads the file again, against
@@ -2723,6 +2728,8 @@ let docsLast: DocsLast | null = null;
 /** #6865: why the running or last Update file's Style guides step left specimens unbound, in the host's sentence; null
  *  when it left none. The step went on. */
 let guidesShort: string | null = null;
+/** #7203: what the run's Theme and Style guides steps kept of somebody's own, for their finished rows. */
+let runKept: Partial<Record<StepKey, string>> = {};
 const OUTPUT_OF_STEP: Partial<Record<StepKey, DocsOutput>> = { update: 'usage', guides: 'guides', specs: 'specs', cover: 'cover' };
 const docsEnded = (r: UpdateRun, stopped: boolean): DocsLast | null => {
   const failed = r.results.filter(stepFailed), missed = [...docsMissed(r.results)], skipped = r.steps.slice(r.results.length);
@@ -2779,9 +2786,10 @@ const beginRun = (r: UpdateRun): void => {
   updateRun = r;
   docsLast = null;
   guidesShort = null;
+  runKept = {};
   activityRun = { n: ++activityRuns, ...(r.docs ? { docs: true as const } : {}), steps: [...r.steps], ended: [], done: false, kind: null, verdict: null };
   stripRun = startStripRun(Date.now());
-  commit.postUpdateRun(activityRuns, true, { steps: r.steps, docs: !!r.docs });   // #6722: before its first part
+  commit.postUpdateRun(activityRuns, true, { steps: r.steps, docs: !!r.docs, ...(r.sets.length ? { adds: r.sets } : {}) });   // #6722: before its first part
   writesMoved();
 };
 /** #5410: Docs' style guides are set to None, as the host last said. */
@@ -2841,7 +2849,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     startDrewLast = startDrawsAll(updateRun);
     if (PRISM3_HOST === 'figma' && startWaits()) {
       const built = steps.includes('sets') ? lastRun?.run.results.filter((x) => x.result !== 'failed').length ?? 0 : 0;
-      startDone = startEnded(startDone, updateRun, stripRun ? elapsed(ended - stripRun.startedAt) : '', built);
+      startDone = startEnded(startDone, updateRun, stripRun ? elapsed(ended - stripRun.startedAt) : '', built, stripRun ? ended - stripRun.startedAt : 0);
       said = startSaid(startDone, updateRun, built);
     }
     // #3326 PR 2: the run's row reads the run's verdict, its tone and its words (#3170), or, with no clock, its steps'.
@@ -2859,11 +2867,14 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     if (line) commit.noteActivity('update', line.tone === 'ok', line.what, [line.n, line.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)],
       { steps: activitySteps(runReading()) });
     if (updateRun.docs) docsLast = docsEnded(updateRun, line?.stopped ?? false);
+    const guidesReached = updateRun.results.some((x) => x.step === 'guides');
     stripRun = null;
     updateRun = null;
     updatePhase = null;
     // #5413: a run with no Style guides step settles a record from before the choice too; that step keeps its own.
     if (!steps.includes('guides')) keepGuides([]);
+    // #7203: a run that reached no Style guides step, with none in it or stopped or failed before it, reads the tables again.
+    if (commit.isFigma && steps.includes('theme') && host.styleGuideCatalog && !guidesReached) commit.requestStyleGuideCatalog();
     writesMoved();
     // Q2909.8 A: what is due now, and the hand edits after it, so the badge and the statuses follow the run.
     setHost({ handPass: 'running', handEdits: new Map(), updateCheck: null, updateProgress: null });
@@ -2925,6 +2936,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   // #4876: a run that drew every spec, some with a note, did all it was asked (`completed`).
   if (step === 'specs' && m.kind === 'component-update-result') { endStep(m.ok, m.headline, m.completed, true); return; }
   if (step === 'theme' && m.kind === 'apply-result') {
+    if (m.kept) runKept = { ...runKept, theme: m.kept };
     if (!m.ok && m.brandMoved) runAsked = { run: updateRun!, activity: activityRun };
     endStep(m.ok, m.headline, false, true, null, null, null, 0, !m.ok && (m.brandMoved || m.collisions) ? { asked: true } : {});
     return;
@@ -2974,6 +2986,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
     keepGuides(m.ok || (m.short && !m.stopped) ? guidesDrawn : []);
     guidesDrawn = [];
     guidesShort = m.short ?? null;
+    if (m.kept) runKept = { ...runKept, guides: m.kept };
     endStep(m.ok, m.headline, !!m.short, true);
     // #4762 (re-review finding 3): the file's tables as the run left them. The catalog the step read still marks the
     // tables it redrew as changed, so without a fresh one the badge kept counting ", style guides" until Update file or
@@ -3178,6 +3191,7 @@ const updateFileLend: UpdateFileLend = {
     // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.
     guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? guidesRunOf(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)).size : null,
     guidesRead: host.styleGuideCatalog,
+    keptOf: (step) => runKept[step] ?? null,
     usageSheets: usageSheetsOf(host.docsState?.state?.usage),
     guidesOff: guidesNone() ? [...host.styleGuideCatalog?.catalog.removable ?? [], ...(host.styleGuideCatalog?.catalog.edited ?? []).map((t) => ({ ...t, why: t.unrecorded ? 'unchecked' as const : 'edited' as const }))] : [],
     // #4992 S4 (B4): the run that ended, for the drawer's Done receipt: History's reading of it, and each set the build

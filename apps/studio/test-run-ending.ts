@@ -16,7 +16,7 @@
  *   · `v.cut` dropped from `endingOf` → `ending/stopped adding sets`, `run/stopped adding sets`;
  *   · `cut` not read by `stripVerdict` → `run/stopped adding sets`.
  */
-import { endingOf, type Ending, type Judged } from './src/state/run-ending';
+import { endingOf, runStoppedClean, stoppedClean, type Ending, type Judged } from './src/state/run-ending';
 import { endedAs, kindOf, readingKind } from './src/shell/activity';
 import { STRIP_COPY, startStripRun, stripVerdict } from './src/state/status-strip';
 import { startUpdate, stepDone, stepFailed, type StepKey, type UpdateRun } from './src/state/update-file';
@@ -99,6 +99,20 @@ ok(J(said(broke, ['theme'])) === J(['bad', 'Stopped at Theme', false]), `run/fai
 ok(startEnded(NOTHING_DONE, asked.steps.length ? { ...asked, steps: ['setup', 'theme'] } : asked, '0:01', 0).failed === null, 'start/asked: Start’s step doesn’t read as failed');
 ok(startEnded(NOTHING_DONE, { ...broke, steps: ['setup', 'theme'] }, '0:01', 0).failed !== null, 'start/failed: a failure still does');
 
+// #7203 (owner, 2027-01-01): a run a person stopped reads Stopped, unless something else went wrong too. The causes are
+// typed as the writers send them. MUTATIONS: `ofStop` true for every cause → `stopped with a real problem`; false for every
+// cause → `stopped, sets left`.
+const left = { kind: 'warn' as const, subject: 'tag', what: 'not built', reasons: [] };
+const notDone = { kind: 'warn' as const, subject: 'tag', what: 'not updated', reasons: ['Stopped after Button, as asked. Not updated, and still due: Tag.'] };
+const broken = { kind: 'bad' as const, subject: 'badge', what: 'not updated', reasons: ['Figma refused the write.'] };
+ok(stoppedClean(true, 0, [left]) && stoppedClean(true, undefined, [notDone]) && stoppedClean(true, 0, []), '#7203 stopped, sets left: Stopped');
+ok(!stoppedClean(true, 0, [left, broken]) && !stoppedClean(true, 1, []) && !stoppedClean(true, 0, [{ kind: 'warn', subject: 'tag', what: 'built with problems', reasons: [] }]), '#7203 stopped with a real problem: not Stopped');
+ok(!stoppedClean(false, 0, [left]), '#7203 not stopped: not Stopped');
+const st = (state: string, words: string, causes: readonly typeof broken[] = []) => ({ state, words, causes });
+ok(runStoppedClean({ stopped: true, steps: [st('ok', '✓ applied'), st('warn', '⚠ stopped after button: 1 of 2 sets updated', [notDone as never]), st('skip', '')] }), '#7203 run, stopped in Update: Stopped');
+ok(!runStoppedClean({ stopped: true, steps: [st('warn', '⚠ applied, 2 misses'), st('skip', '')] }), '#7203 run, stopped after a step that warned: not Stopped');
+ok(!runStoppedClean({ stopped: false, steps: [st('ok', '✓ applied')] }), '#7203 run not stopped: not Stopped');
+
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 29) { console.error(`expected 29 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 35) { console.error(`expected 35 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);
