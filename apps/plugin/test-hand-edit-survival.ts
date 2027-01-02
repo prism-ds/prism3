@@ -55,7 +55,7 @@
  *
  * A LAYER ADDED, RENAMED OR DELETED IN ONE VARIANT (#6418): the variant is left, the others are written, and the set's updates stay on, through three
  * updates (`survival/stays on, …`), where each used to turn them off. Mutations: the mark written again → every one; `leftBehind` not asked in `applySet` →
- * `… listed`; a mark an earlier Prism3 wrote read as off → `/off by an earlier Prism3`, or not cleared → the same.
+ * `… listed`; its changes read off the three variants each names (`changesOn`) → `survival/holds back, …`; Use Prism3's promised for it → `…, until`; a mark an earlier Prism3 wrote read as off → `/off by an earlier Prism3`, or not cleared → the same.
  * UPDATES OFF (#2956): `/off skip` and `/off report` (a set whose updates are off is left whole and reported calmly), `/off back on` (cleared, the next
  * Update writes it again). The mark is read by its namespace and key typed here. Mutation: the apply's skip of such a set dropped → all three.
  */
@@ -603,6 +603,22 @@ for (const [what, edit, shape = (p: AnatomyPlan[]) => p] of LEFT) {
   }
   ok(!wrong.length, `survival/stays on, ${what} #6418: that variant is left as it is, named, and the others take all three updates (${wrong.join('; ') || 'all'})`);
   ok(!listed.length, `survival/stays on, ${what}, listed #6418: after each, the set is listed with what the variant holds back, and isn't due (${listed.join('; ') || 'each time'})`);
+}
+// WHAT IT HOLDS BACK IS ITS OWN. The check names three variants of each change, and this one is the last of 45. Every variant takes a new fill, and the medium ones a border
+// as well, which this one doesn't miss. Then what ends it: Use Prism3's leaves a variant with a layer added as it is, and takes the other's place.
+for (const [what, edit, shape = (p: AnatomyPlan[]) => p] of LEFT) {
+  const plans = plansOf('tag'), w = await world('tag', plans, ['color/keep/changed', 'color/keep/border', 'space/999']), last = planComponentName(plans[plans.length - 1]), layers = !what.startsWith('an edited');
+  const at = (): Node => (w.set().children as Node[]).find((m) => m.name === last)!;
+  edit(at(), w);
+  const next = shape(plans).map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed', ...(planComponentName(p).includes('size=medium') ? { strokes: 'color/keep/border' } : {}) }; return q; });
+  const { pre, res, v } = await run(w, 'tag', next), o = res.outcomes[0], got = o.held?.changes ?? [];
+  const named = pre.sets[0].changes.some((c) => c.field !== 'stamp' && c.sample.includes(last) && c.part === '.');
+  ok(!named && !!o.held?.members.includes(last) && got.some((c) => c.includes('keep/changed')) && !got.some((c) => c.includes('keep/border')) && got.filter((c) => c.startsWith('border ')).length <= 1,
+    `survival/holds back, ${what} #6418: of a variant past the three each change names, what it misses itself and nothing of the others' (${JSON.stringify(got)})`);
+  const line = v.lines.find((l) => l.includes('Listed under Kept edits')) ?? 'not said', choice = "until Use Prism3's is chosen for it, or its edits stop being listed.", undone = 'until the change to its layers is undone in Figma.';
+  const t: UpdateTarget[] = [{ def: 'tag', plans: next }], again = await applyUpdate(w.host, w.api as any, t, previewHashOf(await previewUpdate(w.host, t)), { choices: { handEdits: 'overwrite' } });
+  const written = again.outcomes[0].updated.includes(last);
+  ok(line.endsWith(layers ? undone : choice) && written === !layers, `survival/holds back, ${what}, until #6418: the result says what ends it, and Use Prism3's ${layers ? 'does not' : 'does'} (${line}; written: ${written})`);
 }
 {
   // The mark an earlier Prism3 wrote by itself. The set is checked and updated like any other, and the mark goes.
