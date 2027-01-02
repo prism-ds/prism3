@@ -26,7 +26,7 @@ import { NS } from './persist-figma';
 import { STAMP_KEY } from './write-components';
 import { builtByPrism3, overrideTypes, readBaseline } from './member-baseline';
 import { readTag } from './canvas-furniture';
-import { surelyOwn, tagIsOwn } from './spec-tag';
+import { readSpecTag, surelyOwn, tagIsOwn } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
 import { DOC_BLOCK_SET, DO_ROWS, docBlockVariant, variantValues } from './doc-block';
 import { contrast, type RGB } from '@prism3/engine';
@@ -338,6 +338,10 @@ export const readPanelTag = (n: PNode): PanelTag | null => {
 export const isLivePanel = (n: PNode): boolean => readPanelTag(n)?.state === 'live';
 export const writePanelTag = (n: PNode, t: PanelTag): void => n.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_KEY, JSON.stringify({ ...t, id: String(n.id ?? '') }));
 
+export type SheetBack = 'usage' | 'specs';
+/** The run's line for a sheet put back (#7106). Which of the two was moved can't be told, so it says neither. DRAFT wording. */
+export const backLine = (def: string, which: SheetBack): string => (which === 'usage'
+  ? `The usage sheet for ${def} is back under its set. Somebody had moved one of the two` : `The specs sheet for ${def} is back in its place under the set. Somebody had moved one of the two`);
 /** What drawing did for one set. */
 export interface PanelOutcome {
   def: string;
@@ -348,6 +352,8 @@ export interface PanelOutcome {
   replaced: number;
   /** Earlier panels a designer edited, kept aside under these names. */
   kept: string[];
+  /** #7106: the sheets this draw put back under the set, where somebody had moved them. */
+  back?: readonly SheetBack[];
   skipped: string[];
   missing?: string[];
   /** Part markers placed on the Anatomy specimen. */
@@ -821,10 +827,11 @@ export const prism3Set = (n: PNode | undefined): boolean => {
   return reads.some(builtByPrism3(reads));
 };
 /** The set a node on the page stands for, as an obstacle: a set is itself, and a set's labels, backdrop or live
- *  panel are that set's. Anything else stands for nothing. */
+ *  panel or specs are that set's, a copy somebody made of its specs aside. Anything else stands for nothing. */
 export const ownerSet = (n: PNode, kids: readonly PNode[]): PNode | undefined => {
   if (n.type === 'COMPONENT_SET') return n;
-  const id = readTag(n as never)?.set ?? (readPanelTag(n)?.state === 'live' ? readPanelTag(n)?.set : undefined);
+  const spec = readSpecTag(n), id = readTag(n as never)?.set ?? (readPanelTag(n)?.state === 'live' ? readPanelTag(n)?.set : undefined)
+    ?? (spec?.state === 'live' && tagIsOwn(n, spec) ? spec.set : undefined);
   return id ? kids.find((k) => k.type === 'COMPONENT_SET' && String(k.id ?? '') === id) : undefined;
 };
 /** Whether `set` has a live panel beside it: after a draw that did not land, the one it had (#5898). */
@@ -849,12 +856,12 @@ export const wholeDraw = async <A extends PanelApi, T>(host: A, draw: (api: A, m
   }
 };
 
-/** Whether the file's brand has a component's right-to-left set. */
-export type HasRtl = (id: string) => boolean;
+/** Whether the file's brand has a component's right-to-left set. Undefined: the brand has no right-to-left script at all. */
+export type HasRtl = (id: string) => boolean | undefined;
 /** The run's clauses for a panel: each skip, each panel kept aside, and what could not be written. DRAFT wording. */
 export const panelItems = (o: PanelOutcome | undefined): string[] => {
   if (!o) return [];
-  const parts = [...o.skipped, ...(o.grounds ?? [])];
+  const parts = [...o.skipped, ...(o.grounds ?? []), ...(o.back ?? []).map((b) => backLine(o.def, b))];
   for (const k of o.kept) parts.push(`The usage sheet for ${o.def} ${whyAside(k)}, so it is kept as "${k}" in Earlier docs. ${k.endsWith(ASIDE.unsure) ? 'Remove it in Clean up if it holds nothing of yours' : "Move the change into the component's definition to keep it in the sheet"}`);
   if (o.drawn && o.misses.length) parts.push(`Parts of the usage sheet for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
   return parts;

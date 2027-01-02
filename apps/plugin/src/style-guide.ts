@@ -34,6 +34,7 @@
  */
 import { contrast, composite, type RGB } from '@prism3/engine';
 import { asWritten as byWrittenModes, ofHost } from './written-modes';
+import { isEarlierDocs, isSheetNode } from './sheet-place';
 import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, BRAND_COLLECTION, SCRIPT_COLLECTION, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
 import { HEADINGS_SET, SECTION_HEADER_SET, isTemplateSet, type FNode } from './file-components';
 import { LABEL_SET } from './furniture-templates';
@@ -1767,6 +1768,8 @@ export interface StyleGuideResult {
   retired?: { id: string; name: string; unrecorded?: true }[];
   /** #3171: the tables this run moved to the page they are drawn on now (`relocateTables`), before it drew. */
   relocated?: TableMove[];
+  /** #7108: a person's own frames and layers this run moved to make room, by name, in the order of the page. */
+  pushed?: string[];
   /** Set when `StyleGuideRun.stop` ended the run early (S11.2, owner decision P7): `done` of `total` tables were
    *  reached. A stopped run judges no superseded table and re-flows nothing it did not draw, as a filtered one. */
   stopped?: { done: number; total: number };
@@ -2591,6 +2594,8 @@ const topOf = (n: SgNode, p: SgPage): SgNode | null => {
 };
 /** A group Prism3 drew, and not a designer's copy of it. */
 const isOurGroup = (n: SgNode): boolean => n.type === 'FRAME' && !!readRecord(n, GROUP_KEY) && markedOwn(n, GROUP_MARK_KEY);
+/** Whether a layer at the top of a page is Prism3's own: a sheet, a table, Earlier docs, a header, or anything else its records are on. A frame somebody made to hold tables is theirs. */
+const oursOnPage = (n: SgNode): boolean => isOurGroup(n) || !!readRecord(n, TABLE_KEY) || !!readRecord(n, EARLIER_KEY) || isEarlierDocs(n) || isSheetNode(n) || isTemplateSet(n.name, SECTION_HEADER_SET) || n.type === 'COMPONENT_SET';
 /** A group's own layers; a sheet's body gives its sections. */
 const layersOf = (g: SgNode): SgNode[] => ((g.children ?? []) as SgNode[]).flatMap((c) => (readRecord(c, PART_KEY) === 'body' ? (c.children ?? []) as SgNode[] : [c]));
 const guidesGridOf = (g: SgNode): SgNode | null => (layersOf(g).find((c) => readRecord(c, PART_KEY) === 'guides') ?? null);
@@ -3732,6 +3737,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     }
   }
 
+  // #7108: what somebody put on these pages themselves and this run moved to make room, by name. By where each stands now, so one pushed and pushed again counts once.
+  const pushed = [...boxesBefore].filter(([n, b]) => !n.removed && !oursOnPage(n) && (!near(num(n.x), b.x) || !near(num(n.y), b.y))).map(([n]) => String(n.name));
   const notKept = sheet.notKept;
   // #5136: each layer a position could not be worked out for, by name, once.
   const notPlaced = unplacedMiss(unplaced);
@@ -3744,7 +3751,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // to their style"), never the internal kind key. The older kinds' wording is approved and stays as it was.
   const plainStyle: Readonly<Record<string, string>> = { 'effect-style': 'effect style', 'gradient-style': 'gradient style', 'animation-style': 'animation style' };
   for (const [what, ws] of unboundSpec) { const n = ws.length; misses.push(`${n} ${plainStyle[what] ?? `${what} specimen`}${plural(n, ' is', 's are')} not bound to ${plural(n, 'its', 'their')} ${what.endsWith('-style') ? 'style' : 'variable'} (${placesOf(ws)})`); }
-  return { tables: out, stale, replaced, deleted, kept, unbound, ...(noFontSpecimens ? { noFont: { specimens: noFontSpecimens, fonts: [...noFont] } } : {}), notes, misses, unmatched: plan.unmatched, ...(relocated.length ? { relocated } : {}),
+  return { tables: out, stale, replaced, deleted, kept, unbound, ...(noFontSpecimens ? { noFont: { specimens: noFontSpecimens, fonts: [...noFont] } } : {}), notes, misses, unmatched: plan.unmatched, ...(relocated.length ? { relocated } : {}), ...(pushed.length ? { pushed } : {}),
     groups: { drawn: groupsDrawn, removed: groupsRemoved}, retired, ...(swapped.removed || swapped.kept.length ? { swapped } : {}), ...(stopped ? { stopped } : {}), ...(notKept.length ? { notKept } : {}) };
 };
 
@@ -3836,6 +3843,8 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
   if (r.deleted.length) parts.push(`${noLonger(r.deleted.length)} deleted, unedited: ${list(r.deleted)}`);
   // The groups (#2801): what this run drew and removed, by title.
   const groupsOf = (n: number): string => `${n} sheet${n === 1 ? '' : 's'}`;
+  // #7108, DRAFT.
+  if (r.pushed?.length) parts.push(`Moved to make room for the sheets: ${list(r.pushed)}`);
   if (r.groups?.drawn.length) parts.push(`${groupsOf(r.groups.drawn.length)} drawn: ${list(r.groups.drawn)}`);
   // #4488: what became of the tables the sheets replaced. DRAFT.
   if (r.swapped?.removed) parts.push(`${tables(r.swapped.removed)} in the earlier look replaced`);

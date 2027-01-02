@@ -229,7 +229,7 @@ console.log('\nkept wherever the sheet is\n');
   s.setSharedPluginData('prism3', 'specPanel', JSON.stringify({ v: 1, def: 'button', set: String(f.set.id), state: 'live', id: String(s.id) }));
   await f.draw(); fill(f); s.remove();
   await untabSpecs(f.host.api, [f.set]);
-  is([await sheetsRead(f.sheets()), texts(f.sheets().children[0].children[0]).includes('Specs') && f.sheets().children[0].children[0].findAll((n: Any) => n.name === 'Tab 3')[0].visible, (await f.draw()).kept, there(f)], ['same', false, [], [...ALL]], 'specs tab/taken off, and nothing else moves');
+  is([await sheetsRead(f.sheets()), texts(f.sheets().children[0].children[0]).includes('Specs') && f.sheets().children[0].children[0].findAll((n: Any) => n.name === 'Tab 4')[0].visible, (await f.draw()).kept, there(f)], ['same', false, [], [...ALL]], 'specs tab/taken off, and nothing else moves');
 }
 
 console.log('\nkept on a sheet somebody also edited\n');

@@ -30,7 +30,7 @@ import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './design-md';
 import { componentSizesErrors, resolveComponentSizes, applySizePlan, narrowSizes, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED } from './component-sizes';
 import { readFailure, writeFailure } from './fs-errors';
-import { addBrand, addBrandAsModes, type ModeSetting, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
+import { addBrand, addBrandAsModes, type ModeSetting, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, droppedSet, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { renameClashingModes } from './mode-clash';
 import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIcons } from './icon-map';
 import { componentDescription, figmaPaletteDescription, standaloneComponentDescription } from './figma-description';
@@ -7671,6 +7671,21 @@ arm: {
     ok(JSON.stringify(gotFields) === JSON.stringify(want),
       `#4472 ${hostId} + ${incId} names exactly the ${want.length} fields the file keeps over ${incId}'s (extra: ${JSON.stringify(gotFields.filter((f) => !want.includes(f)))}; missing: ${JSON.stringify(want.filter((f) => !gotFields.includes(f)))})`);
   }
+  // Of those, the ones the design.md says nothing of are marked `unset`, so a report can list only what was lost. WRITTEN here, from
+  // the three design.md files: a field is unmarked when that file has a line for it. An action or link color stays unmarked when the
+  // design.md sets none, since its own primary is what the mode doesn't draw from. MUTATION: `unset` never written → here, by pair.
+  const UNSET_BY_PAIR: Record<string, string[]> = {
+    'prism3 + harbor': ['buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'outlineInteraction', 'outlineWash', 'typography.italics', 'typography.responsive', 'typography.weights'],
+    'harbor + prism3': ['status.danger', 'status.success', 'status.warning', 'typography.typeScale'],
+    'prism3 + aurora': ['buttonIcons', 'buttonMinWidthMultiplier', 'outlineInteraction', 'outlineWash', 'typography.italics', 'typography.weights'],
+    'aurora + prism3': ['layout', 'typography.displayCeiling', 'typography.families.variable', 'typography.titleFloor', 'typography.typeScale'],
+    'harbor + aurora': ['status.danger', 'status.success', 'status.warning'],
+    'aurora + harbor': ['gradients', 'iconContrast', 'layout', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor'],
+  };
+  for (const [hostId, incId] of pairs) {
+    const got = addBrandAsModes(ex[hostId] as BrandInput, ex[incId] as BrandInput).dropped.filter((d) => d.unset).map((d) => d.field).sort(), want = UNSET_BY_PAIR[`${hostId} + ${incId}`]!;
+    ok(JSON.stringify(got) === JSON.stringify(want), `#4472 ${hostId} + ${incId}: a field ${incId}'s design.md leaves out is marked unset, and no other is (${JSON.stringify(got)})`);
+  }
   // #5518: a category is carried by PLACE. A file whose headings ship `max` (700, as #5384 sets Prism3's, so Inter's
   // `strong` stays 600) takes Aurora's heading weight, `strong` (700), on its `max` in Aurora's modes, not Aurora's `max`
   // (900, a weight Clash Display lacks, so the build refused). The face list is #5384's: DM Sans has 700.
@@ -8476,6 +8491,12 @@ arm: {
     const both = addBrandAsModes(rolesFile, mk('two', { status: { danger: status(10) } }));
     ok(both.dropped.some((d) => d.field === 'status.danger' && d.kept === "the file's choice: danger draws from primary") && threw(() => brandTheme(both.input)) === '',
       `#4472 k3 a status color whose role the file draws from another palette is named and not added (${JSON.stringify(both.dropped.filter((d) => d.field.startsWith('status')))})`);
+    // Where the file draws danger from a color of its own, a red brand loses its own danger, its primary, and the report says so. A brand
+    // that sets no danger of any kind loses only the default. MUTATION: `dangerCopiesPrimary` not asked in `roleChecks` → here.
+    const blueDanger = mk('one', { brandColors: [{ name: 'accent', oklch: { l: 0.55, c: 0.12, h: 230 } }], roleColors: { danger: 'accent' } });
+    const listed = (i: BrandInput): string => droppedSet(addBrandAsModes(blueDanger, i).dropped).map((d) => d.field).filter((f) => /danger/.test(f)).join();
+    ok(listed(red) === 'roleColors.danger' && listed(mk('two')) === '',
+      `#4472 k3 a red brand's own danger is listed where the file draws danger from another color, and a default one is not (red: ${listed(red)}; plain: ${listed(mk('two'))})`);
     // k4. Nothing is added for a color that would look the same.
     const alike = addBrandAsModes(statusFile, mk('two', { neutral: { hue: 0, chroma: 0.004, auto: true }, status: { info: status(290) } }));
     ok(palettesOf(statusFile, alike) === 'two-primary' && !alike.dropped.some((d) => /^(neutral|status)/.test(d.field)),
@@ -26296,6 +26317,42 @@ arm: {
         .filter((m) => m.coord.selection === 'checked' && m.coord.state === 'disabled').map((m) => findIn(m.root, 'dot')?.paints?.fills);
       ok(radioOffDots.length === 6 && radioOffDots.every((f) => f === 'color/disabled/on-fill'),
         `#5483 radio: a disabled Radio's dot takes color/disabled/on-fill, as a disabled Checkbox's check and Slider's thumb do, on all 6 members (${[...new Set(radioOffDots.map(String))].join(', ')})`);
+      // #7199 (owner pick A, 2027-01-01): a disabled control nobody checked looks disabled. What each member PAINTS, in resolved
+      // colors, is compared with the same member at rest: the surface (its fill, or the page where it has none) and the
+      // border. The stronger of the two differences has to reach 1.5:1. Before the fix only the border moved, by 1.00:1 in
+      // Light and HC dark and at most 1.22:1 anywhere, so this fails on that build. The floor is a literal and the roles are
+      // read off the plan, never off the definition. MUTATION: drop `unchecked.fill.disabled` from either control.
+      // The marks: #5483's 3:1 on the ground the plan puts under them, 4.5:1 in the high contrast modes.
+      {
+        const CONTROLS = ['checkbox-control', 'radio-control'] as const;
+        const same: string[] = [], faint: string[] = [];
+        let compared = 0, marks = 0, least = Infinity, leastMark = Infinity;
+        for (const id of CONTROLS) {
+          const set = figmaAnatomySet(componentDefs.find((d) => d.id === id)!, {});
+          const restOf = (m: AnatomyPlan) => set.find((x) => x.size === m.size && x.coord.state === 'rest' && x.coord.selection === m.coord.selection && x.coord.status === m.coord.status)!;
+          for (const off of set.filter((m) => m.coord.state === 'disabled')) for (const [brand, th] of sliderThemes) for (const m of resolveAllModes(th)) {
+            const hexOf = (v: unknown, ground = PAGE) => hexToRgb(m.roles[v === undefined ? ground : role(v)]!.hex);
+            const at = `${id} ${off.size} ${off.coord.selection}/${off.coord.status} ${brand}/${m.mode}`;
+            if (off.coord.selection === 'unchecked') {
+              const on = restOf(off).root.paints, d = off.root.paints;
+              const moved = Math.max(contrast(hexOf(on?.fills), hexOf(d?.fills)), contrast(hexOf(on?.strokes), hexOf(d?.strokes)));
+              compared++; least = Math.min(least, moved);
+              if (moved < 1.5) same.push(`${at} ${moved.toFixed(2)}`);
+              continue;
+            }
+            const mark = id === 'radio-control' ? findIn(off.root, 'dot')?.paints?.fills
+              : findIn(off.root, off.coord.selection === 'checked' ? 'checkGlyph' : 'dashGlyph')?.children[0]?.descendantFills;
+            const r = mark === undefined || off.root.paints?.fills === undefined ? 0 : contrast(hexOf(mark), hexOf(off.root.paints.fills));
+            marks++; leastMark = Math.min(leastMark, r);
+            if (r < (m.mode.includes('hc') ? 4.5 : 3)) faint.push(`${at} ${r.toFixed(2)}`);
+          }
+        }
+        // 2 controls x 3 sizes x 2 statuses x 24 cells; then (2 Checkbox values + 1 Radio value) x 3 x 2 x 24.
+        ok(compared === 288 && same.length === 0,
+          `#7199 disabled: an unchecked Checkbox or Radio paints at least 1.5:1 away from itself at rest, at both statuses, in every brand and mode (${compared} compared, least ${least.toFixed(2)})${same.length ? ` — ${same.length} look the same: ${same.slice(0, 4).join('; ')}` : ''}`);
+        ok(marks === 432 && faint.length === 0,
+          `#7199 disabled: the check, the dash and the dot clear 3:1 on the disabled fill, 4.5:1 in high contrast, in every brand and mode (${marks} measured, least ${leastMark.toFixed(2)})${faint.length ? ` — ${faint.slice(0, 4).join('; ')}` : ''}`);
+      }
       const PAIRS: [string, string, string, number][] = [
         ['the track', trackRole, PAGE, 3],
         ['the selected bar', role(findIn(rest.root, 'bar')?.paints?.fills), PAGE, 3],
@@ -26313,11 +26370,6 @@ arm: {
         // MUTATION: put either `disabled.indicator` in slider.ts back on `color.disabled.icon` (2.11 at its lowest).
         ['the disabled bar against the disabled track', role(findIn(off.root, 'bar')?.paints?.fills), offTrackRole, 3],
         ['the disabled thumb against the disabled track', role(findIn(tOf('medium', 'disabled')!.root, 'disc')?.paints?.fills), offTrackRole, 3],
-        // #5483: the disabled Radio's dot sits on the page, not on a track, so it is measured on every page surface. The
-        // 3:1 is D4's, extended to the sibling mark. MUTATION: `disabled.indicator` in radio-control.ts back on
-        // `color.disabled.fill` (1.14 at its lowest).
-        ...['background.primary', 'background.secondary', 'background.tertiary'].map((g): [string, string, string, number] =>
-          [`#5483 the disabled Radio's dot on ${g}`, role(radioOffDots[0]), g, 3]),
       ];
       for (const [what, ink, ground, floor] of PAIRS) {
         const low: string[] = [];
@@ -46871,11 +46923,12 @@ arm: {
   //   (a) the INNER CIRCLE appears on select and ONLY on select — read off the PROJECTED PLAN's nodes.
   ok(planNames('checked').includes('dot') && !planNames('unchecked').includes('dot'),
     `#1348 the CHECKED member draws the inner dot and the UNCHECKED member does not (checked: ${planNames('checked').join(',')}; unchecked: ${planNames('unchecked').join(',')})`);
-  //   (b) the ring is OUTLINED — NO fill at either selection (not the pre-split filled disc). The fill's
-  //   ABSENCE is the binding "no fill" (#1011), and the control part carries no `fill` slot.
-  ok(rc.tokens['checked.fill'] === undefined && rc.tokens['unchecked.fill'] === undefined
-     && !(rc.anatomy!.parts.control.paintSlots ?? []).includes('fill'),
-    `#1348 radio-control's ring binds NO fill at either selection — the outlined model, not a filled disc (checked.fill=${rc.tokens['checked.fill']}, unchecked.fill=${rc.tokens['unchecked.fill']}, control.paintSlots=[${(rc.anatomy!.parts.control.paintSlots ?? []).join(', ')}])`);
+  //   (b) the ring is OUTLINED — NO fill at either selection (not the pre-split filled disc), in every state but
+  //   disabled, which fills it gray at both (#7199, owner pick A, 2027-01-01). Read off the projected members.
+  const ringFills = figmaAnatomySet(rc, {}).map((m) => [m.coord.state, m.root.paints?.fills] as const);
+  const ringWrong = ringFills.filter(([st, f]) => f !== (st === 'disabled' ? 'color/disabled/fill' : undefined));
+  ok(ringFills.length === 60 && ringWrong.length === 0,
+    `#1348 radio-control's ring draws NO fill at either selection — the outlined model, not a filled disc — but for the disabled gray at all 12 disabled members (#7199) (${ringWrong.length} wrong${ringWrong.length ? `: ${ringWrong.slice(0, 3).map(([st, f]) => `${st} ${f}`).join('; ')}` : ''})`);
   //   (c) the BORDER WEIGHT is CONSTANT across selection — one `border-width.thick` (2px) key on the
   //   `control`, no per-selection weight binding, so selection never THICKENS the ring (the pre-split
   //   filled-disc cue). #1423 made the ring RECOLOR on select (pinned separately below), but its WEIGHT
@@ -57868,7 +57921,7 @@ import { resolveHexAnchors } from './hex-anchors';
   const aiDoc = buildAiMetadata(mappedTheme, buildTree(mappedTheme).tree) as any;
   // Phase 2 takes 0.9: motion_presets gains each arriving preset's exit half, and motion_patterns joins.
   // #5123 step 4 takes 0.10: the icons block gains `coverage`. #6001 takes 0.11: `composited_over` may be a list.
-  ok(aiDoc.$schema === 'prism3-ai-metadata/0.13' && aiSchema.$id === 'prism3-ai-metadata/0.13' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
+  ok(aiDoc.$schema === 'prism3-ai-metadata/0.14' && aiSchema.$id === 'prism3-ai-metadata/0.14' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
     && Object.values<any>(aiDoc.motion_presets).every((p) => typeof p.token === 'string' && typeof p.resolves_to === 'object'),
     `#3076 / #2857 / #5123: the sidecar is schema 0.11 since composited_over takes a list (#6001), with icons and their coverage, the preset tokens and the patterns in it (got $schema ${aiDoc.$schema}, $id ${aiSchema.$id})`);
   const xErrs = validateJsonSchema(JSON.parse(readFileSync(resolve(HERE, 'schema', 'component-defs.schema.json'), 'utf8')), JSON.parse(JSON.stringify(xdoc)));
@@ -59554,6 +59607,34 @@ import { resolveHexAnchors } from './hex-anchors';
   ok(unsaid.length === 0, `#5484 the prism3-theme skill writes each feel as the table does (off: ${unsaid.map((f) => f.feel).join(', ') || 'none'})`);
 }
 
+// Q-MH1 A (#1756): A TRACK THAT STARTS AFTER ANOTHER. SUBJECT = the resolved patterns, the agent file, the animation
+// styles and a style's words. ORACLE = a brand typed here that starts the dialog panel after the normal step (200ms) and
+// its fade after a stagger (40ms). Each claim fails by name when its line of the engine is undone.
+{
+  const of = (patterns: Record<string, unknown>): BrandInput => ({ ...MINIMAL_BRAND, motionPersonality: { patterns } } as BrandInput);
+  const th = brandTheme(of({ 'dialog/enter': { 'panel.transform': { after: 'duration.normal' }, 'panel.opacity': { after: 'stagger' } } }));
+  const ai = buildAiMetadata(th, buildTree(th).tree) as any;
+  const tracks = ai.motion_patterns['dialog/enter'].tracks.filter((t: any) => t.element === 'panel');
+  ok(tracks.map((t: any) => t.after).sort().join() === 'motion.duration.normal,motion.stagger', `#1756 track start: the agent file names what each track waits for (${tracks.map((t: any) => t.after).join() || 'neither'})`);
+  const styles = buildAnimationStylesPlan(th).styles.filter((s) => s.pattern === 'dialog/enter' && s.entries.some((e) => e.element === 'panel'));
+  const panel = (reduced: boolean) => styles.filter((s) => s.reduced === reduced).flatMap((s) => s.entries.filter((e) => e.element === 'panel'));
+  const full = panel(false).map((e) => `${e.delay.split('/').slice(1).join('/')}:${e.delayMs}`).sort();
+  ok(full.join() === 'motion/duration/normal:200,motion/stagger:40', `#1756 track start: each full entry binds its step's variable as its delay (${full.join()})`);
+  const low = panel(true);
+  ok(low.length > 0 && low.every((e) => e.delayMs === 0 && e.delay === ''), `#1756 track start: a reduced entry does not wait (${low.map((e) => e.delayMs).join()})`);
+  // Nor does it take its preset's delay, `hold` included: the start took the delay's place at full motion too.
+  const held = brandTheme({ ...MINIMAL_BRAND, motionPersonality: { presets: { surface: { delay: 'delay.hold' } }, patterns: { 'dialog/enter': { 'panel.opacity': { after: 'stagger' } } } } } as BrandInput);
+  const waits = buildAnimationStylesPlan(held).styles.filter((s) => s.pattern === 'dialog/enter').flatMap((s) => s.entries.filter((e) => e.element === 'panel' && e.kind === 'opacity').map((e) => `${s.reduced ? 'reduced' : 'full'}:${e.delayMs}`)).sort();
+  ok(waits.join() === 'full:40,reduced:0', `#1756 track start on a preset that holds: 40ms at full motion, nothing reduced (${waits.join()})`);
+  const words = styles.filter((s) => !s.reduced).map((s) => s.description).join(' ');
+  const quiet = styles.filter((s) => s.reduced).map((s) => s.description).join(' ');
+  ok(/after the normal duration/.test(words) && /after a short stagger/.test(words) && !/after/.test(quiet), `#1756 track start: the style says when it starts, and the reduced one does not (${words})`);
+  const refusedOf = (after: unknown): string => { try { brandTheme(of({ 'dialog/enter': { 'panel.opacity': { after } } })); return ''; } catch (e) { return (e as Error).message; } };
+  ok(/a start names a step/.test(refusedOf(200)) && /a start names a step/.test(refusedOf('duration.forever')) && /a start names a step/.test(refusedOf('delay.show')),
+    `#1756 track start: a typed number, an unknown step and a delay step are each refused (${refusedOf(200)})`);
+  ok(!JSON.stringify(buildAiMetadata(brandTheme(MINIMAL_BRAND), buildTree(brandTheme(MINIMAL_BRAND)).tree)).includes('"after"'), '#1756 track start: no built-in pattern waits');
+}
+
 // #6777 — START SIZES COME FROM A LIST. ORACLE = the four sizes the owner approved, typed here. An edit with another is
 // refused; a saved brand or a design.md with another takes the nearest one and says what moved.
 {
@@ -60303,7 +60384,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const one = call({ brand: harbor, include: [] }), none = call({ brand: harbor, brands: [], include: [] }), two = call({ brand: harbor, brands: [aurora], include: [] });
   const map = (two.brands ?? []).map((b: N) => [b.name, Object.values(b.modes)]);
   ok(!('brands' in one) && JSON.stringify(one) === JSON.stringify(none) && JSON.stringify(map) === JSON.stringify([['harbor', ['light', 'dark', 'hc-light', 'hc-dark']], ['aurora', ['aurora-light', 'aurora-dark', 'aurora-hc-light', 'aurora-hc-dark']]])
-    && two.brands[1].dropped.some((d: N) => d.field === 'typography.typeScale') && !('dropped' in two.brands[0]),
+    && two.brands[1].dropped.some((d: N) => d.field === 'typography.typeScale') && !two.brands[1].dropped.some((d: N) => 'unset' in d || d.field.startsWith('status')) && !('dropped' in two.brands[0]),
   `[#4472] MCP brands (a): theme_brand adds each of \`brands\` in every appearance and says what the file kept; a call with one brand is unchanged (got ${JSON.stringify(map)})`);
   const pale = { light: { 'text.secondary': { palette: 'neutral', step: '200' } } };
   const bad = call({ brand: harbor, brands: [{ ...aurora, overrides: pale }], include: [] }).contracts.failures as N[];

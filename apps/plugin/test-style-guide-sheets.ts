@@ -239,6 +239,24 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   await run(h, { tables: ['Text'] });
   eq([two, three, titles()], [['How to read these', 'Names', 'Swatches', 'Contrast', 'Which sheets to use'], ['How to read these', 'Names', 'Swatches', 'Contrast', 'Which sheets to use', 'Modes'], ['How to read these', 'Swatches', 'Contrast', 'Which sheets to use', 'Modes']], '3: a mode added later brings the card\'s text on modes, and a deleted text stays deleted');
 
+  // #7110: a topic that no longer applies takes its text with it, but not one somebody put a note or a link on, or restyled. Mutation: `asWritten` asked in place of `isTheirs` (`texts`) → all but `untouched` and `reworded`.
+  const last = async (edit: (t: Any) => unknown): Promise<string[]> => {
+    const f = file('harbor', ['light', 'dark', 'hc-light']), card = (): Any => named(f.sem, CARD), c = f.host.cols.find((x) => x.name === 'color')!;
+    await run(f, { tables: ['Text'] });
+    await edit(card().children.find((t: Any) => words(t)[0] === 'Modes'));
+    c.modes.pop();
+    for (const v of f.host.vars) if (v.variableCollectionId === c.id) delete v.valuesByMode['color:2'];
+    await run(f, { tables: ['Text'] }); await run(f, { tables: ['Text'] });
+    return titlesIn(card()).filter((t) => t === 'Modes');
+  };
+  const inst = (t: Any, field: string, v: unknown): void => { t[field] = v; };
+  for (const [what, edit, stays] of [
+    ['untouched', () => undefined, []], ['reworded', (t) => setWord(t, 'Description', 'Ask the brand team.'), ['Modes']], ['a note', (t) => inst(t, 'annotations', [{ label: 'Check with legal' }]), ['Modes']],
+    ['a prototype link', (t) => inst(t, 'reactions', [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'URL', url: 'https://example.com' }] }]), ['Modes']],
+    ['a Dev Mode link', (t) => t.addDevResourceAsync('https://example.com/code'), ['Modes']],   // `carries` out of `isTheirs` → this
+    ['restyled', (t) => { t.findAll((n: Any) => n.type === 'TEXT')[1].fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }]; }, ['Modes']],   // `restyled` out of it → this
+  ] as [string, (t: Any) => unknown, string[]][]) eq(await last(edit), stays, `3: #7110 a topic dropped, its text ${what}`);
+
   // Light and Dark renamed after a run: the text names what the sheet shows.
   const color = g.host.cols.find((c) => c.name === 'color')!;
   color.modes[0].name = 'day'; color.modes[1].name = 'night';

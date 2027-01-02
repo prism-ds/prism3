@@ -990,7 +990,7 @@ const MOTION_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="tempo-snapp
   '[data-p3="preset-tweak-details"]', '[data-p3="motion-details"]', '[data-p3="motion-continue"]'];
 /** #5484 (Q-MO7 A): and what All details draws in their place. */
 const MOTION_DETAILS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="motion-details-back"]', '[data-p3="preset-pick"]', '[data-p3="preset-exit-toggle"]', '[data-p3="easing-pick"]', '[data-p3="curve-add"]',
-  '[data-p3="motion-track-pattern"]', '[data-p3="motion-track-preset"]', '[data-p3="motion-track-reduced"]'];
+  '[data-p3="motion-track-pattern"]', '[data-p3="motion-track-preset"]', '[data-p3="motion-track-reduced"]', '[data-p3="motion-track-after"]'];
 /** Components in the two panes (#2700): the levers pane is the list, so it renders a row's name (which focuses its family)
  *  and a family's fold on both hosts. The Button options moved to the preview pane with the Buttons family; the plugin's
  *  boxes and Build are section 26's and the focus sweep's. */
@@ -10410,6 +10410,8 @@ for (const host of ['web', 'figma']) {
   const SUITES = [
     'apps/studio/test-smoke.mjs', 'apps/studio/test-site-headers.mjs', 'apps/studio/test-picture-paint.mjs', 'apps/studio/test-docs-search-panel.mjs', 'apps/studio/fixture-hooks-stall.mjs', 'apps/studio/fixture-live-css-sweep.mjs', 'apps/studio/test-export-parity.mjs', 'apps/studio/lint-live-css.mjs', 'apps/studio/test-shipped-css.mjs', 'apps/studio/test-plays-the-data.ts',
     'apps/plugin/test-start-screen.mjs', 'apps/plugin/test-build-verdict.mjs', 'apps/plugin/test-style-guides-page.mjs', 'apps/plugin/test-agent-bridge.ts', 'apps/plugin/test-start-here.ts', 'apps/plugin/test-open-speed.ts',
+    // #6786: the browser the write-flow tables share (`test-write-flows-*.ts`).
+    'apps/plugin/flow-world.ts',
   ];
   const EXEMPT = {
     'apps/studio/test-chrome.mjs': 'this file, linted above',
@@ -13181,6 +13183,20 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       `${where}: a slide offers its distance as a token only, the engine's marked, with no number to type and no start scale (${JSON.stringify(panel.distance.slice(0, 3))})`);
     ok(JSON.stringify(panel.reduced.map((o) => o.t)) === '["fade","keep","off (default)"]' && panel.reduced.find((o) => o.on)?.v === 'off',
       `${where}: the reduced kinds, the engine's own (off: the toast also fades) marked (${JSON.stringify(panel.reduced)})`);
+    // Q-MH1 A (#1756): when the track starts, a named step with the time it takes, at once by default.
+    const starts = await own('motion-track-after').locator('option').allTextContents();
+    ok(starts[0] === 'At once' && starts.includes('After a stagger · 40ms') && starts.includes('After the normal duration · 200ms'),
+      `#1756 ${host}: a track offers to start at once, after a stagger or after a duration step (${starts.slice(0, 3).join(' | ')})`);
+    if (host === 'web') {
+      await hooks.selectOption(own('motion-track-after'), 'duration.normal');
+      await waitPersisted(page, (x) => !!x.motionPersonality?.patterns);
+      const a1 = await persisted(page);
+      const said = await page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] .mo-tl-ms').textContent();
+      ok(JSON.stringify(a1?.motionPersonality?.patterns) === '{"toast/enter":{"toast.transform":{"after":"duration.normal"}}}' && /200/.test(said),
+        `#1756 web: a start writes the one track, and its timeline row waits 200ms (${JSON.stringify(a1?.motionPersonality ?? null)}; ${said})`);
+      await hooks.click(own('motion-track-reset'));
+      await waitPersisted(page, (x) => !x.motionPersonality?.patterns);
+    }
     // #6777: a scale's start size is picked from the short list, the engine's marked, never typed.
     await openTrack(page, 'dialog/enter', 'panel.transform');
     const sizes = await page.locator('[data-p3="motion-track-panel"][data-motion-track="panel.transform"] [data-p3="motion-track-scale"] option').allTextContents();
@@ -13268,7 +13284,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       return { n: box.querySelectorAll('select, input').length, enabled: document.querySelectorAll('[data-p3="motion-track-panel"] :is(select, input):not(:disabled)').length,
         line: document.querySelector('[data-p3="tracks-brand-wide"]')?.textContent ?? null, choose: !document.querySelector('[data-p3="motion-track-pattern"]').disabled };
     });
-    ok(dk.n === 3 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are the same in every mode. Switch to Light to edit them.',
+    ok(dk.n === 4 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are the same in every mode. Switch to Light to edit them.',
       `#4571 ${host}: previewing Dark, every track control is disabled under one line (${JSON.stringify(dk)})`);
     if (host === 'web') {
       const dd = await page.evaluate(() => document.querySelector('[data-p3="motion-track-distance"]')?.value ?? null);
@@ -14069,7 +14085,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     const got = await marks();
     ok(JSON.stringify(got) === '[["toast.opacity",null],["toast.transform","changed"]]', `#5484 ${host}: a distance edit marks its row "changed", and only its row (${JSON.stringify(got)})`);
     const arrows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-tracks"] select')].map((e) => [e.dataset.p3, !!e.parentElement.querySelector(':scope > svg')]));
-    ok(arrows.length === 6 && arrows.every(([, a]) => a), `#5484 ${host}: the track's own selects have their arrow too (${JSON.stringify(arrows)})`);
+    ok(arrows.length === 8 && arrows.every(([, a]) => a), `#5484 ${host}: the track's own selects have their arrow too (${JSON.stringify(arrows)})`);
   } catch (e) {
     ok(false, `#5484 ${host} distance: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
@@ -29654,7 +29670,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // Typed: [name, second line, status word, checkbox, held, ⋯]. Theme unchecked with no word (no recount measured it) and
     // no ⋯; Components' order (Banner before Badge), Banner's "+ …", Tag's check line. Tag is due on
     // the brand's settings, the usual reason, so its row names none (#5867).
-    const wantRows = [['Variables and styles', 'Prism3 can’t see edits to variables or styles yet.', null, 'false', false, false], ['Banner', '+ Link, Flush icon button, Title', 'Added', 'true', false, true],
+    const wantRows = [['Variables and styles', '', null, 'false', false, false], ['Banner', '+ Link, Flush icon button, Title', 'Added', 'true', false, true],
       ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 variants change', null, 'true', false, true]];
     ok(JSON.stringify(o.rows) === JSON.stringify(wantRows), `${where}: open: each row's name, its line, its status word, its checkbox and its ⋯ (${JSON.stringify(o.rows)})`);
     ok(o.rowH.length === 4 && o.rowH.every((x) => x >= 48), `${where}: open: every row is 48px tall at least (#5867) (${JSON.stringify(o.rowH)})`);
@@ -30166,6 +30182,15 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const n0 = await s2Read(page);
     ok(n0.themeRow && n0.chevron === null,
       `${where}: #5198 no record yet: Theme is due and its row is drawn, with no chevron (Q5198.5 A) (${JSON.stringify([n0.themeRow, n0.chevron])})`);
+    // #678: a file Set up file never ran on, with a theme and no record. Mutation: null asked about only once the file is set up → this arm.
+    await postMsg(page, { ...S2_FILE, setUp: false });
+    await postMsg(page, { type: 'theme-edits', list: null });
+    await settle(page);
+    const unset = await page.evaluate(() => document.querySelector('.p3-upd-pick[data-id="theme"] [data-p3="update-theme-edits"]')?.textContent ?? null);
+    ok(!!unset?.startsWith('Prism3 can’t tell whether somebody changed a variable or a style here.'), `${where}: #678 can't tell, not set up: the Theme row says so there too (${JSON.stringify(unset)})`);
+    await postMsg(page, { type: 'theme-edits', list: [] });
+    await postMsg(page, S2_FILE);
+    await settle(page);
     await closeDrawer();
     step = 'up to date';
     await due({ theme: false, themeDetail: S2_DETAIL });
@@ -30173,19 +30198,44 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const u0 = await s2Read(page);
     ok(u0.themeRow && u0.themeWord === 'Up to date' && u0.chevron === null,
       `${where}: #5198 Theme up to date: its row reads "Up to date" with no chevron, a detail beside it or not (Q5198.7 A) (${JSON.stringify([u0.themeWord, u0.chevron])})`);
-    // #678 (Q-HE4 A): the row says what Prism3 can't see, and, once ticked, that every variable is written; its checkbox is
-    // described by it. The words are typed here (DRAFT). MUTATION: the line drawn only for a theme that is due, or its
-    // ticked half dropped → this arm, by name.
-    const unseen = () => page.evaluate(() => { const r = document.querySelector('.p3-upd-pick[data-id="theme"]'), n = r?.querySelector('[data-p3="update-theme-unseen"]'), b = r?.querySelector('[role="checkbox"]');
-      return [n?.checkVisibility() ? n.textContent : null, !!n && b?.getAttribute('aria-describedby') === n.id, b?.getAttribute('aria-checked') ?? null]; });
-    const v0 = await unseen();
-    await hooks.click(page.locator('.p3-upd-pick[data-id="theme"] [role="checkbox"]'));
+    // #678 (Q-HE4 A): what somebody changed in the theme. Nothing found: nothing said. Edits: the badge, the press and the list a component's row has, and, once
+    // ticked, that the update writes over them; its checkbox is described by that. Can't tell: it says so. The words are typed here (DRAFT).
+    // Mutations: `themeEdits` not handed to the drawer → `edits listed`; null read as none → `can't tell`; `list.append(edits.list)` dropped → `edits open`.
+    const themeEdits = () => page.evaluate(() => { const r = document.querySelector('.p3-upd-pick[data-id="theme"]'), n = r?.querySelector('[data-p3="update-theme-edits"]'), b = r?.querySelector('[role="checkbox"]'), box = document.querySelector('[data-p3="update-edits"][data-id="theme"]'), bd = document.querySelector('[data-p3="update-body"]');
+      return { badge: r?.querySelector('[data-p3="update-hand-badge"]')?.textContent ?? null, press: r?.querySelector('[data-key="edits=theme"]')?.textContent ?? null, note: n?.checkVisibility() ? n.textContent : null, described: !!n && b?.getAttribute('aria-describedby') === n.id, on: b?.getAttribute('aria-checked') ?? null,
+        next: !!box && box.previousElementSibling === r, label: box?.querySelector('ul')?.getAttribute('aria-label') ?? null, items: [...(box?.querySelectorAll('[data-p3="update-edit"]') ?? [])].map((li) => [li.querySelector('.p3-upd-editname').textContent, ...[...li.querySelectorAll('.p3-upd-editline')].map((x) => [...x.children].map((c) => c.textContent).join(' | '))]),
+        presses: box ? [...box.querySelectorAll('button')].map((x) => x.textContent) : null, sideways: bd ? bd.scrollWidth - bd.clientWidth : null }; });
+    const shot = async (name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `678-${name}-${theme}-${w}.png`) }); };
+    const tick = async () => { await hooks.click(page.locator('.p3-upd-pick[data-id="theme"] [role="checkbox"]')); await settle(page); };
+    const X_EDITS = [{ id: '', member: '', variant: 'color/background/primary', fields: [{ what: 'light, hc-light', yours: '#CC1A1A', yoursColor: '#CC1A1A', prism3: 'core/palette/white', prism3Color: '#FFFFFF' }, { what: 'dark', yours: 'core/palette/neutral/800', yoursColor: '#2A2A2A', prism3: 'core/palette/neutral/950', prism3Color: '#0B0B0B' }] },
+      { id: '', member: '', variant: 'space/100', fields: [{ what: 'Default', yours: '10', prism3: '8' }] }, { id: '', member: '', variant: 'body/md/default', fields: [{ what: 'Text style' }] }];
+    await postMsg(page, { type: 'theme-edits', list: [] });
     await settle(page);
-    const v1 = await unseen();
-    if (SHOTS) await page.screenshot({ path: join(SHOTS, `678-theme-row-${theme}-${w}.png`) });
-    ok(JSON.stringify([v0, v1]) === JSON.stringify([['Prism3 can’t see edits to variables or styles yet.', true, 'false'],
-      ['Prism3 can’t see edits to variables or styles yet. This update writes all of them, replacing any edit.', true, 'true']]),
-      `${where}: #678 the Theme row says Prism3 can't see edits to variables, "Up to date" or not, and that an update with it writes all of them (${JSON.stringify([v0, v1])})`);
+    const had0 = await themeEdits();
+    await postMsg(page, { type: 'theme-edits', list: X_EDITS });
+    await settle(page);
+    const had1 = await themeEdits();
+    await shot('edits-closed');
+    ok(JSON.stringify([had0.badge, had0.press, had0.note, had1.badge, had1.press, had1.note]) === JSON.stringify([null, null, null, 'Hand-edited', 'Show 3 edits', null]),
+      `${where}: #678 edits listed: with none found the Theme row says nothing of them; with three it has the badge and "Show 3 edits", "Up to date" or not (${JSON.stringify([had0, had1])})`);
+    await hooks.click(page.locator('[data-key="edits=theme"]'));
+    await settle(page);
+    await tick();
+    const had2 = await themeEdits();
+    await shot('edits-open');
+    ok(had2.press === 'Hide 3 edits' && had2.next && had2.label === '3 edits: Variables and styles' && had2.on === 'true' && had2.described && had2.note === 'This update replaces 3 edits. The version it saves first is the way back.' && JSON.stringify(had2.presses) === '[]' && had2.sideways <= 0
+      && JSON.stringify(had2.items) === JSON.stringify([['color/background/primary', 'light, hc-light | Yours: #CC1A1A | Prism3’s: core/palette/white', 'dark | Yours: core/palette/neutral/800 | Prism3’s: core/palette/neutral/950'], ['space/100', 'Default | Yours: 10 | Prism3’s: 8'], ['body/md/default', 'Text style']]),
+      `${where}: #678 edits open: each variable and style, its modes, yours beside Prism3's, and, ticked, that the update replaces them (${JSON.stringify(had2)})`);
+    await postMsg(page, { type: 'theme-edits', list: null });
+    await settle(page);
+    const had3 = await themeEdits();
+    await shot('edits-unsure');
+    await tick();
+    const had4 = await themeEdits();
+    ok(JSON.stringify([had3.badge, had3.press, had3.note, had4.note]) === JSON.stringify([null, null, 'Prism3 can’t tell whether somebody changed a variable or a style here. This update writes all of them, replacing any edit.', 'Prism3 can’t tell whether somebody changed a variable or a style here.']),
+      `${where}: #678 can't tell: the row says so, and, ticked, that the update writes them all (${JSON.stringify([had3, had4])})`);
+    await postMsg(page, { type: 'theme-edits', list: [] });
+    await tick();
     await closeDrawer();
     // Another brand, then the boot's again: the tick above is kept through a close (#6631), and these arms start clean.
     for (const input of [{ ...BOOT_INPUT, id: 'between-cases' }, BOOT_INPUT]) { await postMsg(page, { type: 'restore-input', input }); await settle(page); }
@@ -44817,6 +44867,23 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
       await smallPut(page, { ...SMALL_INFO, id: 'test-said' });
       await smallDrop(page, 'test-kept');
       await stays([null, 'message-more', false, '1 more'], `${wide}: replaced: the stack opened for a card shuts when it goes`);
+      // The second review. MUTATIONS: the shutting line run after the opening one → `moved on`; `openedFor` kept on a press of
+      // "1 more" → `opened again`.
+      const other = { ...SMALL_INFO, id: 'test-said', actions: [{ label: 'See', hook: 'card-act' }] };
+      await clear(); await smallPut(page, SMALL_INFO, other, kept);
+      await from(mine('test-kept', 'card-act'));
+      await smallPut(page, worse);
+      await page.locator(mine('test-said', 'card-act')).focus();
+      await smallDrop(page, 'test-kept');
+      await stays(['test-said', 'card-act', false, 'Show less'], `${wide}: moved on: the card that has focus still shows when the one the stack opened for goes`);
+      await clear(); await smallPut(page, SMALL_INFO, kept);
+      await from(mine('test-kept', 'card-act'));
+      await smallPut(page, other);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      await page.locator('[data-p3="message-more"]').focus();
+      await smallDrop(page, 'test-kept');
+      await stays([null, 'message-more', false, 'Show less'], `${wide}: opened again by a press: it stays open when the first card goes`);
       await clear(); await smallPut(page, SMALL);
       await page.locator('[data-p3="message-detail"] summary').evaluate((n) => { n.parentElement.open = true; }); await settle(page);
       await hooks.click(page.locator('[data-p3="card-dismiss"]')); await settle(page);

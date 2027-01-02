@@ -3077,8 +3077,10 @@ ok(cb.misses.length === 0 && rb.misses.length === 0 && sw.misses.length === 0,
 const empty = [...cb.rows, ...rb.rows].filter((r) => r.selection === 'unchecked');
 // 30 + 30: checkbox and radio each have 3 sizes × 2 statuses × 5 states at their one unselected coordinate (#2751).
 ok(empty.length === 30 + 30, `#1011 reachable: there are unselected members to inspect (${empty.length})`);
-ok(empty.every((r) => r.fill === null),
-  `#1011 the unselected box binds NO fill on any member (${empty.filter((r) => r.fill !== null).map((r) => `${r.def} ${r.member} -> ${r.fill}`).join('; ') || 'none does'})`);
+// Disabled is the exception since #7199 (owner pick A, 2027-01-01): the box fills gray, or nothing shows it is out of use.
+const offFill = (r: { state?: string }): string | null => (r.state === 'disabled' ? 'color/disabled/fill' : null);
+ok(empty.every((r) => r.fill === offFill(r)),
+  `#1011 the unselected box binds NO fill on any member but a disabled one, which takes color/disabled/fill (#7199) (${empty.filter((r) => r.fill !== offFill(r)).map((r) => `${r.def} ${r.member} -> ${r.fill}`).join('; ') || 'none does'})`);
 ok(empty.every((r) => r.stroke !== null),
   '#1011 ...and every one still binds a stroke — an outline box with neither would have no edge at all, which is the way this fix could have gone wrong');
 
@@ -3109,15 +3111,15 @@ ok(errored.length === 24 + 8 && errored.every((r) => r.stroke === 'color/border/
 // The owner's decision (#1348): the outer ring's border WEIGHT stays constant across states (it was the
 // filled disc reading as a thickened border that was the defect), and selection shows an inner filled
 // circle inside the ring (the dot — a separate box, its presence pinned in the engine suite's #1348 block,
-// not here). So the RING binds NO fill at ANY member and a 2px border at every non-error member, unchecked
+// not here). So the RING binds NO fill at ANY member but a disabled one (#7199) and a 2px border at every non-error member, unchecked
 // and checked ALIKE — that WEIGHT constancy is the surviving half of "the border does not change on select".
 // #1423 then rebound the ring to RECOLOR on select (constant weight, brand COLOR when checked, matching
 // Prism 2 literally); the recolor is pinned in the selection loop just below. Reverting to the pre-split
 // filled disc (a `checked.fill`, no `checked.border`) fails these by name: a filled checked ring trips the
 // no-fill arm, and a checked ring with no border trips the constant-weight arm.
 ok(rb.rows.length === 60, `#1348 reachable: radio-control built every member (${rb.rows.length}/60)`);
-ok(rb.rows.every((r) => r.fill === null),
-  `#1348 radio's ring binds NO fill at any member — the Prism 2 outlined model, not a filled disc (${rb.rows.filter((r) => r.fill !== null).map((r) => `${r.member} -> ${r.fill}`).slice(0, 3).join('; ') || 'none does'})`);
+ok(rb.rows.every((r) => r.fill === offFill(r)),
+  `#1348 radio's ring binds NO fill at any member but a disabled one (#7199) — the Prism 2 outlined model, not a filled disc (${rb.rows.filter((r) => r.fill !== offFill(r)).map((r) => `${r.member} -> ${r.fill}`).slice(0, 3).join('; ') || 'none does'})`);
 ok(rb.rows.every((r) => r.stroke !== null && r.weight === 'border-width/thick'),
   `#1348 radio's ring binds a CONSTANT 2px border (\`border-width/thick\`) at every member, error members included (#2751), unchecked and checked alike — the border weight does not change on select (${rb.rows.filter((r) => r.weight !== 'border-width/thick').map((r) => `${r.member} -> ${r.weight}`).slice(0, 3).join('; ') || 'all thick'})`);
 // RECOLORS ACROSS SELECTION (#1423), read off the BUILT node — the sharpest form of the rebind: at each
@@ -3158,8 +3160,9 @@ ok(rWant.length === 24 && rDanger.length === rWant.length && rWant.every((r) => 
 const sameFamily = [...cb.rows, ...rb.rows, ...sw.rows]
   .filter((r) => r.fill && r.stroke && famOf(r.fill) !== null && famOf(r.fill) === famOf(r.stroke));
 ok(sameFamily.length > 0, `#1011 reachable: some built box does bind a same-family fill and stroke (${sameFamily.length})`);
-ok(sameFamily.every((r) => r.def === 'switch-control' && r.selection === 'off'),
-  `#1011 ...and switch-control's OFF track is the ONLY one (${[...new Set(sameFamily.map((r) => `${r.def}/${r.selection}`))].join(', ')})`);
+// A disabled box keeps its edge over the disabled fill, as a disabled field does (#7199), so this asks about the rest.
+ok(sameFamily.every((r) => r.state === 'disabled' || (r.def === 'switch-control' && r.selection === 'off')),
+  `#1011 ...and switch-control's OFF track is the ONLY one that is not disabled (${[...new Set(sameFamily.filter((r) => r.state !== 'disabled').map((r) => `${r.def}/${r.selection}`))].join(', ')})`);
 ok(sw.rows.filter((r) => r.selection === 'off' && r.status !== 'error').every((r) => r.fill !== null && r.stroke !== null),
   '#1011 ...and it binds both on every non-error member, so the exception above is a fact about this build and not a hole');
 

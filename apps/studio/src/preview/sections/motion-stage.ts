@@ -67,7 +67,7 @@ export type TrackTiming = { ms: number; delayMs: number; easing: string };
 /** The timing a preset path (`surface`, `surface.exit`) resolves to in `mode`. The one read of a timing in the stage.
  *  `reduced` (#4571 PR 4, §3.3): the preset's `duration-reduced` in place of its duration, no delay, and the preset's
  *  default curve role in place of a spring (Q-MH6 A, #1756), the rule every reduced output follows. */
-export const trackTiming = (mo: Motion, mode: string, presetPath: string, reduced = false): TrackTiming => {
+export const trackTiming = (mo: Motion, mode: string, presetPath: string, reduced = false, after?: MotionTrack['after']): TrackTiming => {
   const exit = presetPath.endsWith('.exit');
   const name = exit ? presetPath.slice(0, -'.exit'.length) : presetPath;
   const p = mo.presets.find((x) => x.preset === name);
@@ -89,8 +89,12 @@ export const trackTiming = (mo: Motion, mode: string, presetPath: string, reduce
     if (!b) throw new Error(`motion stage: no curve '${curve}'`);
     easing = `cubic-bezier(${b.join(', ')})`;
   }
-  const delayMs = half.delay === null || (reduced && !reducedKeepsDelay(half.delay)) ? 0 : mo.delay[half.delay];
-  if (delayMs === undefined) throw new Error(`motion stage: no delay '${half.delay}'`);
+  // A track that starts after a step waits for it in place of its preset's delay, and under reduced motion it has no
+  // delay at all (#1756). Both the stagger and the steps are read in the mode in view.
+  const stagger = mo.motionByMode?.[mode]?.stagger ?? mo.stagger;
+  const waits = after ? (reduced ? 0 : after === 'stagger' ? stagger : steps[after.slice('duration.'.length)]) : undefined;
+  const delayMs = waits ?? (half.delay === null || (reduced && !reducedKeepsDelay(half.delay)) ? 0 : mo.delay[half.delay]);
+  if (delayMs === undefined) throw new Error(`motion stage: no delay '${after ?? half.delay}'`);
   return { ms, delayMs, easing };
 };
 
@@ -245,7 +249,7 @@ export const motionStageSection = (
   const both = [{ key: 'base', side: base }, { key: 'brand', side: brand }].map(({ key, side }) => {
     // The same pattern by name on the baseline; a brand's track override can point its tracks elsewhere.
     const pat = chosen.name.startsWith('specimen:') ? chosen : (side.mo.patterns ?? []).find((p) => p.name === chosen.name) ?? chosen;
-    const rows = pat.tracks.map((t) => ({ t, kind: rv ? reducedKindOf(t, pat) : null, tm: trackTiming(side.mo, mode, t.preset, rv) }));
+    const rows = pat.tracks.map((t) => ({ t, kind: rv ? reducedKindOf(t, pat) : null, tm: trackTiming(side.mo, mode, t.preset, rv, t.after) }));
     return { key, side, pat, rows };
   });
   const sides = s.compare === 'off' ? both.slice(1) : both;
@@ -559,7 +563,7 @@ const drawPattern = (c: SgCtx, mo: Motion, mode: string, p: MotionPattern, stage
     if (!tracks.length) continue;
     const m: Mover = { el: e, from: {}, to: {}, props: [], timings: [] };
     for (const t of tracks) {
-      const tm = trackTiming(mo, mode, t.preset, reduced);
+      const tm = trackTiming(mo, mode, t.preset, reduced, t.after);
       const kind = reduced ? reducedKindOf(t, p) : 'keep';
       const [a, b] = looks(t);
       if (kind === 'fade') {

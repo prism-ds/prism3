@@ -41,7 +41,14 @@ if (!('input' in parsed)) { console.error('  ✗ the brief imports'); process.ex
 const before = file();
 const d = addToFile(before, parsed.input);
 if (!('added' in d)) { console.error(`  ✗ the add is taken (${JSON.stringify(d)})`); process.exit(1); }
-ok(JSON.stringify(d.added.modes) === '["lakeside-light","lakeside-dark"]', 'design.md: the brand lands as lakeside-light and lakeside-dark', d.added.modes);
+const stored = (b: BrandInput, slug: string): string => (b.customModes ?? []).filter((c) => c.brand === slug).map((c) => c.name).join();
+ok(stored(d.added.input, 'lakeside') === 'lakeside-light,lakeside-dark', 'design.md: the brand lands as lakeside-light and lakeside-dark', stored(d.added.input, 'lakeside'));
+// The result counts what the brand menu counts: the high contrast made for the brand too. MUTATION: `r.generated` left out of `modes` → `#4472 modes`.
+{
+  const only = addToFile({ ...file(), modes: ['light', 'dark'] } as BrandInput, parsed.input);
+  ok(d.added.modes.join() === 'Light,Dark,HC light,HC dark' && 'added' in only && only.added.modes.join() === 'Light,Dark',
+    '#4472 modes: the result counts the high contrast made for the brand, and only where the file has it on', [d.added.modes, 'added' in only ? only.added.modes : only]);
+}
 ok(d.added.name === 'Lakeside', 'design.md: the screen names the brand by its name', d.added.name);
 const cm = (d.added.input.customModes ?? []).map((m) => m.name);
 ok(cm.includes('lakeside-light') && cm.includes('lakeside-dark'), 'design.md: both are custom modes in the file\'s brand', cm);
@@ -49,7 +56,7 @@ ok(JSON.stringify(d.added.input.primary) === JSON.stringify(before.primary) && d
 ok(JSON.stringify(before) === JSON.stringify(file()), 'design.md: the file passed in is not mutated');
 ok(d.added.updated.length === 0, 'design.md: a first add updates no mode');
 const again = addToFile(d.added.input, parsed.input);
-ok('added' in again && again.added.updated.length === 2 && again.added.modes.length === 2, 'design.md: adding the same brand again updates its two modes in place, never four', 'added' in again ? again.added : again);
+ok('added' in again && again.added.updated.length === 2 && stored(again.added.input, 'lakeside') === 'lakeside-light,lakeside-dark' && again.added.modes.length === 4, 'design.md: adding the same brand again updates its two modes in place, never four', 'added' in again ? again.added : again);
 
 // #6781 (owner, Q-PG.3 A): a brand added again says which colors in the file it changed. The names are typed here.
 // MUTATION: `recolored` left empty in `start-add.ts` → `#6781 one` and `#6781 several`.
@@ -137,14 +144,22 @@ if ('error' in rv) { console.error(`  ✗ the scan is reviewed (${rv.error})`); 
 const used = pressUse(acceptAll(rv.review));
 if (used.act !== 'use') { console.error(`  ✗ the draft is used (${used.act})`); process.exit(1); }
 const s = addToFile(file(), used.input);
-ok('added' in s && JSON.stringify(s.added.modes) === '["checkout-redesign-light","checkout-redesign-dark"]', 'scan: the draft lands as checkout-redesign-light and -dark', 'added' in s ? s.added.modes : s);
+ok('added' in s && stored(s.added.input, 'checkout-redesign') === 'checkout-redesign-light,checkout-redesign-dark', 'scan: the draft lands as checkout-redesign-light and -dark', 'added' in s ? s.added.modes : s);
 const had = (file().customModes ?? []).map((m) => m.name);
 ok('added' in s && had.length > 0 && JSON.stringify((s.added.input.customModes ?? []).map((m) => m.name).slice(0, had.length)) === JSON.stringify(had) && (s.added.input.customModes ?? []).length === had.length + 2 && s.added.input.id === 'prism3', 'scan: two modes join the file\'s existing ones, which keep their place', 'added' in s ? s.added.input.customModes : s);
 
 console.log('\n3. dropped: each field the modes can\'t hold is named, with what the file kept');
 const rows = droppedLines(d.added);
-ok(rows.length > 0 && rows.length === d.added.dropped.length, 'dropped: one row per dropped field', rows);
-ok(rows.includes('name · the file\'s value'), 'dropped: a field is "‹field› · the file\'s value"', rows);
+ok(rows.length === 0, 'dropped: a brief with nothing a brand can\'t hold has no list', rows);
+// Only what the design.md set is listed. Prism3's file sets `outlineInteraction`, and the brief says nothing of it; then it does.
+// MUTATION: the `unset` filter (`droppedSet`) taken out of `start-add.ts` → `#4472 set`.
+{
+  const says = addToFile(file(), { ...parsed.input, outlineInteraction: 'overlay-neutral' } as BrandInput);
+  ok(!rows.some((r) => r.startsWith('outlineInteraction')) && 'added' in says && droppedLines(says.added).includes("outlineInteraction · the file's value"),
+    '#4472 set: a setting the design.md leaves out is not listed as kept, and one it sets is, at its default too', [rows, 'added' in says ? droppedLines(says.added) : says]);
+}
+// Its name is on its modes, so it isn't lost. MUTATION: the `name` filter taken out of `start-add.ts` → here.
+ok(!rows.some((r) => r.startsWith('name')) && d.added.name === 'Lakeside', '#4472 name: the brand\'s name came with it, so it is not listed', rows);
 // A brand whose grays have no hue: its shadow has none to follow, which a mode can't say (#4472).
 const grayBrief = validateDesignMd(BRIEF.replace('chroma: 0.01', 'chroma: 0'));
 const grayAdd = 'input' in grayBrief ? addToFile(file(), grayBrief.input) : grayBrief;
@@ -153,8 +168,8 @@ ok(grayRows.some((r) => r.startsWith('shadow.tint · the file\'s tint')), 'dropp
 ok(START_COPY.droppedRow('x', 'the file\'s default') === 'x · the file\'s default', 'dropped: a field with no file value reads "the file\'s default"');
 ok(START_COPY.droppedTitle === "A brand's modes can't hold these, so the file kept its own:", 'dropped: the section\'s title');
 ok(!rows.some((r) => /not added|high-contrast/i.test(r)), 'dropped: only dropped fields are named; notAdded is not shown (Q5345.12 A)', rows);
-ok(START_COPY.addedLine('Lakeside', ['lakeside-light', 'lakeside-dark']) === 'Added Lakeside to this file as 2 modes: lakeside-light, lakeside-dark.', 'the result line, two modes');
-ok(START_COPY.addedLine('Lakeside', ['lakeside-light']) === 'Added Lakeside to this file as 1 mode: lakeside-light.', 'the result line, one mode, never "mode(s)"');
+ok(START_COPY.addedLine('Lakeside', d.added.modes) === 'Added Lakeside to this file as 4 modes: Light, Dark, HC light, HC dark.', 'the result line, four modes');
+ok(START_COPY.addedLine('Lakeside', ['Light']) === 'Added Lakeside to this file as 1 mode: Light.', 'the result line, one mode, never "mode(s)"');
 
 console.log('\n4. refusal: the engine\'s own words, and the file as it was');
 const keep = file();

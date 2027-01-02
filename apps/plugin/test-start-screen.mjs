@@ -3065,7 +3065,7 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
         return { p3: x.dataset.p3, need, has: x.offsetWidth, inner: Math.floor(inner), ok: x.offsetWidth + 1 >= need || x.offsetWidth + 1 >= inner };
       });
     });
-    ok(selects.length === 3 && selects.every((x) => x.ok), `${at}: each of the track panel's selects shows its choice whole, or takes the panel's width (${JSON.stringify(selects)})`);
+    ok(selects.length === 4 && selects.every((x) => x.ok), `${at}: each of the track panel's selects shows its choice whole, or takes the panel's width (${JSON.stringify(selects)})`);
     ok((await hOverflow(page)) <= 0, `${at}: All details scrolls no page sideways (${await hOverflow(page)}px)`);
     ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
@@ -3248,7 +3248,7 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
     const refusedWhy = await page.evaluate(() => document.querySelector('[data-p3="why-text"]')?.textContent ?? null);
     ok(refused === 'This brand couldn’t be added. It’s already this file’s main brand.' && /^'restored-brand' is the file's own brand/.test(refusedWhy ?? ''), `#5345 step 3 plugin: the file's own brand is refused, with the engine's words in Details — ${JSON.stringify([refused, refusedWhy])}`);
     ok(!(await page.evaluate(() => !!document.querySelector('[data-p3="start-added"]'))), '#5345 step 3 plugin: a refusal adds nothing and shows no result');
-    const brief = '---\nid: lakeside\nname: Lakeside\nprimary: { l: 0.55, c: 0.15, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\nradiusScale: 1.5\n---\n';
+    const brief = '---\nid: lakeside\nname: Lakeside\nprimary: { l: 0.55, c: 0.15, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\nradiusScale: 1.5\nfieldStyle: underline\n---\n';
     await hooks.fill(paste, brief);
     await hooks.click(page.locator('[data-p3="start-import"]'));
     await hooks.need(page, '[data-p3="start-added"]');
@@ -3259,9 +3259,9 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
       another: !!document.querySelector('[data-p3="start-add-another"]'),
       theme: document.querySelector('[data-p3="review-open-theme"]')?.textContent ?? null,
     }));
-    ok(done.line === 'Added Lakeside to this file as 1 mode: lakeside-light.', `#5345 step 3 plugin: the result names the brand and its one mode (the file is light-only) — "${done.line}"`);
-    ok(done.rows.includes("name · the file's default") && done.rows.includes("root · the file's value") && !done.rows.some((r) => r.startsWith('neutral')) && done.title === "A brand's modes can't hold these, so the file kept its own:",
-      `#5345 step 3 plugin: each dropped field is listed with what the file kept, and its grays, which come in (#4472), are not — ${JSON.stringify(done.rows.slice(0, 3))} under "${done.title}"`);
+    ok(done.line === 'Added Lakeside to this file as 1 mode: Light.', `#5345 step 3 plugin: the result names the brand and its one mode (the file is light-only) — "${done.line}"`);
+    ok(done.rows.join() === "fieldStyle · the file's default" && done.title === "A brand's modes can't hold these, so the file kept its own:",
+      `#5345 step 3 plugin: the one setting the brief has that a brand can't is listed with what the file kept, and nothing it leaves out (#4472) — ${JSON.stringify(done.rows)} under "${done.title}"`);
     ok(done.another && done.theme === 'Open it in Theme', `#5345 step 3 plugin: the result offers Add another brand and Open it in Theme — ${JSON.stringify(done)}`);
     await openMenu(page);
     const listed = await page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-menu-brand"]')].map((n) => n.textContent));
