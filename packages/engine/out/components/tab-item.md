@@ -17,7 +17,7 @@ One trigger in a tab list. Selecting a tab shows its panel in place and hides th
 
 ## Anatomy
 
-Shown on the default member: selection `unselected`, size `medium`.
+Shown on the default variant: selection `unselected`, size `medium`.
 
 1. **Container** — The tab body: a column with a minimum height, holding the label row above the underline. It hugs its label and paints nothing itself: no wash at hover or pressed.
 2. **Content** — The label row: the optional leading icon, the label and the optional count, centered in the space above the underline.
@@ -122,7 +122,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 30 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 30 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -130,15 +130,15 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/content` | frame | every member |
-| `container/content/leadingVisual` | swap | every member |
-| `container/content/labelBox` | frame | every member |
-| `container/content/labelBox/reserve` | frame | every member |
-| `container/content/labelBox/reserve/labelReserve` | text | every member |
-| `container/content/labelBox/label` | text | every member |
-| `container/content/count` | instance | every member |
-| `container/indicator` | frame | every member |
+| `container` | frame | every variant |
+| `container/content` | frame | every variant |
+| `container/content/leadingVisual` | swap | every variant |
+| `container/content/labelBox` | frame | every variant |
+| `container/content/labelBox/reserve` | frame | every variant |
+| `container/content/labelBox/reserve/labelReserve` | text | every variant |
+| `container/content/labelBox/label` | text | every variant |
+| `container/content/count` | instance | every variant |
+| `container/indicator` | frame | every variant |
 | `container/focusRing` | instance | state=focus-visible |
 
 ### Spacing and size
@@ -181,7 +181,7 @@ Keyed by `size`.
 
 Keyed by `size`, `selection`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium, selection=unselected | `container/content/labelBox/reserve/labelReserve` | `type.label.md.emphasis` |
 | size=medium, selection=unselected | `container/content/labelBox/label` | `type.label.md.default` |

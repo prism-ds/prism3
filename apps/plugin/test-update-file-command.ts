@@ -104,7 +104,7 @@ const GROUPS = { setup: 'missing', theme: 'brand', toAdd: ['tag'], due: ['skelet
 const SCOPE = ['skeleton', 'tooltip'];
 const UPDATES = ['skeleton'];
 const REFUSED_LINE = 'Nothing was updated: the file changed since the check. Run the check again, then confirm the new one.';
-const NOT_GIVEN_LINE = "Nothing was updated: that previewHash isn't one this check has given since the plugin opened. Run the check, then confirm with the previewHash it gives.";
+const NOT_GIVEN_LINE = "Nothing was updated: that previewHash isn’t one this check has given since the plugin opened. Run the check, then confirm with the previewHash it gives.";
 
 /* ── the world ───────────────────────────────────────────────────────────────────────────────────────────── */
 const BUILT = ['skeleton', 'tooltip', 'focus-ring', 'spinner'] as const;
@@ -246,7 +246,7 @@ const pScope = checkScopeOf(pDue, ticks, pPanels, pKept);
 const pc = await send({ type: 'update-check-request', defs: pScope }, ['update-check']);
 const pBlocked = blockedDueOf(pDue, pc, false);
 const panelGroups = { setup: setupRowOf(f), theme: 'brand', toAdd: f0?.queued, due: pDue.filter((id) => !pBlocked.includes(id)), blocked: pBlocked, kept: pKept, off: offSetsOf(catalog, f), notChecked: unrecordedOf(catalog, f), panels: pPanels, guides: [], specs: [...(f.specs ?? [])], cover: f.cover ?? null };
-ok(sameRows(panelGroups, GROUPS) && same(pScope, SCOPE), `panel/groups: the panel's rules over main.ts's read give the groups and scope typed here (${JSON.stringify({ panelGroups, pScope })})`);
+ok(sameRows(panelGroups, GROUPS) && same(pScope, SCOPE), `panel/groups: the panel’s rules over main.ts’s read give the groups and scope typed here (${JSON.stringify({ panelGroups, pScope })})`);
 
 /* ── AGENT ───────────────────────────────────────────────────────────────────────────────────────────────── */
 // The file's data less the agent link's own records (`prism3agent`: the link record names each command it ran).
@@ -254,20 +254,20 @@ const fileData = (): string => JSON.stringify([[...sharedData].filter(([k]) => !
 const fileBefore = fileData();
 const dry = await agent({});
 const u = dry.result?.result?.data?.updateFile;
-ok(!!u && sameRows(u?.groups, GROUPS), `agent/groups: update-file's dry run lists the groups typed here (${JSON.stringify(u?.groups ?? dry.result?.error)})`);
+ok(!!u && sameRows(u?.groups, GROUPS), `agent/groups: update-file’s dry run lists the groups typed here (${JSON.stringify(u?.groups ?? dry.result?.error)})`);
 ok(same(u?.sets?.map((s: any) => s.def), SCOPE) && u?.previewHash === pc?.previewHash && same(u?.sets, pc?.sets),
-  `agent/scope: its check covers the panel's scope, with the panel's previewHash and every set as the panel's check reads it (${JSON.stringify({ sets: u?.sets?.map((s: any) => s.def), hash: [u?.previewHash, pc?.previewHash] })})`);
+  `agent/scope: its check covers the panel’s scope, with the panel’s previewHash and every set as the panel’s check reads it (${JSON.stringify({ sets: u?.sets?.map((s: any) => s.def), hash: [u?.previewHash, pc?.previewHash] })})`);
 ok(same(u?.updates, UPDATES) && same(updateDefsOf(ticks, pc, pPanels, pKept), UPDATES) && u?.sets?.find((s: any) => s.def === 'tooltip')?.blocked === true,
-  `agent/updates: the update would act on skeleton alone, as the panel's rule says; tooltip reads blocked (${JSON.stringify({ updates: u?.updates, tooltip: u?.sets?.find((s: any) => s.def === 'tooltip')?.reasons })})`);
+  `agent/updates: the update would act on skeleton alone, as the panel’s rule says; tooltip reads blocked (${JSON.stringify({ updates: u?.updates, tooltip: u?.sets?.find((s: any) => s.def === 'tooltip')?.reasons })})`);
 ok(!dry.busy && fileData() === fileBefore,
-  `agent/preview: the dry run writes nothing to the file's data and is not announced as a write (busy: ${dry.busy})`);
+  `agent/preview: the dry run writes nothing to the file’s data and is not announced as a write (busy: ${dry.busy})`);
 
 // #5309 (the owner's decision on #4994, 2026-12-13): `update-components` with no def is an alias of `update-file`. Its
 // dry run gives update-file's data and verdict, writes nothing and is not announced; with a def it is its own check.
 const aliasDry = await agent({}, undefined, 'update-components');
 const ad = aliasDry.result?.result?.data;
 ok(aliasDry.result?.cmd === 'update-components' && !!ad?.updateFile && same(ad, dry.result?.result?.data) && same(aliasDry.result?.result?.verdict, dry.result?.result?.verdict) && !aliasDry.busy && fileData() === fileBefore,
-  `#5309 alias/check: update-components with no def gives update-file's check, data and verdict alike, and writes nothing (${JSON.stringify({ keys: Object.keys(ad ?? {}), hash: [ad?.updateFile?.previewHash, u?.previewHash], groups: ad?.updateFile?.groups, error: aliasDry.result?.error })})`);
+  `#5309 alias/check: update-components with no def gives update-file’s check, data and verdict alike, and writes nothing (${JSON.stringify({ keys: Object.keys(ad ?? {}), hash: [ad?.updateFile?.previewHash, u?.previewHash], groups: ad?.updateFile?.groups, error: aliasDry.result?.error })})`);
 const defDry = await agent({ def: 'skeleton' }, undefined, 'update-components');
 const dd = defDry.result?.result?.data;
 ok(dd?.update?.mode === 'preview' && dd?.updateFile === undefined && same(dd?.update?.sets?.map((x: any) => x.def ?? x.set), ['skeleton']),
@@ -282,7 +282,7 @@ ok(sv?.headline === '✗ update refused' && String(sv?.summary).startsWith(`${NO
   `apply/stale: a confirm with a hash no check gave is refused and told so (#5622), nothing updated (${JSON.stringify({ headline: sv?.headline, summary: sv?.summary, skeleton: stateOf(fStale).skeleton })})`);
 // #6615: refused for its out-of-date check, so the panel is told it was declined, and reads no failed update. Mutation:
 // `declined` dropped from the stale refusal (update-apply.ts) → `#6615 apply/stale declined`.
-ok(panelStale?.declined === true && !('declined' in (sv ?? {})), `#6615 apply/stale declined: the panel's copy of a stale confirm is marked declined, and the agent's is not (${panelStale?.headline}, ${panelStale?.declined})`);
+ok(panelStale?.declined === true && !('declined' in (sv ?? {})), `#6615 apply/stale declined: the panel’s copy of a stale confirm is marked declined, and the agent’s is not (${panelStale?.headline}, ${panelStale?.declined})`);
 // #5309: the alias's confirm is update-file's: the same refusal, word for word, and the same data.
 const aliasStale = await agent({ confirm: true, previewHash: 'not-the-check' }, undefined, 'update-components');
 ok(same(aliasStale.result?.result?.verdict, stale.result?.result?.verdict) && same(Object.keys(aliasStale.result?.result?.data ?? {}).sort(), Object.keys(stale.result?.result?.data ?? {}).sort()),
@@ -299,7 +299,7 @@ ok(typeof u?.previewHash === 'string' && summaryOf(fileMoved).startsWith(`${REFU
   `#5622 file moved: a hash the check gave, past which the file has moved, is refused as changed since the check (${summaryOf(fileMoved).slice(0, 160)})`);
 const otherCheck = await agent({ confirm: true, previewHash: defGiven });
 ok(typeof defGiven === 'string' && defGiven !== u?.previewHash && summaryOf(otherCheck).startsWith(`${NOT_GIVEN_LINE} Built from `),
-  `#5622 another check's hash: update-file refuses the hash update-components gave for one set as not its own (${summaryOf(otherCheck).slice(0, 160)})`);
+  `#5622 another check’s hash: update-file refuses the hash update-components gave for one set as not its own (${summaryOf(otherCheck).slice(0, 160)})`);
 const defNever = await agent({ def: 'skeleton', confirm: true, previewHash: 'not-the-check' }, undefined, 'update-components');
 const tipGiven = (await agent({ def: 'tooltip' }, undefined, 'update-components')).result?.result?.data?.update?.previewHash;
 liveVars.add(GONE);
@@ -315,13 +315,13 @@ const run = await agent({ confirm: true, previewHash: u?.previewHash }, () => {
 });
 const midRun = posted.filter((m) => m?.type === 'refused' || (m?.type === 'component-update-result' && m?.headline === '✗ update refused'));
 ok(midRun.length === 1 && midRun[0].type === 'refused' && midRun[0].code === 'busy' && midRun[0].agent === false && midRun[0].held === 'build-components' && midRun[0].cmd === 'build-components',
-  `hold/panel: a panel Update file run sent while update-file's confirm writes is refused by the write's hold, in the guard's words (${JSON.stringify(midRun.map((m) => ({ type: m.type, code: m.code, agent: m.agent, held: m.held, cmd: m.cmd, headline: m.headline })))})`);
+  `hold/panel: a panel Update file run sent while update-file’s confirm writes is refused by the write’s hold, in the guard’s words (${JSON.stringify(midRun.map((m) => ({ type: m.type, code: m.code, agent: m.agent, held: m.held, cmd: m.cmd, headline: m.headline })))})`);
 const rv = run.result?.result?.verdict;
 const outcomes: any[] = run.result?.result?.data?.update?.outcomes ?? [];
 // skeleton's drawing already matches today's plan (only its ledger entry names an earlier def), so the update finds it
 // up to date and records it so: the verdict says that, in the update's own words.
 ok(run.busy && rv?.headline === '✓ already up to date' && same(outcomes.map((o) => o.def), UPDATES) && String(rv?.summary ?? '').startsWith('skeleton: already up to date.\n'),
-  `apply/runs: a confirm with the check's hash is announced and runs the update over skeleton alone (${JSON.stringify({ busy: run.busy, headline: rv?.headline, outcomes: outcomes.map((o) => o.def), summary: String(rv?.summary ?? '').slice(0, 200), error: run.result?.error })})`);
+  `apply/runs: a confirm with the check’s hash is announced and runs the update over skeleton alone (${JSON.stringify({ busy: run.busy, headline: rv?.headline, outcomes: outcomes.map((o) => o.def), summary: String(rv?.summary ?? '').slice(0, 200), error: run.result?.error })})`);
 const fAfter = await send({ type: 'file-sets-request' }, ['file-sets']);
 ok(same(stateOf(fAfter), { skeleton: 'current', tooltip: 'due', 'focus-ring': 'off', spinner: 'unrecorded' }) && same(fAfter?.queued, ['tag']),
   `apply/after: a fresh read finds skeleton current, tooltip still due, focus-ring off, spinner not checked, tag queued (${JSON.stringify({ state: stateOf(fAfter), queued: fAfter?.queued })})`);
@@ -359,11 +359,11 @@ const kTicks = { ...defaultTicks(catalog, fkf, fk?.queued ?? null), setup: false
 const kScope = checkScopeOf(dueSetsOf(catalog, fkf), kTicks, panelSetsOf(catalog, fkf, fk?.queued ?? null), keptSetsOf(catalog, fkf));
 const kc = await send({ type: 'update-check-request', defs: kScope }, ['update-check']);
 ok(same(k1?.sets?.map((x: any) => x.def), CHOSEN_SCOPE) && same(k1?.updates, CHOSEN_UPDATES) && same(kScope, CHOSEN_PANEL_SCOPE) && k1?.previewHash === kc?.previewHash,
-  `kept/choice: spinner's own overwrite brings it into the check and the update, as the panel's checklist does with that choice, under the panel's hash (${JSON.stringify({ sets: k1?.sets?.map((x: any) => x.def), updates: k1?.updates, panelScope: kScope, hash: [k1?.previewHash, kc?.previewHash] })})`);
+  `kept/choice: spinner's own overwrite brings it into the check and the update, as the panel’s checklist does with that choice, under the panel’s hash (${JSON.stringify({ sets: k1?.sets?.map((x: any) => x.def), updates: k1?.updates, panelScope: kScope, hash: [k1?.previewHash, kc?.previewHash] })})`);
 // #5309: the alias takes update-file's choices at its check too.
 const aliasChosen = await agent({ choices: CHOICE }, undefined, 'update-components');
 ok(same(aliasChosen.result?.result?.data, keptChosen.result?.result?.data) && same(aliasChosen.result?.result?.verdict, keptChosen.result?.result?.verdict),
-  `#5309 alias/choice: update-components with no def and spinner's overwrite checks as update-file does with it (${JSON.stringify({ sets: aliasChosen.result?.result?.data?.updateFile?.sets?.map((x: any) => x.def), updates: aliasChosen.result?.result?.data?.updateFile?.updates, error: aliasChosen.result?.error })})`);
+  `#5309 alias/choice: update-components with no def and spinner’s overwrite checks as update-file does with it (${JSON.stringify({ sets: aliasChosen.result?.result?.data?.updateFile?.sets?.map((x: any) => x.def), updates: aliasChosen.result?.result?.data?.updateFile?.updates, error: aliasChosen.result?.error })})`);
 const keptRun = await agent({ confirm: true, previewHash: k1?.previewHash, choices: CHOICE });
 const kOutcomes: any[] = keptRun.result?.result?.data?.update?.outcomes ?? [];
 ok(keptRun.busy && same(kOutcomes.map((o) => o.def), ['spinner', 'skeleton']),
@@ -387,13 +387,13 @@ const fileRun = await agent({ confirm: true, previewHash: fileCheck.result?.resu
 const outs = (r: any) => (r.result?.result?.data?.update?.outcomes ?? []).map((o: any) => o.def);
 ok(same(ac, fileCheck.result?.result?.data?.updateFile) && aliasRun.busy && aliasRun.result?.ok === true && same(outs(aliasRun), outs(fileRun)) && outs(aliasRun).length > 0
   && aliasRun.result?.result?.verdict?.headline === fileRun.result?.result?.verdict?.headline,
-  `#5309 alias/runs: the alias's confirm is announced and runs update-file's update, outcomes and headline alike (${JSON.stringify({ alias: outs(aliasRun), file: outs(fileRun), headlines: [aliasRun.result?.result?.verdict?.headline, fileRun.result?.result?.verdict?.headline], error: aliasRun.result?.error ?? fileRun.result?.error })})`);
+  `#5309 alias/runs: the alias’s confirm is announced and runs update-file’s update, outcomes and headline alike (${JSON.stringify({ alias: outs(aliasRun), file: outs(fileRun), headlines: [aliasRun.result?.result?.verdict?.headline, fileRun.result?.result?.verdict?.headline], error: aliasRun.result?.error ?? fileRun.result?.error })})`);
 
 // #6134: Figma refuses the read the style-guide tables are listed from. The check says they were left out, and a confirmed run
 // that is otherwise done is a warning, with Figma's words in the cause alone. With style guides kept at None nothing is owed, so
 // nothing is said. (mutations: the catch keeping no error → `check`, `run`; the choice not asked → `None`; the run left ✓ → `run`)
 {
-  const LINE = 'Style guides were left out, because Prism3 couldn’t read the file’s variables and styles. Run update-file again.';
+  const LINE = 'Style guides were left out, because Prism3 couldn’t read the file’s variables and styles. Run Update file again.';
   // The grid styles: only the tables' read asks for them, so the check itself still reads the file.
   const host = shim as unknown as { getLocalGridStylesAsync: () => Promise<unknown> }, read = host.getLocalGridStylesAsync;
   const refuse = async <T>(run: () => Promise<T>): Promise<T> => { host.getLocalGridStylesAsync = async () => { throw new Error('figma-refused-the-read'); }; try { return await run(); } finally { host.getLocalGridStylesAsync = read; } };
@@ -409,7 +409,7 @@ ok(same(ac, fileCheck.result?.result?.data?.updateFile) && aliasRun.busy && alia
   const run = await refuse(() => agent({ confirm: true, previewHash: check.result?.result?.data?.updateFile?.previewHash, choices: CHOICE }));
   ok(outs(run).join() === 'spinner' && said(run).includes(LINE) && String(verdict(run).headline).startsWith('⚠') && verdict(run).ok === false && verdict(run).completed === true, `#6134 run: a run that updated its sets is a warning that says it (${JSON.stringify(verdict(run)).slice(0, 700)})`);
   const last = (await agent({ limit: 1 }, undefined, 'activity')).result?.result?.data?.runs?.[0];
-  ok(JSON.stringify(last?.causes ?? []).includes('figma-refused') && !String(last?.summary).includes('figma-refused'), `#6134 cause: Figma's own words are in the run's cause alone (${JSON.stringify(last?.causes)})`);
+  ok(JSON.stringify(last?.causes ?? []).includes('figma-refused') && !String(last?.summary).includes('figma-refused'), `#6134 cause: Figma’s own words are in the run’s cause alone (${JSON.stringify(last?.causes)})`);
   writeDocSettings(root as never, { ...noUsage, styleGuide: { choice: 'none' } } as never);
   holdSpinner();
   const none = await refuse(() => agent({ choices: CHOICE }));
@@ -448,9 +448,9 @@ const rows = async (name: string, input: BrandInput, theme: string | null, want:
   const r = await agent({});
   const g0 = r.result?.result?.data?.updateFile?.groups;
   ok(sameRows(panel, { ...want, theme: theme !== null }) && sameRows(g0, { ...want, theme }),
-    `#5402 rows/${name}: the panel's Queue and update-file list the same rows, the ones typed here (${JSON.stringify({ panel, agent: g0 ?? r.result?.error })})`);
+    `#5402 rows/${name}: the panel’s Queue and update-file list the same rows, the ones typed here (${JSON.stringify({ panel, agent: g0 ?? r.result?.error })})`);
   const said = String(r.result?.result?.verdict?.summary ?? '').split('\n').find((x) => x.startsWith('Also in the Queue'))?.replace(/ Built from .*$/, '') ?? null;
-  ok(!!g0 && said === line, `#5402 rows/${name}: the check names the rows it doesn't run (${said})`);
+  ok(!!g0 && said === line, `#5402 rows/${name}: the check names the rows it doesn’t run (${said})`);
 };
 // The reference an agent reads names every row the check answers with. (mutation: a row's name dropped from `update-file`'s
 // description → `rows/documented`)

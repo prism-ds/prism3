@@ -64,7 +64,7 @@ ok(P.addPin('primary') === false && P.pinsOf('primary').length === 3, 'a fourth 
 // The engine agrees: a hand-written fourth is refused by the engine itself, in its words (read from lastError, not from PIN_CAP).
 store.brandState.primaryPins = [...P.pinsOf('primary'), { ...P.pinsOf('primary')[0]! }];
 store.rebuild();
-ok(/at most 3 beside its base/.test(store.lastError ?? ''), `the engine's own refusal of a fourth says at most 3 (${store.lastError})`);
+ok(/at most 3\. Remove 1/.test(store.lastError ?? ''), `the engine's own refusal of a fourth says at most 3 (${store.lastError})`);
 
 console.log('\n4. a refusal: a pin the engine cannot place goes back, and the engine says why');
 load();

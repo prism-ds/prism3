@@ -250,7 +250,7 @@ export const stateLine = (text: string, kind: 'hint' | 'warn' = 'hint'): HTMLEle
 };
 /** #6062: under a control whose value a word in the brand file set, in the Auto line's form. The words have no control of
  *  their own (#6715), so the line says to pick on this one. DRAFT wording. */
-export const PERSONALITY_SOURCE = (word: string): string => `Auto · from the word “${word}” in the brand file. Pick another value to change it.`;
+export const PERSONALITY_SOURCE = (word: string): string => `Automatic · from the word “${word}” in the brand file. Pick another value to change it.`;
 /** Where lever `key`'s value comes from while a personality word sets it; null once the brand sets it. */
 export const personalityLine = (key: string): HTMLElement | null => {
   const { word } = leverInUse(key);

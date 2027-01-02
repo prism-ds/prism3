@@ -17,7 +17,7 @@ One option in a segmented control: a cell as tall as a button, holding the optio
 
 ## Anatomy
 
-Shown on the default member: selection `unselected`, size `medium`.
+Shown on the default variant: selection `unselected`, size `medium`.
 
 1. **Container** — The option cell, as tall as a button and the whole of the pointer target. It paints nothing: the indicator inside it carries the selection. Inside a segmented control it takes an equal share of the track.
 2. **Indicator** — The indicator, inset 4px inside the cell and as wide as the cell allows. Selected, it is a flat pill, one step lighter than the track in light and dark, with no border or shadow, and it does not change at hover or press; unselected, it is clear at rest and takes a light neutral wash over the track at hover and press.
@@ -117,7 +117,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 30 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 30 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -125,14 +125,14 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/indicator` | frame | every member |
-| `container/indicator/content` | frame | every member |
-| `container/indicator/content/leadingVisual` | swap | every member |
-| `container/indicator/content/labelBox` | frame | every member |
-| `container/indicator/content/labelBox/reserve` | frame | every member |
-| `container/indicator/content/labelBox/reserve/labelReserve` | text | every member |
-| `container/indicator/content/labelBox/label` | text | every member |
+| `container` | frame | every variant |
+| `container/indicator` | frame | every variant |
+| `container/indicator/content` | frame | every variant |
+| `container/indicator/content/leadingVisual` | swap | every variant |
+| `container/indicator/content/labelBox` | frame | every variant |
+| `container/indicator/content/labelBox/reserve` | frame | every variant |
+| `container/indicator/content/labelBox/reserve/labelReserve` | text | every variant |
+| `container/indicator/content/labelBox/label` | text | every variant |
 | `container/indicator/focusRing` | instance | state=focus-visible |
 
 ### Spacing and size
@@ -175,7 +175,7 @@ Keyed by `size`.
 
 Keyed by `size`, `selection`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium, selection=unselected | `container/indicator/content/labelBox/reserve/labelReserve` | `type.label.md.emphasis` |
 | size=medium, selection=unselected | `container/indicator/content/labelBox/label` | `type.label.md.default` |

@@ -26,7 +26,7 @@ const adding: Flow = {
   edit: dim,
   ready: async (r) => { await nav(r, 'Components'); await r.panel.locator('[aria-label="Add Spinner to file"]').first().click(); await openUpdates(r); },
   situations: shared(add, {
-    run: { title: /^Sets added$/, history: 'Done', rows: { Spinner: 'Added' }, due: [] }, closedDue: [], other: 'badge', otherMark: 'badge',
+    run: { title: /^Components added$/, history: 'Done', rows: { Spinner: 'Added' }, due: [] }, closedDue: [], other: 'badge', otherMark: 'badge',
     refused: { history: undefined, also: [['2: History calls it a refusal', (o) => /\| Refused \|/.test(o.history), '#7208'], ['2: and the drawer calls it no failure', (o) => !/Stopped at|\| Failed/.test(o.drawer), '#7208']] },
   }),
   cannot: { 'stop-theme': NO_THEME, 'stop-check': 'an add has no check before it writes', 'stop-between': 'an add is one step, and no Stop is offered on the last (#6714)', 'stop-last': 'no Stop is offered on the last step (#6714)', waits: 'a set being added has no record to wait on', unreadable: 'a set being added is not in the file to read', 'not-ticked': 'unticked, it is not queued, and there is nothing to press' },

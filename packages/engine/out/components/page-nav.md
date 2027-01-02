@@ -17,7 +17,7 @@ A navigation between two to six related pages, such as Log in and Create account
 
 ## Anatomy
 
-Shown on the default member: orientation `horizontal`.
+Shown on the default variant: orientation `horizontal`.
 
 1. **Container** — The navigation: a row that hugs its items, with no padding, no fill and no baseline.
 2. **Items** — The pages: a native slot holding horizontal Nav items in a row, three by default, the first the current page.
@@ -114,7 +114,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 1 member. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 1 variant. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -122,19 +122,19 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/items` | slot | every member |
-| `container/items/item1` | instance | every member |
-| `container/items/item2` | instance | every member |
-| `container/items/item3` | instance | every member |
+| `container` | frame | every variant |
+| `container/items` | slot | every variant |
+| `container/items/item1` | instance | every variant |
+| `container/items/item2` | instance | every variant |
+| `container/items/item3` | instance | every variant |
 
 ### Spacing and size
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |

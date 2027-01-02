@@ -56,7 +56,7 @@ export const FLOOR_COPY = {
   // #5185 (approved by the owner, 2026-12-09): the line counted the colors as if they were every text and icon color, and
   // the next line named too few of the rest (field borders, button borders, the focus ring), when every border but the
   // disabled one (in the Disabled group above) is measured on a page background.
-  line: (n: number): string => `The background the ${n} colors below are checked against. A step further from the page moves them too. Auto is the second page background.`,
+  line: (n: number): string => `The background the ${n} colors below are checked against. A step further from the page moves them too. Automatic is the second page background.`,
   group: (label: string, n: number): string => `${label} (${n})`,
   /** What the floor does not check, by the grounds the engine measures it on (`test-fills-input.ts` §12 holds it to
    *  every brand mode). `subtle`: the mode has subtle inks (`text|icon.<status>-subtle`), which are opt-in. Approved by the

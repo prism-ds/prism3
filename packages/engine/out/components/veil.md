@@ -17,7 +17,7 @@ A designer-selectable wash placed over a photograph or video so text set on top 
 
 ## Anatomy
 
-Shown on the default member: value `dark`, intensity `medium`, direction `full`.
+Shown on the default variant: value `dark`, intensity `medium`, direction `full`.
 
 1. **Wash** — The wash itself: one box, one fill, no children. Full-bleed in use — it stretches to cover the image behind it — so its standalone size is nominal and a designer resizes it. It carries no border and no radius, because a wash has no edge of its own; it covers the media edge to edge. At a directional member the fill is a two-stop linear gradient, the chosen intensity at the named edge fading to clear at the opposite one.
 
@@ -87,7 +87,7 @@ The veil holds no copy. Where its variants surface in a UI, name the polarity an
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 30 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 30 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -95,15 +95,15 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `wash` | frame | every member |
+| `wash` | frame | every variant |
 
 ### Spacing and size
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |

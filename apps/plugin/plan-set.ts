@@ -41,6 +41,7 @@ export const setInDocs = (host: DocsHost, page: Any, id: string, brand: BrandInp
   const styles = new Map(host.styles.map((s) => [s.name.split('/').slice(1).join('/'), s])), all = new Map(host.styles.map((s) => [s.name, s]));
   const alias = (v: Any): Any => ({ type: 'VARIABLE_ALIAS', id: v.id });
   const paint = (tail: string | undefined): Any[] => { const v = tail ? tails.get(tail) : undefined; return v ? [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 0, g: 0, b: 0 }, boundVariables: { color: alias(v) } }] : []; };
+  const gradient = (g: Any): Any[] => [{ type: 'GRADIENT_LINEAR', visible: true, opacity: 1, blendMode: 'NORMAL', gradientTransform: g.gradientTransform, gradientStops: g.stops.map((s: Any) => ({ position: s.position, color: { r: 0, g: 0, b: 0, a: 1 }, boundVariables: { color: alias(tails.get(s.variable)) } })) }];
   const literal = (hex: string | undefined): Any[] => { const m = /^#(..)(..)(..)$/.exec(hex ?? ''); return m ? [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: parseInt(m[1], 16) / 255, g: parseInt(m[2], 16) / 255, b: parseInt(m[3], 16) / 255 } }] : []; };
   const make = (p: Any, type: string, parent: Any, ink?: string): Any => {
     const n = host.node(type), o = n._own;
@@ -62,7 +63,7 @@ export const setInDocs = (host: DocsHost, page: Any, id: string, brand: BrandInp
       if (s) Object.assign(o, { textStyleId: s.id, fontName: { ...s.fontName }, fontSize: s.fontSize, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing, boundVariables: { ...bound, ...s.boundVariables } });
       Object.assign(o, { characters: p.characters ?? p.textDefault ?? '', textAutoResize: 'WIDTH_AND_HEIGHT' });
     }
-    o.fills = p.literalPaints?.fills ? literal(p.literalPaints.fills[0]) : p.type === 'GLYPH' ? [] : paint(p.paints?.fills ?? (type === 'TEXT' ? ink : undefined));
+    o.fills = p.gradientFill ? gradient(p.gradientFill) : p.literalPaints?.fills ? literal(p.literalPaints.fills[0]) : p.type === 'GLYPH' ? [] : paint(p.paints?.fills ?? (type === 'TEXT' ? ink : undefined));
     // A border that only holds its space draws nothing (#5434 B).
     o.strokes = p.paints?.strokes?.endsWith('/transparent') ? [] : p.literalPaints?.strokes ? literal(p.literalPaints.strokes) : paint(p.paints?.strokes);
     if (o.strokes.length && o.strokeWeight === undefined) o.strokeWeight = 1;

@@ -306,12 +306,12 @@ ok(typeof ledger().badge?.def === 'string', `ledger/build: the build records the
 // file's root shared plugin data, by the id of the set it drew; Export manifest posts that record back to download.
 const manifest = (): { sets?: { def: string; id: string; key?: string | null; properties: { type: string }[] }[] } | null => { try { return JSON.parse(sharedData.get('prism3:componentManifest') ?? 'null'); } catch { return null; } };
 const mBuilt = manifest()?.sets?.find((s) => s.def === 'badge');
-ok(!!mBuilt && mBuilt.id === set?.id && mBuilt.properties.some((p) => p.type === 'VARIANT'), `#4469 manifest/build: the build lists Badge in the file's manifest, by the id of the set it drew (${JSON.stringify(mBuilt && { id: mBuilt.id, set: set?.id })})`);
+ok(!!mBuilt && mBuilt.id === set?.id && mBuilt.properties.some((p) => p.type === 'VARIANT'), `#4469 manifest/build: the build lists Badge in the file’s manifest, by the id of the set it drew (${JSON.stringify(mBuilt && { id: mBuilt.id, set: set?.id })})`);
 // Owner decision Q2 A: each entry carries the set's component key, read off the host. Badge is not published, so the
 // entry says so with `key: null`, the field present: never left out, never a key the host did not give.
 ok(!!mBuilt && Object.prototype.hasOwnProperty.call(mBuilt, 'key') && mBuilt.key === null, `#4469 manifest/key unpublished: the build lists unpublished Badge with key null (${JSON.stringify(mBuilt && { key: mBuilt.key })})`);
 const exported = (await ask({ type: 'manifest-export' }, 'component-manifest'))[0];
-ok(typeof exported?.text === 'string' && JSON.parse(exported.text).sets?.some((s: { def: string }) => s.def === 'badge'), `#4469 manifest/export: Export manifest posts the file's record back (${String(exported?.text).slice(0, 60)})`);
+ok(typeof exported?.text === 'string' && JSON.parse(exported.text).sets?.some((s: { def: string }) => s.def === 'badge'), `#4469 manifest/export: Export manifest posts the file’s record back (${String(exported?.text).slice(0, 60)})`);
 // #4808: Reset's read through the real `main.ts`: `saved-input-request` posts back the brand the file holds now, as the
 // last Apply stored it. The brand is written into the file here, at compact density, so the answer must be read from the
 // file at the time of the ask. The file's own brand key is put back after. Mutation that fails here by name: the
@@ -322,7 +322,7 @@ ok(typeof exported?.text === 'string' && JSON.parse(exported.text).sets?.some((s
   sharedData.set('prism3:brandInput', serializeBrandInput(appliedLater));
   const got = (await ask({ type: 'saved-input-request' }, 'saved-input'))[0];
   ok(got?.input?.density === 'compact' && got?.input?.id === brandA.id && got?.error === undefined,
-    `#4808 saved-input/main: Reset's read answers with the brand the file holds now (${JSON.stringify(got && { id: got.input?.id, density: got.input?.density, error: got.error })})`);
+    `#4808 saved-input/main: Reset’s read answers with the brand the file holds now (${JSON.stringify(got && { id: got.input?.id, density: got.input?.density, error: got.error })})`);
   if (before === undefined) sharedData.delete('prism3:brandInput'); else sharedData.set('prism3:brandInput', before);
 }
 ok(sharedData.get('prism3:addQueue.badge') === '', `queue/build: the build that lands Badge whole clears its add-queue key, where the ledger records it (${JSON.stringify(sharedData.get('prism3:addQueue.badge'))})`);
@@ -340,14 +340,14 @@ ok(fs2?.due?.badge?.state === 'due' && fs2?.due?.badge?.reason === 'definition',
 // `test-as-built-ledger.ts` (`format due/no format`). With the panels off, no credit.
 {
   const built = fs1Entry;
-  ok(built?.panel === PANEL_FORMAT, `format due/build: the build records Badge's entry with today's panel format (${JSON.stringify(built?.panel)})`);
+  ok(built?.panel === PANEL_FORMAT, `format due/build: the build records Badge’s entry with today’s panel format (${JSON.stringify(built?.panel)})`);
   const { panel: _drop, ...older } = built as Record<string, unknown>;
   sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: older } }));
   const fsP = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
   const fdP = (await ask({ type: 'due-request', seq: 3205 }, 'file-due'))[0];
   ok(JSON.stringify(fsP?.due?.badge) === '{"state":"current"}' && JSON.stringify(fdP?.due?.badge) === '{"state":"current"}'
     && (fsP?.unpaneled ?? []).includes('badge') && (fdP?.unpaneled ?? []).includes('badge'),
-    `format due/main: an entry with no panel format, its set with no panel, reads current and is listed for a panel, in file-sets and the badge's recount (${JSON.stringify({ read: fsP?.due?.badge, recount: fdP?.due?.badge, readList: fsP?.unpaneled, recountList: fdP?.unpaneled })})`);
+    `format due/main: an entry with no panel format, its set with no panel, reads current and is listed for a panel, in file-sets and the badge’s recount (${JSON.stringify({ read: fsP?.due?.badge, recount: fdP?.due?.badge, readList: fsP?.unpaneled, recountList: fdP?.unpaneled })})`);
   panelsOff();
   const fsOff = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
   panelsOn();
@@ -356,7 +356,7 @@ ok(fs2?.due?.badge?.state === 'due' && fs2?.due?.badge?.reason === 'definition',
 }
 const hands = await ask({ type: 'hand-edits-request' }, 'hand-edits', (m) => m.done === true);
 const hb = hands.find((m) => m.def === 'badge');
-ok(!!hb && hb.members > 0 && hb.edited === 0 && hands.some((m) => m.done === true), `hand-edits: the background pass reads Badge's members, none edited by hand, then ends (${JSON.stringify(hands)})`);
+ok(!!hb && hb.members > 0 && hb.edited === 0 && hands.some((m) => m.done === true), `hand-edits: the background pass reads Badge’s members, none edited by hand, then ends (${JSON.stringify(hands)})`);
 const chk = (await ask({ type: 'update-check-request', defs: ['badge'] }, 'update-check'))[0];
 const cb = chk?.sets?.find((c: any) => c.def === 'badge');
 ok(!!cb && typeof chk.previewHash === 'string' && chk.previewHash.length > 0 && cb.members > 0 && typeof cb.hash === 'string',
@@ -375,7 +375,7 @@ const NO_LABEL = 'No canvas labels drawn: this file has no _Label component. Run
 const NO_PANEL = 'No usage sheets drawn: this file has no File Components page. Run Set up file, then build again';
 ok(!!first && (first.lines as string[]).includes(NO_LABEL) && String(first.summary).includes(NO_LABEL)
   && (first.lines as string[]).includes(NO_PANEL) && String(first.summary).includes(NO_PANEL),
-  `templates/build verdict: the build's component-result carries the missing-template line (${JSON.stringify(first?.lines)})`);
+  `templates/build verdict: the build’s component-result carries the missing-template line (${JSON.stringify(first?.lines)})`);
 // #3309: the agent link's read-only `activity`, over the bridge (the panel's `agent-command`), names Badge as built with
 // problems, with the one reason its verdict's `ok` read: the missing template. Literal. The panel's own build is a run
 // `by: panel`, and reading it wrote nothing to the file. (mutation: `annotate` never called from `buildComponents` →
@@ -388,7 +388,7 @@ ok(!!first && (first.lines as string[]).includes(NO_LABEL) && String(first.summa
   const runs = (res?.result?.data?.runs ?? []) as any[];
   const badgeRun = runs.find((r) => r.verdict?.type === 'component-result');
   ok(res?.ok === true && res?.result?.verdict === null && badgeRun?.by === 'panel' && badgeRun?.op === 'components' && badgeRun?.cmd === null && badgeRun?.headline === first?.headline,
-    `activity/run: the panel's Badge build is a components run by the panel, with its headline (${JSON.stringify(badgeRun ? { by: badgeRun.by, op: badgeRun.op, headline: badgeRun.headline } : res?.error ?? null)})`);
+    `activity/run: the panel’s Badge build is a components run by the panel, with its headline (${JSON.stringify(badgeRun ? { by: badgeRun.by, op: badgeRun.op, headline: badgeRun.headline } : res?.error ?? null)})`);
   ok(JSON.stringify(badgeRun?.problems) === JSON.stringify([{ set: 'badge', reasons: [NO_LABEL] }]),
     `activity/problems: Badge is listed with the missing template as its one reason (${JSON.stringify(badgeRun?.problems)})`);
   ok(JSON.stringify([...pluginData, ...sharedData].filter(([k]) => !k.startsWith('prism3agent'))) === before,
@@ -418,27 +418,27 @@ const fsBefore = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 sharedData.delete('prism3:componentManifest');
 const check = await runAction((sink) => ACTIONS.updateComponents('badge', null, undefined, undefined, sink as never));
 const hash = (check.data.find((d) => (d.update as { mode?: string })?.mode === 'preview')?.update as { previewHash?: string })?.previewHash;
-ok(typeof hash === 'string', `fixture: the Update's check finds Badge and returns its hash (${hash})`);
+ok(typeof hash === 'string', `fixture: the Update’s check finds Badge and returns its hash (${hash})`);
 const applied = (await runAction((sink) => ACTIONS.updateComponents('badge', hash ?? null, undefined, undefined, sink as never))).posts
   .find((m) => m?.type === 'component-update-result');
 const NO_LABEL_UPDATE = 'No canvas labels drawn: this file has no _Label component. Run Set up file, then run Update file again';
 const NO_PANEL_UPDATE = 'No usage sheets drawn: this file has no File Components page. Run Set up file, then run Update file again';
 ok(!!applied && String(applied.summary).includes(NO_LABEL_UPDATE) && (applied.lines as string[]).some((l) => l.startsWith(NO_LABEL_UPDATE))
   && String(applied.summary).includes(NO_PANEL_UPDATE) && (applied.lines as string[]).some((l) => l.startsWith(NO_PANEL_UPDATE)),
-  `templates/update verdict: the Update's component-update-result summary carries the missing-template line (${JSON.stringify(applied?.summary)})`);
+  `templates/update verdict: the Update’s component-update-result summary carries the missing-template line (${JSON.stringify(applied?.summary)})`);
 // #2909 Q2909.8 A: the scoped check's hash is the agent check's own, for the same sets, so the panel's update can echo it.
-ok(chk?.previewHash === hash, `update-check: the panel's scoped check hashes as the agent's check of the same set (${chk?.previewHash} vs ${hash})`);
+ok(chk?.previewHash === hash, `update-check: the panel’s scoped check hashes as the agent’s check of the same set (${chk?.previewHash} vs ${hash})`);
 // The apply records the set it acted on, so the ledger reads it current again.
 const fs3 = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 const mUpdated = manifest()?.sets?.find((s) => s.def === 'badge');
-ok(!!mUpdated && mUpdated.id === set?.id, `#4469 manifest/update: the Update lists the set it read in the file's manifest, by its id (${JSON.stringify(mUpdated && mUpdated.id)})`);
+ok(!!mUpdated && mUpdated.id === set?.id, `#4469 manifest/update: the Update lists the set it read in the file’s manifest, by its id (${JSON.stringify(mUpdated && mUpdated.id)})`);
 ok(fs3?.due?.badge?.state === 'current' && ledger().badge?.def !== 'another-def', `ledger/update: the update records the set it acted on, current again (${JSON.stringify(fs3?.due)})`);
 // #3349 review: an update over a lead set whose entry has no panel format records today's, so the set reads current, not
 // due for its panel on every read after. This file has no File Components page, so no panel is drawn: the record does not wait on
 // the draw. Mutation: `main.ts`'s apply record giving `panel: undefined` → `format due/recorded by main`. #4809: before
 // the update, Badge (no panel) reads current and is listed for a panel, not due for one.
 ok(JSON.stringify(fsBefore?.due?.badge) === '{"state":"current"}' && (fsBefore?.unpaneled ?? []).includes('badge') && (ledger().badge as { panel?: number })?.panel === PANEL_FORMAT && JSON.stringify(fs3?.due?.badge) === '{"state":"current"}',
-  `format due/recorded by main: an update over Badge's entry with no panel format records format ${PANEL_FORMAT}, and file-sets reads it current (${JSON.stringify(fsBefore?.due?.badge)} → ${JSON.stringify(fs3?.due?.badge)}, panel ${JSON.stringify((ledger().badge as { panel?: number })?.panel)})`);
+  `format due/recorded by main: an update over Badge’s entry with no panel format records format ${PANEL_FORMAT}, and file-sets reads it current (${JSON.stringify(fsBefore?.due?.badge)} → ${JSON.stringify(fs3?.due?.badge)}, panel ${JSON.stringify((ledger().badge as { panel?: number })?.panel)})`);
 
 // 1a'. #3082 Q811 A, through the real `main.ts`: an entry from an older engine whose plans print as they do now reads
 //      current, and the read writes nothing; an entry whose print differs reads due for the engine, naming the part and
@@ -446,7 +446,7 @@ ok(JSON.stringify(fsBefore?.due?.badge) === '{"state":"current"}' && (fsBefore?.
 //      are planted from the one the update just recorded; the expected states and the moved part are literals.
 const asRecorded = ledger().badge as { def: string; rev: number; engine: string; print?: { plan: string; parts: Record<string, string>; set: string } };
 ok(!!asRecorded?.print && /^[0-9a-f]{16}$/.test(asRecorded.print.plan) && Object.keys(asRecorded.print.parts).length > 0,
-  `ledger/print: after the update, the set's entry carries the print of the plans it laid (its own record, else the quiet re-record after it) (${JSON.stringify(asRecorded?.print)?.slice(0, 120)})`);
+  `ledger/print: after the update, the set’s entry carries the print of the plans it laid (its own record, else the quiet re-record after it) (${JSON.stringify(asRecorded?.print)?.slice(0, 120)})`);
 const OLD = '0.0.0-before';
 sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...asRecorded, engine: OLD } } }));
 const fsQ = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
@@ -470,16 +470,16 @@ ok(mPub?.find((s) => s.def === 'badge')?.key === badgeKey && /^K:\d+$/.test(badg
   `#4469 manifest/key published: the next write lists published Badge by the key the host gives, and unpublished Divider with null (${JSON.stringify(mPub?.map((s) => [s.def, s.key]))})`);
 (shim.publish as (n: unknown, s: string) => void)(set, 'UNPUBLISHED');
 ok(ledger().badge?.engine !== OLD && ledger().badge?.print?.plan === asRecorded.print!.plan,
-  `q811/restamp: the next write records the quiet set under today's engine, its print kept (${JSON.stringify({ engine: ledger().badge?.engine, plan: ledger().badge?.print?.plan })})`);
+  `q811/restamp: the next write records the quiet set under today’s engine, its print kept (${JSON.stringify({ engine: ledger().badge?.engine, plan: ledger().badge?.print?.plan })})`);
 // An entry from before Q811 A (no print) under TODAY's engine reads current, and the next write gives it its print.
 const { print: _q, ...printless } = asRecorded;
 sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: printless } }));
 const fsT = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(JSON.stringify(fsT?.due?.badge) === JSON.stringify({ state: 'current' }) && !ledger().badge?.print,
-  `q811/migrate: a print-less entry under today's engine reads current, and the read records nothing (${JSON.stringify({ due: fsT?.due?.badge, print: !!ledger().badge?.print })})`);
+  `q811/migrate: a print-less entry under today’s engine reads current, and the read records nothing (${JSON.stringify({ due: fsT?.due?.badge, print: !!ledger().badge?.print })})`);
 await runAction((sink) => ACTIONS.buildComponents('divider', sink as never));
 ok(ledger().badge?.engine === asRecorded.engine && ledger().badge?.print?.plan === asRecorded.print!.plan,
-  `q811/migrate: the next write gives a print-less entry under today's engine its print (${JSON.stringify({ engine: ledger().badge?.engine, plan: ledger().badge?.print?.plan ?? null })})`);
+  `q811/migrate: the next write gives a print-less entry under today’s engine its print (${JSON.stringify({ engine: ledger().badge?.engine, plan: ledger().badge?.print?.plan ?? null })})`);
 // #3101: an entry recorded under revision 42. Revision 56 (#3527) names Badge (`executor-reach.json`), so under the
 // record as committed Badge is due for the executor. Under the same record with Badge left out of every entry since 42,
 // no revision since redrew it: Badge reads current, the read records nothing, and the next write records it under
@@ -498,12 +498,12 @@ ok(JSON.stringify(fsR?.due?.badge) === JSON.stringify({ state: 'current' }) && l
   `reach/load: recorded under 42, with no revision since naming Badge, it reads current and the read records nothing (${JSON.stringify({ due: fsR?.due?.badge, rev: ledger().badge?.rev })})`);
 await runAction((sink) => ACTIONS.buildComponents('divider', sink as never));
 ok(ledger().badge?.rev === asRecorded.rev && ledger().badge?.print?.plan === asRecorded.print!.plan,
-  `reach/restamp: the next write records it under today's revision, its print kept (${JSON.stringify({ rev: ledger().badge?.rev, plan: ledger().badge?.print?.plan })})`);
+  `reach/restamp: the next write records it under today’s revision, its print kept (${JSON.stringify({ rev: ledger().badge?.rev, plan: ledger().badge?.print?.plan })})`);
 (EXECUTOR_REACH as { reach: typeof committedReach }).reach = committedReach;
 sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...asRecorded, rev: EXECUTOR_REACH.floor - 1 } } }));
 const fsF = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(JSON.stringify(fsF?.due?.badge) === JSON.stringify({ state: 'due', reason: 'executor' }),
-  `reach/floor: recorded below the record's floor, Badge is due for the executor (${JSON.stringify(fsF?.due?.badge)})`);
+  `reach/floor: recorded below the record’s floor, Badge is due for the executor (${JSON.stringify(fsF?.due?.badge)})`);
 sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: asRecorded } }));
 // #3090 finding 1: an entry from before Q811 A (no print) under an older engine. It reads due for the engine, naming
 // nothing, never "not checked yet"; a write does not record it quietly, nor does the check; the update's apply does,
@@ -519,23 +519,23 @@ const hashP = (chkP.data.find((d) => (d.update as { mode?: string })?.mode === '
 await runAction((sink) => ACTIONS.updateComponents('badge', hashP ?? null, undefined, undefined, sink as never));
 const healed = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(ledger().badge?.engine !== OLD && ledger().badge?.print?.plan === asRecorded.print!.plan && JSON.stringify(healed?.due?.badge) === JSON.stringify({ state: 'current' }),
-  `q811/unprinted: after a check and the update, the set is recorded under today's engine with its print, and reads current (${JSON.stringify({ entry: ledger().badge, due: healed?.due?.badge })})`);
+  `q811/unprinted: after a check and the update, the set is recorded under today’s engine with its print, and reads current (${JSON.stringify({ entry: ledger().badge, due: healed?.due?.badge })})`);
 
 // 1c. Q284.3 A: a run that skipped furniture for a missing template is a WARNING, the state every partial result takes:
 //     `ok: false` and a `⚠` headline, never `✓`. The build still made its set, so it stays `completed`.
 ok(!!first && first.ok === false && first.completed === true && String(first.headline).startsWith('⚠'),
-  `templates/build warns: no _Label makes the build's verdict ⚠, ok false, completed (ok ${first?.ok}, "${first?.headline}")`);
+  `templates/build warns: no _Label makes the build’s verdict ⚠, ok false, completed (ok ${first?.ok}, "${first?.headline}")`);
 ok(!!applied && applied.ok === false && String(applied.headline).startsWith('⚠'),
-  `templates/update warns: no _Label makes the Update's verdict ⚠, ok false (ok ${applied?.ok}, "${applied?.headline}")`);
+  `templates/update warns: no _Label makes the Update’s verdict ⚠, ok false (ok ${applied?.ok}, "${applied?.headline}")`);
 // #3326 PR 1 (Q3326.1 A): the posted verdicts name the warning's cause as data, Badge with the template line for it as
 // its reason, so the drawer never finds it by position (the owner's run showed a per-set line as the reason). Literal.
 const causeOf = (m: Record<string, any> | undefined) => JSON.stringify(m?.causes);
 // #3467 (Q2 A): the missing File Components page is the run's note beside it, never Badge's problem.
 const noteOf = (line: string) => { const at = line.indexOf('. '); return { kind: 'note', subject: null, what: `${line.slice(0, at)}.`, reasons: [`${line.slice(at + 2)}.`] }; };
 ok(causeOf(first) === JSON.stringify([noteOf(NO_PANEL), { kind: 'warn', subject: 'badge', what: 'built with problems', reasons: [`${NO_LABEL}.`] }]),
-  `causes/build: the build's verdict names Badge as built with problems, the template line its reason, and the usage panels as a note (${causeOf(first)})`);
+  `causes/build: the build’s verdict names Badge as built with problems, the template line its reason, and the usage panels as a note (${causeOf(first)})`);
 ok(causeOf(applied) === JSON.stringify([noteOf(NO_PANEL_UPDATE), { kind: 'warn', subject: 'badge', what: 'updated with problems', reasons: [`${NO_LABEL_UPDATE}.`] }]),
-  `causes/update: the Update's verdict names Badge as updated with problems, the template line its reason, and the usage panels as a note (${causeOf(applied)})`);
+  `causes/update: the Update’s verdict names Badge as updated with problems, the template line its reason, and the usage panels as a note (${causeOf(applied)})`);
 // Then Set up file's own template builder makes them, as the line asks, and the same build and Update read ✓ again.
 const { ensureFurnitureTemplates } = await import('./src/furniture-templates');
 const componentsPage = mkPage(false);
@@ -543,7 +543,7 @@ componentsPage.name = 'Templates';
 // Figma's `createComponent`, as the shim makes a component: a frame made one.
 const templatesApi = { ...shim, createComponent: () => shim.createComponentFromNode(shim.createFrame()) };
 const made = await ensureFurnitureTemplates(templatesApi as never, componentsPage as never);
-ok(made.built.includes('_Label'), `fixture: Set up file's template builder makes _Label in this host (${JSON.stringify(made)})`);
+ok(made.built.includes('_Label'), `fixture: Set up file’s template builder makes _Label in this host (${JSON.stringify(made)})`);
 // #3467 (Q2 A): with `_Label` and the backdrops in the file and only the File Components page missing, the build and the Update stay
 // `ok` and ✓, and say so as their one note. Literals.
 {
@@ -572,7 +572,7 @@ ok(!!withTemplates && withTemplates.ok === true && String(withTemplates.headline
   const spot = (m: any): string => `${m.x},${m.y}`, two = (set!.children as any[]).slice(0, 2), stood = two.map(spot);
   two.forEach((m, i) => { m.x = 3000 + i * 400; m.y = 77; });
   const back = await build('badge'), again = await build('badge');
-  ok(JSON.stringify(two.map(spot)) === JSON.stringify(stood) && /already there, 2 moved\), axes/.test(String(back?.lines?.[0])), `#7107 rearranged/said: ${back?.lines?.[0]}`);
+  ok(JSON.stringify(two.map(spot)) === JSON.stringify(stood) && /already there, 2 moved\), properties:/.test(String(back?.lines?.[0])), `#7107 rearranged/said: ${back?.lines?.[0]}`);
   ok(!/moved/.test(String(again?.lines?.[0])), `#7107 rearranged/not said again: ${again?.lines?.[0]}`);
 }
 // #846: the build drew the usage sheets under the set, through `main.ts`'s own wiring.
@@ -597,7 +597,7 @@ const spotX = Number(set?.x ?? 0);
 (livePanel()[0] as any).x = spotX + 50;
 const check3 = await runAction((sink) => ACTIONS.updateComponents('badge', null, undefined, undefined, sink as never));
 const pre3 = check3.data.find((d) => (d.update as { mode?: string })?.mode === 'preview')?.update as { previewHash?: string; sets?: { furniture?: { panels?: number } }[] } | undefined;
-ok(pre3?.sets?.[0]?.furniture?.panels === 1, `panel/update due: the Update's dry run lists the moved usage panel as 1 to draw (${JSON.stringify(pre3?.sets?.[0]?.furniture)})`);
+ok(pre3?.sets?.[0]?.furniture?.panels === 1, `panel/update due: the Update’s dry run lists the moved usage panel as 1 to draw (${JSON.stringify(pre3?.sets?.[0]?.furniture)})`);
 await runAction((sink) => ACTIONS.updateComponents('badge', pre3?.previewHash ?? null, undefined, undefined, sink as never));
 ok(livePanel().length === 1 && Number((livePanel()[0] as any).x) === spotX, `panel/update drawn: the Update redraws it on its spot, ${spotX} (${livePanel().map((c) => (c as any).x).join(', ')})`);
 ok(!specPanels().length, `specs/never on update: the Update that redrew the usage panel draws no spec panel (${specPanels().join(', ') || 'none tagged'})`);
@@ -621,7 +621,7 @@ ok(!specPanels().length, `specs/never on update: the Update that redrew the usag
   const pre4 = check4.data.find((d) => (d.update as { mode?: string })?.mode === 'preview')?.update as { previewHash?: string } | undefined;
   await runAction((sink) => ACTIONS.updateComponents('badge', pre4?.previewHash ?? null, undefined, undefined, sink as never));
   ok(!!livePanel()[0] && markOf()?.panel?.id === String((livePanel()[0] as any).id),
-    `moved/panel marked: the Update's panel draw marks Badge with its panel (${JSON.stringify(markOf()?.panel ?? null)})`);
+    `moved/panel marked: the Update’s panel draw marks Badge with its panel (${JSON.stringify(markOf()?.panel ?? null)})`);
   const labels = (badgePage?.children ?? []).filter((c) => { try { return JSON.parse(String((c as any).getSharedPluginData?.('prism3', 'furniture') || 'null'))?.set === String((set as any)?.id); } catch { return false; } });
   for (const n of [set, ...labels] as any[]) n.x = Number(n.x) + 300;
   const badgeDue = async (): Promise<any> => (await ask({ type: 'file-sets-request' }, 'file-sets')).slice(-1)[0]?.due?.badge;
@@ -703,7 +703,7 @@ ok(onDue === 1 && livePanel().length === 1,
   // `unpaneled`. MUTATION: `fileDue` handing `dueOf` `present` as the unpaneled list → `#4892 existing file (recount): …`.
   const fdL = (await ask({ type: 'due-request', seq: 4892 }, 'file-due'))[0];
   ok(JSON.stringify(fdL?.due?.badge) === '{"state":"due","reason":"panel"}' && Array.isArray(fdL?.unpaneled) && !fdL.unpaneled.includes('badge'),
-    `#4892 existing file (recount): the badge's recount reads the same out-of-date panel as Due, so the badge counts it (${JSON.stringify({ recount: fdL?.due?.badge, unpaneled: fdL?.unpaneled })})`);
+    `#4892 existing file (recount): the badge’s recount reads the same out-of-date panel as Due, so the badge counts it (${JSON.stringify({ recount: fdL?.due?.badge, unpaneled: fdL?.unpaneled })})`);
   sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: entry } }));
   // Every panel gone, the same old record: not added.
   for (const n of livePanel()) badgePage!.children.splice(badgePage!.children.indexOf(n as Node), 1);
@@ -733,13 +733,13 @@ ok(onDue === 1 && livePanel().length === 1,
   const told = await build('badge');
   const toldDocs = posted.filter((m) => m?.type === 'doc-settings');
   ok(!!told && livePanel().length === 1 && JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.panelsAdded === true && JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.cover === false,
-    `#4809 save before the read: the next build still draws its set's panel and keeps "added", with the Cover still off (${livePanel().length} drawn; ${sharedData.get(DOCS_KEY)})`);
+    `#4809 save before the read: the next build still draws its set’s panel and keeps "added", with the Cover still off (${livePanel().length} drawn; ${sharedData.get(DOCS_KEY)})`);
   ok(toldDocs.length > 0 && toldDocs.every((m) => m?.settings?.panels === true),
     `#4809 build tells Docs: a build that keeps "added" in the record posts it to Docs, so Docs stops offering the add (${JSON.stringify(toldDocs.map((m) => m?.settings))})`);
   sharedData.set(DOCS_KEY, legacy);
   const again = await build('badge');
   ok(!!again && livePanel().length === 1 && JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.panelsAdded === true,
-    `#4809 existing file: the next build in a file that holds a panel draws its set's panel, and keeps "added" in the record (${livePanel().length} drawn; ${sharedData.get(DOCS_KEY)})`);
+    `#4809 existing file: the next build in a file that holds a panel draws its set’s panel, and keeps "added" in the record (${livePanel().length} drawn; ${sharedData.get(DOCS_KEY)})`);
 
   await ask({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } }, 'doc-settings');
   ok(JSON.parse(sharedData.get(DOCS_KEY) ?? 'null')?.panelsAdded === true,
@@ -790,7 +790,7 @@ ok(second?.causes?.length === 1 && second.causes[0].kind === 'bad' && second.cau
   `causes/refused: a set the executor refused could not be built, the refusal its first reason (${JSON.stringify(second?.causes)})`);
 ok(unknown?.causes?.length === 1 && unknown.causes[0].kind === 'bad' && unknown.causes[0].subject === null && unknown.causes[0].what === 'unknown def'
   && String(unknown.causes[0].reasons?.[0]).includes('no-such-def'),
-  `causes/unknown: an unknown def is the run's own cause, naming the id asked for (${JSON.stringify(unknown?.causes)})`);
+  `causes/unknown: an unknown def is the run’s own cause, naming the id asked for (${JSON.stringify(unknown?.causes)})`);
 
 // 4. #2177: each verdict's lines are its summary's items, in the summary's words. The oracle is the summary itself, the
 //    prose every reader had before #2177: the lines, in order, are pieces of it, and what lies between them is only the
@@ -809,12 +809,12 @@ const isSplitOf = (summary: string, lines: unknown): boolean => {
 };
 for (const [name, r, min] of [['the fresh build', first, 3], ['the refused rebuild', second, 2], ['the unknown def', unknown, 2]] as const) {
   ok(!!r && isSplitOf(String(r.summary), r.lines) && (r.lines as string[]).length >= min,
-    `#2177 ${name}: its lines are its summary's items, in order, in its words, at least ${min} (${JSON.stringify(r?.lines)})`);
+    `#2177 ${name}: its lines are its summary’s items, in order, in its words, at least ${min} (${JSON.stringify(r?.lines)})`);
 }
 // The set's own facts stay one line; the misses and the build note are lines of their own.
 // #4185 B row 2: the set's facts on screen are its variants and axes; the grid, size, properties and links go to the console.
-ok(!!first && /^[a-z-]+: \d+ variants \(\d+ new, \d+ already there(, \d+ stale)?\), axes \S+$/.test(String(first.lines?.[0])) && /^Built from /.test(String(first.lines?.at(-1))),
-  `#2177 the fresh build: the set's facts are its first line, the build note its last (${JSON.stringify(first?.lines?.[0])} … ${JSON.stringify(first?.lines?.at(-1))})`);
+ok(!!first && /^[a-z-]+: \d+ variants \(\d+ new, \d+ already there(, \d+ stale)?\), properties: \S+$/.test(String(first.lines?.[0])) && /^Built from /.test(String(first.lines?.at(-1))),
+  `#2177 the fresh build: the set’s facts are its first line, the build note its last (${JSON.stringify(first?.lines?.[0])} … ${JSON.stringify(first?.lines?.at(-1))})`);
 
 // 5. #2995 (should-fix 2): Documentation's Cover switch, read by Set up file on the main thread (`main.ts` `fileSetup`).
 //    With the file's Docs record at cover off Set up file draws no cover and reports it off; the
@@ -857,7 +857,7 @@ const chkB = (await ask({ type: 'update-check-request', defs: [LEVER_DEF], input
 const setB = chkB?.sets?.find((c: any) => c.def === LEVER_DEF);
 const chkA = (await ask({ type: 'update-check-request', defs: [LEVER_DEF] }, 'update-check'))[0];
 ok(!!setB && setB.update > 0 && typeof chkA?.previewHash === 'string' && chkA.previewHash !== chkB.previewHash,
-  `fixture: the check under the panel's brand B finds members to change, and hashes apart from the stored brand's (${JSON.stringify({ b: setB, hashA: chkA?.previewHash, hashB: chkB?.previewHash })})`);
+  `fixture: the check under the panel’s brand B finds members to change, and hashes apart from the stored brand's (${JSON.stringify({ b: setB, hashA: chkA?.previewHash, hashB: chkB?.previewHash })})`);
 // Theme stores B. The stored brand's check is now stale: the agent's update with its hash is refused, so the arm below
 // can tell an update laid from B's plans from one laid from A's.
 themeStores(brandB);
@@ -874,7 +874,7 @@ const askRun = async (msg: Record<string, unknown>, type: string): Promise<any> 
 };
 const upd = await askRun({ type: 'update-sets', defs: [LEVER_DEF], previewHash: chkB?.previewHash, handEdits: 'keep', input: brandB }, 'component-update-result');
 ok(!!upd && !String(upd.headline).startsWith('✗') && !String(upd.summary).includes('changed since the check'),
-  `q699/update: checked under the panel's brand B while the file stored A, then B stored as the Theme step does, the update goes through ("${upd?.headline}": ${String(upd?.summary ?? '').slice(0, 160)})`);
+  `q699/update: checked under the panel’s brand B while the file stored A, then B stored as the Theme step does, the update goes through ("${upd?.headline}": ${String(upd?.summary ?? '').slice(0, 160)})`);
 const after = (await ask({ type: 'update-check-request', defs: [LEVER_DEF], input: brandB }, 'update-check'))[0]?.sets?.find((c: any) => c.def === LEVER_DEF);
 ok(!!after && after.update === 0 && after.upToDate === true, `q699/update wrote B: a fresh check under brand B finds no member to change (${JSON.stringify(after)})`);
 const recorded = ledger()[LEVER_DEF]?.def;
@@ -889,7 +889,7 @@ const m6B = (await ask({ type: 'file-sets-request', input: brandB }, 'file-sets'
 const m6A = (await ask({ type: 'file-sets-request', input: brandA }, 'file-sets'))[0]?.due?.[LEVER_DEF];
 ok(!!asB?.print && JSON.stringify(m6B) === JSON.stringify({ state: 'current' }), `q811/panel brand control: under an engine move, the panel on the stored brand reads the set current (${JSON.stringify(m6B)})`);
 ok(m6A?.state === 'due' && m6A?.reason === 'engine' && (m6A?.moved?.parts?.length ?? 0) > 0,
-  `q811/panel brand: under an engine move, a lever changed in the panel and not yet applied makes the set due, printed against the panel's brand (${JSON.stringify(m6A)})`);
+  `q811/panel brand: under an engine move, a lever changed in the panel and not yet applied makes the set due, printed against the panel’s brand (${JSON.stringify(m6A)})`);
 sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(sharedData.get('prism3:prism3:asBuilt')!).sets, [LEVER_DEF]: asB } }));
 
 // 6b. #3023, the owner's decision Q701 B (2026-10-25): with Theme unticked, the run leaves the stored brand in the file,
@@ -906,7 +906,7 @@ const chkU = (await ask({ type: 'update-check-request', defs: [LEVER_DEF], input
 const updU = await askRun({ type: 'update-sets', defs: [LEVER_DEF], previewHash: chkU?.previewHash, handEdits: 'keep', input: unticked }, 'component-update-result');
 const recordedU = ledger()[LEVER_DEF]?.def;
 ok(!!updU && !String(updU.headline).startsWith('✗') && recordedU === entryFor(materializerFor(brandA)(componentDefs.find((d) => d.id === LEVER_DEF)!)).def,
-  `q701/update writes A: with Theme unticked, the update lays the stored brand A's plan, not the panel's B ("${updU?.headline}"; ledger ${recordedU})`);
+  `q701/update writes A: with Theme unticked, the update lays the stored brand A’s plan, not the panel’s B ("${updU?.headline}"; ledger ${recordedU})`);
 const nextLoad = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(nextLoad?.due?.[LEVER_DEF]?.state === 'current', `q701/next load: after that update, the next load reads ${LEVER_DEF} current, not due (${JSON.stringify(nextLoad?.due?.[LEVER_DEF])})`);
 ok(brandFor(true, brandB) === brandB, 'q701/control: with Theme ticked, the panel measures against its own brand (Q699 A)');
@@ -939,7 +939,7 @@ ok(dR?.theme === false, `q810/theme: the stored brand with its keys in another o
 const printA = sharedData.get(`prism3:${EMISSION_KEY}`);
 sharedData.set(`prism3:${EMISSION_KEY}`, '0000000000000000');
 const dEm = (await ask({ type: 'due-request', input: brandA, seq: 31 }, 'file-due'))[0];
-ok(dEm?.theme === true, `q44.1/engine moved: the stored brand A, written by another emission than this plugin's, has something to apply (theme ${dEm?.theme})`);
+ok(dEm?.theme === true, `q44.1/engine moved: the stored brand A, written by another emission than this plugin’s, has something to apply (theme ${dEm?.theme})`);
 sharedData.delete(`prism3:${EMISSION_KEY}`);
 const dP = (await ask({ type: 'due-request', input: brandA, seq: 32 }, 'file-due'))[0];
 ok(dP?.theme === true, `q44.1/no print: the stored brand A, saved with no print of what was written, has something to apply (theme ${dP?.theme})`);
@@ -984,7 +984,7 @@ await build('badge');
 await new Promise((res) => realTimeout(res, 100));
 pageLoads = 0;
 const dW = (await ask({ type: 'due-request', input: brandB, seq: 6 }, 'file-due'))[0];
-ok(pageLoads === 1 && dW?.present?.includes('badge'), `q810/after a write: a write ending makes the next recount read the file's sets again (${pageLoads} page loads, ${JSON.stringify(dW?.present)})`);
+ok(pageLoads === 1 && dW?.present?.includes('badge'), `q810/after a write: a write ending makes the next recount read the file’s sets again (${pageLoads} page loads, ${JSON.stringify(dW?.present)})`);
 pageLoads = 0;
 await ask({ type: 'due-request', input: brandB, seq: 7 }, 'file-due');
 ok(pageLoads === 0, `q810/cheap again: the recount after that reuses the sets read (${pageLoads} page loads)`);
@@ -999,14 +999,14 @@ ok(pageLoads === 0, `q810/cheap again: the recount after that reuses the sets re
     .find((n) => !n.removed && (() => { try { const t = JSON.parse(n.getSharedPluginData?.('prism3', 'docPanel') || 'null'); return t?.def === 'badge' && t.state === 'live'; } catch { return false; } })());
   const before = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
   ok(!!livePanel() && !(before?.unpaneled ?? []).includes('badge') && Array.isArray(before?.unpaneled),
-    `q3137/premise: Badge's live panel is drawn, so the read does not list it (${JSON.stringify(before?.unpaneled)})`);
+    `q3137/premise: Badge’s live panel is drawn, so the read does not list it (${JSON.stringify(before?.unpaneled)})`);
   livePanel()!.remove();
   const after = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
   ok((after?.unpaneled ?? []).includes('badge') && typeof after?.panelLeads === 'number' && after.panelLeads >= after.unpaneled!.length,
     `q3137/census: with its panel deleted, the read lists Badge among the sets with no usage panel (${JSON.stringify(after?.unpaneled)} of ${after?.panelLeads})`);
   pageLoads = 0;
   const live = (await ask({ type: 'due-request', input: brandB, seq: 30 }, 'file-due'))[0];
-  ok(pageLoads === 0 && (live?.unpaneled ?? []).includes('badge'), `q3137/cheap: the recount lists it too, from the read's census, with no page load (${pageLoads} page loads; ${JSON.stringify(live?.unpaneled)})`);
+  ok(pageLoads === 0 && (live?.unpaneled ?? []).includes('badge'), `q3137/cheap: the recount lists it too, from the read’s census, with no page load (${pageLoads} page loads; ${JSON.stringify(live?.unpaneled)})`);
   panelsOff();
   const offD = (await ask({ type: 'due-request', input: brandB, seq: 31 }, 'file-due'))[0];
   panelsOn();
@@ -1043,9 +1043,9 @@ const liveOf = (d: any) => ({ present: d?.present ?? [], theme: false, error: d?
 const dEB = (await ask({ type: 'due-request', input: brandB, seq: 9 }, 'file-due'))[0];
 const dEA = (await ask({ type: 'due-request', input: brandA, seq: 10 }, 'file-due'))[0];
 ok(!!asA?.print && dEB?.due?.[LEVER_DEF]?.state === 'due' && dEB.due[LEVER_DEF].reason === 'engine' && badgeCount(one, null, liveOf(dEB)) === 1,
-  `q810/engine: under an older engine, a printed set whose plans the panel's brand changes is due for the engine, and the badge counts it (${JSON.stringify({ due: dEB?.due?.[LEVER_DEF], badge: badgeCount(one, null, liveOf(dEB)) })})`);
+  `q810/engine: under an older engine, a printed set whose plans the panel’s brand changes is due for the engine, and the badge counts it (${JSON.stringify({ due: dEB?.due?.[LEVER_DEF], badge: badgeCount(one, null, liveOf(dEB)) })})`);
 ok(JSON.stringify(dEA?.due?.[LEVER_DEF]) === JSON.stringify({ state: 'current' }) && badgeCount(one, null, liveOf(dEA)) === 0,
-  `q810/engine control: the same entry, the panel's brand leaving its plans unchanged, is current, and the badge does not count it (${JSON.stringify({ due: dEA?.due?.[LEVER_DEF], badge: badgeCount(one, null, liveOf(dEA)) })})`);
+  `q810/engine control: the same entry, the panel’s brand leaving its plans unchanged, is current, and the badge does not count it (${JSON.stringify({ due: dEA?.due?.[LEVER_DEF], badge: badgeCount(one, null, liveOf(dEA)) })})`);
 // The print memo holds: a recount against a brand not seen before projects the set's plans, and a second against the
 // same brand projects nothing (the projections are counted through the `print` stage `main.ts` logs).
 const gl = globalThis as { PRISM3_OPEN_TIMINGS?: { stage: string }[] };
@@ -1070,7 +1070,7 @@ const openSets = posted.filter((m) => m?.type === 'file-sets' && m.atOpen === tr
 const ledgerAns = openSets.find((m) => m.partial === true);
 const fullAns = openSets.find((m) => m.partial !== true);
 ok(atOpen.length > 0 && ledgerAns?.due?.[LEVER_DEF]?.state === 'due' && ledgerAns.due[LEVER_DEF].reason === 'engine' && JSON.stringify(ledgerAns.due[LEVER_DEF]) === JSON.stringify(fullAns?.due?.[LEVER_DEF]),
-  `q810/engine at open: the ledger's answer at open prints the engine-moved set as the full read does, due for the engine in both (${JSON.stringify({ ledger: ledgerAns?.due?.[LEVER_DEF], full: fullAns?.due?.[LEVER_DEF] })})`);
+  `q810/engine at open: the ledger’s answer at open prints the engine-moved set as the full read does, due for the engine in both (${JSON.stringify({ ledger: ledgerAns?.due?.[LEVER_DEF], full: fullAns?.due?.[LEVER_DEF] })})`);
 sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(sharedData.get('prism3:prism3:asBuilt')!).sets, [LEVER_DEF]: asA } }));
 
 // 6d. #3091: a set deleted or added BY HAND, with no write of the plugin's in between. Figma reports it as a
@@ -1080,7 +1080,7 @@ sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.p
 //     The set is taken off its page and put back on the host, as a hand edit does; the expected states are literals.
 //     Mutation: the listener's body a no-op (`main.ts`, `watchSets`) → `hand/delete` and `hand/add`.
 const fire = (changes: unknown[]): void => { for (const fn of listeners.documentchange ?? []) fn({ documentChanges: changes }); };
-ok((listeners.documentchange ?? []).length === 1, `hand/listens: after a read of the file's sets, main.ts listens for documentchange once (${(listeners.documentchange ?? []).length})`);
+ok((listeners.documentchange ?? []).length === 1, `hand/listens: after a read of the file’s sets, main.ts listens for documentchange once (${(listeners.documentchange ?? []).length})`);
 const handBrand = JSON.parse(sharedData.get('prism3:brandInput') ?? 'null') ?? brandB;
 await ask({ type: 'file-sets-request' }, 'file-sets');
 const dBefore = (await ask({ type: 'due-request', input: handBrand, seq: 20 }, 'file-due'))[0];
@@ -1088,7 +1088,7 @@ ok(dBefore?.present?.includes(LEVER_DEF) && !!dBefore.due?.[LEVER_DEF], `hand/co
 // The build names a set by its def's id, and finds it by that name (`presentNames`).
 const handPage = pages.find((p) => p.children.some((c) => c.type === 'COMPONENT_SET' && c.name === LEVER_DEF));
 const handSet = handPage?.children.find((c) => c.type === 'COMPONENT_SET' && c.name === LEVER_DEF);
-ok(!!handSet, `hand/fixture: ${LEVER_DEF}'s set is on the host`);
+ok(!!handSet, `hand/fixture: ${LEVER_DEF}’s set is on the host`);
 let handLoads = 0;
 const loadAllH = shim.loadAllPagesAsync;
 shim.loadAllPagesAsync = async () => { handLoads++; return loadAllH?.(); };
@@ -1214,9 +1214,9 @@ ok(JSON.stringify(specDefs()) === JSON.stringify(['switch-control', LEVER_DEF]) 
 //     `causes/every verdict`; the kind taken from what was drawn (a ✗ cause under ⚠) → `causes/draw specs refused`.
 {
   const none = await askRun({ type: 'draw-specs' }, 'component-update-result');
-  ok(none?.ok === false && none?.headline === '✗ no sets to spec'
-    && JSON.stringify(none?.causes) === JSON.stringify([{ kind: 'bad', subject: null, what: 'no sets to spec', reasons: ["No component set with specs is in this file."] }]),
-    `causes/draw specs none: with nothing due, the verdict's cause is the run's own, the summary its reason (${JSON.stringify({ headline: none?.headline, causes: none?.causes })})`);
+  ok(none?.ok === false && none?.headline === '✗ no sets with specs'
+    && JSON.stringify(none?.causes) === JSON.stringify([{ kind: 'bad', subject: null, what: 'no sets with specs', reasons: ["No component set with specs is in this file."] }]),
+    `causes/draw specs none: with nothing due, the verdict’s cause is the run’s own, the summary its reason (${JSON.stringify({ headline: none?.headline, causes: none?.causes })})`);
   keepSpecs(LEVER_DEF, 'badge');
   const realFrame = shim.createFrame;
   shim.createFrame = () => { throw new Error('in createFrame: refused'); };
@@ -1226,7 +1226,7 @@ ok(JSON.stringify(specDefs()) === JSON.stringify(['switch-control', LEVER_DEF]) 
   const want = `No specs sheet for badge: Figma refused the write (Error: in createFrame: refused)`;
   ok(refused?.ok === false && refused?.headline === '⚠ drew 0 of 1 specs sheets'
     && JSON.stringify(refused?.causes) === JSON.stringify([{ kind: 'warn', subject: null, what: 'drew 0 of 1 specs sheets', reasons: [want] }]),
-    `causes/draw specs refused: a panel the host refused is the verdict's cause, its line the reason (${JSON.stringify({ headline: refused?.headline, causes: refused?.causes })})`);
+    `causes/draw specs refused: a panel the host refused is the verdict’s cause, its line the reason (${JSON.stringify({ headline: refused?.headline, causes: refused?.causes })})`);
 }
 
 // 8c. #3404 Q89 A, the two cases 8a and 8b leave (the #3496 review): each cause's kind follows its headline's mark.
@@ -1287,7 +1287,7 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
   const runs = (res?.result?.data?.runs ?? []) as any[];
   const tagProblems = runs.flatMap((r) => r.problems ?? []).filter((p: any) => p.set === 'tag');
   ok(tagProblems.some((p: any) => (p.reasons as string[]).includes('label.textStyle -> label/md/emphasis')),
-    `#4185 causes/misses: the miss line itself is in the file's run log, where a maintainer reads it (${JSON.stringify(tagProblems).slice(0, 300)})`);
+    `#4185 causes/misses: the miss line itself is in the file’s run log, where a maintainer reads it (${JSON.stringify(tagProblems).slice(0, 300)})`);
 }
 
 // #3386 (owner decision A, 2026-11-17): A SET BUILT FIRST WITH MISSES MAKES THE RUN A WARNING. Tag Group nests Tag, and
@@ -1327,7 +1327,7 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
   const set = popovers('COMPONENT_SET')[0], drawn = popovers('FRAME');
   const read = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
   ok(drawn.length === 1 && tagSet(drawn[0]) === set?.id && Array.isArray(read?.unpaneled) && !read.unpaneled.includes('popover'),
-    `q4953/built: Popover's build draws its usage panel, and the read does not list it (${drawn.length} panels; ${JSON.stringify(read?.unpaneled)})`);
+    `q4953/built: Popover’s build draws its usage panel, and the read does not list it (${drawn.length} panels; ${JSON.stringify(read?.unpaneled)})`);
   await build('popover');
   const again = popovers('FRAME');
   ok(again.length === 1 && tagSet(again[0]) === set?.id, `q4953/built again: Popover still has one panel (${again.length})`);
@@ -1338,7 +1338,7 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
   await build('popover');
   const anew = popovers('COMPONENT_SET')[0], left = popovers('FRAME');
   ok(!!anew && anew.id !== set?.id && left.length === 1 && tagSet(left[0]) === anew.id && anew.x === 0,
-    `q4953/set deleted: with its set deleted, a new build starts the page's row, not past the old panel, and leaves one panel, the new set's (${left.length}; new set ${anew?.id} at x ${anew?.x}; tagged ${left.map(tagSet).join(', ')})`);
+    `q4953/set deleted: with its set deleted, a new build starts the page’s row, not past the old panel, and leaves one panel, the new set's (${left.length}; new set ${anew?.id} at x ${anew?.x}; tagged ${left.map(tagSet).join(', ')})`);
 }
 
 // #6186: Sign-in button on a Figma without Google Sans. Its 36 Google labels (3 styles × 3 sizes × 4 states) each fail
@@ -1370,13 +1370,13 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
   ok(faces.filter((f) => f === 'Roboto Medium').length === 36, `#6186 fallback/premise: 36 labels on the host hold Roboto Medium (${faces.filter((f) => f === 'Roboto Medium').length} of ${faces.length})`);
   ok(v?.ok === true && !/couldn't make/.test(v.summary) && v.headline === '✓ built 96 variants',
     `#6186 fallback/clean: a fallback the component allows is no failed binding (${v?.headline}; ${v?.summary}; ${JSON.stringify(v?.causes)})`);
-  ok(v?.lines?.includes("sign-in-button: Google Sans Medium isn't installed, so 36 labels use Roboto Medium, as the component allows."),
+  ok(v?.lines?.includes("sign-in-button: Google Sans Medium isn’t installed, so 36 labels use Roboto Medium, as the component allows."),
     `#6186 fallback/line: the build says what each label uses, as Update file does (${JSON.stringify(v?.lines)})`);
   // Neither face installed: nothing took the fallback, so every miss still counts and no line claims Roboto.
   setOf()?.remove?.();
   missing.add('Roboto');
   const none = await build('sign-in-button');
-  ok(none?.ok === false && /couldn't make/.test(none.summary) && !none.lines.some((l: string) => l.includes("isn't installed")),
+  ok(none?.ok === false && /couldn't make/.test(none.summary) && !none.lines.some((l: string) => l.includes("isn’t installed")),
     `#6186 fallback/refused: with the fallback missing too, the bindings still count (${none?.headline}; ${none?.summary})`);
   Object.assign(shim, { loadFontAsync: loadFont, variables, getLocalTextStylesAsync: styles, getLocalEffectStylesAsync: effects });
   if (stored !== undefined) sharedData.set('prism3:brandInput', stored);
@@ -1479,7 +1479,7 @@ for (const refuse of [false, true]) {
   await build('accordion');
   set.deleteComponentProperty = real;
   const record = JSON.parse(set.getSharedPluginData('prism3', 'madeProperties') || '[]') as string[];
-  if (refuse) ok(slots().includes(extra) && record.includes(extra) && record.includes(ours), `#5930/left recorded: a build that couldn't delete Prism3's second slot property records it as Prism3's (${record.join(', ') || 'no record'}; ${extra})`);
+  if (refuse) ok(slots().includes(extra) && record.includes(extra) && record.includes(ours), `#5930/left recorded: a build that couldn’t delete Prism3's second slot property records it as Prism3's (${record.join(', ') || 'no record'}; ${extra})`);
   else ok(slots().join() === ours && !record.length, `#5930/none recorded: with nothing left, a build still gives an older set no record (${slots().join(', ')}; ${record.join(', ') || 'no record'})`);
 }
 
@@ -1497,7 +1497,7 @@ for (const refuse of [false, true]) {
   const quiet = await during(() => undefined), kept = await during((m) => { m.opacity = 0.4; }), gone = await during((m) => m.remove());
   const said = (x: { v: any }, what: string): string => ((x.v?.lines ?? []) as string[]).find((l) => l.includes(what)) ?? '';
   ok(!!quiet.name && !said(quiet, 'while the build was running'), `#6139/quiet: a build nobody touches says nothing of it (${JSON.stringify(quiet.v?.lines)})`);
-  ok(said(kept, 'while the build was running') === `badge: 1 variant built, with an edit made while the build was running kept: ${kept.name}.` && !kept.v.causes.some((c: any) => JSON.stringify(c).includes('while the build')), `#6139/named: the build's result names the variant somebody changed, and lists nothing to do (${said(kept, 'while the build was running')})`);
+  ok(said(kept, 'while the build was running') === `badge: 1 variant built, with an edit made while the build was running kept: ${kept.name}.` && !kept.v.causes.some((c: any) => JSON.stringify(c).includes('while the build')), `#6139/named: the build’s result names the variant somebody changed, and lists nothing to do (${said(kept, 'while the build was running')})`);
   ok(said(gone, 'while the build was running') === `badge: 1 variant not finished, because it was deleted or renamed while the build was running: ${gone.name}.` && gone.v.ok === false && gone.v.headline.startsWith('⚠ 1 ') && gone.v.causes.filter((c: any) => c.subject === 'badge').length === 1 && JSON.stringify(gone.v.causes).includes('deleted or renamed'), `#6139/deleted: one somebody deleted is named, with a warning that says so (${gone.v?.headline}; ${JSON.stringify(gone.v?.causes)})`);
 }
 

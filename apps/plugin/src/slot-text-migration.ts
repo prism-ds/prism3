@@ -161,7 +161,7 @@ export const slotTextLine = (set: string, entry: Pick<SlotTextMigration, 'proper
 
 /** The set's summary line, then one line per instance, every one listed. DRAFT. */
 export const slotTextLines = (set: string, m: SlotTextMigration): string[] => {
-  const head = `${set}: the body's text moves out of the "${m.slot}" slot into "${m.property}".`;
+  const head = `${set}: the body’s text moves out of the "${m.slot}" slot into "${m.property}".`;
   if (!m.instances.length) return [`${head} No instance in this file changed its body, so none needs carrying.`];
   return [`${head} ${m.instances.length} instance${m.instances.length === 1 ? '' : 's'} in this file changed ${m.instances.length === 1 ? 'its' : 'their'} body and ${m.instances.length === 1 ? 'is' : 'are'} carried across.`, ...m.instances.map((c) => slotTextLine(set, m, c))];
 };

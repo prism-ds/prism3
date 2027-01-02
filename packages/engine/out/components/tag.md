@@ -17,7 +17,7 @@ A compact, interactive token of one of two types. A select tag toggles on and of
 
 ## Anatomy
 
-Shown on the default member: type `select`, selection `unselected`, size `medium`.
+Shown on the default variant: type `select`, selection `unselected`, size `medium`.
 
 1. **Container** — The tag body. Under Tag style Pill it is a pill as tall as its size that hugs its content and is never narrower than 1.5 times its height, rounded to the nearest 8px; when that minimum applies, the content is centered. Unselected, it is a 1px outline with no fill; selected, it takes a tint and a 2px outline, drawn inside the pill so the box does not grow.
 2. **Content** — The row inside the pill: the optional leading icon, then the label and its check mark. It is inset by the tag's padding on both sides, except before the × slot of a dismissible tag, where the label runs straight to the slot. On a dismissible tag its gap is 4px less than the icon-to-label distance, since the label row adds a 4px inset of its own.
@@ -141,7 +141,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 45 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 45 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -149,17 +149,17 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/content` | frame | every member |
-| `container/content/leadingVisual` | swap | every member |
-| `container/content/labelCheck` | frame | every member |
-| `container/content/labelCheck/label` | text | every member |
+| `container` | frame | every variant |
+| `container/content` | frame | every variant |
+| `container/content/leadingVisual` | swap | every variant |
+| `container/content/labelCheck` | frame | every variant |
+| `container/content/labelCheck/label` | text | every variant |
 | `container/focusRing` | instance | state=focus-visible |
 | `container/content/labelCheck/checkGlyph` | instance | selection=selected |
 | `container/dismiss` | frame | type=dismissible |
 | `container/dismiss/closeGlyph` | instance | type=dismissible |
 
-Code-only states, with no design-file member: `read-only`.
+Code-only states, with no design-file variant: `read-only`.
 
 ### Spacing and size
 
@@ -261,7 +261,7 @@ Keyed by `size`, `selection`, `type`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/content/labelCheck/label` | `type.label.md.emphasis` |
 | size=small | `container/content/labelCheck/label` | `type.label.sm.emphasis` |

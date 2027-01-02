@@ -501,7 +501,7 @@ for (const f of data.features) if (f.label && page.includes(f.label)) fail('PAGE
 // ── REFERENCE ────────────────────────────────────────────────────────────────────────────────────
 /** The Markdown feature reference, which people and agents read, and its columns in order, authored here. */
 const REFERENCE = 'docs/public/guides/features.md';
-const REF_COLUMNS = ['Feature', 'Web studio', 'Figma plugin', 'Agent link', 'MCP server'];
+const REF_COLUMNS = ['Feature', 'Web Studio', 'Figma plugin', 'Agent link', 'MCP server'];
 const refLines = read(REFERENCE).split('\n');
 const uncommented = (line: string): string => line.replace(/<!--[\s\S]*?-->/g, '');
 /** Each feature id a line claims, with the cells of its row, or null where the claim sits in a sentence. */
@@ -521,7 +521,7 @@ for (const f of data.features) {
     continue;
   }
   const ticked = (column: string): boolean => cells[REF_COLUMNS.indexOf(column)]?.startsWith('✓') ?? false;
-  for (const [l, column] of [['web', 'Web studio'], ['figma', 'Figma plugin']] as const) if (f.lanes[l] && f.lanes[l].status !== 'planned' && !ticked(column)) fail('REFERENCE', `feature '${f.id}' is ${f.lanes[l].status} in the ${l} lane, and its row in ${REFERENCE} has no ✓ under ${column}`);
+  for (const [l, column] of [['web', 'Web Studio'], ['figma', 'Figma plugin']] as const) if (f.lanes[l] && f.lanes[l].status !== 'planned' && !ticked(column)) fail('REFERENCE', `feature '${f.id}' is ${f.lanes[l].status} in the ${l} lane, and its row in ${REFERENCE} has no ✓ under ${column}`);
   for (const [names, column] of [[f.lanes.agent?.agentCommands, 'Agent link'], [f.lanes.agent?.mcpTools, 'MCP server']] as const) for (const n of names ?? []) {
     if (!ticked(column) || !cells[REF_COLUMNS.indexOf(column)].includes(`\`${n}\``)) fail('REFERENCE', `feature '${f.id}' uses \`${n}\`, and its row in ${REFERENCE} does not name it under ${column}`);
   }

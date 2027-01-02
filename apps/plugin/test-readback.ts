@@ -621,12 +621,12 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
   // #5713: what the panel says of each at open. One deleted variable fails one check, by the literal name here, in the
   // line a broken color link fails in; the file as applied fails none. A file with colors only has no size, font or motion link
   // to break, so it passes as it did. Mutations: `verifySeed`'s `ok` or a check left as `verifyReadback`'s → these.
-  for (const [target, name] of [['hds/core/palette/neutral/050', 'aliasesResolve'], ['hds/core/dimension/28', 'sizeAliasesResolve'], ['hds/core/font/weight/700', 'fontAliasesResolve'], ['hds/motion/duration-ms/260', 'motionAliasesResolve'], ['', '']]) {
+  for (const [target, name, said = name] of [['hds/core/palette/neutral/050', 'aliasesResolve'], ['hds/core/dimension/28', 'sizeAliasesResolve', 'size links'], ['hds/core/font/weight/700', 'fontAliasesResolve', 'font links'], ['hds/motion/duration-ms/260', 'motionAliasesResolve', 'motion links'], ['', '']]) {
     const f = await applied('harbor');
     f.vars = f.vars.filter((v) => v.name !== target);
     const snap = await readFigmaVariables(f.variables);
     const v = verifySeed(snap, { modes: ['light', 'dark', 'hc-light', 'hc-dark'] });
-    const want = `Existing theme: ${snap.color.length} color vars, modes light/dark/hc-light/hc-dark${name ? ` — FAILED: ${name}` : ' — contract holds ✓'}`;
+    const want = `Existing theme: ${snap.color.length} color vars, modes light/dark/hc-light/hc-dark${name ? ` — FAILED: ${said}` : ' — contract holds ✓'}`;
     ok(v.ok === !name && seedSummary(v) === want && failedChecks(v).join() === name, `seed line (#5713): ${target ? `with ${target} deleted` : 'the file as applied'}, it reads "${seedSummary(v)}"`);
   }
   {
@@ -697,7 +697,7 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
     f.vars = f.vars.filter((v) => v !== step);
     const said = await danglingOf(f);
     ok(!!step && Object.values(whole).every((l) => !l.length) && said.motion.includes(`pds3/brand/motion/duration/longest @brand-b${DELETED}`) && !said.float.length,
-      `motion twin (#5736), prism3: a second brand's own duration resolves whole, and with its step deleted the twin is named under motion, not size (${said.motion.join('; ') || 'not named'}; size ${said.float.length})`);
+      `motion twin (#5736), prism3: a second brand’s own duration resolves whole, and with its step deleted the twin is named under motion, not size (${said.motion.join('; ') || 'not named'}; size ${said.float.length})`);
   }
   // A brand's own row off the color and font axes: no example brand moves one, so aurora's twin is made by hand here.
   {
@@ -709,7 +709,7 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
     f.vars = f.vars.filter((v) => v !== step);
     const said = await danglingOf(f);
     ok(['prism3', 'brand-b'].every((m) => said.float.includes(`pds3/brand/radius/md @${m}${DELETED}`)) && !said.color.length && !said.type.length,
-      `deleted target (#5686), prism3: a brand row on a float axis is named in each brand's mode (${said.float.filter((x) => x.includes('/brand/')).join('; ') || 'not named'})`);
+      `deleted target (#5686), prism3: a brand row on a float axis is named in each brand’s mode (${said.float.filter((x) => x.includes('/brand/')).join('; ') || 'not named'})`);
   }
   // A tinted wash holds two aliases, its color and its opacity; either can lose its target.
   {

@@ -71,7 +71,7 @@ export const START_COPY = {
   addedLine: (name: string, modes: readonly string[]): string => `Added ${name} to this file as ${plural(modes.length, 'mode', 'modes')}: ${modes.join(', ')}.`,
   // #6781 (owner, Q-PG.3 A): under the line above, only when the add changed a color the file held. DRAFT.
   recoloredLine: (name: string, colors: readonly string[]): string => `${colors.length === 1 ? 'This color' : 'These colors'} in the file changed to match ${name}: ${colors.join(', ')}.`,
-  droppedTitle: "A brand's modes can't hold these, so the file kept its own:",
+  droppedTitle: "A brand’s modes can’t hold these, so the file kept its own:",
   droppedRow: (field: string, kept: string): string => `${field} · ${kept}`,
   // #6876, DRAFT: a brand added again. What stayed as the file has it, one row each, then what couldn't stay.
   keptTitle: (name: string): string => `Kept as this file has them, where ${name}’s design.md says something else:`,
@@ -367,7 +367,7 @@ export const paletteSwatches = (rv: Review): Record<ActionPalette, { fill: strin
 /** The checks' lines, failures first (Q-SR11 A): a refusal, or each contrast contract that failed. */
 export const checkLines = (c: DraftCheck): string[] =>
   c.refused ? [START_COPY.refused(c.refused).text]
-    : [...(c.brokenAliases ? [`${plural(c.brokenAliases, 'alias does', 'aliases do')} not resolve`] : []),
+    : [...(c.brokenAliases ? [`${plural(c.brokenAliases, 'variable points', 'variables point')} to a value that doesn’t exist`] : []),
       ...c.failures.map((f) => `${f.mode} · ${f.role} · ${formatRatio(f.ratio)} on ${f.against}, needs ${f.min}:1`)];
 
 /**

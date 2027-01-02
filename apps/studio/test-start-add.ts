@@ -166,7 +166,7 @@ const grayAdd = 'input' in grayBrief ? addToFile(file(), grayBrief.input) : gray
 const grayRows = 'added' in grayAdd ? droppedLines(grayAdd.added) : [];
 ok(grayRows.some((r) => r.startsWith('shadow.tint · the file\'s tint')), 'dropped: the engine\'s own words for what was kept are shown, not shortened', grayRows);
 ok(START_COPY.droppedRow('x', 'the file\'s default') === 'x · the file\'s default', 'dropped: a field with no file value reads "the file\'s default"');
-ok(START_COPY.droppedTitle === "A brand's modes can't hold these, so the file kept its own:", 'dropped: the section\'s title');
+ok(START_COPY.droppedTitle === "A brand’s modes can’t hold these, so the file kept its own:", 'dropped: the section\'s title');
 ok(!rows.some((r) => /not added|high-contrast/i.test(r)), 'dropped: only dropped fields are named; notAdded is not shown (Q5345.12 A)', rows);
 ok(START_COPY.addedLine('Lakeside', d.added.modes) === 'Added Lakeside to this file as 4 modes: Light, Dark, HC light, HC dark.', 'the result line, four modes');
 ok(START_COPY.addedLine('Lakeside', ['Light']) === 'Added Lakeside to this file as 1 mode: Light.', 'the result line, one mode, never "mode(s)"');

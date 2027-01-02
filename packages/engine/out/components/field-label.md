@@ -17,7 +17,7 @@ The visible, persistent label above a form field — the field's accessible name
 
 ## Anatomy
 
-Shown on the default member: size `small`, emphasis `primary`, weight `regular`.
+Shown on the default variant: size `small`, emphasis `primary`, weight `regular`.
 
 1. **Label** — The field's accessible name; it wraps at a maximum width, so the required marker stays right after it.
 2. **Indicator** (optional) — The required marker (*), shown when the field is required, right after the name; it is never the only sign that a field is required.
@@ -105,7 +105,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 24 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 24 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -113,9 +113,9 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/label` | text | every member |
-| `container/indicator` | text | every member |
+| `container` | frame | every variant |
+| `container/label` | text | every variant |
+| `container/indicator` | text | every variant |
 
 ### Spacing and size
 
@@ -148,7 +148,7 @@ Keyed by `size`.
 
 Keyed by `size`, `weight`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=small, weight=regular | `container/label` | `type.body.xs.default` |
 | size=small, weight=regular | `container/indicator` | `type.body.xs.default` |

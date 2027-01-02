@@ -53,7 +53,7 @@ export type SeedVerdict = ReadbackVerdict & {
  *
  * Only the LINKS of the size and font verdicts count here. Their other checks ask whether a file has every collection
  * today's engine writes, which an older, intact file need not. The wireframe argument feeds one of those, so its value
- * does not matter. The three names are DRAFT (#5713, #5736). "Size" is every axis `verifyFloatReadback` reads: space, radius,
+ * does not matter. The summary's words for the three are approved by the owner, 2027-01-01 (#5713, #5736). "Size" is every axis `verifyFloatReadback` reads: space, radius,
  * line height and the rest.
  */
 export const verifySeed = (snap: ReadbackSnapshot, declared: DeclaredModesInput): SeedVerdict => {
@@ -77,6 +77,9 @@ export const failedChecks = (v: ReadbackVerdict): string[] => [
 ];
 
 /** The seed pill's detail line. The mode comparison's outcome is appended after the contract verdict. */
+/** The three link checks in a person's words; any other check is named as it is. */
+const SEED_CHECK_WORDS: Readonly<Record<string, string>> = { sizeAliasesResolve: 'size links', fontAliasesResolve: 'font links', motionAliasesResolve: 'motion links' };
+
 export const seedSummary = (v: ReadbackVerdict): string => {
   const failed = failedChecks(v);
   const dm = v.declaredModes;
@@ -92,7 +95,7 @@ export const seedSummary = (v: ReadbackVerdict): string => {
   }
   return (
     `Existing theme: ${v.details.colorVars} color vars, modes ${v.details.modes.join('/') || '—'}` +
-    (v.ok ? ' — contract holds ✓' : ` — FAILED: ${failed.join(', ')}`) +
+    (v.ok ? ' — contract holds ✓' : ` — FAILED: ${failed.map((f) => SEED_CHECK_WORDS[f] ?? f).join(', ')}`) +
     notes.map((n) => ` · ${n}`).join('')
   );
 };

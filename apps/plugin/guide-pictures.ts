@@ -33,5 +33,5 @@ export const PICTURES: GuidePicture[] = [
   { name: 'history', guides: ['apply-a-theme'], size: [1100, 620], clip: { x: 556, y: 0, width: 544, height: 280 }, shows: ['Queue', 'Clean up', 'History', 'Today', 'Update file', 'Done'] },
   { name: 'export', guides: ['export-tokens'], size: [900, 620], clip: { x: 60, y: 56, width: 840, height: 380 }, shows: ['Export', 'For a developer', 'shadcn/ui theme', 'Tailwind theme', 'acme.tailwind.theme.css', 'Token files', 'acme.tokens.zip · 4 files', 'Options', 'Download'] },
   { name: 'style-guides', guides: ['style-guides'], size: [900, 620], clip: { x: 60, y: 56, width: 840, height: 386 }, shows: ['Docs', 'No docs in this file yet', 'Add recommended docs', 'Style guides', 'Options', 'None', 'All', 'Chosen'] },
-  { name: 'agent-on', guides: ['agent-link'], size: [720, 620], clip: { x: 0, y: 0, width: 720, height: 470 }, shows: ['Agent on', 'History', 'Listening for agent commands (file mailbox, every 1 s). No command yet.'] },
+  { name: 'agent-on', guides: ['agent-link'], size: [720, 620], clip: { x: 0, y: 0, width: 720, height: 470 }, shows: ['Agent on', 'History', 'Listening for agent commands (in this file, every 1 s). No command yet.'] },
 ];

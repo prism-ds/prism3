@@ -17,7 +17,7 @@ In-flow trigger for an action that carries no brand weight — a toolbar control
 
 ## Anatomy
 
-Shown on the default member: appearance `filled`, size `medium`, width `auto`, surface `default`, inset `default`.
+Shown on the default variant: appearance `filled`, size `medium`, width `auto`, surface `default`, inset `default`.
 
 1. **Leading visual** (optional) — Icon / avatar / counter / spinner before the label.
 2. **Label** — Its own node so wrap and line-height are controllable independently of the row.
@@ -147,7 +147,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 576 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 576 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -155,14 +155,14 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/label` | text | every member |
-| `container/leadingVisual` | swap | 240 of 576 members |
-| `container/trailingVisual` | swap | 264 of 576 members |
+| `container` | frame | every variant |
+| `container/label` | text | every variant |
+| `container/leadingVisual` | swap | 240 of 576 variants |
+| `container/trailingVisual` | swap | 264 of 576 variants |
 | `container/spinner` | swap | state=pending |
 | `container/focusRing` | instance | state=focus-visible |
 
-Code-only states, with no design-file member: `inactive`.
+Code-only states, with no design-file variant: `inactive`.
 
 ### Spacing and size
 
@@ -366,7 +366,7 @@ Keyed by `size`, `leading`, `trailing`, `inset`.
 
 Keyed by `size`, `appearance`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium, appearance=filled | `container/label` | `type.label.md.emphasis` |
 | size=small, appearance=filled | `container/label` | `type.label.sm.emphasis` |
@@ -818,7 +818,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 - `container/leadingVisual` is a swap slot, property `↳ swap leading icon`
 - `container/trailingVisual` is a swap slot, property `↳ swap trailing icon`
-- `container/spinner` holds `spinner/x-small`, `spinner/2x-small`, `spinner/small`, by member; it is not a swap
+- `container/spinner` holds `spinner/x-small`, `spinner/2x-small`, `spinner/small`, by variant; it is not a swap
 - `container/focusRing` nests `focus-ring` at `surface=default`; follows `surface`
 
 | Property | Type | Default |

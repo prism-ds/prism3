@@ -17,7 +17,7 @@ A single-line field for a secret the user types — a sign-in password, a new pa
 
 ## Anatomy
 
-Shown on the default member: size `medium`, style `outline`, status `default`.
+Shown on the default variant: size `medium`, style `outline`, status `default`.
 
 1. **Label row** — The label and the Show/Hide button on one row, the button at the end. The row is as tall as the label's line; the button stretches to it.
 2. **Label cell** — The label's cell. It fills the row up to the button, so a long label wraps before it reaches the button.
@@ -145,7 +145,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 84 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 84 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -153,22 +153,22 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/labelRow` | frame | every member |
-| `container/labelRow/labelCell` | frame | every member |
-| `container/labelRow/labelCell/label` | instance | every member |
-| `container/labelRow/toggle` | instance | every member |
-| `container/control` | frame | every member |
-| `container/control/content` | frame | every member |
-| `container/control/content/leadingVisual` | swap | every member |
-| `container/control/content/entry` | frame | every member |
+| `container` | frame | every variant |
+| `container/labelRow` | frame | every variant |
+| `container/labelRow/labelCell` | frame | every variant |
+| `container/labelRow/labelCell/label` | instance | every variant |
+| `container/labelRow/toggle` | instance | every variant |
+| `container/control` | frame | every variant |
+| `container/control/content` | frame | every variant |
+| `container/control/content/leadingVisual` | swap | every variant |
+| `container/control/content/entry` | frame | every variant |
 | `container/control/content/entry/placeholder` | text | state=rest or hover or focus-visible or disabled |
-| `container/message` | instance | every member |
+| `container/message` | instance | every variant |
 | `container/control/content/entry/value` | text | state=filled or focus-visible-filled or read-only |
 | `container/control/content/entry/caret` | frame | state=focus-visible |
 | `container/control/content/entry/caretEnd` | frame | state=focus-visible-filled |
 
-Code-only states, with no design-file member: `pending`, `empty`.
+Code-only states, with no design-file variant: `pending`, `empty`.
 
 ### Spacing and size
 
@@ -417,7 +417,7 @@ Keyed by `size`, `state`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/control/content/entry/placeholder` | `type.body.md.default` |
 | size=medium | `container/control/content/entry/value` | `type.body.md.default` |

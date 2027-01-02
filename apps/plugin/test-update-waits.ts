@@ -92,7 +92,7 @@ for (const [what, edit, words] of EDITS) {
   const was = words && look(), r = await press(), row = rowOf(r, 'nav-item');
   if (!words) { ok(r.res?.completed === true && !row?.blocked && iconDone(r) && setAnywhere()?.children.length === 48 && !saysChanged(r).length, `fine/${what}: nothing waits, and the set is updated (${r.res?.headline}; ${setAnywhere()?.children.length} variants)`); continue; }
   const said = blockedReason(row?.reasons);
-  ok(!!row?.blocked && said.includes(words) && iconDone(r) && look() === was && setOf() === set && linkLeft() && lineOf(r, 'link').includes("nav-item can't be updated as it is") && r.res.completed === true && !saysChanged(r).length,
+  ok(!!row?.blocked && said.includes(words) && iconDone(r) && look() === was && setOf() === set && linkLeft() && lineOf(r, 'link').includes("nav-item can’t be updated as it is") && r.res.completed === true && !saysChanged(r).length,
     `waits/${what}: nav item waits as it is, its row says "${said}", Link waits for it, and icon is updated (${r.res?.headline}; link: ${lineOf(r, 'link').slice(0, 120)}; completed ${r.res?.completed})`);
 }
 {
@@ -107,7 +107,7 @@ for (const [what, edit, words] of EDITS) {
   await chain();
   Object.defineProperty(setOf(), 'description', { configurable: true, get: () => { throw new Error('in get_description: not now'); } });
   const r = await press(), line = lineOf(r, 'link');
-  ok(!rowOf(r, 'nav-item') && iconDone(r) && linkLeft() && line.includes("nav-item can't be updated as it is. Its row in Updates says why") && !/together/.test(line), `waits/one the check can't read: Link says so, and never to update both together (${line.slice(0, 170)})`);
+  ok(!rowOf(r, 'nav-item') && iconDone(r) && linkLeft() && line.includes("nav-item can’t be updated as it is. Its row in Updates says why") && !/together/.test(line), `waits/one the check can’t read: Link says so, and never to update both together (${line.slice(0, 170)})`);
 }
 /* ── NOTHING CHANGED, SO NOTHING SAYS SO ── */
 {
@@ -130,7 +130,7 @@ for (const [what, edit, words] of EDITS) {
   const s = await old();
   s.children.forEach((m: any) => { m.name += ', mine=Default'; });
   was = pageNav().children.length; r = await press({ defs: PAGED });
-  ok(!!rowOf(r, 'page-nav')?.reasons?.[0].startsWith(WAITS) && !r.go.includes('page-nav') && pageNav().children.length === was && iconDone(r) && /nests nav-item, which this file holds as an earlier component\. Update nav-item in the same run/.test(blockedReason(rowOf(r, 'page-nav')?.reasons)), `earlier name/its set can't update: page nav isn't updated around it (${rowOf(r, 'page-nav')?.reasons})`);
+  ok(!!rowOf(r, 'page-nav')?.reasons?.[0].startsWith(WAITS) && !r.go.includes('page-nav') && pageNav().children.length === was && iconDone(r) && /nests nav-item, which this file holds as an earlier component\. Update nav-item in the same run/.test(blockedReason(rowOf(r, 'page-nav')?.reasons)), `earlier name/its set can’t update: page nav isn’t updated around it (${rowOf(r, 'page-nav')?.reasons})`);
 }
 /* ── A REAL CHANGE BETWEEN THE CHECK AND THE WRITE IS STILL CAUGHT, AND STOPS ONLY WHAT IT TOUCHES ── */
 const CHANGES: [what: string, () => void, sets: string][] = [
@@ -177,7 +177,7 @@ for (const [title, at, list] of [['changed/each', 'exact', [...CHANGES, MOVE]], 
   await chain();
   let off = '';
   const r = await press({ last: () => { setOf().setSharedPluginData('prism3', 'updatesOff', 'designer'); off = look(); } });
-  ok(look() === off && linkLeft() && iconDone(r) && saysChanged(r).join() === 'link', `changed/updates turned off: the set is left, and Link isn't merged under it (nav-item: ${lineOf(r, 'nav-item')}; link: ${lineOf(r, 'link').slice(0, 110)})`);
+  ok(look() === off && linkLeft() && iconDone(r) && saysChanged(r).join() === 'link', `changed/updates turned off: the set is left, and Link isn’t merged under it (nav-item: ${lineOf(r, 'nav-item')}; link: ${lineOf(r, 'link').slice(0, 110)})`);
 }
 {
   // A page Prism3 made, still on its earlier white, added while the person was deciding: that is about the file, not one set.
@@ -185,7 +185,7 @@ for (const [title, at, list] of [['changed/each', 'exact', [...CHANGES, MOVE]], 
   const was = look(), here = pages.length;
   const r = await press({ last: () => { const p: any = shim.createPage(); p.name = 'Cover'; p.backgrounds = [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 }, opacity: 1, visible: true }]; } });
   pages.splice(here);
-  ok(r.res?.headline === '✗ update refused' && r.res.completed === false && look() === was && linkLeft() && !iconDone(r), `changed/the file: a change that is no set's refuses the whole update, as before, and nothing is written (${r.res?.headline})`);
+  ok(r.res?.headline === '✗ update refused' && r.res.completed === false && look() === was && linkLeft() && !iconDone(r), `changed/the file: a change that is no set’s refuses the whole update, as before, and nothing is written (${r.res?.headline})`);
 }
 /* ── ONE THAT DIDN'T CHANGE IS NEVER TOLD IT DID ── */
 {
@@ -269,7 +269,7 @@ for (const [title, at, list] of [['changed/each', 'exact', [...CHANGES, MOVE]], 
     const off = (x: any): void => x.setSharedPluginData('prism3', 'updatesOff', 'designer'), unread = (x: any): void => { Object.defineProperty(x, 'description', { configurable: true, get: () => { throw new Error('in get_description: not now'); } }); };
     const added = (x: any): void => { const c: any = shim.createComponentFromNode(shim.createFrame()); c.name = String(x.children[0].name).replace(/=[^,]+/, '=mine'); x.appendChild(c); };
     const AFTER: [string, (x: any) => void][] = [['a fill', (x) => red(x.children[0])], ['moved on its page', (x) => { x.x = 4321; }], ['a variant added', added], ['its updates turned off', off], ['unreadable', unread]];
-    const BEFORE: [string, (x: any) => void][] = [["can't be updated", (x) => x.children.forEach((m: any) => { m.name += ', mine=Default'; })], ['unreadable', unread]];
+    const BEFORE: [string, (x: any) => void][] = [["can’t be updated", (x) => x.children.forEach((m: any) => { m.name += ', mine=Default'; })], ['unreadable', unread]];
     const SETS = [['its own name', () => paged('former'), ['icon', CELL], () => cell, () => was], ['an earlier name', older, ['icon', FLUSH], () => flush, () => former]] as const;
     for (const [name, make, asked, it, home] of SETS) {
       const wrong: string[] = [], rows = [...BEFORE.map((x) => [...x, 'before the check'] as const), ...(['after the check', 'after the check again', 'as the version saves'] as const).flatMap((at) => AFTER.map((x) => [...x, at] as const))];
@@ -285,7 +285,7 @@ for (const [title, at, list] of [['changed/each', 'exact', [...CHANGES, MOVE]], 
     // The check doesn't list a move the update won't make.
     const listing = async (change?: (x: any) => void): Promise<boolean> => { await paged('former'); change?.(cell); return previewVerdict(await previewUpdate(host as never, [{ def: CELL, plans: plansOf(CELL) }])).lines.some((l) => l.startsWith('To move to its page')); };
     const lists = [await listing(), await listing(BEFORE[0][1]), await listing(unread)];
-    ok(lists.join() === 'true,false,false', `pages/listed: the check lists the move of a set it can update, and none of one it can't or couldn't read (${lists.join()})`);
+    ok(lists.join() === 'true,false,false', `pages/listed: the check lists the move of a set it can update, and none of one it can’t or couldn’t read (${lists.join()})`);
     // An old set it takes in is on a page of its own, which nothing in its check says.
     await older();
     page.appendChild(flush);
@@ -299,7 +299,7 @@ for (const [title, at, list] of [['changed/each', 'exact', [...CHANGES, MOVE]], 
     await older();
     page.appendChild(flush); flush.children.forEach((m: any) => { m.name += ', mine=Default'; }); cell.name = `${FLUSH}-destructive`; former.appendChild(cell);
     r = await press({ defs });
-    ok(!!rowOf(r, FLUSH)?.blocked && former.children.includes(cell) && !movedLine(r) && iconDone(r), `pages/an old set of one that can't be updated: it stays too (${movedLine(r)} ${r.res?.headline})`);
+    ok(!!rowOf(r, FLUSH)?.blocked && former.children.includes(cell) && !movedLine(r) && iconDone(r), `pages/an old set of one that can’t be updated: it stays too (${movedLine(r)} ${r.res?.headline})`);
     await older();
     r = await press({ defs, last: () => { cell.name = `${FLUSH}-destructive`; former.appendChild(cell); } });
     ok(former.children.includes(cell) && stays() && r.res?.headline === '✗ update refused' && !iconDone(r), `pages/an old set put there since: nobody was shown its move, so the update is refused (${movedLine(r)} ${r.res?.headline})`);
@@ -318,8 +318,8 @@ for (const [title, at, list] of [['changed/each', 'exact', [...CHANGES, MOVE]], 
   old.appendChild(step); flush.appendChild(listed);
   during.onSave = () => { was.appendChild(other); flush.appendChild(late); };
   r = await press();
-  ok(to.children.includes(step) && on(was) && !movedLine(r).includes(CELL) && iconDone(r), `pages/while the version saves: the listed set is moved, and one put on a former page then isn't (${movedLine(r)} ${r.res?.headline})`);
-  ok(flush.children.length === 2 && !button.children.length && !r.lines.some((l) => l.includes('Flush Icon Button is now empty')), `pages/one page's sets: one put there then holds the listed one it goes with, and neither is moved (${flush.children.length} stayed; ${movedLine(r)})`);
+  ok(to.children.includes(step) && on(was) && !movedLine(r).includes(CELL) && iconDone(r), `pages/while the version saves: the listed set is moved, and one put on a former page then isn’t (${movedLine(r)} ${r.res?.headline})`);
+  ok(flush.children.length === 2 && !button.children.length && !r.lines.some((l) => l.includes('Flush Icon Button is now empty')), `pages/one page’s sets: one put there then holds the listed one it goes with, and neither is moved (${flush.children.length} stayed; ${movedLine(r)})`);
   pages.splice(here);
 }
 done();

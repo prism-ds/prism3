@@ -4674,62 +4674,62 @@
         "instant": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.40}",
-          "$description": "motion duration instant — 40ms (tempo: snappy)"
+          "$description": "motion duration instant — 40ms (speed: snappy)"
         },
         "fast": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.80}",
-          "$description": "motion duration fast — 80ms (tempo: snappy)"
+          "$description": "motion duration fast — 80ms (speed: snappy)"
         },
         "normal": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.160}",
-          "$description": "motion duration normal — 160ms (tempo: snappy)"
+          "$description": "motion duration normal — 160ms (speed: snappy)"
         },
         "moderate": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.240}",
-          "$description": "motion duration moderate — 240ms (tempo: snappy)"
+          "$description": "motion duration moderate — 240ms (speed: snappy)"
         },
         "slow": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.400}",
-          "$description": "motion duration slow — 400ms (tempo: snappy)"
+          "$description": "motion duration slow — 400ms (speed: snappy)"
         },
         "slower": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.640}",
-          "$description": "motion duration slower — 640ms (tempo: snappy)"
+          "$description": "motion duration slower — 640ms (speed: snappy)"
         },
         "long": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.720}",
-          "$description": "motion duration long — 720ms (tempo: snappy)"
+          "$description": "motion duration long — 720ms (speed: snappy)"
         },
         "longer": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.880}",
-          "$description": "motion duration longer — 880ms (tempo: snappy)"
+          "$description": "motion duration longer — 880ms (speed: snappy)"
         },
         "longest": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.1040}",
-          "$description": "motion duration longest — 1040ms (tempo: snappy)"
+          "$description": "motion duration longest — 1040ms (speed: snappy)"
         },
         "slowest": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.1200}",
-          "$description": "motion duration slowest — 1200ms (tempo: snappy)"
+          "$description": "motion duration slowest — 1200ms (speed: snappy)"
         },
         "spin": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.800}",
-          "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every tempo"
+          "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every speed"
         },
         "sweep": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.1600}",
-          "$description": "motion duration sweep — 1600ms per pass of an indeterminate progress bar's segment across its track, the same at every tempo"
+          "$description": "motion duration sweep — 1600ms per pass of an indeterminate progress bar's segment across its track, the same at every speed"
         }
       },
       "duration-reduced": {
@@ -4798,27 +4798,27 @@
         "show": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.400}",
-          "$description": "delay show — 400ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every tempo"
+          "$description": "delay show — 400ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every speed"
         },
         "min-show": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.500}",
-          "$description": "delay min-show — 500ms, the least time a shown busy indicator stays, so it does not flash; the same at every tempo"
+          "$description": "delay min-show — 500ms, the least time a shown busy indicator stays, so it does not flash; the same at every speed"
         },
         "hide": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.300}",
-          "$description": "delay hide — 300ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every tempo"
+          "$description": "delay hide — 300ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every speed"
         },
         "skip": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.300}",
-          "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every tempo"
+          "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every speed"
         },
         "hold": {
           "$type": "duration",
           "$value": "{ads.motion.duration-ms.2000}",
-          "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every tempo"
+          "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every speed"
         }
       },
       "easing": {

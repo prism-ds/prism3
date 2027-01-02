@@ -392,7 +392,7 @@
       "scopes": [
         "ALL_SCOPES"
       ],
-      "description": "800ms per spinner turn, at every tempo",
+      "description": "800ms per spinner turn, at every speed",
       "value": 0.8,
       "alias": {
         "type": "VARIABLE_ALIAS",
@@ -408,7 +408,7 @@
       "scopes": [
         "ALL_SCOPES"
       ],
-      "description": "1600ms per progress sweep, at every tempo",
+      "description": "1600ms per progress sweep, at every speed",
       "value": 1.6,
       "alias": {
         "type": "VARIABLE_ALIAS",

@@ -94,7 +94,7 @@ export const CANNOT_KNOW = {
   motion: 'Motion: what moves, how long, and what replaces it when motion is reduced.',
   ringOffset: 'The gap to a focus ring, when it was a token before it was drawn. Its position is a number here.',
   follows: 'Why a nested component changes with this one. Which variant it uses, for each of ours, is read.',
-  literal: 'The published values behind a provider\'s own colors. The colors drawn are read.',
+  literal: 'The published values behind a provider’s own colors. The colors drawn are read.',
   guidance: 'Purpose, guidance, accessibility and token names in code.',
 } as const;
 /** WHAT A READ LEAVES OUT though the file holds it, so a sheet can say so. DRAFT wording. */
@@ -255,7 +255,7 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
       counts.set(k, c);
     }
   }
-  for (const c of counts.values()) if (c.most > 1 && c.least < c.most) { c.parts.forEach((p) => unsure.add(p)); unread.push(`${c.name}: ${c.most} layers have this name and some variants have fewer, so which is which can't be told`); }
+  for (const c of counts.values()) if (c.most > 1 && c.least < c.most) { c.parts.forEach((p) => unsure.add(p)); unread.push(`${c.name}: ${c.most} layers have this name and some variants have fewer, so which is which can’t be told`); }
 
   // PARTS.
   const paths = [...new Set(members.flatMap((m) => [...m.nodes.keys()]))];

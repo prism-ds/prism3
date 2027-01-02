@@ -272,7 +272,7 @@ const orList = (xs: readonly string[]): string => (xs.length < 2 ? xs.join('') :
 export const REMAP_COPY = {
   title: 'Remap',
   // Approved (S4 C, 2026-12-23): what Remap does.
-  about: "Swaps colors, sizes and text styles for your brand's. Nothing changes until you press Apply.",
+  about: "Swaps colors, sizes and text styles for your brand’s. Nothing changes until you press Apply.",
   choose: 'What to read',
   found: 'Found',
   change: 'Change',
@@ -306,7 +306,7 @@ export const REMAP_COPY = {
   toPreview: (m: number): string => (m ? `Preview ${plural(m, 'match', 'matches')}` : 'Preview'),
   reading: 'Reading this file',
   noTheme: 'This file has no Prism3 variables yet',
-  noThemeWhy: "Remap puts layers on this brand's variables and styles, so they have to be in the file first. Updates adds them.",
+  noThemeWhy: "Remap puts layers on this brand’s variables and styles, so they have to be in the file first. Updates adds them.",
   openUpdates: 'Open Updates',
   applyThem: (m: number): string => `Apply ${plural(m, 'match', 'matches')}`,
   safe: 'A version is saved first. Nothing is detached.',
@@ -330,7 +330,7 @@ export const REMAP_COPY = {
   why: 'Not changed, and why',
   after: 'Scanned again',
   afterReading: 'Scanning again',
-  afterFailed: "The second scan didn't finish.",
+  afterFailed: "The second scan didn’t finish.",
   was: (now: number, before: number): [string, string] => [n(now), ` · was ${n(before)}`],
   usesLeft: 'Uses to match',
   usesOwn: 'Uses already on this brand',
@@ -355,7 +355,7 @@ export const REMAP_COPY = {
   forName: (act: string, name: string): string => `${act}, ${name}`,
   sinceScan: 'Changed since the scan. Your matches stay.',
   lost: (x: number): string => `${plural(x, 'match no longer fits', 'matches no longer fit')} these layers, so ${x === 1 ? 'it was' : 'they were'} left out.`,
-  unread: (x: number): string => `${plural(x, "match wasn't", "matches weren't")} reached before the scan stopped, so ${x === 1 ? "it's" : "they're"} still kept.`,
+  unread: (x: number): string => `${plural(x, "match wasn’t", "matches weren’t")} reached before the scan stopped, so ${x === 1 ? "it’s" : "they’re"} still kept.`,
   kept: (x: number): string => `${plural(x, 'match', 'matches')} saved in this file for the next frame`,
   other: 'To match',
   own: 'This brand',
@@ -393,7 +393,7 @@ export const leftOutLine = (f: Found): string | null => {
 /** What could not be read, or null. */
 export const unreadLine = (scan: LayerScan): string | null => {
   const parts = [scan.unreadable.length ? layers(scan.unreadable.length) : '', scan.unreadPages.length ? plural(scan.unreadPages.length, 'page', 'pages') : ''].filter(Boolean);
-  return parts.length ? `Figma couldn't open ${parts.join(' and ')}.` : null;
+  return parts.length ? `Figma couldn’t open ${parts.join(' and ')}.` : null;
 };
 
 /** The line while a scan runs. A whole file is read a page at a time, so it names the page. */

@@ -211,7 +211,7 @@ const shutSwitch = (c: Kid): (() => void) => {
   h.getInstancesAsync = async () => { put(under(mid, 'step3')!, 'number', '7'); return list(); };
   const e = await t.update(NOW);
   again();
-  ok(t.numbers(mid) === '1,2,7' && [mid, seen, unseen].every((c) => t.lines(c) === 'on,on,on') && e.said.some((l) => /changed while the update was running/.test(l) && l.includes(String(mid.name))) && !e.said.some((l) => /could not be kept/.test(l)),
+  ok(t.numbers(mid) === '1,2,7' && [mid, seen, unseen].every((c) => t.lines(c) === 'on,on,on') && e.said.some((l) => /changed while Update file was running/.test(l) && l.includes(String(mid.name))) && !e.said.some((l) => /could not be kept/.test(l)),
     `#4421 set/typed while read: a number typed on the set while its copies are read is kept, the variant is named, and no copy is said to have lost its line (${t.numbers(mid)}; ${t.lines(mid)}; ${e.said.join(' | ').slice(0, 300)})`);
 
   await v.update(NOW, { handEdits: 'overwrite' });

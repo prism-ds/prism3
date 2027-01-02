@@ -41,8 +41,8 @@ const reset = (input: BrandInput = prism3): void => store.initSession(structured
 // ── 1. the refusals, each a literal ──────────────────────────────────────────────────────────────
 const REQUIRED = 'A glass fill needs a name, such as card.';
 const NOT_SLUG = 'A name is lowercase letters, digits and hyphens, starting with a letter, such as top-bar.';
-const SHIPPED = "surface is the shipped glass fill, so another fill can't use its name.";
-const TAKEN = (n: string): string => `This brand already has glass.${n}. Each glass fill needs its own name.`;
+const SHIPPED = "surface is the built-in glass fill, so another fill can’t use its name.";
+const TAKEN = (n: string): string => `This brand already has a glass fill named ${n}. Each glass fill needs its own name.`;
 const CASES: [what: string, typed: string, taken: string[], want: string | null][] = [
   ['an empty name', '', [], REQUIRED],
   ['only spaces', '   ', [], REQUIRED],

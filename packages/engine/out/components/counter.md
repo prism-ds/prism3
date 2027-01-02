@@ -17,7 +17,7 @@ A small whole-number quantity shown between a minus and a plus button, such as t
 
 ## Anatomy
 
-Shown on the default member: appearance `outline`, size `medium`, surface `default`.
+Shown on the default variant: appearance `outline`, size `medium`, surface `default`.
 
 1. **Container** — The stack: an optional label above the row and an optional message below it. It hugs the row.
 2. **Label** (optional) — What is counted, such as "Quantity". Its label text, required marker, emphasis and weight surface on the Counter. Hidden by default: the label is always the value's accessible name, and shown only where nothing around the counter says what it counts.
@@ -142,7 +142,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 36 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 36 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -150,15 +150,15 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/label` | instance | every member |
-| `container/control` | frame | every member |
-| `container/control/decrement` | instance | every member |
-| `container/control/entry` | frame | every member |
-| `container/control/entry/value` | text | every member |
-| `container/control/increment` | instance | every member |
-| `container/message` | instance | every member |
-| `container/control/focusRing` | instance | 6 of 36 members |
+| `container` | frame | every variant |
+| `container/label` | instance | every variant |
+| `container/control` | frame | every variant |
+| `container/control/decrement` | instance | every variant |
+| `container/control/entry` | frame | every variant |
+| `container/control/entry/value` | text | every variant |
+| `container/control/increment` | instance | every variant |
+| `container/message` | instance | every variant |
+| `container/control/focusRing` | instance | 6 of 36 variants |
 
 ### Spacing and size
 
@@ -314,7 +314,7 @@ Keyed by `size`, `appearance`, `state`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/control/entry/value` | `type.body.md.default` |
 | size=small | `container/control/entry/value` | `type.body.sm.default` |

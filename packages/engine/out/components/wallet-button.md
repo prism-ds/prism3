@@ -17,7 +17,7 @@ A payment button for a wallet: Apple Pay, Google Pay, PayPal or Shop Pay. The pr
 
 ## Anatomy
 
-Shown on the default member: provider `apple-pay`, style `any`, size `medium`.
+Shown on the default variant: provider `apple-pay`, style `any`, size `medium`.
 
 1. **Container** — The provider's button at its size and corner: the style's own fill, and a 1px edge where the provider draws one. With the style left open it has no fill and no edge, and the provider draws the button inside it.
 2. **Mark** — The provider's logo, in its own colors and proportion, centered: for a style, exactly as the provider draws it on that style's button, at the provider's height for the button. Only its height is set.
@@ -104,7 +104,7 @@ The provider's wording, in the provider's language handling. Nothing to write.
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 68 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 68 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -112,8 +112,8 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/mark` | instance | every member |
+| `container` | frame | every variant |
+| `container/mark` | instance | every variant |
 | `container/focusRing` | instance | state=focus-visible |
 
 ### Spacing and size

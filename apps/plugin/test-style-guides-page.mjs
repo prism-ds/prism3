@@ -331,7 +331,7 @@ console.log('\na file the host could not read (SG4)');
   await post(page, { type: 'docs-state', seq: 99, state: null, error: 'Prism3 could not read the file' });
   await settle(page);
   const st = await read(page);
-  ok(st.error === "Couldn't read this file's variables. Close the page and open it again.", `SG4: it says exactly the approved words, never the host's message (${JSON.stringify(st.error)})`);
+  ok(st.error === "Couldn’t read this file’s variables. Close the page and open it again.", `SG4: it says exactly the approved words, never the host's message (${JSON.stringify(st.error)})`);
   ok(canon(st.rows.usage.state) === canon(['bad: Prism3 could not read the file']) && await page.locator('[data-p3="docs-guides-choice-all"]').isDisabled(), `a state that could not be read says why, and the style guides wait (${JSON.stringify(st.rows.usage.state)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();

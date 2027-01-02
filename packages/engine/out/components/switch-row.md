@@ -18,7 +18,7 @@ A control for a binary on/off setting that takes effect immediately — no save,
 
 ## Anatomy
 
-Shown on the default member: size `medium`, status `default`.
+Shown on the default variant: size `medium`, status `default`.
 
 1. **Row** — The setting's text and the switch, centered on each other. Stretched to a panel's width, the switch sits at the trailing edge.
 2. **Text stack** — The label and the helper text under it, starting at the label's edge.
@@ -135,7 +135,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 4 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 4 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -143,12 +143,12 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `row` | frame | every member |
-| `row/textStack` | frame | every member |
-| `row/textStack/label` | text | every member |
-| `row/textStack/description` | text | every member |
-| `row/controlCell` | frame | every member |
-| `row/controlCell/control` | instance | every member |
+| `row` | frame | every variant |
+| `row/textStack` | frame | every variant |
+| `row/textStack/label` | text | every variant |
+| `row/textStack/description` | text | every variant |
+| `row/controlCell` | frame | every variant |
+| `row/controlCell/control` | instance | every variant |
 
 ### Spacing and size
 
@@ -178,7 +178,7 @@ Keyed by `size`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `row/textStack/label` | `type.body.sm.default` |
 | size=medium | `row/textStack/description` | `type.body.xs.default` |
