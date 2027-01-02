@@ -152,6 +152,11 @@ export const runFlow = async (flow: Flow, only: readonly string[] = process.argv
       const shown = (await r.panel.locator('#p3-upd-drawer').isVisible()) ? await drawer(r) : '';
       const steps = await s.act(r);
       const closed = r.page.isClosed();
+      // A dialog that holds a run's own result is read past: closed, as a person does before looking anywhere else.
+      for (const way of ['draw-done', 'draw-cancel']) {
+        const b = r.page.isClosed() ? null : r.panel.locator(`[data-p3="${way}"]`);
+        if (b && await b.isVisible()) { await b.click(); break; }
+      }
       // The drawer is where a run is read: opened, where the press was made from a page.
       if (!closed && !(await r.panel.locator('#p3-upd-drawer').isVisible())) await r.panel.locator('[data-p3="update-file"]').click();
       const text = closed ? '' : await drawer(r);

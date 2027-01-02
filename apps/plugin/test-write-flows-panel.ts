@@ -49,7 +49,8 @@ const drawing: Flow = {
 
 /* ── Docs' Draw specs for one component ────────────────────────────────────────────────────────────────────────── */
 const specs: Press = {
-  press: async (r) => { await r.panel.locator('[data-p3="docs-strip-draw"]').click(); },
+  // #7131: Draw specs now asks first, and the dialog's own button starts the run.
+  press: async (r) => { await r.panel.locator('[data-p3="docs-pick-draw"]').click(); await r.panel.locator('[data-p3="draw-go"]').click(); },
   at: (r) => r.holdAfter((m) => m.type === 'version-saved'),
   wait: async (r) => { await r.until((m) => /-result$/.test(m.type)); await r.page.waitForTimeout(900); },
 };
@@ -65,7 +66,7 @@ const sheet: Flow = {
     const set = page.children.find((c: any) => c.type === 'COMPONENT_SET');
     page.selection = [set];
     r.select([set]);
-    await r.panel.locator('[data-p3="docs-strip-draw"]').waitFor();
+    await r.panel.locator('[data-p3="docs-pick-draw"]').waitFor();
   },
   situations: shared(specs, { run: { title: null, history: 'With problems', due: [] }, closedDue: [] }),
   cannot: { 'stop-theme': NO_THEME, 'stop-check': 'it has no check before it draws', 'stop-between': 'one sheet has nothing after it to stop', 'stop-last': 'one sheet has nothing after it to stop', waits: NOT_SETS, unreadable: 'only a selected component offers it', 'not-ticked': 'there is no list to tick' },
