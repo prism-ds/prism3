@@ -46,7 +46,7 @@ export type HostMessage =
   // on a clean apply, on an agent's, from a host that sends none, or on a malformed list.
   // `chosen` (the review of #3518): with `collisions`, the choices that apply already used, posted back with the new ones;
   // `null` when it used none, without `collisions`, or malformed.
-  | { kind: 'apply-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; collisions: readonly CollisionView[] | null; chosen: CollisionChoices | null;
+  | { kind: 'apply-result'; /** #7203 */ kept?: string; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; collisions: readonly CollisionView[] | null; chosen: CollisionChoices | null;
       /** #6009: refused because the file's brand changed since this panel last read or wrote it; null otherwise. */
       brandMoved: BrandMoved | null;
       /** #6615: the host declined it before writing anything. */
@@ -94,7 +94,7 @@ export type HostMessage =
   // #259 — the outcome of a `style-guide` run, its own slot.
   | { kind: 'style-guide-result'; ok: boolean; headline: string; summary: string; stopped?: { done: number; total: number }; lines: readonly string[] | null;
     /** #6865: why specimens are unbound, when that is all the run fell short of; Update file goes on. */
-    short?: string;
+    short?: string; /** #7203 */ kept?: string;
     /** The cleanup offer (Q412 A, #2816): the tables the generator no longer draws that the run left, empty when none. */
     retired: readonly { id: string; name: string; unrecorded?: true }[] }
   // Q412 A — the confirmed cleanup's outcome: the tables removed, by node id.
@@ -253,6 +253,10 @@ export type CheckedSetView = {
   readonly edits: string;
   /** #5484 (Q-HE3 A) — each of those edits, for the set's row to open. Absent when none. */
   readonly list?: readonly ListedEditView[];
+  /** #7203: the properties whose default somebody set, which no choice replaces. */
+  readonly defaults?: readonly string[];
+  /** #7203: the same, where Prism3 has no record of who set it. */
+  readonly unrecordedDefaults?: readonly string[];
   /** #6351 — the sizes turned off, and what the update does beside its variants when it updates none. */
   readonly beside?: readonly string[];
   /** #3421 — blocked only by variables or styles the brand's Theme writes: a run with Theme updates it after Theme. */
@@ -424,7 +428,7 @@ export interface HostCommit {
   postUpdateStop(): void;
   /** #6722: Update file's run `n` starts or has ended (`update-run`), so all it writes is one undo step. Figma only; inert
    *  on the web. */
-  postUpdateRun(n: number, on: boolean, about?: { readonly steps: readonly string[]; readonly docs: boolean }): void;
+  postUpdateRun(n: number, on: boolean, about?: { readonly steps: readonly string[]; readonly docs: boolean; /** #7206: the sets the run adds. */ readonly adds?: readonly string[] }): void;
   /** #4992 S5 (board B9): a person's Stop on the agent's run `id` (`agent-stop`). Figma only; inert on the web. */
   postAgentStop(id: string): void;
   /** #3137 Q3137.7 A: Clean up's usage panels: count them (`confirm` false) or remove the unedited ones (`panels-clean`).
@@ -434,7 +438,7 @@ export interface HostCommit {
   postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, HandEditChoice>>,
     /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[], /** #5415: leave the cover as it is. */ holdCover?: boolean,
     /** #5556: the sets ticked to remove their turned-off sizes, by def. */ dropSizes?: readonly string[],
-    /** #6824: each set as the person's check read it, by def (`seenOf`), so one changed since waits by itself. */ seen?: Readonly<Record<string, readonly [string, string]>>,
+    /** #6824: each set as the person's check read it, by def (`seenOf`), so one changed since waits by itself. */ seen?: Readonly<Record<string, readonly [string, string, (readonly string[])?]>>,
     /** #6824: the sets that check couldn't update, by def. */ blocked?: readonly string[],
     /** #7086: the sets that would break more than the person was shown, by def (`unshownBreaks`). */ more?: readonly string[]): void;
   /** Register a callback for host→UI notifications: the result of an `apply-theme` write, the #109
@@ -723,7 +727,7 @@ const checkedSet = (x: unknown): CheckedSetView[] => {
   const n = (['members', 'update', 'add', 'drop', 'handEdited', 'noBaseline'] as const).map((k) => count(c[k]));
   if (n.some((v) => v === null)) return [];
   const [members, update, add, drop, handEdited, noBaseline] = n as number[];
-  return [{ def: c.def, hash: c.hash, ...(str(c.drawn) ? { drawn: c.drawn } : {}), members, update, add, drop, handEdited, edits: str(c.edits) ? c.edits : `${handEdited}`, ...listOf(c.list), noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
+  return [{ def: c.def, hash: c.hash, ...(str(c.drawn) ? { drawn: c.drawn } : {}), members, update, add, drop, handEdited, edits: str(c.edits) ? c.edits : `${handEdited}`, ...listOf(c.list), ...(Array.isArray(c.defaults) && c.defaults.some(str) ? { defaults: (c.defaults as unknown[]).filter(str) } : {}), ...(Array.isArray(c.unrecordedDefaults) && c.unrecordedDefaults.some(str) ? { unrecordedDefaults: (c.unrecordedDefaults as unknown[]).filter(str) } : {}), noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
     ...(c.blocked && Array.isArray(c.reasons) && c.reasons.some(str) ? { reasons: (c.reasons as unknown[]).filter(str) } : {}), ...(str(c.breaks) ? { breaks: c.breaks } : {}), ...(str(c.rebuilds) ? { rebuilds: c.rebuilds } : {}), ...endsOf(c.overwriteEnds),
     ...changesOf(c.changes) }];
 };
@@ -852,7 +856,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'apply-result': (m) => {
     const collisions = m.ok ? null : collisionsOf(m.collisions);
     return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null,
-      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true, ...((m.brandMoved as { variables?: unknown }).variables === true ? { variables: true as const } : {}) } : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}), ...addedOf(m.added), ...declinedOf(m) };
+      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true, ...((m.brandMoved as { variables?: unknown }).variables === true ? { variables: true as const } : {}) } : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}), ...addedOf(m.added), ...declinedOf(m), ...(typeof m.kept === 'string' ? { kept: m.kept } : {}) };
   },
   // The default says "built" without a count, because an older host that sends no headline sends no
   // counts to put in one either.
@@ -882,7 +886,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     const st = m.stopped && typeof m.stopped === 'object' ? tableReading(m.stopped as { done?: unknown; total?: unknown }) : null;
     // Q412 A: an offer entry that is not an id and a name is dropped; a malformed list offers nothing.
     const retired = offered(m.retired);
-    return { ...verdict('style-guide-result', m, '✓ style guide written', '✗ style guide failed'), ...(st ? { stopped: st } : {}), ...(typeof m.short === 'string' ? { short: m.short } : {}), lines: linesOf(m.lines), retired };
+    return { ...verdict('style-guide-result', m, '✓ style guide written', '✗ style guide failed'), ...(st ? { stopped: st } : {}), ...(typeof m.short === 'string' ? { short: m.short } : {}), ...(typeof m.kept === 'string' ? { kept: m.kept } : {}), lines: linesOf(m.lines), retired };
   },
   'style-guide-cleanup-result': (m) => ({   // Q412 A
     kind: 'style-guide-cleanup-result', ok: !!m.ok, summary: String(m.summary ?? ''),
@@ -1282,7 +1286,7 @@ const figmaCommit = (): HostCommit => ({
     post({ type: 'update-stop' });
   },
   postUpdateRun(n, on, about) {
-    post({ type: 'update-run', n, on, ...(about ? { steps: [...about.steps], ...(about.docs ? { docs: true } : {}) } : {}) });
+    post({ type: 'update-run', n, on, ...(about ? { steps: [...about.steps], ...(about.docs ? { docs: true } : {}), ...(about.adds ? { adds: [...about.adds] } : {}) } : {}) });
   },
   postAgentStop(id) {
     post({ type: 'agent-stop', id });

@@ -28,7 +28,7 @@ export type Situation = typeof SITUATIONS[number];
 export type Expect = {
   /** The drawer's title once the run has ended; `null` where it isn't read: no run of the panel's starts, or the row says in `also` what the drawer shows. */
   title: RegExp | null;
-  /** History's word for the run: 'Done', 'With problems', 'Failed'; `null` where History has no row of it. Absent: an `also` says. */
+  /** History's word for the run: 'Done', 'Stopped', 'With problems', 'Failed'; `null` where History has no row of it. Absent: an `also` says. */
   history?: string | null;
   /** Each result row's last word, by its name: 'Applied', 'Updated', 'Not run'; `null` for a row that isn't drawn. */
   rows?: Record<string, string | null>;
@@ -175,7 +175,7 @@ export const runFlow = async (flow: Flow, only: readonly string[] = process.argv
       ok(kept(), `${name} · 1: what a person did is still there`);
       if (!closed) {
         if (e.title) ok(e.title.test(title(text)), `${name} · 2: the drawer says ${e.title} (it says "${title(text)}")`);
-        const word = /\| (Done|With problems|Failed|Refused) \|/.exec(history)?.[1] ?? null;
+        const word = /\| (Done|Stopped|With problems|Failed|Refused) \|/.exec(history)?.[1] ?? null;
         if (e.history !== undefined) ok(word === e.history, `${name} · 2: History says ${e.history ?? 'nothing of it'} (it says ${word ?? 'nothing'})`);
         if (e.title) {
           const held = /Stopped|Waiting/.test(title(text));
