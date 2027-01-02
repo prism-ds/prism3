@@ -23,6 +23,7 @@
 import type { SharedDataPort } from './persist-figma';
 import { NS } from './persist-figma';
 import { EMISSION_KEY, fnv } from './theme-emission';
+import { clearPutDown, putDown, readPutDown } from './put-down';
 import { RECORD_PART } from './theme-record';
 
 export const DETAILS_KEY = 'themeDetails';
@@ -57,15 +58,9 @@ export const openDetails = (root: SharedDataPort, by: 'theme' | 'paste' = 'paste
   const ix = readIndex(root);
   if (ix && ix.open !== by && ix.open !== 'paste') root.setSharedPluginData(NS, DETAILS_KEY, JSON.stringify({ ...ix, open: by }));
 };
-/** The prints put down as they were written, in parts of up to this many characters: one part is written again at each turn that moves a print. */
-const AHEAD = 4_000;
-const aheadKey = (i: number): string => `${DETAILS_KEY}.ahead.${i}`;
-const readAhead = (root: SharedDataPort): { parts: number; prints: [string, string][] } => {
-  const prints: [string, string][] = [];
-  let parts = 0;
-  for (let text = root.getSharedPluginData(NS, aheadKey(0)); text; text = root.getSharedPluginData(NS, aheadKey(++parts))) { try { prints.push(...Object.entries(JSON.parse(text) as Record<string, string>)); } catch { /* one part lost */ } }
-  return { parts, prints };
-};
+/** Whether an agent's paste may have written since the last whole Theme (#678): what that Theme left then says nothing of the file's values. A file last themed before this record was kept has
+ *  none for a paste to mark, so nobody can say there. */
+export const pastedSince = (root: SharedDataPort): boolean => { const ix = readIndex(root); return !ix || ix.open === 'paste'; };
 
 /** One Theme run's reading of them. `begin` before its first write; `asked` before each write of a field: true where it is a person's, and is to be left. */
 export type VariableDetails = { begin(): void; asked(id: string, name: () => string, f: Detail, held: unknown, want: unknown): boolean; made(id: string): void;
@@ -79,15 +74,10 @@ export const variableDetails = (root: SharedDataPort): VariableDetails => {
     if (!had.fields.includes(f)) to.set(id, { ...had, fields: [...had.fields, f] });
   };
   const at = (s: string | undefined, i: number): string => s?.slice(i * PRINT, (i + 1) * PRINT) || NONE;
-  let part = 0, going: Record<string, string> = {}, size = 0, due = false, stamped = false;
-  /** Put down the prints that moved in this turn. */
-  const putDown = (): void => { if (!due || stamped) return; due = false; try { root.setSharedPluginData(NS, aheadKey(part), JSON.stringify(going)); } catch { /* the record is no reason to fail the theme */ } if (size > AHEAD) { part++; going = {}; size = 0; } };
+  const going = putDown(root, DETAILS_KEY);
   const ahead = (id: string): void => {
     if (!ix) return;   // with no record there is nothing to keep true: the next run names what it can't place
-    if (!(id in going)) size += id.length + DETAILS.length * PRINT + 6;
-    going[id] = DETAILS.map((_, i) => now.get(id)?.[i] || at(last?.get(id), i)).join('');
-    // A microtask runs before Figma has control back, where the plugin could be closed.
-    if (!due) { due = true; void Promise.resolve().then(putDown); }
+    going.put(id, DETAILS.map((_, i) => now.get(id)?.[i] || at(last?.get(id), i)).join(''));
   };
   const put = (to: Map<string, string[]>, id: string, i: number, v: string): void => { const l = to.get(id) ?? DETAILS.map(() => ''); l[i] = v; to.set(id, l); };
   return {
@@ -95,11 +85,11 @@ export const variableDetails = (root: SharedDataPort): VariableDetails => {
       try {
         ix = readIndex(root);
         last = readPrints(root, ix);
-        const emission = root.getSharedPluginData(NS, EMISSION_KEY), since = readAhead(root);
+        const emission = root.getSharedPluginData(NS, EMISSION_KEY), since = readPutDown(root, DETAILS_KEY);
         // One Theme left open speaks for the file only while nobody has stamped it since: an earlier version's whole run can leave the very emission this was taken with.
         sure = !!ix && ix.open !== 'paste' && (ix.open === 'theme' ? emission === '' : ix.print === emission);
-        if (last) for (const [id, prints] of since.prints) last.set(id, prints + (last.get(id) ?? '').slice(DETAILS.length * PRINT));
-        part = since.parts;
+        if (last) for (const [id, prints] of since.entries) last.set(id, prints + (last.get(id) ?? '').slice(DETAILS.length * PRINT));
+        going.from(since.parts);
         openDetails(root, 'theme');
       } catch { /* a root that can't be read holds no record */ }
     },
@@ -122,9 +112,9 @@ export const variableDetails = (root: SharedDataPort): VariableDetails => {
       try {
         const close = (parts: number): void => {
           root.setSharedPluginData(NS, DETAILS_KEY, JSON.stringify({ v: 1, parts, print: root.getSharedPluginData(NS, EMISSION_KEY) }));
-          for (let i = 0; root.getSharedPluginData(NS, aheadKey(i)); i++) root.setSharedPluginData(NS, aheadKey(i), '');
+          void clearPutDown(root, DETAILS_KEY);
         };
-        if (!now.size && (!ix || !sure || part)) return;   // stopped before it wrote one: what it found stands
+        if (!now.size && (!ix || !sure || going.part)) return;   // stopped before it wrote one: what it found stands
         if (!now.size) return close(ix!.parts);
         // What another writer may have moved since is no longer known, past what was kept.
         const all = new Map([...last ?? []].flatMap(([id, l]): [string, string][] => (sure ? [[id, l]] : l.length > DETAILS.length * PRINT ? [[id, NONE.repeat(DETAILS.length) + l.slice(DETAILS.length * PRINT)]] : [])));
@@ -132,7 +122,7 @@ export const variableDetails = (root: SharedDataPort): VariableDetails => {
           const was = all.get(id), of = (l: string[] | undefined, from: number): string => DETAILS.map((_, i) => l?.[i] || at(was, from + i)).join(''), own = of(mine.get(id), DETAILS.length);
           all.set(id, of(now.get(id), 0) + (own === NONE.repeat(DETAILS.length) ? '' : own));
         }
-        due = false; going = {}; size = 0; stamped = true;
+        going.stop();
         const text = JSON.stringify(Object.fromEntries(all));
         root.setSharedPluginData(NS, DETAILS_KEY, '');
         let parts = 0;

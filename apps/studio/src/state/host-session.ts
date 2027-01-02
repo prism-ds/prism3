@@ -22,7 +22,7 @@ import type { AgentSeen } from './agent-setup';
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import type { SheetPick } from '../../../plugin/src/component-sheet-model';
 import { brandTheme, type BrandInput } from '@prism3/engine';
-import type { BrandMoved, IconOfferView, MovesView, SizesOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
+import type { BrandMoved, IconOfferView, ListedEditView, MovesView, SizesOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
 import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups, DocsOutput, DocsRow, DocsState } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { joinSeed, withRecovered, type SeedOutcome } from '../provenance';
@@ -299,6 +299,8 @@ export interface HostSession {
   readonly docsState: { readonly seq: number; readonly state: DocsState | null; readonly error: string | null } | null;
   /** #4882: the drawings Show on canvas found deleted, by layer id, until the hand edits are read again. */
   readonly layersGone: readonly string[];
+  /** #678: the variables and styles somebody changed, as the host last read them: null where it can't tell, absent before it has. */
+  readonly themeEdits?: readonly ListedEditView[] | null;
   /** #7131: the layers last shown on the canvas because somebody asked. */
   readonly layersShown: readonly string[];
   /** What Update file's checklist read when it opened (#2909): the def ids whose set the file holds, and whether Set up
@@ -652,6 +654,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       const state = next && held ? { guides: row('guides'), usage: row('usage'), specs: row('specs'), cover: row('cover') } : next ?? held ?? null;
       return { ...s, docsState: { seq: m.seq, state, error: m.error }, ...(read && s.layersGone.length ? { layersGone: [] } : {}) };
     }
+    case 'theme-edits':
+      return { ...s, themeEdits: m.list };
     case 'layers-shown':
       return { ...s, layersShown: m.ids };
     case 'layers-gone':
@@ -772,6 +776,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'seed-info': return ['host'];
     case 'doc-settings': return ['host:docs'];
     case 'docs-state': return next === prev ? [] : ['host:docstate'];
+    case 'theme-edits': return ['host:update'];
     case 'layers-shown': return ['host'];
     case 'layers-gone': return ['host:docstate', 'host:update'];   // #5484: a set's edits show layers too
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
