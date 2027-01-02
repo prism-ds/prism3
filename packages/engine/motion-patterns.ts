@@ -15,7 +15,7 @@
  *
  * Dependency-light by rule: the component defs import `motionOf` from here, and they are bundled into the plugin.
  */
-import { MOTION_PRESET_DEFAULTS, ARRIVING_PRESETS, QUICK_ARRIVAL_PRESET, MOTION_DISTANCE_NAMES } from './theme-motion';
+import { MOTION_PRESET_DEFAULTS, ARRIVING_PRESETS, QUICK_ARRIVAL_PRESET, MOTION_DISTANCE_NAMES, DURATION_STEPS } from './theme-motion';
 import { spaceScale } from './scale';
 import type { MotionTrackInput } from './theme-motion';
 
@@ -84,7 +84,16 @@ export type MotionTrack = {
   scale?: number;
   /** Set only where the default (Q-PT11 A) is not what the component does. */
   reduced?: ReducedKind;
+  /** When the track starts (Q-MH1 A, #1756): after one stagger, or after a duration step, such as the one its panel
+   *  takes. Named, never a number. Absent, it starts when its preset's delay says. None of the engine's tracks set it. */
+  after?: TrackAfter;
 };
+/** A step a track may wait for, as a path inside `motion`. */
+export type TrackAfter = 'stagger' | `duration.${string}`;
+/** Every start a track may take, in the order a picker lists them. */
+export const trackAfterTargets = (): TrackAfter[] => ['stagger', ...DURATION_STEPS.map((s): TrackAfter => `duration.${s}`)];
+/** `after` in plain words, for a style's description and the style guide. DRAFT words. */
+export const afterWords = (after: TrackAfter): string => (after === 'stagger' ? 'after a short stagger' : `after the ${after.slice('duration.'.length)} duration`);
 /** `enter` and `exit` are a component arriving and leaving; `change` is a change in place (a selection, a toggle). */
 export type PatternHalf = 'enter' | 'exit' | 'change';
 export type MotionPattern = {
@@ -186,6 +195,7 @@ export const patternProblems = (patterns: readonly MotionPattern[], presets?: re
       seen.add(trackKey(tr));
       if (!paths.has(tr.preset)) out.push(`${at}: unknown preset '${tr.preset}' (have: ${[...paths].join(', ')})`);
       if (tr.distance && !(tr.property === 'transform' && tr.transform === 'slide')) out.push(`${at}: a distance belongs to a slide`);
+      if (tr.after !== undefined && !trackAfterTargets().includes(tr.after)) out.push(`${at}: unknown start '${tr.after}' (have: ${trackAfterTargets().join(', ')})`);
       if (tr.scale !== undefined && !(tr.property === 'transform' && tr.transform === 'scale')) out.push(`${at}: a start scale belongs to a scale`);
       if (tr.scale !== undefined && !START_SCALES.includes(tr.scale)) out.push(`${at}: a start scale is one of ${START_SCALES.join(', ')} (got ${tr.scale})`);
       if (tr.property === 'transform' && !tr.transform) out.push(`${at}: a transform track says what it does (scale, slide, turn, travel or draw)`);
@@ -220,7 +230,7 @@ export const resolvePatterns = (overrides: Record<string, Record<string, MotionT
       if (!o) return tr;
       const ta = `${at}.${trackKey(tr)}`;
       for (const f of Object.keys(o))
-        if (!['preset', 'distance', 'scale', 'reduced'].includes(f)) throw new Error(`${ta}: unknown field '${f}' (have: preset, distance, scale, reduced)`);
+        if (!['preset', 'distance', 'scale', 'reduced', 'after'].includes(f)) throw new Error(`${ta}: unknown field '${f}' (have: preset, distance, scale, reduced, after)`);
       const next: MotionTrack = { ...tr };
       if (o.preset !== undefined) {
         if (typeof o.preset !== 'string' || !o.preset.startsWith('preset.')) throw new Error(`${ta}.preset: a preset is a path, 'preset.<name>' or 'preset.<name>.exit' (got ${JSON.stringify(o.preset)})`);
@@ -249,6 +259,10 @@ export const resolvePatterns = (overrides: Record<string, Record<string, MotionT
       if (o.reduced !== undefined) {
         if (!REDUCED_KINDS.includes(o.reduced)) throw new Error(`${ta}.reduced: a reduced kind is fade, keep or off (got ${JSON.stringify(o.reduced)})`);
         next.reduced = o.reduced;
+      }
+      if (o.after !== undefined) {
+        if (typeof o.after !== 'string' || !(trackAfterTargets() as string[]).includes(o.after)) throw new Error(`${ta}.after: a start names a step, ${trackAfterTargets().join(', ')}, never a number (got ${JSON.stringify(o.after)})`);
+        next.after = o.after as TrackAfter;
       }
       return next;
     }) };
@@ -353,7 +367,12 @@ const reducedSays = (p: MotionPattern): string => {
 export const motionPlainWords = (p: MotionPattern, element: string, reduced = false): string => {
   const tracks = p.tracks.filter((tr) => tr.element === element);
   if (!tracks.length) throw new Error(`motionPlainWords: pattern '${p.name}' has no element '${element}'`);
-  return sentence(reduced ? reducedOfElement(element, tracks, p, true) : list(clausesOf(tracks, (tr) => verbOf(tr, p.half, true))));
+  // Reduced motion keeps no order: everything arrives at once, so only the full words say when a track starts.
+  if (reduced) return sentence(reducedOfElement(element, tracks, p, true));
+  // One start shared by every track of the element is said once, at the end.
+  const shared = tracks.every((tr) => tr.after === tracks[0]!.after) ? tracks[0]!.after : undefined;
+  const said = list(clausesOf(tracks, (tr) => `${verbOf(tr, p.half, true)}${tr.after && !shared ? ` ${afterWords(tr.after)}` : ''}`));
+  return sentence(shared ? `${said}, ${afterWords(shared)}` : said);
 };
 
 /** A component's `motion` field, generated from the patterns it names (Q-PT2 A), so its prose and its data cannot
@@ -430,3 +449,8 @@ export const motionRepairWords = (r: { readonly kind: 'distance'; readonly typed
     : r.kind === 'distance'
     ? `A typed motion distance of ${r.typed}px is now ${r.step} (${r.px}px), because a distance is a space step.`
     : `A motion start size of ${r.typed} is now ${r.scale}, because a start size is picked from a list.`);
+
+/** Whether a motion repair changes how something looks or moves, so its notice is a warning (#6777). An old exit on
+ *  expand is timed the same, and a typed distance that a step matches exactly lands where it did. */
+export const motionRepairLooks = (r: Parameters<typeof motionRepairWords>[0]): boolean =>
+  r.kind === 'start-scale' || r.kind === 'draw-exit' || (r.kind === 'distance' && r.px !== r.typed);

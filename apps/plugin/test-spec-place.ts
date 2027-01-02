@@ -43,6 +43,7 @@ import { drawDocPanel } from './src/usage-draw';
 import { isEarlierDocs, settleSheets } from './src/sheet-place';
 import { earlierIn } from './src/earlier-docs';
 import { readSpecTag, SPEC_PANEL_KEY } from './src/spec-tag';
+import { relocateSets } from './src/page-moves';
 import { SPEC_PANEL_PLAN, specPanelRead, specPanelUnedited, SPEC_PANEL_PRINT } from './src/spec-panel';
 import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_FROM, SHEET_KEY, SHEET_PRINT } from './src/component-sheet';
 import { STAMP_KEY } from './src/write-components';
@@ -203,6 +204,49 @@ console.log('\nwhat was there before\n');
   const s = sheets()[0], t = s.findAll((n: Any) => n.type === 'TEXT' && n.name === 'Text')[0]; t.characters = 'Reworded by hand';
   await select(divider);
   is([sheets().length, earlierIn([earlier]).length, words(earlierIn([earlier])[1]).includes('Reworded by hand')], [1, 2, true], 'edited/so does a sheet somebody changed, whichever way the next one is drawn');
+}
+{
+  // #7106: one somebody moved goes back under its set at the next draw, and the run says so. Mutation: `specMovedByHand` giving false (`spec-panel.ts`) → this; giving true → `moved back/not said again`.
+  const { divider } = await open('divider'); keep(CHOSEN('divider')); await settle(); await update();
+  const first = await select(divider), s = sheets()[0]; s.x = 7000; s.y = 90;
+  const v = await select(divider), again = await select(divider), line = 'The specs sheet for divider is back in its place under the set. Somebody had moved one of the two';
+  is([at(sheets()[0]), String(v?.summary).includes(line)], [[100, 760], true], `#7106 moved back/the run says so (${v?.summary})`);
+  is([first, again].map((x: Any) => String(x?.summary).includes('back')), [false, false], `#7106 moved back/not said again (${again?.summary})`);
+  // Beside the usage sheets, which move with the set: one line, for them.
+  const u = await usage(divider); await select(divider);
+  const beside = at(sheets()[0]); u.x = 6000;
+  const w = await select(divider);
+  is([at(sheets()[0]), String(w?.summary).includes('The usage sheet for divider is back under its set'), String(w?.summary).includes('The specs sheet for divider is back')], [beside, true, false], `#7106 moved back/the usage sheets, put back by a specs draw (${w?.summary})`);
+}
+// #7106, the review of #7218: A MOVE PRISM3 MAKES IS NOBODY'S. Update file moves Image from its former page to its own. Mutations: `ownerSet` without the specs (`doc-panel.ts`) → `its sheets go with it`; a page of its own read
+// as moved by hand (`specMovedByHand`) → `left behind by an earlier version`; `a.parent === idOf(set.parent)` out of `sheetsMovedByHand` (`set-moved.ts`) → `on another page`; `!unmoved` out of `homeOf` → `a set reached them`.
+for (const withUsage of [true, false]) {
+  const is2 = withUsage ? 'with usage sheets' : 'alone', { image } = await open('image');
+  page.name = '↳ Image Placeholder'; keep(CHOSEN('image')); await settle();
+  if (withUsage) await usage(image);
+  await select(image);
+  const s = sheets()[0], dx = s.x - image.x, dy = s.y - image.y, from = page;
+  const r = await relocateSets(new Proxy(fig, { get: (t, k) => (k === 'createPageDivider' ? () => host.page('---') : t[k]) })), to = image.parent;
+  page = to; host.current = to;
+  is([r.moved.length, to !== from, s.parent === to, [s.x - image.x, s.y - image.y]], [1, true, true, [dx, dy]], `#7106 moved by Prism3/its sheets go with it to its page, ${is2}`);
+  const v = await select(image);
+  ok(!/back (under|in)/.test(String(v?.summary)) && sheets().length === 1, `#7106 moved by Prism3/and nothing is said of anybody, ${is2} (${v?.summary})`);
+  // As a file an earlier version moved holds it: the sheet left on the former page.
+  from.appendChild(sheets()[0]);
+  const w = await select(image);
+  ok(!/back (under|in)/.test(String(w?.summary)), `#7106 moved by Prism3/left behind by an earlier version, and nothing is said of anybody, ${is2} (${w?.summary})`);
+}
+{
+  // The usage sheets, moved by a specs draw because a set reached them.
+  const { divider } = await open('divider'); keep(CHOSEN('divider')); await settle();
+  const u = await usage(divider); await select(divider);
+  const was = at(u); box('badge', 200, 900, 500, 300, 'COMPONENT_SET');
+  const v = await select(divider);
+  ok(at(u)[1] > was[1]! && !/back (under|in)/.test(String(v?.summary)), `#7106 moved by Prism3/a set reached them, so they move with nothing said (${at(u)}; ${v?.summary})`);
+  // The set dragged from a specs sheet that stands alone: either may have been moved.
+  const t = await open('divider'); keep(CHOSEN('divider')); await settle(); await select(t.divider); t.divider.x = 3000;
+  const w = await select(t.divider);
+  ok(String(w?.summary).includes('The specs sheet for divider is back in its place under the set. Somebody had moved one of the two'), `#7106 moved back/a set dragged from its specs sheet (${w?.summary})`);
 }
 {
   // Copies.

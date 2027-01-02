@@ -525,7 +525,7 @@ const summaryRead = (): SummaryRead | null => {
     last: lastChange(history?.runs ?? [], history?.you ?? '', runsKeptHere()) };
 };
 const startLend = (): StartLend => ({
-  noted: (notes) => { noteUpdated(message('imported-brand-updated', [notes], closeMigratedNote)); syncErrorBar(); },
+  noted: (notes, look) => { noteUpdated(message('imported-brand-updated', [notes, look], closeMigratedNote)); syncErrorBar(); },
   ...(PRISM3_HOST === 'figma' ? { summary: { read: summaryRead, saved: () => lastApplied ?? brandState, openComponents: () => setPage('components') } } : {}),
   host: commit.isFigma ? 'figma' : 'web',
   themed: () => fileThemed,

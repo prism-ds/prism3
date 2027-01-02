@@ -88,7 +88,7 @@ export const unreadGuardText = (choice: string): GuardText => ({
 
 /** An import refused: what to say, the file line it is about, when one is known, and the parser's or the engine's own text, for Details. */
 export type ImportError = { readonly text: string; readonly line: number | null; readonly why?: string };
-export type ImportResult = { readonly input: BrandInput; /** What was changed to read the brief (#7066, #6777). */ readonly notes?: readonly string[] } | { readonly error: ImportError };
+export type ImportResult = { readonly input: BrandInput; /** What was changed to read the brief (#7066, #6777). */ readonly notes?: readonly string[]; /** One of those changes how something looks or moves. */ readonly look?: true } | { readonly error: ImportError };
 
 /** The empty paste box (owner decision S2). */
 export const PASTE_EMPTY = 'Paste a design.md brief or choose a file first.';
@@ -235,11 +235,12 @@ export const validateDesignMd = (text: string): ImportResult => {
 
   let input: BrandInput;
   let notes: string[] | undefined;
+  let look: true | undefined;
   if (isStandard) {
     try { input = standardToBrandInput(std).input; }
     catch (e) { return refusal(text, e, CANT_LOAD); }
   } else {
-    try { const md = parseDesignMd(text); input = md.input; notes = md.notes; }
+    try { const md = parseDesignMd(text); input = md.input; notes = md.notes; look = md.look; }
     catch (e) { return parseRefusal(text, e); }
   }
   input = storedInput(input);
@@ -251,7 +252,7 @@ export const validateDesignMd = (text: string): ImportResult => {
   // would otherwise look loaded while the store held the previous brand.
   try { assertBrandSettings(input); assertOverrideNames(input); assertEngineTakes(input); }
   catch (e) { return refusal(text, e, CANT_LOAD, input); }
-  return { input, ...(notes ? { notes } : {}) };
+  return { input, ...(notes ? { notes } : {}), ...(look ? { look } : {}) };
 };
 
 /** A paste box's check, shared by the brand menu and the start window: an empty box asks for a brief (S2), anything

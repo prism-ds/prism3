@@ -70,6 +70,7 @@ const former = (f: File): void => {
   named(f.sem, CARD)?.remove();
   const at = (n: string): Any => f.fc.children.find((c: Any) => c.name === n), text = at('_Docs-text');
   for (const [c, w] of [[at('_Docs-header'), 2200], [text, 400]]) { c.resize(w, 100); for (const k of c.children) { k.layoutSizingHorizontal = 'FIXED'; k.resize(w, 50); } }
+  for (const c of f.fc.children) c.setSharedPluginData?.('prism3', 'partSettings', '');   // that build kept no record of what it set (#7109)
   const head = named(at('_Docs-header'), 'Head'), title = named(head, 'Title'), tabs = named(head, 'Tabs');
   title.layoutSizingHorizontal = 'FIXED'; title.resize(2040, 80); tabs.layoutSizingHorizontal = 'HUG'; tabs.layoutWrap = 'NO_WRAP';
   for (const [i, s] of sheetsIn(f.sem).sort((a: Any, b: Any) => a.x - b.x).entries()) {
