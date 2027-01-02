@@ -332,7 +332,8 @@ the preset's duration and curve. The seven arriving presets, `fade`, `reveal`, `
 have an exit pair, such as `duration-fade-exit ease-fade-exit`, which holds the exit's duration and curve. When the
 user asks for reduced motion, each `duration-` utility holds the preset's reduced duration instead. The durations live in
 `--motion-duration-<preset>` and `--motion-duration-<preset>-exit` on `:root`, and a
-`@media (prefers-reduced-motion: reduce)` rule sets them to the reduced values. Neither pair carries the preset's delay.
+`@media (prefers-reduced-motion: reduce)` rule sets them to the reduced values. Below 768px wide, a preset
+the brand sets for phones switches the same way, its curve included. Neither pair carries the preset's delay.
 
 The registry item carries rules beyond shadcn's own variables, for focus, solid Buttons and text in the brand's
 colors. The plain `out/shadcn/<brand>.css` carries none of them. The item's `docs` field points here.

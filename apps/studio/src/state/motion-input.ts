@@ -30,5 +30,21 @@ export const setPresetSlot = (preset: string, half: PresetHalf, slot: PresetSlot
   setPath(brandState, at(preset, half, slot), path);
 };
 
+/**
+ * ON A PHONE (Q-MH7 A, #1756): a preset's duration and easing below 768px, into `motionPersonality.phonePresets.<preset>[.exit].<slot>`.
+ * Nothing here has to keep the spring rule: no phone slot takes a spring, and the engine drops the preset's own where a phone
+ * slot replaces it.
+ */
+export type PhoneSlot = Exclude<PresetSlot, 'delay'>;
+const phoneAt = (preset: string, half: PresetHalf, slot: PhoneSlot): string =>
+  `motionPersonality.phonePresets.${preset}${half === 'exit' ? '.exit' : ''}.${slot}`;
+export const phoneSlotSet = (preset: string, half: PresetHalf, slot: PhoneSlot): string | undefined =>
+  getPath(brandState, phoneAt(preset, half, slot)) as string | undefined;
+export const setPhoneSlot = (preset: string, half: PresetHalf, slot: PhoneSlot, path: string | undefined): void =>
+  setPath(brandState, phoneAt(preset, half, slot), path);
+/** Whether the brand sets anything for `preset` on phones, and its way back. */
+export const phoneIsSet = (preset: string): boolean => getPath(brandState, `motionPersonality.phonePresets.${preset}`) !== undefined;
+export const resetPhone = (preset: string): void => setPath(brandState, `motionPersonality.phonePresets.${preset}`, undefined);
+
 /** Every slot of one preset back to the default, both halves. */
 export const resetPreset = (preset: string): void => setPath(brandState, `motionPersonality.presets.${preset}`, undefined);

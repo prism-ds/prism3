@@ -3,7 +3,8 @@
  * each output, and a row's state line says what of it is in the file. This turns the host's answer (`docs-state`,
  * `apps/plugin/src/docs-state.ts`) into those lines, in the design's words.
  *
- * WHAT IS COUNTED. Usage and specs count components, the unit people pick. The style guides count sheets: the host answers by
+ * WHAT IS COUNTED. Usage and specs count components, the unit people pick, and the specs' row calls each one's its sheet (#7131). The style
+ * guides count sheets: the host answers by
  * table, and a sheet holds several, so a sheet is out of date when any part of it is, or when part of it is missing, and is to
  * draw only when none of it is there.
  *
@@ -18,6 +19,9 @@ import type { DocsOutput, DocsRow, DocsState, DocsWhy } from '../../../plugin/sr
 export const DOCS_ROW_COPY = {
   name: { guides: 'Style guides', usage: 'Usage', specs: 'Specs', cover: 'Cover' } as Record<DocsOutput, string>,
   notDrawn: 'Not drawn',
+  /** #7131, DRAFT: the specs', whose row speaks of sheets. */
+  noSheets: 'No sheets yet.',
+  behind: (what: string): string => `${what} out of date`,
   upToDate: (what: string): string => `${what} up to date`,
   toDraw: (what: string): string => `${what} to draw`,
   stale: (what: string, why: string): string => `${what} out of date: ${why}`,
@@ -46,11 +50,6 @@ export const DOCS_ROW_COPY = {
     component: 'the component or the brand’s settings changed', version: 'it shows an earlier Prism3 version', name: 'it shows an earlier brand name',
     theme: 'the theme arrived after it', retry: 'the last draw failed',
   } as Record<DocsWhy, string>,
-  /** #4882 (Q-DX5 A), DRAFT: one component's usage or specs, in the strip for the selected one. */
-  one: {
-    notDrawn: 'not drawn', toDraw: 'to draw', upToDate: 'up to date', drawn: 'drawn', unknown: 'not checked yet', off: 'left alone: updates are off',
-    stale: (why: string): string => `out of date: ${why}`, failed: (why: string): string => `couldn’t be drawn: ${why}`,
-  },
 } as const;
 
 /** The foot (build brief PR 4): what its one button, Update file, draws, or why it draws nothing. */
@@ -145,21 +144,13 @@ export const bySheet = (r: DocsRow, of: SheetOf): DocsRow => {
   return { ...r, drawn: drawn.filter((id) => !stale.has(id)), toDraw: missing.filter((id) => !stale.has(id)), stale: [...stale].map(([id, why]) => ({ id, why: [...why] })), ...(r.failed ? { failed: [...failed.values()] } : {}) };
 };
 
-const count = (o: DocsOutput, n: number): string => (o === 'cover' ? DOCS_ROW_COPY.name.cover : `${n} ${o === 'guides' ? 'sheet' : 'component'}${n === 1 ? '' : 's'}`);
+const count = (o: DocsOutput, n: number): string => (o === 'cover' ? DOCS_ROW_COPY.name.cover : `${n} ${o === 'usage' ? 'component' : 'sheet'}${n === 1 ? '' : 's'}`);
 /** The reasons of a group of stale items, the commonest first; past two, the first two. */
 const whyOf = (stale: DocsRow['stale']): string => {
   const n = new Map<DocsWhy, number>();
   for (const s of stale) for (const w of s.why) n.set(w, (n.get(w) ?? 0) + 1);
   return [...n].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([w]) => DOCS_ROW_COPY.why[w]).join(', and ');
 };
-
-/** #4882 (Q-DX5 A): how component `id`'s usage and specs stand, in a sentence each. */
-export const docsOf = (s: DocsState, id: string): string => (['usage', 'specs'] as const).map((o) => {
-  const c = DOCS_ROW_COPY.one, r = s[o], failed = r.failed?.find((f) => f.id === id), stale = r.stale.find((x) => x.id === id);
-  const said = failed ? c.failed(failed.reason) : stale ? c.stale(whyOf([stale])) : r.toDraw.includes(id) ? c.toDraw : r.drawn.includes(id) ? (r.choice === 'none' ? c.drawn : c.upToDate)
-    : r.unknown?.includes(id) ? c.unknown : r.off?.includes(id) ? c.off : c.notDrawn;
-  return `${DOCS_ROW_COPY.name[o]} ${said.replace(/[.]$/, '')}.`;
-}).join(' ');
 
 /** A row's lines, in the order they matter: what failed, what is due, then what stands. `r` is already in sheets for the style guides. */
 export const docsLines = (o: DocsOutput, r: DocsRow, last: DocsLast | null = null): DocsLine[] => {
@@ -179,7 +170,7 @@ export const docsLines = (o: DocsOutput, r: DocsRow, last: DocsLast | null = nul
   // An item that failed is said once, with its reason, not again as due.
   // A row that failed whole says so once: what it owes is what it couldn't draw.
   const stale = whole ? [] : r.stale.filter((s) => !said.has(s.id)), toDraw = whole ? [] : r.toDraw.filter((id) => !said.has(id));
-  if (stale.length) out.push({ tone: 'due', text: o === 'cover' ? c.coverStale(whyOf(stale)) : c.stale(count(o, stale.length), whyOf(stale)) });
+  if (stale.length) out.push({ tone: 'due', text: o === 'specs' ? c.behind(count(o, stale.length)) : o === 'cover' ? c.coverStale(whyOf(stale)) : c.stale(count(o, stale.length), whyOf(stale)) });
   if (toDraw.length) out.push({ tone: 'due', text: c.toDraw(count(o, toDraw.length)) });
   if (r.drawn.length) out.push(r.choice === 'none' ? { tone: 'none', text: c.drawn(count(o, r.drawn.length)) } : { tone: 'ok', text: c.upToDate(count(o, r.drawn.length)) });
   if (r.drawn.length && last?.noted?.[o]) out.push({ tone: 'none', text: sentence(last.noted[o]!) });
@@ -187,7 +178,7 @@ export const docsLines = (o: DocsOutput, r: DocsRow, last: DocsLast | null = nul
   if (r.off?.length) out.push({ tone: 'none', text: c.off(count(o, r.off.length), r.off.length) });
   // Said beside its Show on canvas instead, once the cover's edits are read (`docsEdits`).
   if (r.choice === 'none' && r.drawn.length && !(r.stays && r.edited?.length)) out.push({ tone: 'none', text: r.stays ? c.stays : c.noneKeeps });
-  return out.length ? out : [{ tone: 'none', text: c.notDrawn }];
+  return out.length ? out : [{ tone: 'none', text: o === 'specs' ? c.noSheets : c.notDrawn }];
 };
 
 /** #4882 (build brief PR 9): what a row holds of people's own, said apart by what becomes of it, each with the drawings to go to. */

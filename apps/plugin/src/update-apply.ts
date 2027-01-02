@@ -48,7 +48,8 @@
  * were kept as a hand edit. Either failing makes the verdict a failure.
  */
 import { instancesInFile } from './live-instances';
-import { failureDetail, leftInFile, missesLine } from './apply-summary';
+import { failureDetail, leftInFile } from './apply-summary';
+import { missNoteOf } from './miss-note';
 import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetLayout, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
 import { combineOf, coordKey, keptSwitch, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, partialWriteOf, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
@@ -1292,10 +1293,17 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       if (k && (now[k].type === 'SLOT') === slots) live.editComponentProperty?.(k, { name: String(x.to) });
     }
   };
+  type Recorded = LiveNode & { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void };
+  const recordText = (c: LiveNode): string => (c as Recorded).getSharedPluginData?.(NS, BASELINE_KEY) ?? '';
+  const setRecordText = (c: LiveNode, raw: string): void => (c as Recorded).setSharedPluginData?.(NS, BASELINE_KEY, raw);
+  const holdNames = (c: LiveNode, raw: string): void => { if (raw) setRecordText(c, JSON.stringify({ ...(JSON.parse(raw) as object), asNamed: 1 })); };
   // ── TURNED-OFF VARIANTS STILL AS RECORDED (#5556). A property renamed, removed, retyped or added on the set changes their
   // layers too, and the build never records them, so each would read as edited by hand. Each one as recorded now is recorded
   // again after the build. NEVER one a person changed: it is compared whole (`faceOf`, inside instances) across every wait.
   let clean: { c: LiveNode; was: string }[] = [];
+  // #6968: once a property is renamed, a record under its old name reads as nobody's. So a record this run has still to write again says
+  // otherwise (`asNamed`), from the turn of the rename until it is written: a stop in between then keeps the variant.
+  const unmarked = new Map<LiveNode, string>();
   if (p.sizesOff) {
     const off = new Map(p.sizesOff.map((s) => [s.id, s] as const));
     for (const c of kidsOf(live)) {
@@ -1305,6 +1313,11 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       if (!await recordKeepsNow(c, s.member, t, opts.ledger)) clean.push({ c, was });
     }
     clean = clean.filter((x) => faceOf(x.c, NONE) === x.was);
+    const renamed = new Set(p.properties.rename.map((x) => String(x.from)));
+    const linked = (n: LiveNode): boolean => Object.values((n as { componentPropertyReferences?: Record<string, string> | null }).componentPropertyReferences ?? {}).some((id) => renamed.has(id.slice(0, id.lastIndexOf('#'))))
+      || (n.type !== 'INSTANCE' && kidsOf(n).some(linked));
+    // No `await` from here to the renames.
+    if (renamed.size) for (const c of kidsOf(live)) if (off.has(idOf(c)) && linked(c)) { const raw = recordText(c); holdNames(c, raw); unmarked.set(c, raw); }
   }
   if (p.properties.rename.some((x) => x.type === 'SLOT')) renameProps(true);
   const layerMap = partRenames(t.def, opts.ledger);
@@ -1449,13 +1462,14 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     // And only where the build wires them, on the first layer of that name: the same one on another layer is a person's.
     const wired = added.size ? planSetLayout(t.plans, 'recordAgain').refs.flatMap((r) => (added.has(r.prop) ? [`${r.part}|${r.field}|${added.get(r.prop)}`] : [])) : [];
     for (const { c, was, now } of written) {
-      if (faceOf(c, new Set(wired)) !== now) continue;
+      // #6968: a record left as it was must go on differing, though a rename alone no longer makes it.
+      if (faceOf(c, new Set(wired)) !== now) { holdNames(c, recordText(c)); continue; }
       const full = faceOf(c, NONE);
-      if (full === was) continue;
-      const d = c as LiveNode & { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void };
-      const old = d.getSharedPluginData?.(NS, BASELINE_KEY) ?? '';
+      // Nothing of it moved, so its record is as good as it was.
+      if (full === was) { const raw = unmarked.get(c); if (raw !== undefined) setRecordText(c, raw); continue; }
+      const old = recordText(c);
       await writeBaseline(c);
-      if (faceOf(c, NONE) !== full) d.setSharedPluginData?.(NS, BASELINE_KEY, old);
+      if (faceOf(c, NONE) !== full) holdNames(c, old);
     }
   };
 
@@ -2763,7 +2777,7 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
     if (o.editedMisses?.length) lines.push(`${o.set}: not written because the variant is hand-edited — ${o.editedMisses.slice(0, 3).join('; ')}${o.editedMisses.length > 3 ? '; …' : ''}.`);
     // #4370 (#4185 B, owner decision 2026-11-20 on #4364): the same one line the build shows, counting bindings; the raw
     // lines go to the console and the run log (`otherMisses`), never the screen.
-    if (others.length) lines.push(`${o.set}: ${missesLine(others.length)}`);
+    if (others.length) lines.push(`${o.set}: ${missNoteOf(others)}`);
     // The set is not verified by exactly the lines above (identity, content, a member not finished, a part not written).
     if (o.identity.length || o.content.length || o.misses.length) {
       causes.push(cause('warn', o.def, CAUSE_WHAT.notVerified, lines.slice(at).map((l) => l.slice(`${o.set}: `.length))));

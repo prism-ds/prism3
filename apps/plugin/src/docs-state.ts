@@ -15,7 +15,8 @@
  *     brand's settings, and no finer than that;
  *   - the cover shows its version and the brand's name.
  *
- * NONE SAYS WHAT IS DRAWN AND NOTHING ELSE. Nothing is kept up to date under None, so nothing is to draw or out of date.
+ * NONE HAS NOTHING TO DRAW. Nothing is kept up to date under None, so nothing is to draw or out of date. The specs' row still tells
+ * which of its drawn sheets are behind (#7131), since one can be drawn from the selection and stay.
  *
  * A FAILURE IS KEPT WHILE THE PLUGIN IS OPEN, by item, until that item is drawn. It is shown only while the item is still
  * owed: one no longer kept, or deleted with its component, is not a failure any more. Closing the plugin forgets it, and the
@@ -73,14 +74,15 @@ export type SpecState = 'missing' | 'current' | 'look' | 'component';
  *  one is missing, and behind while any drawn sheet of it is. */
 export const specsRow = (choice: OutputChoice, states: ReadonlyMap<string, SpecState>, leadOf: (id: string) => string = (id) => id): DocsRow => {
   const drawn = [...new Set([...states].filter(([, s]) => s !== 'missing').map(([id]) => leadOf(id)))], kept = withDrawn(choice, drawn), out = row([], [], []);
-  for (const id of new Set([...states.keys()].map(leadOf))) {
+  const all = new Set([...states.keys()].map(leadOf)), behind: string[] = [];
+  for (const id of all) {
     const of = [...states].filter(([x]) => leadOf(x) === id).map(([, s]) => s), why = (['look', 'component'] as const).filter((w) => of.includes(w));
     if (keeps(choice, id) && of.includes('missing')) out.toDraw.push(id);
     else if (!drawn.includes(id)) continue;
-    else if (!why.length || !keeps(kept, id)) out.drawn.push(id);
+    else if (!why.length || !keeps(kept, id)) { out.drawn.push(id); if (why.length) behind.push(id); }
     else out.stale.push({ id, why: [why[0]] });
   }
-  return { ...out, choice: choice.choice };
+  return { ...out, choice: choice.choice, of: all.size, ...(behind.length ? { behind } : {}) };
 };
 
 /** The cover, whose one item is `cover`. Added in Docs, it is drawn by the first run of a file not set up, whatever its page holds. */

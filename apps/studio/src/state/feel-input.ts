@@ -44,12 +44,13 @@ export const setFeel = (feel: string): void => {
   write(Object.keys(out).length ? out : undefined);
 };
 
-/** How many motion values of its own the brand has that no feel and no speed writes: presets, curves and track settings. */
+/** How many motion values of its own the brand has that no feel and no speed writes: presets, presets on phones, curves and
+ *  track settings. */
 export const ownMotionValues = (): number => {
   const p = motion();
   const presets = Object.keys(p?.presets ?? {}).filter((n) => n !== 'move' || !feelOwnsMove(p)).length;
   const tracks = Object.values(p?.patterns ?? {}).reduce((n, t) => n + Object.keys(t).length, 0);
-  return presets + Object.keys(p?.curves ?? {}).length + tracks;
+  return presets + Object.keys(p?.phonePresets ?? {}).length + Object.keys(p?.curves ?? {}).length + tracks;
 };
 /** Whether preset `name` is the brand's own to mark and reset. A `move` on Lively's spring is the feel's while Lively is on; in a
  *  mix no feel wrote, it is a value of the brand's like any other. */
