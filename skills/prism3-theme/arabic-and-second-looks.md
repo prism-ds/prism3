@@ -47,9 +47,10 @@ modes `<brand>-light` and `<brand>-dark`, generates its high contrast, and says 
   `italics`, `responsive`, link styles, line heights and letter spacing (`modeLevers` can set those two after), the base
   radius, breakpoints and columns, every component style and option, icons, gradients, its own motion curves, presets, phone
   presets and patterns, the rules for disabled, outline and icon colors, an action or link palette other than the file's choice, and
-  `root`. `name` is listed too, though the brand still shows its own. A `brandColors` entry comes in only when the file's own
-  brand has one by the same name, or the brand's page is on it. Each one that differs is listed. Read that list to the owner:
-  it is where the added brand won't match its own file.
+  `root`. Over the MCP, `name` is listed too. A `brandColors` entry comes in only when the file's own
+  brand has one by the same name, or the brand's page is on it. Each one its `design.md` sets differently is
+  listed. Read that list to the owner: it is where the added brand won't match its own file. A setting its `design.md` leaves out
+  takes the file's value and isn't listed.
 - **Renaming or removing one** is done in Studio, in Brand › Modes, **Brands in this file**. A rename there keeps the frames
   set to it. In a `design.md`, a new `name` is the same brand, updated in place. A setting somebody
   changed by hand on its modes stays where it still works, and the result lists it. In Studio or the plugin, so does a name

@@ -214,7 +214,7 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    its light and dark `overrides` and `modeAnchors` (each override's palette swapped as the mode swaps it).
    Everything else comes back named, with the value the file kept. That includes a field the file sets and the
    design.md leaves at the default, such as the file's `outlineInteraction`: the new modes take the file's value, so
-   it is named (§2.6). Its gate is `test.ts` #4472: the round trip against the second brand compiled on its own,
+   it is named (§2.6), and marked `unset`: a report lists only what the design.md set (`droppedSet`). Its gate is `test.ts` #4472: the round trip against the second brand compiled on its own,
    over all six ordered pairs of the example brands, and a probe that removes each schema field in turn, from the
    design.md and from the file. Since phase 3 it holds the second brand's grays and status colors too.
    **Reworked onto the brand layer (2026-12-11).** The translator stamps each added mode with the brand's record
