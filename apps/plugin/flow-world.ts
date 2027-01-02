@@ -39,6 +39,8 @@ export type Row = {
   onPress: (when: (m: Msg) => boolean, f: () => void) => void;
   /** Keeps the panel's next message that `which` accepts from the plugin until the plugin posts one `until` accepts, and hands it over then, before the plugin goes on. */
   holdBack: (which: (m: Msg) => boolean, until: (m: Msg) => boolean) => void;
+  /** A slow panel (#7256): from its next History row on, each message of its reaches the plugin `ms` late, in order. */
+  lag: (ms: number) => void;
   /** Runs `f` before each message the plugin posts reaches the panel, to act at a known moment of a run. */
   hear: (f: ((m: Msg) => void) | null) => void;
   /** Holds the run: the first host read or write that awaits, after the plugin says a message `when` accepts (or once `file` is true), waits until `release`.
@@ -156,7 +158,15 @@ export const row = async (before?: (answer: (m: Msg, type: string) => Promise<Ms
   }, held));
   let pressed: null | { when: (m: Msg) => boolean; f: () => void } = null;
   let back: null | { which: (m: Msg) => boolean; until: (m: Msg) => boolean; kept?: Msg } = null;
-  const send = (m: Msg): void => { asked.push(m); if (pressed?.when(m)) { pressed.f(); pressed = null; } if (back && !back.kept && back.which(m)) { back.kept = m; return; } ownUi.onmessage?.(m, {}); };
+  let lagMs = 0;
+  const late: Msg[] = [];
+  const send = (m: Msg): void => {
+    if (late.length || (lagMs && m.type === 'history-keep')) {
+      if (!late.length) setTimeout(() => { while (late.length) deliver(late.shift()!); }, lagMs);
+      late.push(m);
+    } else deliver(m);
+  };
+  const deliver = (m: Msg): void => { asked.push(m); if (pressed?.when(m)) { pressed.f(); pressed = null; } if (back && !back.kept && back.which(m)) { back.kept = m; return; } ownUi.onmessage?.(m, {}); };
   const until = async (accept: (m: Msg) => boolean, from = 0): Promise<Msg> => {
     for (const end = Date.now() + 60_000; Date.now() < end; await new Promise((r) => setTimeout(r, 5))) {
       const m = said.slice(from).find(accept);
@@ -185,6 +195,7 @@ export const row = async (before?: (answer: (m: Msg, type: string) => Promise<Ms
     figma: host, pages, read, undo, said, asked, page, panel, send, until,
     hear: (f) => { heard = f; },
     holdBack: (which, until) => { back = { which, until }; },
+    lag: (ms) => { lagMs = ms; },
     onPress: (when, f) => { pressed = { when, f }; },
     select: (nodes) => { (host as any).currentPage.selection = nodes; for (const f of handlers.selectionchange ?? []) f(); },
     holdAfter: (when, file) => {
