@@ -22,11 +22,13 @@
  * INDEPENDENCE (docs/34): the expected style names, the patterns and which are style-guide only are TYPED here, never
  * read from `figma-animation-styles.ts` or `MOTION_PATTERNS`. What is read back is what landed in the shim.
  */
-import { buildAnimationStylesPlan, buildMotionVarPlan } from '@prism3/engine/figma';
+import { animationReducedWords, buildAnimationStylesPlan, buildMotionVarPlan } from '@prism3/engine/figma';
 import { brandTheme, type BrandInput, EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { applyAnimationStylesPlan, animationStylesLeftNotes, animationStylesNote, type AnimationStylesResult } from './src/write-animation-styles';
 import { planStyleGuide } from './src/style-guide';
 import { FileShim } from './file-shim';
+import { themePlans } from './src/apply-theme';
+import { emissionOf, fnv } from './src/theme-emission';
 import { heldAgrees, readValues } from './src/file-moved';
 import { markOf } from './src/persist-figma';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -326,6 +328,31 @@ ok(toastDistance?.type === 'VARIABLE_ALIAS' && byId.get(toastDistance.id ?? '')?
   ok(baked === 8 && rn.misses.filter((m) => m.includes(NUDGE_VAR)).join() === `Toast/enter/default: ${NUDGE_VAR},Reveal/default: ${NUDGE_VAR}`,
     `#4589: without ${NUDGE_VAR} the toast slides by 8px and the miss names the variable (distance ${JSON.stringify(baked)}; misses ${JSON.stringify(rn.misses.filter((m) => m.includes('distance')))})`);
 }
+// #6777: a distance picked as a space step binds that step's variable, typed: `prism/space/400`, which is 32px. A file
+// without it gets the 32px and the named miss. MUTATION: the space branch dropped from `distanceOf` → both fail by name.
+{
+  const STEP_VAR = `${ROOT}/space/400`;
+  const moved = brandTheme({ ...input, motionPersonality: { patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.400' } } } } } as BrandInput);
+  const slideOf = (h: ReturnType<typeof shimOf>) => h.styles.find((st) => st.name === 'Toast/enter/default')?.animationEntries.find((e) => e.styleId === 'Position')?.props.distance;
+  const hs = shimOf([...varsOf(moved), { id: 'V:space:400', name: STEP_VAR, hidden: false, variableCollectionId: 'C:space' }], HOST_KINDS, HOST_PROPS);
+  await apply('a slide by a space step', buildAnimationStylesPlan(moved), hs);
+  const got = slideOf(hs) as { type?: string; id?: string } | undefined;
+  ok(got?.type === 'VARIABLE_ALIAS' && got.id === 'V:space:400', `#6777: a slide by space.400 binds ${STEP_VAR}, not a px literal (got ${JSON.stringify(got)})`);
+  const hn = shimOf(varsOf(moved), HOST_KINDS, HOST_PROPS);
+  const rn = await apply('a file without the space variable', buildAnimationStylesPlan(moved), hn);
+  ok(slideOf(hn) === 32 && rn.misses.includes(`Toast/enter/default: ${STEP_VAR}`),
+    `#6777: without ${STEP_VAR} the toast slides by 32px and the miss names the variable (distance ${JSON.stringify(slideOf(hn))}; misses ${JSON.stringify(rn.misses.filter((m) => m.includes('space')))})`);
+}
+// #6777: a file themed while a space-step slide was written as a number reads as due once. The print before the mark is
+// the other plans' alone, computed here. A brand with no such slide prints as it did. MUTATION: `STEP_LINKED` out of the
+// print → `#6777 due`; put in always → `#6777 no step`.
+{
+  const before = (p: ReturnType<typeof themePlans>): string => fnv(JSON.stringify([p.colorPlan, p.floatPlan, p.fontPlan, p.motionPlan, p.stylesPlan, p.gridPlan, p.textPlan]));
+  const moved = themePlans({ ...input, motionPersonality: { patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.400' } } } } } as BrandInput);
+  const plain = themePlans(input);
+  ok(emissionOf(moved) !== before(moved), '#6777 due: a file from before, with a slide by a space step, reads as Theme due');
+  ok(emissionOf(plain) === before(plain), '#6777 no step: a brand with no space-step slide keeps its print');
+}
 // #4823 (Q-MH11 A): a brand with a right-to-left script also gets a mirrored style for the end panel. Names and edges typed.
 // MUTATIONS: the twin not added → `#4823 a right-to-left brand`; the writer's `row.rtl` ignored → `#4823 … from the left`.
 {
@@ -342,6 +369,21 @@ ok(toastDistance?.type === 'VARIABLE_ALIAS' && byId.get(toastDistance.id ?? '')?
   }
   ok(host.styles.every((s) => !s.name.startsWith('rtl/')) && edgeOf(host, 'Dialog/end/enter/panel/default') === 'right',
     '#4823 a brand with no right-to-left script gets no mirrored style, and its end panel still slides from the right');
+  // A file themed before the twins reads as due once. The print before the mark is the other plans' alone, computed here.
+  // MUTATION: `RTL_TWINS` out of the print → `#4823 due`.
+  const before = (p: ReturnType<typeof themePlans>): string => fnv(JSON.stringify([p.colorPlan, p.floatPlan, p.fontPlan, p.motionPlan, p.stylesPlan, p.gridPlan, p.textPlan, ...(p.brandPlan?.length ? [p.brandPlan] : [])]));
+  const themed = themePlans({ ...input, typography: { scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as BrandInput);
+  ok(emissionOf(themed) !== before(themed), '#4823 due: a file from before, with a right-to-left script, reads as Theme due');
+  // The style guide's row for a twin says what reduced motion does, as its own style's row does. Typed.
+  // MUTATION: the prefix not taken off in `animationReducedWords` → `#4823 reduced words`.
+  for (const half of ['enter', 'exit']) {
+    const own = animationReducedWords(`Dialog/end/${half}/panel`), twin = animationReducedWords(`rtl/Dialog/end/${half}/panel`);
+    ok(!!own && twin === own, `#4823 reduced words: the mirrored ${half} row says what its own does (${JSON.stringify([own, twin])})`);
+  }
+  // A brand that keeps the end panel's slide under reduced motion mirrors that reduced style too.
+  const kept = buildAnimationStylesPlan(brandTheme({ ...input, typography: { scripts: { arabic: { font: 'Noto Sans Arabic' } } }, motionPersonality: { patterns: { 'dialog/end/enter': { 'panel.transform': { reduced: 'keep' } } } } } as BrandInput));
+  ok(kept.styles.some((s) => s.name === 'rtl/Dialog/end/enter/panel/reduced' && s.rtl),
+    '#4823 a slide kept under reduced motion gets a mirrored reduced style too');
 }
 const exitPanel = host.styles.find((s) => s.name === 'Dialog/exit/panel/default');
 ok(byId.get((exitPanel?.animationEntries[0]?.props.easing as { id: string })?.id)?.name === `${ROOT}/motion/preset/surface/exit/easing`,

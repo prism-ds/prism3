@@ -86,10 +86,9 @@ export type AnimationEntryRow = {
    *  preset's delay (`motionPersonality.presets.<name>.delay`) makes it more. The host may not take a delay yet, so the
    *  executor names any it can't write. */
   delayMs: number;
-  /** A slide's distance: the px its token resolves to for this brand, or the element's own size. A
-   *  `distance.*` token also names its Figma variable (`<root>/motion/distance/<name>`, #4589), which the entry binds,
-   *  so a brand that re-points the token moves every style on it with none rewritten. The px is the fallback a file
-   *  without that variable is written. */
+  /** A slide's distance: the px its token resolves to for this brand and the Figma variable the entry binds, or the
+   *  element's own size. The variable is `<root>/motion/distance/<name>` for a `distance.*` token (#4589) and
+   *  `<root>/space/<step>` for a space step (#6777). A file without it gets the px. */
   distance?: { px: number; token?: string; variable?: string } | { self: true };
   from?: SlideFrom;
   /** A scale's start scale (Q-PT10 A), a track value, not a token. */
@@ -186,7 +185,9 @@ export const buildAnimationStylesPlan = (theme: Theme, sw = ANIMATION_STYLE_SWIT
     const node = at(tree, path);
     const px = node ? pxOf(deref(tree, node)?.$value) : undefined;
     if (px === undefined) throw new Error(`figma animation styles: track '${tr.element}.${tr.property}' names distance '${d.token}', which resolves to no px value`);
-    return { px, token: d.token, ...(d.token.startsWith('distance.') ? { variable: nsName(root, `motion/${d.token.split('.').join('/')}`) } : {}) };
+    // The variable the token is published as: `motion/distance/<name>`, or the space step itself (#6777).
+    const name = d.token.split('.').join('/');
+    return { px, token: d.token, variable: nsName(root, d.token.startsWith('distance.') ? `motion/${name}` : name) };
   };
   const delayMsOf = (preset: string): number => {
     tree ??= buildTree(theme).tree;
@@ -326,7 +327,9 @@ const EARLIER_TRAVEL_STYLE_FOLDERS: readonly string[] = ['Tabs/select/underline'
 /** What reduced motion does to the element a style folder names, in plain words (the owner's decision of 2026-11-26 on
  *  #4608: an element reduced motion turns off has no reduced style, and its style guide row still says what reduced
  *  motion does). From the engine's patterns; `undefined` for a folder no pattern names. */
-export const animationReducedWords = (folder: string, sw = ANIMATION_STYLE_SWITCHES): string | undefined => {
+export const animationReducedWords = (named: string, sw = ANIMATION_STYLE_SWITCHES): string | undefined => {
+  // A right-to-left twin moves what its own style moves, so its folder is read without the prefix (#4823).
+  const folder = named.startsWith(RTL_SET_PREFIX) ? named.slice(RTL_SET_PREFIX.length) : named;
   for (const p of MOTION_PATTERNS) {
     const els = [...new Set(p.tracks.map((tr) => tr.element))];
     const split = sw.grain === 'element' && els.length > 1;
