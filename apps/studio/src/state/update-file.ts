@@ -709,6 +709,8 @@ export const UPDATE_COPY = {
     : 'This update replaces none of these edits: each is in a variant with a layer added or removed.'),
   /** #7203, DRAFT: beside it, the property defaults somebody set, which Use Prism3's leaves. */
   useStays: (names: readonly string[]): string => `The default value of ${andList([...names])} stays as you set it.`,
+  /** #7203, DRAFT: the same, where nobody is known to have set it. */
+  useStaysUnrecorded: (names: readonly string[]): string => `The default value of ${andList([...names])} stays. Prism3 has no record of who set it.`,
   /** The quiet press on a variant's edits, and what it says once pressed. */
   unlist: (n: number): string => `Stop listing ${n === 1 ? 'this edit' : 'these edits'}`,
   relist: (n: number): string => `Keep listing ${n === 1 ? 'it' : 'them'}`,

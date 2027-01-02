@@ -1400,8 +1400,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     /** What Use Prism3's replaces, once it is chosen and the check has listed the edits. A variant with no record is no edit it knows of (#7098). */
     const useLine = (id: string, c: CheckedSetView | undefined): HTMLElement[] => {
       const all = (t.kept.get(id) === 'overwrite' ? c?.list ?? [] : []).filter((e) => !e.unchecked), left = all.filter((e) => e.left).length;
-      const stays = t.kept.get(id) === 'overwrite' ? c?.defaults : undefined;
-      return [...(all.length ? [line('update-use-why', UPDATE_COPY.useWhy(all.length - left, left))] : []), ...(stays?.length ? [line('update-use-stays', UPDATE_COPY.useStays(stays))] : [])];
+      const over = t.kept.get(id) === 'overwrite' ? c : undefined;
+      return [...(all.length ? [line('update-use-why', UPDATE_COPY.useWhy(all.length - left, left))] : []), ...(over?.defaults?.length ? [line('update-use-stays', UPDATE_COPY.useStays(over.defaults))] : []),
+        ...(over?.unrecordedDefaults?.length ? [line('update-use-stays-unrecorded', UPDATE_COPY.useStaysUnrecorded(over.unrecordedDefaults))] : [])];
     };
     const droppedLine = (id: string): HTMLElement[] => (dropped.has(id) ? [line('update-choice-dropped', dropped.get(id)!)] : []);
     /** #5484 (Q-HE3 A): what a set's row says of its edits: the press that opens them, and, open, the list drawn under the row. Each edit is

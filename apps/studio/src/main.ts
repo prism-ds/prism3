@@ -500,7 +500,9 @@ const startRead = (): StartRead => {
   return {
     origin: provenance.origin, name: shownName(brandState), color: hex(oklchToRgb(brandState.primary)), themed: fileThemed === true, present: f && !f.error ? f.present.length : null,
     total: c?.length ?? 0, done: startDone,
-    running: k && now ? { step: k, line: now.line ?? '', clock: now.clock, stopping: updateRun!.stopping, stop: updateFileLend.read().stopLabel() ?? 'Stop', last: !!updateFileLend.read().stopLast(),
+    running: k && now ? { step: k, line: now.line ?? '', clock: now.clock, stopping: updateRun!.stopping, stop: updateFileLend.read().stopLabel() ?? 'Stop',
+      // #7206: in setting the file up, Stop has something to stop only while a step of the run comes after it and Theme.
+      last: k === 'setup' ? !updateRun!.steps.some((s) => startStepOf(s) !== 'setup') : !!updateFileLend.read().stopLast(),
       ...(k === 'sets' ? { at: now.built.length + part, of: Math.max(run?.ids.length ?? 1, 1) } : { at: mine.filter((s) => updateRun!.results.some((r) => r.step === s)).length + part, of: mine.length }) } : null,
     off: updateRun ? null : writeOff() ?? (host.agentWrite ? UPDATE_COPY.agentWaits : null),
   };
@@ -2815,11 +2817,14 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     if (line) commit.noteActivity('update', line.tone === 'ok', line.what, [line.n, line.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)],
       { steps: activitySteps(runReading()) });
     if (updateRun.docs) docsLast = docsEnded(updateRun, line?.stopped ?? false);
+    const guidesReached = updateRun.results.some((x) => x.step === 'guides');
     stripRun = null;
     updateRun = null;
     updatePhase = null;
     // #5413: a run with no Style guides step settles a record from before the choice too; that step keeps its own.
-    if (!steps.includes('guides')) { keepGuides([]); if (commit.isFigma && steps.includes('theme') && host.styleGuideCatalog) commit.requestStyleGuideCatalog(); }   // #7203
+    if (!steps.includes('guides')) keepGuides([]);
+    // #7203: a run that reached no Style guides step, with none in it or stopped or failed before it, reads the tables again.
+    if (commit.isFigma && steps.includes('theme') && host.styleGuideCatalog && !guidesReached) commit.requestStyleGuideCatalog();
     writesMoved();
     // Q2909.8 A: what is due now, and the hand edits after it, so the badge and the statuses follow the run.
     setHost({ handPass: 'running', handEdits: new Map(), updateCheck: null, updateProgress: null });

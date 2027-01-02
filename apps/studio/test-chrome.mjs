@@ -38440,6 +38440,53 @@ for (const [w, theme, how] of [[1280, 'light', 'through'], [380, 'dark', 'throug
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// The review of #7227: a file with its pages and no theme, Updates run with Theme and two components, seen from Start.
+// MUTATIONS, each failing by name: `last` true for the whole setup step (main.ts) → `Stop stays`; the catalog read only with no
+// Style guides step in the run → `reads the style guides`.
+{
+  const where = '#7206 5484-steps figma theme then sets';
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  let step = 'opening';
+  try {
+    await page.goto(`${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+    await watchStalls(page);
+    const FILE = { type: 'file-sets', present: [], setUp: true, queued: ['button', 'tag'], due: {} };
+    await postMsg(page, { type: 'restore-input-empty' });
+    await postMsg(page, FILE);
+    await hooks.fill(page.locator('[data-p3="start-hex"]'), '#e4572e');
+    await hooks.click(page.locator('[data-p3="start-go"]'), WAIT);
+    await hooks.need(page, '[data-p3="start-steps"]', WAIT);
+    await page.evaluate(() => { window.__sg = []; window.__run = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'style-guide-catalog-request') window.__sg.push(1); if (m?.type === 'update-run' && m.on) window.__run.push(m.steps); }); });
+    step = 'Updates';
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await postMsg(page, FILE);
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
+    await settle(page);
+    await hooks.click(page.locator('[data-key="add-item=theme"]'), WAIT);
+    // The Theme tick asks the file and the check again, as the host answers them.
+    await postMsg(page, FILE);
+    await postMsg(page, { type: 'update-check', previewHash: 'H-steps', missing: [], refused: [], sets: [] });
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await updatesClosed(page);
+    await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+    await page.waitForTimeout(500);
+    const run = await page.evaluate(() => window.__run.at(-1));
+    const stop = await page.locator('[data-p3="start-stop"]').count();
+    ok(run?.[0] === 'theme' && run.includes('sets') && run.includes('guides') && stop === 1, `${where}: Stop stays while the components come after Theme (${JSON.stringify([run, stop])})`);
+    step = 'stopped';
+    const before = await page.evaluate(() => window.__sg.length);
+    await hooks.click(page.locator('[data-p3="start-stop"]'), WAIT);
+    await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'x', lines: ['x'] });
+    await page.waitForTimeout(500);
+    const after = await page.evaluate(() => window.__sg.length);
+    ok(after > before, `${where}: a run stopped before its Style guides step reads the style guides again (${before}, then ${after})`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 {
   const { ctx, page } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 }).catch(() => ({}));
   if (page) {
@@ -45821,7 +45868,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 760], ['dar
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await postMsg(page, E_FILE);
     // #7203: Tag has a default somebody typed, which no choice replaces.
-    await postMsg(page, { ...C_CHECK, sets: C_CHECK.sets.map((s) => (s.def === 'tag' ? { ...s, defaults: ['label'] } : s)) });
+    await postMsg(page, { ...C_CHECK, sets: C_CHECK.sets.map((s) => (s.def === 'tag' ? { ...s, defaults: ['label'], unrecordedDefaults: ['help text'] } : s)) });
     await hooks.need(page, '[data-key="edits=tag"]', WAIT);
     await settle(page);
     await shot('keep');
@@ -45842,6 +45889,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 760], ['dar
     // MUTATION: the `update-use-stays` line dropped from `useLine` → this arm.
     const stays = await page.evaluate(() => document.querySelector('[data-p3="update-drawer"] [data-p3="update-use-stays"]')?.textContent ?? null);
     ok(stays === 'The default value of label stays as you set it.', `${where}: #7203 and says the typed default stays (${J(stays)})`);
+    // One nobody is known to have set is not called the person's. MUTATION: `useStaysUnrecorded` not drawn → this arm.
+    const unknown = await page.evaluate(() => document.querySelector('[data-p3="update-drawer"] [data-p3="update-use-stays-unrecorded"]')?.textContent ?? null);
+    ok(unknown === 'The default value of help text stays. Prism3 has no record of who set it.', `${where}: #7203 and says of one with no record only that it stays (${J(unknown)})`);
     step = 'its list under Use Prism3’s';
     await hooks.click(page.locator('[data-key="edits=tag"]'));
     await settle(page);

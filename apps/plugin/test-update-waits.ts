@@ -160,6 +160,13 @@ for (const [title, at, list] of [['changed/each', 'exact', [...CHANGES, MOVE]], 
   const r = await press({ last: () => red(nav()) }), line = lineOf(r, 'nav-item');
   ok(line.includes('It changed in the file since the check (edited: unselected · medium'), `#7203 changed/named: the line says which variant was edited (${line.slice(0, 150)})`);
 }
+// An edit the person was already shown isn't named as new. MUTATION: `editedSince` ignoring what was listed → this line.
+{
+  await chain();
+  red(nav());
+  const r = await press({ last: () => note(nav(SMALL)) }), line = lineOf(r, 'nav-item');
+  ok(line.includes('(edited: unselected · small') && !line.includes('unselected · medium'), `#7203 changed/shown already: only the variant edited since is named (${line.slice(0, 150)})`);
+}
 {
   await chain();
   const icon = (page.children as any[]).find((n) => String(n.name).startsWith('icon/'));

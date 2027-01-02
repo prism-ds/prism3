@@ -130,6 +130,13 @@ console.log('\n3. build: one version, the def and the sets it adds');
   onVersion.press = null;
   ok(both.versions.length === 1 && both.versions[0] === 'Saved before Prism3 added 4 sets' && both.notes[0].includes(def('divider').id),
     `#7206 build/run: the version counts every set the run adds (${JSON.stringify(both.versions)} ${JSON.stringify(both.notes)})`);
+  // A set of the run the file already holds isn't counted. MUTATION: looked for by its display name (run-version.ts) → this.
+  const held = makeShim({ page: { children: [] }, liveRoot: true, comps: ['divider'] }) as any;
+  const again: RunPress = { steps: ['sets'], docs: false, adds: ['tag', 'divider'] };
+  onVersion.press = () => again;
+  await saveBeforeRunBuild(held, def('tag'), { defs: componentDefs, project }, again.adds);
+  onVersion.press = null;
+  ok(held._versions[0] === 'Saved before Prism3 added 3 sets', `#7206 build/held: a set of the run the file holds already isn't counted (${JSON.stringify(held._versions)})`);
 }
 
 console.log('\n4. bypass: no second caller, and each command reaches the builder');

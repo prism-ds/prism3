@@ -253,6 +253,8 @@ export type CheckedSetView = {
   readonly list?: readonly ListedEditView[];
   /** #7203: the properties whose default somebody set, which no choice replaces. */
   readonly defaults?: readonly string[];
+  /** #7203: the same, where Prism3 has no record of who set it. */
+  readonly unrecordedDefaults?: readonly string[];
   /** #6351 — the sizes turned off, and what the update does beside its variants when it updates none. */
   readonly beside?: readonly string[];
   /** #3421 — blocked only by variables or styles the brand's Theme writes: a run with Theme updates it after Theme. */
@@ -723,7 +725,7 @@ const checkedSet = (x: unknown): CheckedSetView[] => {
   const n = (['members', 'update', 'add', 'drop', 'handEdited', 'noBaseline'] as const).map((k) => count(c[k]));
   if (n.some((v) => v === null)) return [];
   const [members, update, add, drop, handEdited, noBaseline] = n as number[];
-  return [{ def: c.def, hash: c.hash, ...(str(c.drawn) ? { drawn: c.drawn } : {}), members, update, add, drop, handEdited, edits: str(c.edits) ? c.edits : `${handEdited}`, ...listOf(c.list), ...(Array.isArray(c.defaults) && c.defaults.some(str) ? { defaults: (c.defaults as unknown[]).filter(str) } : {}), noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
+  return [{ def: c.def, hash: c.hash, ...(str(c.drawn) ? { drawn: c.drawn } : {}), members, update, add, drop, handEdited, edits: str(c.edits) ? c.edits : `${handEdited}`, ...listOf(c.list), ...(Array.isArray(c.defaults) && c.defaults.some(str) ? { defaults: (c.defaults as unknown[]).filter(str) } : {}), ...(Array.isArray(c.unrecordedDefaults) && c.unrecordedDefaults.some(str) ? { unrecordedDefaults: (c.unrecordedDefaults as unknown[]).filter(str) } : {}), noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
     ...(c.blocked && Array.isArray(c.reasons) && c.reasons.some(str) ? { reasons: (c.reasons as unknown[]).filter(str) } : {}), ...(str(c.breaks) ? { breaks: c.breaks } : {}), ...(str(c.rebuilds) ? { rebuilds: c.rebuilds } : {}), ...endsOf(c.overwriteEnds),
     ...changesOf(c.changes) }];
 };

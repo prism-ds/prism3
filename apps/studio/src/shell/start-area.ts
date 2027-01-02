@@ -532,9 +532,9 @@ const stepsPage = (lend: StartLend): Node[] => {
     const line = hook(h('p', 'p3-review-hint', v.line), 'start-step-line');
     el.append(mark);
     if (r.running && v.state === 'running') {
-      // #7206: no Stop where there is nothing left to stop: setting the file up is a step of a few seconds, and the last set
-      // of the longer one is finished whatever is pressed.
-      const stop = r.running.step === 'setup' || (r.running.last && !r.running.stopping) ? null : btn('start-stop', 'Stop');
+      // #7206: no Stop where there is nothing left to stop: setting the file up with no step after it, and the last set of the
+      // longer one, which is finished whatever is pressed.
+      const stop = r.running.last && !r.running.stopping ? null : btn('start-stop', 'Stop');
       stop?.setAttribute('aria-label', r.running.stop);
       if (r.running.stopping) stop?.setAttribute('aria-disabled', 'true');
       if (stop) stop.onclick = () => { if (!L.read().running?.stopping) L.stop(); };

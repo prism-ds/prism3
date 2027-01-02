@@ -61,7 +61,7 @@ export type StartRead = {
   readonly total: number;
   readonly done: StartDone;
   /** The run out now: the step it is on, its words, its clock, how far it has got, and Stop's name. */
-  readonly running: { readonly step: 'setup' | 'sets'; readonly line: string; readonly clock: string; readonly at: number; readonly of: number; readonly stopping: boolean; readonly stop: string; /** #7206: the step is on its last part, which Stop can't cut. */ readonly last?: boolean } | null;
+  readonly running: { readonly step: 'setup' | 'sets'; readonly line: string; readonly clock: string; readonly at: number; readonly of: number; readonly stopping: boolean; readonly stop: string; /** #7206: Stop can cut nothing: the last set, or setting the file up with no step after it. */ readonly last?: boolean } | null;
   /** Why nothing can be written now, or null. */
   readonly off: string | null;
 };

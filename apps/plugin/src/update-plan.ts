@@ -3415,7 +3415,8 @@ export const checkedSetOf = (p: SetPreview, def: string, run: readonly SetPrevie
   def, hash: p.previewHash, drawn: drawnOf(p), members: p.counts.members, update: p.counts.update, add: p.counts.add, drop: p.counts.drop,
   handEdited: editedIn(p), edits: p.editsPrint ?? '', noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
   ...(p.editList ? { list: p.editList } : {}),
-  ...(p.ownDefaults ? { defaults: p.ownDefaults.map((x) => x.name) } : {}),
+  ...(p.ownDefaults?.some((x) => !x.unrecorded) ? { defaults: p.ownDefaults.filter((x) => !x.unrecorded).map((x) => x.name) } : {}),
+  ...(p.ownDefaults?.some((x) => x.unrecorded) ? { unrecordedDefaults: p.ownDefaults.filter((x) => x.unrecorded).map((x) => x.name) } : {}),
   ...(besideOf(p).length ? { beside: besideOf(p) } : {}),
   ...(p.themeBlocked ? { themeBlocked: true as const } : {}),
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.

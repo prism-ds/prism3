@@ -361,6 +361,8 @@ export type CheckedSet = {
   list?: ListedEdit[];
   /** #7203: the properties whose default somebody set, which every choice leaves (`SetPreview.ownDefaults`). Absent when none. */
   defaults?: string[];
+  /** #7203: the same, where Prism3 has no record of who set the default. Absent when none. */
+  unrecordedDefaults?: string[];
   blocked: boolean; upToDate: boolean;
   /** #6351 — what the row says beside its counts of variants (`besideOf`): the sizes turned off, and, when the update redraws
    *  no variant, what it does instead. Absent when there is none. */
