@@ -45,15 +45,15 @@ const updates: Flow = {
     run: { act: press, expect: { title: DONE, history: 'Done', rows: ALL, due: [], also: [kept] } },
     'stop-theme': {
       act: (r) => during(r, atProgress('apply-theme', 'work', 1), () => stop(r).click()),
-      expect: { title: /^Stopped after Theme$/, history: 'With problems', rows: THEME_ONLY, due: ['divider', 'link', 'tag'] },
+      expect: { title: /^Stopped after Theme$/, history: 'Stopped', rows: THEME_ONLY, due: ['divider', 'link', 'tag'] },
     },
     'stop-check': {
       act: (r) => during(r, atProgress('update', 'check'), () => pressStop(r)),
-      expect: { title: /^Stopped after the check$/, history: 'With problems', rows: THEME_ONLY, due: ['divider', 'link', 'tag'] },
+      expect: { title: /^Stopped after the check$/, history: 'Stopped', rows: THEME_ONLY, due: ['divider', 'link', 'tag'] },
     },
     'stop-between': {
       act: (r) => during(r, atProgress('update', 'work', 1), () => pressStop(r)),
-      expect: { title: /^Stopped after Divider$/, history: 'With problems', rows: { Tag: 'Updated', Divider: 'Updated', Link: 'Not run' }, due: ['link'], also: [kept] },
+      expect: { title: /^Stopped after Divider$/, history: 'Stopped', rows: { Tag: 'Updated', Divider: 'Updated', Link: 'Not run' }, due: ['link'], also: [kept] },
     },
     'stop-last': {
       // Stop is pressed while the second set is written and reaches the plugin only once it has announced the last one, which it then leaves.
@@ -62,7 +62,7 @@ const updates: Flow = {
         return during(r, atProgress('update', 'work', 1), () => pressStop(r));
       },
       expect: {
-        title: /^Stopped after Divider$/, history: 'With problems', rows: { Tag: 'Updated', Divider: 'Updated' }, due: ['link'],
+        title: /^Stopped after Divider$/, history: 'Stopped', rows: { Tag: 'Updated', Divider: 'Updated' }, due: ['link'],
         also: [kept, ['2: the set it announced and then left reads Not run', (o) => rowWord(o.drawer, 'Link') === 'Not run', '#7242']],
       },
     },
