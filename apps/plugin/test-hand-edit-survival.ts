@@ -53,17 +53,11 @@
  * PUT ON WHILE THE UPDATE RUNS, OR ON AN ICON'S OWN VECTOR (#7117). Mutations, in `run-edits.ts`: the mark not asked in `mayDrop` → every `marks/… put on during the run, …`; one the check
  * listed held too (`listed` empty) → `marks/…, dropped, overwrite`; any mark on a listed layer let go → `marks/another note during the run`; `mayRedraw` always true → `marks/… drawn again, …`.
  *
- * UPDATES OFF (#2956, owner decisions 2026-11-17): `survival/off auto` (an update that cannot apply around a hand edit
- * turns the set's updates off by itself, the rest still written), `/off reopen` (a fresh check reads the mark off the
- * set), `/off plain edit` (an edit the update applies around never turns it on), `/off skip` and `/off report` (a set
- * whose updates are off is left whole and reported calmly), `/off back on` (cleared, the next Update writes it again).
- * The mark is read by its namespace and key typed here. Mutations: the auto write dropped → `/off auto`, `/off reopen`;
- * turning on for any kept edit → `/off plain edit`; the apply's skip of such a set dropped → `/off skip`, `/off report`,
- * `/off back on`. On main every arm but `/off plain edit` fails by name; that one guards against turning on too eagerly.
- * The other side of "only" (#3948 review B2): `/off no record`, `/off unstamped` and `/off root replaced`, a member
- * skipped for a reason that is not a hand edit leaves updates on. Mutations: `around` pushed on the no-record skip →
- * `/off no record`; on the not-built-by-Prism3 skip → `/off unstamped`; on the would-need-replacing skip →
- * `/off root replaced`.
+ * A LAYER ADDED, RENAMED OR DELETED IN ONE VARIANT (#6418): the variant is left, the others are written, and the set's updates stay on, through three
+ * updates (`survival/stays on, …`), where each used to turn them off. Mutations: the mark written again → every one; `leftBehind` not asked in `applySet` →
+ * `… listed`; its changes read off the three variants each names (`changesOn`) → `survival/holds back, …`; Use Prism3's promised for it → `…, until`; a mark an earlier Prism3 wrote read as off → `/off by an earlier Prism3`, or not cleared → the same.
+ * UPDATES OFF (#2956): `/off skip` and `/off report` (a set whose updates are off is left whole and reported calmly), `/off back on` (cleared, the next
+ * Update writes it again). The mark is read by its namespace and key typed here. Mutation: the apply's skip of such a set dropped → all three.
  */
 import { makeShim, type Node, type Page } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
@@ -73,7 +67,8 @@ import { drawnWith, strokesByHand } from './src/strokes-in';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { BASELINE_KEY } from './src/member-baseline';
 import { checkedSetOf, handEditsOf, previewUpdate, previewVerdict, sentOf, type UpdateTarget } from './src/update-plan';
-import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
+import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, type ApplyHost } from './src/update-apply';
+import { dueOf } from './src/as-built-ledger';
 
 let failed = 0;
 let executed = 0;
@@ -569,11 +564,10 @@ for (const e of EXPOSED) {
 
 // ── UPDATES OFF (#2956, owner decisions 2026-11-17) ─────────────────────────────────────────────────────────────────
 // The mark is read off the shim's own set node, by its namespace and key TYPED HERE ('prism3' / 'updatesOff'), never
-// through `updates-off.ts`; the approved reason is typed here too. Each arm runs Update with Keep as `main.ts` runs it.
-console.log('\nUpdates off (#2956) — turned on by itself only when an update cannot apply around hand edits; a set with it is left as it is\n');
+// through `updates-off.ts`. Each arm runs Update with Keep as `main.ts` runs it.
+console.log('\nUpdates off (#2956) — only a person turns them off (#6418); a set with them off is left as it is\n');
 const MARK = (n: Node): string => (n.getSharedPluginData as (a: string, b: string) => string)('prism3', 'updatesOff');
 const SETMARK = (n: Node, v: string): void => (n.setSharedPluginData as (a: string, b: string, c: string) => void)('prism3', 'updatesOff', v);
-const REASON = 'Turned off when an update couldn’t apply around your edits.';
 const rootChanged = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed' }; return q; });
 const OTHER = 'type=select, selection=selected, size=medium, state=rest';
 const fillVar = (n: Node): string | null => ((n.fills as { boundVariables?: { color?: { id: string } } }[] | undefined)?.[0]?.boundVariables?.color?.id) ?? null;
@@ -583,57 +577,55 @@ const run = async (w: World, def: string, plans: AnatomyPlan[]) => {
   const res = await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), { choices: { handEdits: 'keep' } });
   return { pre, res, v: applyVerdict(res) };
 };
-{
-  // AUTOMATIC: a layer added by hand, which no update can apply around, so the member is skipped whole and the set's
-  // updates turn off by themselves. The rest of the set is still written in that run.
-  const plans = plansOf('tag');
-  const w = await world('tag', plans, ['color/keep/changed', 'space/999']);
-  const member = (): Node => (w.set().children as Node[]).find((m) => m.name === TAG_MEMBER)!;
-  const f = w.api.createFrame() as Node; f.name = 'note'; (kid(member(), 'content').appendChild as (c: Node) => void)(f);
-  const before = MARK(w.set());
-  const { res, v } = await run(w, 'tag', rootChanged(plans));
-  const o = res.outcomes[0];
-  ok(before === '' && MARK(w.set()) === 'auto' && o.skipped.some((x) => x.member === TAG_MEMBER) && o.updated.length > 0 && v.lines.some((l) => l.includes(REASON)),
-    `survival/off auto: a member the update cannot apply around turns the set's updates off by itself, the rest written (${JSON.stringify(before)} → ${JSON.stringify(MARK(w.set()))}; ${o.updated.length} updated; ${JSON.stringify(v.lines.filter((l) => l.includes('Updates off')))})`);
-  // REOPEN: the mark lives on the set node, so a fresh check of the file (the next opening) reads it there.
-  const again = await previewUpdate(w.host, [{ def: 'tag', plans: rootChanged(plans) }]);
-  ok(again.sets[0]?.updatesOff === 'auto', `survival/off reopen: a fresh check reads the set's updates as off, turned off by the update (${JSON.stringify(again.sets[0]?.updatesOff)})`);
+// ONE VARIANT NO UPDATE CAN WRITE YET, for a layer somebody added, renamed or deleted, or one they edited that the update removes. It is left as they made it
+// and named, and the other variants take every update. What the set is recorded with is what that variant holds back, so it is listed for it, and not as due.
+const e = { engine: 'e1', def: 'today', rev: 1 } as never;
+const withoutIcon = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan, c = tagNode(q, 'content'); c.children = c.children!.filter((x) => x.name !== 'leadingVisual'); return q; });
+const LEFT: [string, (m: Node, w: World) => void, ((p: AnatomyPlan[]) => AnatomyPlan[])?][] = [
+  ['a layer added', (m, w) => { const f = w.api.createFrame() as Node; f.name = 'note'; (kid(m, 'content').appendChild as (c: Node) => void)(f); }],
+  ['a layer renamed', (m) => { kid(m, 'content').name = 'my content'; }],
+  ['a layer deleted', (m) => { (kid(m, 'content/leadingVisual').remove as () => void)(); }],
+  ['an edited layer the update removes', (m) => { kid(m, 'content/leadingVisual').opacity = 0.5; }, withoutIcon],
+];
+for (const [what, edit, shape = (p: AnatomyPlan[]) => p] of LEFT) {
+  const plans = plansOf('tag'), w = await world('tag', plans, ['color/keep/changed', 'color/keep/later', 'space/999']);
+  const at = (name: string): Node => (w.set().children as Node[]).find((m) => m.name === name)!;
+  edit(at(TAG_MEMBER), w);
+  const was = JSON.stringify([fillVar(at(TAG_MEMBER)), names(at(TAG_MEMBER)), ((at(TAG_MEMBER).children as Node[])[0].children as Node[]).map((c) => [c.name, c.opacity])]), wrong: string[] = [], listed: string[] = [];
+  for (const [turn, fill] of ['color/keep/changed', 'color/keep/later', 'color/keep/changed'].entries()) {
+    const next = shape(plans).map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: fill }; return q; });
+    const { pre, res, v } = await run(w, 'tag', next), o = res.outcomes[0];
+    const now = JSON.stringify([fillVar(at(TAG_MEMBER)), names(at(TAG_MEMBER)), ((at(TAG_MEMBER).children as Node[])[0].children as Node[]).map((c) => [c.name, c.opacity])]);
+    if (pre.sets[0].updatesOff || MARK(w.set()) !== '' || !v.ok || now !== was || o.updated.length !== plans.length - 1 || fillVar(at(OTHER)) !== `V:${fill}` || !v.lines.some((l) => l.includes(`${TAG_MEMBER} kept as you edited it`)))
+      wrong.push(`update ${turn + 1}: ${JSON.stringify({ off: pre.sets[0].updatesOff, mark: MARK(w.set()), ok: v.ok, updated: o.updated.length, left: now === was, other: fillVar(at(OTHER)), said: v.lines[0] })}`);
+    const due = dueOf(ledgerAfter(res.outcomes, () => e) as never, ['tag'], () => e).tag;
+    if (due.state !== 'kept' || due.held.members !== 1 || !due.held.changes.some((c) => c.includes(fill.replace('color/', '')))) listed.push(`update ${turn + 1}: ${JSON.stringify(due)}`);
+  }
+  ok(!wrong.length, `survival/stays on, ${what} #6418: that variant is left as it is, named, and the others take all three updates (${wrong.join('; ') || 'all'})`);
+  ok(!listed.length, `survival/stays on, ${what}, listed #6418: after each, the set is listed with what the variant holds back, and isn't due (${listed.join('; ') || 'each time'})`);
+}
+// WHAT IT HOLDS BACK IS ITS OWN. The check names three variants of each change, and this one is the last of 45. Every variant takes a new fill, and the medium ones a border
+// as well, which this one doesn't miss. Then what ends it: Use Prism3's leaves a variant with a layer added as it is, and takes the other's place.
+for (const [what, edit, shape = (p: AnatomyPlan[]) => p] of LEFT) {
+  const plans = plansOf('tag'), w = await world('tag', plans, ['color/keep/changed', 'color/keep/border', 'space/999']), last = planComponentName(plans[plans.length - 1]), layers = !what.startsWith('an edited');
+  const at = (): Node => (w.set().children as Node[]).find((m) => m.name === last)!;
+  edit(at(), w);
+  const next = shape(plans).map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed', ...(planComponentName(p).includes('size=medium') ? { strokes: 'color/keep/border' } : {}) }; return q; });
+  const { pre, res, v } = await run(w, 'tag', next), o = res.outcomes[0], got = o.held?.changes ?? [];
+  const named = pre.sets[0].changes.some((c) => c.field !== 'stamp' && c.sample.includes(last) && c.part === '.');
+  ok(!named && !!o.held?.members.includes(last) && got.some((c) => c.includes('keep/changed')) && !got.some((c) => c.includes('keep/border')) && got.filter((c) => c.startsWith('border ')).length <= 1,
+    `survival/holds back, ${what} #6418: of a variant past the three each change names, what it misses itself and nothing of the others' (${JSON.stringify(got)})`);
+  const line = v.lines.find((l) => l.includes('Listed under Kept edits')) ?? 'not said', choice = "until Use Prism3's is chosen for it, or its edits stop being listed.", undone = 'until the change to its layers is undone in Figma.';
+  const t: UpdateTarget[] = [{ def: 'tag', plans: next }], again = await applyUpdate(w.host, w.api as any, t, previewHashOf(await previewUpdate(w.host, t)), { choices: { handEdits: 'overwrite' } });
+  const written = again.outcomes[0].updated.includes(last);
+  ok(line.endsWith(layers ? undone : choice) && written === !layers, `survival/holds back, ${what}, until #6418: the result says what ends it, and Use Prism3's ${layers ? 'does not' : 'does'} (${line}; written: ${written})`);
 }
 {
-  // NOT ON AN ORDINARY HAND EDIT: a recolor the update applies around stays Hand-edited, and the set keeps updating.
-  const plans = plansOf('tag');
-  const w = await world('tag', plans, ['color/keep/changed', 'space/999']);
-  const member = (): Node => (w.set().children as Node[]).find((m) => m.name === TAG_MEMBER)!;
-  kid(member(), 'content/labelCheck').fills = JSON.parse(JSON.stringify(RED));
-  const { res } = await run(w, 'tag', rootChanged(plans));
-  ok(MARK(w.set()) === '' && res.outcomes[0].updated.includes(TAG_MEMBER) && !res.outcomes[0].turnedOff,
-    `survival/off plain edit: an edit the update applies around never turns updates off (${JSON.stringify(MARK(w.set()))}; updated ${res.outcomes[0].updated.includes(TAG_MEMBER)})`);
-}
-// NOT ON A SKIP THAT IS NOT ABOUT HAND EDITS (#3948 review B2): the owner's rule turns updates off ONLY when an update
-// cannot apply around hand edits. Three skips leave a member for another reason, and each must leave the mark unset:
-// a member with no as-built record under `noBaseline: 'skip'`, a member not built by Prism3 (its stamp cleared), and a
-// member whose root would need replacing (its plan's root typed TEXT, so the host's COMPONENT reads as a type change).
-// Each arm first checks the member WAS skipped for that reason, so a fixture that stops producing the skip fails here
-// rather than passing vacuously.
-for (const c of [
-  { name: 'no record', reason: 'no record of how Prism3 built it', noBaseline: 'skip' as const,
-    prep: (m: Node, plans: AnatomyPlan[]) => { (m.setSharedPluginData as (a: string, b: string, c: string) => void)('prism3', BASELINE_KEY, ''); return rootChanged(plans); } },
-  { name: 'unstamped', reason: 'not built by Prism3', noBaseline: undefined,
-    prep: (m: Node, plans: AnatomyPlan[]) => { (m.setSharedPluginData as (a: string, b: string, c: string) => void)('prism3', STAMP_KEY, ''); return rootChanged(plans); } },
-  { name: 'root replaced', reason: 'the variant itself would need replacing', noBaseline: undefined,
-    prep: (_m: Node, plans: AnatomyPlan[]) => rootChanged(plans).map((q) => (planComponentName(q) === TAG_MEMBER ? { ...q, root: { ...q.root, type: 'TEXT' as AnatomyPlan['root']['type'] } } : q)) },
-]) {
-  const plans = plansOf('tag');
-  const w = await world('tag', plans, ['color/keep/changed', 'space/999']);
-  const member = (): Node => (w.set().children as Node[]).find((m) => m.name === TAG_MEMBER)!;
-  const next = c.prep(member(), plans);
-  const targets: UpdateTarget[] = [{ def: 'tag', plans: next }];
-  const pre = await previewUpdate(w.host, targets);
-  const res = await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), { choices: { handEdits: 'keep', ...(c.noBaseline ? { noBaseline: c.noBaseline } : {}) } });
-  const o = res.outcomes[0];
-  const why = o.skipped.find((x) => x.member === TAG_MEMBER)?.reason ?? null;
-  ok(why === c.reason && MARK(w.set()) === '' && !o.turnedOff && !(o.aroundEdits ?? []).length && o.updated.length > 0,
-    `survival/off ${c.name}: a member skipped as "${c.reason}" leaves updates on (skipped as ${JSON.stringify(why)}; mark ${JSON.stringify(MARK(w.set()))}; ${o.updated.length} updated)`);
+  // The mark an earlier Prism3 wrote by itself. The set is checked and updated like any other, and the mark goes.
+  const plans = plansOf('tag'), w = await world('tag', plans, ['color/keep/changed']);
+  SETMARK(w.set(), 'auto');
+  const { pre, res } = await run(w, 'tag', rootChanged(plans));
+  ok(!pre.sets[0].updatesOff && res.outcomes[0].updated.length === plans.length && MARK(w.set()) === '', `survival/off by an earlier Prism3 #6418: a set an update once turned off is updated again, and the mark is gone (${pre.sets[0].updatesOff}; ${res.outcomes[0].updated.length}; ${JSON.stringify(MARK(w.set()))})`);
 }
 {
   // SKIP AND REPORT, then BACK ON. The designer turned the set's updates off; the plan changes every member's root fill.
