@@ -205,7 +205,7 @@ for (const paste of [false, true]) {
   hook(mid!, () => t.type(labelOf(mid!, 'inputMin'), 'Low'));
   hook(next!, () => put(labelOf(copy, 'inputMax'), 'label', 'High'));
   const e = await t.update(NOW);
-  ok(says(mid!).startsWith('Low/') && says(copy) === 'Minimum/High' && says(next!) === NEW && e.said.some((l) => /changed while the update was running/.test(l) && l.includes(String(mid!.name))),
+  ok(says(mid!).startsWith('Low/') && says(copy) === 'Minimum/High' && says(next!) === NEW && e.said.some((l) => /changed while Update file was running/.test(l) && l.includes(String(mid!.name))),
     `#2781 typed while read: words typed on the set's label, or on a placed copy, while the update reads the copies are kept (${says(mid!)}; ${says(copy)}; ${e.said.join(' | ').slice(0, 260)})`);
 
   const v = await world(NOW), m = v.members()[1]!;

@@ -17,7 +17,7 @@ A row of tabs above a baseline. Each tab names one panel of related content; sel
 
 ## Anatomy
 
-Shown on the default member: size `medium`, alignment `start`.
+Shown on the default variant: size `medium`, alignment `start`.
 
 1. **Container** — The tab list: the row of tabs above the baseline.
 2. **Items** — The tabs: a native slot holding Tab instances side by side with no gap, three by default, the first selected. Each tab carries its own padding.
@@ -125,7 +125,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 6 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 6 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -133,12 +133,12 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/baseline` | frame | every member |
-| `container/items` | slot | every member |
-| `container/items/tab1` | instance | every member |
-| `container/items/tab2` | instance | every member |
-| `container/items/tab3` | instance | every member |
+| `container` | frame | every variant |
+| `container/baseline` | frame | every variant |
+| `container/items` | slot | every variant |
+| `container/items/tab1` | instance | every variant |
+| `container/items/tab2` | instance | every variant |
+| `container/items/tab3` | instance | every variant |
 
 ### Spacing and size
 

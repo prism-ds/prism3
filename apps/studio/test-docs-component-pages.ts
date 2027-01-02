@@ -190,7 +190,7 @@ try {
     // that value under it, and no picture is empty.
     const stages = [...page.matchAll(/<ul class="stage([^"]*)"[^>]*>([\s\S]*?)<\/ul>/g)].map((x) => ({ inverse: x[1].includes('inverse'), label: / aria-label="([^"]*)"/.exec(x[0])?.[1] ?? '', cells: [...x[2].matchAll(/<li(?: class="([^"]*)")?><span class="pic" aria-hidden="true">([\s\S]*?)<\/span><span>([^<]*)<\/span><\/li>/g)].map((y) => ({ marked: y[1] ?? '', html: y[2], value: y[3] })) }));
     const cells = stages.flatMap((x) => x.cells), values = new Set(cells.map((x) => x.value.split(' / ').pop()));
-    const codeOnly = new Set([...(/^Code-only states, with no design-file member: (.*)$/m.exec(readFileSync(join(OUT, `${c.id}.md`), 'utf8'))?.[1] ?? '').matchAll(/`([^`]+)`/g)].map((x) => x[1]));
+    const codeOnly = new Set([...(/^Code-only states, with no design-file variant: (.*)$/m.exec(readFileSync(join(OUT, `${c.id}.md`), 'utf8'))?.[1] ?? '').matchAll(/`([^`]+)`/g)].map((x) => x[1]));
     const listed = [...Object.entries(c.variants).filter(([k]) => !(NOT_PICTURED[c.id] ?? []).includes(k) && !NOT_PICTURED['*'].includes(k)).flatMap(([k, v]) => v.values.map((x) => [k, x])), ...(c.states.length > 1 && !(NOT_PICTURED[c.id] ?? []).includes('state') ? c.states.filter((x) => !codeOnly.has(x)).map((x) => ['state', x]) : [])];
     const undrawn = listed.filter(([, x]) => !values.has(String(x).split('/').pop() ?? '') && !(x === 'true' && values.has('with')) && !(x === 'false' && values.has('without')));
     ok(cells.length > 0 && cells.every((x) => /style="/.test(x.html)) && undrawn.length === 0, `${c.id} is drawn at every value it has (${cells.length} pictures)`, `not drawn: ${undrawn.map((x) => x.join('=')).slice(0, 8).join(', ')}`);

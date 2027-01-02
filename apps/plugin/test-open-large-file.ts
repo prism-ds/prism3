@@ -353,8 +353,8 @@ const first = sets()[0];
 const full = sets().find((p) => p.msg.atOpen === true && p.msg.partial !== true);
 const answer = sets().find((p) => p.msg.atOpen !== true);
 ok(first !== undefined && first.loads === 0,
-  `open/ready: the panel's first answer lands with no page loaded (${first ? `${first.loads} of ${PAGES} pages loaded, at ${first.at} ms` : 'no answer'})`);
-ok(first?.msg?.partial === true, `open/partial: that answer says it is the ledger's alone (partial ${first?.msg?.partial})`);
+  `open/ready: the panel’s first answer lands with no page loaded (${first ? `${first.loads} of ${PAGES} pages loaded, at ${first.at} ms` : 'no answer'})`);
+ok(first?.msg?.partial === true, `open/partial: that answer says it is the ledger’s alone (partial ${first?.msg?.partial})`);
 const firstDue = Object.entries((first?.msg?.due ?? {}) as Record<string, { state: string }>).filter(([, d]) => d.state === 'due').map(([id]) => id);
 ok(first?.msg?.present?.length === RECORDED && firstDue.length === DUE,
   `open/ledger: it names the ${RECORDED} sets the ledger records, ${DUE} of them due (${first?.msg?.present?.length} present, ${firstDue.length} due)`);
@@ -362,14 +362,14 @@ const printedIds = setIds.slice(DUE, DUE + PRINTED);
 const printedRead = printedIds.map((id) => first?.msg?.due?.[id]?.state);
 ok(printedRead.length === PRINTED && printedRead.every((st) => st === 'current'),
   `open/printed: the ${PRINTED} sets recorded with a print under an older engine, plans unchanged, are printed at open and read current (${JSON.stringify([...new Set(printedRead)])})`);
-ok(first?.msg?.atOpen === true, `open/tagged: it is tagged as the host's read after open (atOpen ${first?.msg?.atOpen})`);
+ok(first?.msg?.atOpen === true, `open/tagged: it is tagged as the host’s read after open (atOpen ${first?.msg?.atOpen})`);
 ok(answer !== undefined && answer.msg.present?.length === SETS && loadsAtAsk > 0 && loadsAtAsk < PAGES,
-  `open/race: the checklist's request, asked mid-read (${loadsAtAsk} of ${PAGES} pages loaded), is answered untagged, so the panel can tell it from the read after open (${answer ? `${answer.msg.present?.length} present` : 'no answer'})`);
+  `open/race: the checklist’s request, asked mid-read (${loadsAtAsk} of ${PAGES} pages loaded), is answered untagged, so the panel can tell it from the read after open (${answer ? `${answer.msg.present?.length} present` : 'no answer'})`);
 ok(posted.some((p) => p.msg?.type === 'style-guide-catalog'), `open/catalog: Style guides' read, asked mid-read, answers (${posted.some((p) => p.msg?.type === 'style-guide-catalog')})`);
 ok(full !== undefined && full.msg.partial === undefined && full.msg.present?.length === SETS && !full.msg.error,
   `open/full: the full read follows, tagged as the read after open, and finds all ${SETS} sets, the ${SETS - RECORDED} the ledger does not name included (${full ? `${full.msg.present?.length} present, partial ${full.msg.partial}, error ${full.msg.error ?? 'none'}` : 'no answer'})`);
 const fullDue = Object.entries((full?.msg?.due ?? {}) as Record<string, { state: string }>).filter(([, d]) => d.state === 'due').map(([id]) => id);
-ok(JSON.stringify(fullDue) === JSON.stringify(firstDue), `open/agree: the ledger's answer and the full read agree on what is due (${JSON.stringify(firstDue)} vs ${JSON.stringify(fullDue)})`);
+ok(JSON.stringify(fullDue) === JSON.stringify(firstDue), `open/agree: the ledger’s answer and the full read agree on what is due (${JSON.stringify(firstDue)} vs ${JSON.stringify(fullDue)})`);
 // #3170 Q3170.1 A: the read after open says how far it has got, a page at a time, for the panel's status strip: page 0 of
 // N as it starts (the strip's indeterminate "Reading this file…"), then each page once, in order, all before the full read.
 // #5190: then the hand-edit pass, still the scan, says "Reading this file…" with no page count (page 0 again), and the
@@ -384,7 +384,7 @@ ok(JSON.stringify(pageReads.map((p) => p.msg.done)) === JSON.stringify(Array.fro
 // with the scan, not with the file read before it.
 const finishAt = posted.findIndex((p) => p.msg?.type === 'run-progress' && p.msg.run === 'read' && p.msg.phase === 'finish');
 ok(finishAt >= 0 && !!done() && finishAt > posted.indexOf(done()!),
-  `open/read-ends: the scan's finish reading is posted after the hand-edit pass's end (finish at post ${finishAt}, the pass's end at ${done() ? posted.indexOf(done()!) : 'never'})`);
+  `open/read-ends: the scan’s finish reading is posted after the hand-edit pass’s end (finish at post ${finishAt}, the pass’s end at ${done() ? posted.indexOf(done()!) : 'never'})`);
 ok(loads === PAGES, `open/control: the read after the answer does load every page, once (${loads} page loads)`);
 ok(worstTurn <= 1, `open/yields: no turn of the event loop loads more than one page, the reads asked mid-read included (worst ${worstTurn})`);
 ok(done() !== undefined, `open/pass: the hand-edit pass runs after the read and ends (${done() ? `at ${done()!.at} ms` : 'no end in 10 s'})`);
@@ -398,7 +398,7 @@ ok(done() !== undefined, `open/pass: the hand-edit pass runs after the read and 
   const readyPosts = posted.slice(0, postedInReady).map((p) => p.msg?.type);
   ok(readyWork === 0 && readyPosts.includes('doc-settings') && readyPosts.some((t) => typeof t === 'string' && t.startsWith('restore-input')),
     `open/paint-first: the turn that answers ui-ready posts the brand and the settings and loads, searches and projects nothing (${readyWork} pieces of work in it; posted ${JSON.stringify(readyPosts)})`);
-  ok(docSearches === 0, `open/no-walk: from open to the hand-edit pass's end, the live recounts included, nothing searches the whole file in one turn (${docSearches} document-wide searches)`);
+  ok(docSearches === 0, `open/no-walk: from open to the hand-edit pass’s end, the live recounts included, nothing searches the whole file in one turn (${docSearches} document-wide searches)`);
   ok(worstSearch <= 1, `open/search-yields: no turn searches more than one page (worst ${worstSearch})`);
   // #3137: the usage-panel census is a criterion of its own, searched per page by the same reads (Q3137.3 A).
   const most = Math.max(0, ...[...searchesOf].map(([id, n]) => n - (panelSearchesOf.get(id) ?? 0)));
@@ -413,10 +413,10 @@ ok(done() !== undefined, `open/pass: the hand-edit pass runs after the read and 
   const stepTurns = { ledger: first?.turn, page: loadTurns[0], read: full?.turn, pass: plans[0]?.turn };
   ok([stepTurns.ledger, stepTurns.page, stepTurns.read, stepTurns.pass].every((t) => typeof t === 'number')
     && stepTurns.page! > stepTurns.ledger! && stepTurns.pass! > stepTurns.read!,
-    `open/step-turns: the file read starts in a later turn than the ledger's answer, and the hand-edit pass in a later turn than the file read's answer (${JSON.stringify(stepTurns)})`);
+    `open/step-turns: the file read starts in a later turn than the ledger’s answer, and the hand-edit pass in a later turn than the file read’s answer (${JSON.stringify(stepTurns)})`);
   const planTurns = new Set(plans.map((t) => t.turn));
   ok(plans.length === SETS && planTurns.size === plans.length,
-    `open/plans: the hand-edit pass projects one set's plans per turn (${plans.length} projections in ${planTurns.size} turns, ${SETS} sets)`);
+    `open/plans: the hand-edit pass projects one set’s plans per turn (${plans.length} projections in ${planTurns.size} turns, ${SETS} sets)`);
 }
 
 console.log('\n  measured (not asserted):');
@@ -436,7 +436,7 @@ for (const t of timings) console.log(`    stage ${t.stage.padEnd(22)}${t.ms} ms`
 // writes; a queue write sets its keys, clears the ones a read leaves out, and answers with the queue. Literals typed here.
 console.log('\n  the add queue (#3129)');
 ok(JSON.stringify(first?.msg?.queued) === JSON.stringify([ABSENT]) && JSON.stringify(full?.msg?.queued) === JSON.stringify([ABSENT]),
-  `queue/read: the ledger's answer and the full read report the queue minus the set the file holds and the retired def (${JSON.stringify([first?.msg?.queued, full?.msg?.queued])})`);
+  `queue/read: the ledger’s answer and the full read report the queue minus the set the file holds and the retired def (${JSON.stringify([first?.msg?.queued, full?.msg?.queued])})`);
 {
   // The badge's live recount reports the same queue: the panel replaces its queue with each recount's (host-session).
   const from = posted.length;
@@ -444,7 +444,7 @@ ok(JSON.stringify(first?.msg?.queued) === JSON.stringify([ABSENT]) && JSON.strin
   const got = () => posted.slice(from).find((p) => p.msg?.type === 'file-due');
   for (let i = 0; i < 2000 && !got(); i++) await new Promise((res) => realTimeout(res, 5));
   ok(JSON.stringify(got()?.msg?.queued) === JSON.stringify([ABSENT]),
-    `queue/read: the live recount's file-due answer reports the same queue as the other two reads (${JSON.stringify(got()?.msg?.queued ?? null)})`);
+    `queue/read: the live recount’s file-due answer reports the same queue as the other two reads (${JSON.stringify(got()?.msg?.queued ?? null)})`);
 }
 ok(sharedData.get(`prism3:addQueue.${setIds[0]}`) !== '' && sharedData.get('prism3:addQueue.retired-def') !== '',
   'queue/read-only: the reads cleared no key (Q3129.2 A: reads never write)');
@@ -516,7 +516,7 @@ await entry('style-guide-cleanup', { type: 'style-guide-cleanup', ids: [], untou
     for (let i = 0; i < 4000 && !reply('panels-clean-result', from); i++) await new Promise((res) => realTimeout(res, 5));
     const r = reply('panels-clean-result', from)?.msg;
     ok(r !== undefined && loads === PAGES && worstTurn <= 1 && docSearches === 0 && worstSearch <= 1,
-      `clean/${label}-no-walk: Clean up's ${label} loads every page one per turn and searches one page per turn, never the whole file (${loads} of ${PAGES} loaded, worst ${worstTurn} loads and ${worstSearch} searches in one turn, ${docSearches} document-wide searches${r ? '' : ', no answer'})`);
+      `clean/${label}-no-walk: Clean up’s ${label} loads every page one per turn and searches one page per turn, never the whole file (${loads} of ${PAGES} loaded, worst ${worstTurn} loads and ${worstSearch} searches in one turn, ${docSearches} document-wide searches${r ? '' : ', no answer'})`);
     const got = r ? { drawn: r.drawn, removable: r.removable, removed: r.removed, kept: r.kept } : null;
     ok(r?.ok === true && JSON.stringify(got) === JSON.stringify(want[label]),
       `clean/${label}-answers: it finds both panels and takes only the one still as drawn (${JSON.stringify(got)}${r?.error ? `, ${r.error}` : ''})`);
@@ -573,7 +573,7 @@ await entry('style-guide-cleanup', { type: 'style-guide-cleanup', ids: [], untou
   timings.push = push;
   console.error = err;
   ok(answered() && finished(),
-    `open/throw-ends: a scan that throws after the file read's answer still posts its finish reading (answered ${answered()}, finished ${finished()})`);
+    `open/throw-ends: a scan that throws after the file read’s answer still posts its finish reading (answered ${answered()}, finished ${finished()})`);
   const scanLog = logged.find((x) => String(x[0]).startsWith('[prism3 #5190]'));
   ok(!!scanLog && (scanLog[1] as Error)?.message === 'the stand-in refuses the log',
     `open/throw-logged: that throw is logged to the console with its error, not dropped (${scanLog ? `${String(scanLog[0])} ${(scanLog[1] as Error)?.message}` : 'nothing logged'})`);
@@ -621,9 +621,9 @@ await entry('style-guide-cleanup', { type: 'style-guide-cleanup', ids: [], untou
   ok(reply('component-result', from) !== undefined && midRead >= 5 && midRead < PAGES && olderRead() !== undefined && !olderRead()!.msg.present.includes(ADDED),
     `open/write-setup: the build ran while the read after open was ${midRead} of ${PAGES} pages in, and that read did not see the set it added (${olderRead() ? `${olderRead()!.msg.present.length} present` : 'no read after open'})`);
   ok(holds(checklist()),
-    `open/write-shared: the checklist's request after the write reads the file anew, not the read begun before it (${checklist() ? `${checklist()!.msg.present.length} present, the added set ${checklist()!.msg.present.includes(ADDED) ? 'in' : 'missing'}` : 'no answer'})`);
+    `open/write-shared: the checklist’s request after the write reads the file anew, not the read begun before it (${checklist() ? `${checklist()!.msg.present.length} present, the added set ${checklist()!.msg.present.includes(ADDED) ? 'in' : 'missing'}` : 'no answer'})`);
   ok(holds(recount()),
-    `open/write-cache: the badge's recount after the older read ends counts the set the write added; that read's answer is not kept (${recount() ? `${recount()!.msg.present.length} present, the added set ${recount()!.msg.present.includes(ADDED) ? 'in' : 'missing'}` : 'no answer'})`);
+    `open/write-cache: the badge’s recount after the older read ends counts the set the write added; that read’s answer is not kept (${recount() ? `${recount()!.msg.present.length} present, the added set ${recount()!.msg.present.includes(ADDED) ? 'in' : 'missing'}` : 'no answer'})`);
   pages[0].children.pop();
 }
 
@@ -710,9 +710,9 @@ const update = async (label: string, msg: unknown, answer: string): Promise<{ ms
   // (`brandLeverBuilds`) rather than by how `updateTargets` is spelled. The check builds it once (`updateTargets`); the
   // apply once too, over all 50 sets. Literals. `ledgerNow`'s catalog builds it only when asked for a def (#5510), which the
   // stand-in apply never does, so a per-set rebuild inside that closure is outside this arm's reach (delta review of #4261).
-  ok(b1 - b0 === 1 && b2 - b1 === 1, `update/levers-once: the check builds the brand's theme once and the apply once, over ${SETS} sets, never once a set (check ${b1 - b0}, apply ${b2 - b1})`);
+  ok(b1 - b0 === 1 && b2 - b1 === 1, `update/levers-once: the check builds the brand’s theme once and the apply once, over ${SETS} sets, never once a set (check ${b1 - b0}, apply ${b2 - b1})`);
   ok(!!check && check.searches === 0, `update/check-no-walk: the Update check over ${SETS} sets searches no whole file in one turn (${check ? `${check.searches} whole-file searches` : 'no answer'})`);
-  ok(!!apply && apply.searches === 0, `update/apply-no-walk: the apply under the check's hash searches no whole file in one turn (${apply ? `${apply.searches} whole-file searches` : 'no answer'})`);
+  ok(!!apply && apply.searches === 0, `update/apply-no-walk: the apply under the check’s hash searches no whole file in one turn (${apply ? `${apply.searches} whole-file searches` : 'no answer'})`);
   ok(!!check && !!apply && check.worst <= 1 && apply.worst <= 1, `update/search-yields: no turn of the check or the apply searches more than one page (worst ${check?.worst ?? '—'} and ${apply?.worst ?? '—'})`);
   ok(!!check && !!apply && check.least === UPDATE_READS && check.most === UPDATE_READS && apply.least === UPDATE_READS && apply.most <= 2 * UPDATE_READS,
     `update/one-read: each run reads the file once, every page searched ${UPDATE_READS} times, never once per set; the apply reads a page again only once after a write to the set on it (check ${check ? `${check.least}–${check.most}` : '—'}, apply ${apply ? `${apply.least}–${apply.most}` : '—'})`);
@@ -814,9 +814,9 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   ok(premise?.configurable === false && premise?.writable === false && Object.getOwnPropertyDescriptor(fixed.root, 'findAllWithCriteria')?.configurable === false,
     'fixed/premise: the host carries getLocalTextStylesAsync, and its root findAllWithCriteria, fixed, as Figma does');
   const capF = await agentRun('capture', (sink) => ACTIONS.captureBaseline(undefined, sink as never));
-  ok(!!capF.update && digest(capF.update) === digest(cu), `capture/fixed: Capture baseline on a host whose methods are fixed gives the plain host's answer (${capF.update ? `answer ${digest(capF.update)} vs ${digest(cu)}` : `${capF.verdict?.headline}: ${String(capF.verdict?.summary).slice(0, 300)}`})`);
+  ok(!!capF.update && digest(capF.update) === digest(cu), `capture/fixed: Capture baseline on a host whose methods are fixed gives the plain host’s answer (${capF.update ? `answer ${digest(capF.update)} vs ${digest(cu)}` : `${capF.verdict?.headline}: ${String(capF.verdict?.summary).slice(0, 300)}`})`);
   const adF = await agentRun('adopt', (sink) => ACTIONS.adoptMembers(undefined, sink as never));
-  ok(!!adF.update && digest(adF.update) === digest(au), `adopt/fixed: Adopt on a host whose methods are fixed gives the plain host's answer (${adF.update ? `answer ${digest(adF.update)} vs ${digest(au)}` : `${adF.verdict?.headline}: ${String(adF.verdict?.summary).slice(0, 300)}`})`);
+  ok(!!adF.update && digest(adF.update) === digest(au), `adopt/fixed: Adopt on a host whose methods are fixed gives the plain host’s answer (${adF.update ? `answer ${digest(adF.update)} vs ${digest(au)}` : `${adF.verdict?.headline}: ${String(adF.verdict?.summary).slice(0, 300)}`})`);
   g.figma = plain;
 }
 
@@ -1011,7 +1011,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   const worst = Math.max(0, ...callsIn.values());
   const worstTurn = [...callsIn.entries()].find(([, c]) => c === worst)?.[0];
   ok(!!tdone() && worst <= TURN_CAP,
-    `open/member-paced: no turn from ui-ready to the hand-edit pass's end makes more than ${TURN_CAP} host calls (worst ${worst}, in turn ${worstTurn}; ${calls} in all over ${callsIn.size} turns${tdone() ? '' : '; the pass never ended'})`);
+    `open/member-paced: no turn from ui-ready to the hand-edit pass’s end makes more than ${TURN_CAP} host calls (worst ${worst}, in turn ${worstTurn}; ${calls} in all over ${callsIn.size} turns${tdone() ? '' : '; the pass never ended'})`);
   // The read keeps each node's type as its page's turn searched it (#3301), and the panels census reads those kept types
   // (#3137 S2): so no turn reads the type of more components and sets than the largest page holds. Reading `.type` again
   // in the census reads every component in the file in one turn.
@@ -1051,9 +1051,9 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   const passBuilds = (tdone()?.levers ?? NaN) - (readDone?.levers ?? NaN);
   const singleIds = tdefs.filter((d) => d.figmaProperties!.emitAsComponents && hand.some((p) => p.msg.def === d.id)).map((d) => d.id);
   ok(singleIds.length >= 2 && passBuilds === 1,
-    `open/pass-levers-once (#4280): the hand-edit pass builds the brand's theme once, over the ${singleIds.length} sets it projects (${singleIds.join(', ')}; ${passBuilds} built)`);
+    `open/pass-levers-once (#4280): the hand-edit pass builds the brand’s theme once, over the ${singleIds.length} sets it projects (${singleIds.join(', ')}; ${passBuilds} built)`);
   console.log('\n  measured (not asserted):');
-  console.log(`    the pass's readings         ${hand.length}, digest ${[...JSON.stringify(hand.map((p) => p.msg))].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(16)}`);
+  console.log(`    the pass’s readings         ${hand.length}, digest ${[...JSON.stringify(hand.map((p) => p.msg))].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(16)}`);
   console.log(`    most host calls in one turn ${worst} (about ${(worst * CALL_MS).toFixed(0)} ms at ${CALL_MS * 1000} µs a call)`);
   console.log(`    longest stall of the loop   ${tlag} ms`);
   console.log(`    pass done                   ${wall() - start} ms of wall clock`);
@@ -1123,7 +1123,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
     counting = false;
     Date.now = wall;
     const [one, two] = answers().map((p) => p.msg), most = Math.max(0, ...callsIn.values());
-    ok(!!one?.state && (two?.state?.usage?.edited?.length ?? 0) > 40 && loads === 0 && tsearched === 0, `state/cached: Docs' state is worked out from the open's own read, with no page loaded or searched for its components (${loads} loaded, ${tsearched} searched; ${one?.error ?? 'no error'})`);
+    ok(!!one?.state && (two?.state?.usage?.edited?.length ?? 0) > 40 && loads === 0 && tsearched === 0, `state/cached: Docs' state is worked out from the open’s own read, with no page loaded or searched for its components (${loads} loaded, ${tsearched} searched; ${one?.error ?? 'no error'})`);
     ok(most <= TURN_CAP, `state/paced: no turn of it makes more than ${TURN_CAP} host calls (${most})`);
     console.log(`    Docs' state: ${firstCalls} host calls to the first answer (${firstMs} ms), ${calls} with the hand edits (${wall() - t0} ms, ${two?.state?.usage?.edited?.length} of ${tagged.length} usage panels edited)`);
 
@@ -1142,7 +1142,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
     const isCatalog = (m: any): boolean => m.type === 'style-guide-catalog';
     const cat0 = await asked({ type: 'style-guide-catalog-request' }, isCatalog);
     const items = (m: any): Map<string, string> => new Map((m?.catalog.collections ?? []).flatMap((c: any) => c.items.map((i: any) => [i.name, i.value])));
-    ok(theme.vars.length > 1900 && themeReads > 2 * TURN_CAP && items(cat0.got[0]).size > 800, `state/theme: the file holds the default brand's whole theme (${theme.vars.length} variables, ${items(cat0.got[0]).size} listed, ${themeReads} reads of it so far)`);
+    ok(theme.vars.length > 1900 && themeReads > 2 * TURN_CAP && items(cat0.got[0]).size > 800, `state/theme: the file holds the default brand’s whole theme (${theme.vars.length} variables, ${items(cat0.got[0]).size} listed, ${themeReads} reads of it so far)`);
     ok(cat0.most <= TURN_CAP, `state/catalog-paced: no turn of the catalog asked for by itself makes more than ${TURN_CAP} host calls (${cat0.most}, ${calls} in all)`);
     // The first and the last variable the catalog lists by a value of its own, set together between two batches.
     const plain = theme.vars.filter((v) => (v.resolvedType === 'FLOAT' || v.resolvedType === 'COLOR') && Object.values(v.valuesByMode).every((x: any) => typeof x === 'number' || typeof x?.r === 'number') && items(cat0.got[0]).has(v.name));
@@ -1235,7 +1235,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
     if (JSON.stringify(await freshView(kv, set, noVars)) !== JSON.stringify(await readSetView(set, undefined, noVars))) viewWrong.push(id);
   }
   ok(keptN === tsets.length && viewWrong.length === 0,
-    `check/views: the pass's read of each of the ${tsets.length} sets is kept, and as the check hands it on is the set's fresh read, field for field (${keptN} kept${viewWrong.length ? `; differ: ${viewWrong.slice(0, 5).join(', ')}` : ''})`);
+    `check/views: the pass’s read of each of the ${tsets.length} sets is kept, and as the check hands it on is the set’s fresh read, field for field (${keptN} kept${viewWrong.length ? `; differ: ${viewWrong.slice(0, 5).join(', ')}` : ''})`);
   // A hand edit after the pass, on a set the stand-in left unedited, heard as Figma reports it.
   const touched = tdefs[unedited[1]].id;
   const tset = tpages.find((p) => p.name === touched)!.children[0];
@@ -1249,14 +1249,14 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   const next = await checkOf();
   const text = (m: any): string => JSON.stringify(m);
   ok(!!kept.msg && !kept.msg.error && kept.msg.sets.length > 0 && kept.calls <= CHECK_CAP,
-    `check/calls: the Update check over the template's ${kept.msg?.sets?.length ?? 0} sets makes at most ${CHECK_CAP} host calls (${kept.calls}; on a fresh read of every set, ${fresh.calls})`);
+    `check/calls: the Update check over the template’s ${kept.msg?.sets?.length ?? 0} sets makes at most ${CHECK_CAP} host calls (${kept.calls}; on a fresh read of every set, ${fresh.calls})`);
   ok(next.calls <= CHECK_CAP && text(next.msg) === text(fresh.msg), `check/kept by a check (#6790): after a check that read every set, the next makes at most ${CHECK_CAP} host calls, with the same answer (${next.calls}, after ${fresh.calls})`);
   const others = (m: any): string => text({ ...m, previewHash: '', sets: (m?.sets ?? []).filter((x: any) => x.def !== touched) });
   ok(!!kept.msg && text(kept.msg) === text(again.msg) && others(edited2.msg) === others(fresh.msg) && others(kept.msg) === others(fresh.msg),
-    `check/same: the check's answer is the same over the pass's reads, over them again, and over a fresh read of every set (hash ${kept.msg?.previewHash}, ${again.msg?.previewHash}; the unedited sets ${others(kept.msg) === others(fresh.msg) ? 'match' : 'differ'})`);
+    `check/same: the check’s answer is the same over the pass’s reads, over them again, and over a fresh read of every set (hash ${kept.msg?.previewHash}, ${again.msg?.previewHash}; the unedited sets ${others(kept.msg) === others(fresh.msg) ? 'match' : 'differ'})`);
   const setIn = (m: any): string => text((m?.sets ?? []).find((x: any) => x.def === touched));
   ok(!!edited2.msg && text(edited2.msg) === text(fresh.msg) && setIn(edited2.msg) !== setIn(kept.msg),
-    `check/drops: a hand edit to ${touched} after the pass is in the next check's answer, as a fresh read gives it (${setIn(edited2.msg) === setIn(kept.msg) ? 'the edit is missing' : 'the edit is there'}; ${text(edited2.msg) === text(fresh.msg) ? 'same as fresh' : 'differs from fresh'})`);
+    `check/drops: a hand edit to ${touched} after the pass is in the next check’s answer, as a fresh read gives it (${setIn(edited2.msg) === setIn(kept.msg) ? 'the edit is missing' : 'the edit is there'}; ${text(edited2.msg) === text(fresh.msg) ? 'same as fresh' : 'differs from fresh'})`);
   // #3302 Q3302.1–.3 A, Q3302.4 A: the check says how far it has got, for the dialog's foot and rows.
   //   · `check/progress`: once every set is found it posts done 0 of N, then one reading per set, done 1 to N in order,
   //     each naming the set just checked and the one checked next, each in a turn of its own, all before the answer.
@@ -1287,7 +1287,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
     const moved = pr.slice(1).filter((p) => p.msg.set && finals.get(p.msg.set.def) !== JSON.stringify(p.msg.set)).length;
     console.log(`    the answer changed ${moved} of ${N} sets' lines from their readings`);
   }
-  console.log(`    the check's host calls: ${kept.calls} over the pass's reads, ${fresh.calls} reading every set`);
+  console.log(`    the check’s host calls: ${kept.calls} over the pass’s reads, ${fresh.calls} reading every set`);
   //   · `check/progress refused`: a def the engine can't plan counts as checked from the start, so the count still
   //     reaches N: done 1 of N, then 2 to N, and the answer names it refused. Here one def's `anatomy` throws on read,
   //     so planning it fails, and it is put back after. Mutation: `done: refused.length + p.done` → `done: p.done`.
@@ -1340,7 +1340,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   const vFresh = await checkOf();
   const vSet = (m: any): string => text((m?.sets ?? []).find((x: any) => x.def === vDef));
   ok(vKept === tsets.length && !!vSecond.msg && vSet(vFirst.msg) !== vSet(vFresh.msg) && text(vSecond.msg) === text(vFresh.msg),
-    `check/values: a variable's value edited between two checks, with no document change, is in the second check's answer, as a fresh read gives it (${vKept} kept; ${vDef} ${vSet(vFirst.msg) === vSet(vFresh.msg) ? 'did not move' : 'moved'}; second ${text(vSecond.msg) === text(vFresh.msg) ? 'same as fresh' : 'differs from fresh'})`);
+    `check/values: a variable's value edited between two checks, with no document change, is in the second check’s answer, as a fresh read gives it (${vKept} kept; ${vDef} ${vSet(vFirst.msg) === vSet(vFresh.msg) ? 'did not move' : 'moved'}; second ${text(vSecond.msg) === text(vFresh.msg) ? 'same as fresh' : 'differs from fresh'})`);
   standVars.length = 0;
   // #3354: THE CHECK PROJECTS ITS TARGETS A MEMBER AT A TIME. `checkSets` projects every target's plans (`updateTargets`)
   // before its paced read starts. It handed the thread back between sets, but never inside one, so a set's whole
@@ -1399,7 +1399,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
     const broken = await seed();
     ok(whole.msg?.present === true && whole.msg.ok === true && whole.msg.failed === 0 && whole.data?.ok === true,
       `open/links premise (#5713): the file as applied reads back clean (${whole.msg?.summary})`);
-    ok(broken.msg?.ok === false && broken.msg.failed === 3 && broken.msg.summary.includes(' — FAILED: sizeAliasesResolve, fontAliasesResolve, motionAliasesResolve')
+    ok(broken.msg?.ok === false && broken.msg.failed === 3 && broken.msg.summary.includes(' — FAILED: size links, font links, motion links')
       && broken.data?.details?.sizeDanglingAliases?.includes('pds3/size/xs/height @Default -> a variable not in this file')
       && broken.data?.details?.fontDanglingAliases?.includes('pds3/brand/core/font/weight-role/max @prism3 -> a variable not in this file')
       && broken.data?.details?.motionDanglingAliases?.includes('pds3/motion/duration/normal @Default -> a variable not in this file'),

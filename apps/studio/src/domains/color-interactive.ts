@@ -80,7 +80,7 @@ const textHoverOf = (): 'fill' | 'text' => (brandState.buttonTextHover === 'fill
 export const WASH_COPY = {
   label: 'Wash opacity',
   info: 'How strong the hover and pressed wash is. Selected matches pressed.',
-  option: (n: number, tinted: boolean): string => (tinted ? `${n}%, stepped per set where needed` : `${n}%`),
+  option: (n: number, tinted: boolean): string => (tinted ? `${n}%, adjusted where needed` : `${n}%`),
   hint: {
     'overlay-neutral': 'Black on light, white on dark. Tags, segmented controls and pagination use it too.',
     'solid-tint': 'Each set\u2019s fill at this opacity, adjusted to keep 4.5:1 labels and a visible hover. Neutral controls stay on the neutral wash, at 10% and 20%.',
@@ -146,7 +146,7 @@ export const BUTTON_SET_COPY = {
   removeLabel: (name: string): string => `Remove the ${name} button set`,
 } as const;
 /** The link palette's Auto (owner decision Q36). */
-export const LINK_AUTO = 'Auto · follows action palette';
+export const LINK_AUTO = 'Automatic · follows action palette';
 /** The text-link rows' added lines (#2990; owner decision Q2990 A, APPROVED as drafted). */
 export const LINK_COPY = {
   modes: 'Contrast in every mode',
@@ -720,7 +720,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       const lab = h('label', 'p3-field-label', capWord(st));
       lab.htmlFor = id;
       const s = selectField(id, `${capWord(st)} link state`, `link-rung-${st}`, (v) => edit('linkStateRungs', () => setLinkRung(st, v === '' ? undefined : Number(v))));
-      s.set([{ v: '', l: 'Auto · tuned walk' }, ...[1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ v: String(k), l: `${k} step${k > 1 ? 's' : ''}` }))],
+      s.set([{ v: '', l: 'Automatic · tuned walk' }, ...[1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ v: String(k), l: `${k} step${k > 1 ? 's' : ''}` }))],
         String(brandState.linkStateRungs?.[st] ?? ''));
       f.append(lab, s.el);
       grid.append(f);

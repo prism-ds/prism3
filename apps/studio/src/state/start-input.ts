@@ -63,13 +63,13 @@ export const readHex = (text: string): string | null => {
 // ---- the guard (owner decisions G15 A, S10) ---------------------------------------------------------
 
 /** The guard's three strings, for `n` edits to `brand`, replaced by `choice`. The approved wording is plural; one
- *  edit takes its singular form. With no edits (#5979, DRAFT) it says what the choice does to the brand that is open, and,
+ *  edit takes its singular form. With no edits (#5979, approved by the owner, 2027-01-01) it says what the choice does to the brand that is open, and,
  *  where `saved` (the file holds that brand), what the next Update file would do. `back` is the brand Undo load returns to. */
 export type GuardText = { readonly title: string; readonly body: string; readonly discard: string };
 export const guardText = (brand: string, choice: string, n: number, saved = false, back = brand): GuardText => ({
   title: `Replace ${brand} with ${choice}?`,
   body: n === 0
-    ? `It opens in place of ${brand}, not beside it. Undo load brings ${back} back until your next edit.${saved ? ` The next Update file would write it over ${brand} in this file.` : ''}`
+    ? `It replaces ${brand} rather than opening beside it. Undo load brings ${back} back until your next edit.${saved ? ` The next Update file would write the new brand over ${brand} in this file.` : ''}`
     : n === 1
       ? `1 edit to ${brand} is not saved to a file. Export first to keep it.`
       : `${n} edits to ${brand} are not saved to a file. Export first to keep them.`,
@@ -79,8 +79,8 @@ export const guardText = (brand: string, choice: string, n: number, saved = fals
 /** #6160 (owner, 2026-12-24: A), DRAFT: the question when the file's saved brand can't be read. It was never on screen, so
  *  Undo load can't bring it back, and only the next Update file writes over it. */
 export const unreadGuardText = (choice: string): GuardText => ({
-  title: `Replace this file's saved brand with ${choice}?`,
-  body: "This file's saved brand couldn't be read. The next Update file would write the new brand over it.",
+  title: `Replace this file’s saved brand with ${choice}?`,
+  body: "This file’s saved brand couldn’t be read. The next Update file would write the new brand over it.",
   discard: 'Replace brand',
 });
 
@@ -277,7 +277,7 @@ export const readDesignMdFile = (file: File): Promise<{ text: string } | { error
   return new Promise((resolve) => {
     const r = new FileReader();
     r.onload = () => resolve({ text: String(r.result ?? '') });
-    r.onerror = () => resolve({ error: `Couldn't read "${file.name}". Choose the file again, or paste its text.` });
+    r.onerror = () => resolve({ error: `Couldn’t read "${file.name}". Choose the file again, or paste its text.` });
     r.readAsText(file);
   });
 };

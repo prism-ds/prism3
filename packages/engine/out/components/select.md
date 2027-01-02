@@ -17,7 +17,7 @@ A control for choosing one value from a known, bounded set — the closed, nativ
 
 ## Anatomy
 
-Shown on the default member: size `medium`, style `outline`, status `default`.
+Shown on the default variant: size `medium`, style `outline`, status `default`.
 
 1. **Label** (optional) — The field's label, set here on the select (its text, required marker and weight); a long label wraps.
 2. **Leading visual** (optional) — An optional purpose glyph before the value, aria-hidden. Absent by default; the caller nominates the icon.
@@ -137,7 +137,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 84 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 84 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -145,18 +145,18 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/label` | instance | every member |
-| `container/control` | frame | every member |
-| `container/control/content` | frame | every member |
-| `container/control/content/leadingVisual` | swap | every member |
+| `container` | frame | every variant |
+| `container/label` | instance | every variant |
+| `container/control` | frame | every variant |
+| `container/control/content` | frame | every variant |
+| `container/control/content/leadingVisual` | swap | every variant |
 | `container/control/content/placeholder` | text | state=rest or hover or focus-visible or disabled |
-| `container/control/chevronCell` | frame | every member |
-| `container/control/chevronCell/chevronGlyph` | instance | every member |
-| `container/message` | instance | every member |
+| `container/control/chevronCell` | frame | every variant |
+| `container/control/chevronCell/chevronGlyph` | instance | every variant |
+| `container/message` | instance | every variant |
 | `container/control/content/value` | text | state=filled or focus-visible-filled or read-only |
 
-Code-only states, with no design-file member: `pending`, `empty`.
+Code-only states, with no design-file variant: `pending`, `empty`.
 
 ### Spacing and size
 
@@ -399,7 +399,7 @@ Keyed by `size`, `state`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/control/content/placeholder` | `type.body.md.default` |
 | size=medium | `container/control/content/value` | `type.body.md.default` |

@@ -73,7 +73,7 @@ Object.defineProperty(lone, 'componentPropertyDefinitions', { get: () => { throw
 const o = await targetOf(node('INSTANCE', 'x', { getMainComponentAsync: async () => lone }));
 const one = specOfFacts(await readFacts((o as { target: unknown }).target, host, { from: 'instance' }));
 is([one.kind, one.whole, one.members, one.missing, one.axes.map((a) => `${a.name}=${a.values}`)], ['component', false, 1, null, ['Size=S', 'State=Rest']], 'library/no set in reach: one variant, and it says so');
-ok(one.unread.some((u) => u.includes("can't list this component's properties")), 'library/no set in reach: the properties are marked unread');
+ok(one.unread.some((u) => u.includes("can’t list this component’s properties")), 'library/no set in reach: the properties are marked unread');
 const orphan = await readSet(node('COMPONENT', 'Card', { children: [node('INSTANCE', 'x', { overrides: [], getMainComponentAsync: async () => node('COMPONENT', 'Tone=info', { remote: true, parent: null }) })] }));
 ok(orphan.unread.some((u) => u.includes('gives the variant and not its set')), 'nesting/a nested variant whose set is out of reach is marked, not named by its values');
 
@@ -85,7 +85,7 @@ is([typeof (await targetOf(node('FRAME', 'f', { parent: { type: 'PAGE' } }))), (
 const broken = set({ children: [chip('S', 'Rest'), chip('S', 'Rest')] });
 Object.defineProperty(broken, 'componentPropertyDefinitions', { get: () => { throw new Error('Component set has existing errors'); } });
 const twice = await readSet(broken);
-ok(twice.members === 1 && twice.unread.some((u) => u.startsWith('Two variants are named "Size=S, State=Rest"')) && twice.unread.some((u) => u.startsWith("Figma can't list") && !u.includes('existing errors')), 'damage/two variants of one name: the second is named and left out, and the refused property list is named');
+ok(twice.members === 1 && twice.unread.some((u) => u.startsWith('Two variants are named "Size=S, State=Rest"')) && twice.unread.some((u) => u.startsWith("Figma can’t list") && !u.includes('existing errors')), 'damage/two variants of one name: the second is named and left out, and the refused property list is named');
 const plain = await readSet(node('COMPONENT', 'Card', { layoutMode: 'NONE', width: 200, height: 100, fills: [{ type: 'IMAGE', visible: true }, { type: 'GRADIENT_LINEAR', visible: true, gradientStops: [{ position: 0, color: { r: 0, g: 0, b: 0, a: 1 }, boundVariables: { color: varOf('v2') } }, { position: 1, color: { r: 0, g: 0, b: 0, a: 0 } }] }] }));
 is([plain.axes, plain.members, plain.missing, values(plain, 'root', {})], [[], 1, { count: 0, pairs: [], some: [] }, { height: { raw: '100', px: 100 }, width: { raw: '200', px: 200 } }], 'single/a component with no variants');
 is(roles(plain, 'root', {}), { fill: [{ raw: 'image' }, { gradient: 'linear', stops: [{ at: 0, color: { variable: 'Brand/Main', id: 'v2' } }, { at: 1, color: { raw: '#000000 0%' } }] }] }, 'single/an image is called one, and a gradient names each stop');

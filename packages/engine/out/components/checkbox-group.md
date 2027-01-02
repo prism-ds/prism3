@@ -17,7 +17,7 @@ A labeled set for selecting any number — zero to many — from a bounded list 
 
 ## Anatomy
 
-Shown on the default member: size `medium`, status `default`.
+Shown on the default variant: size `medium`, status `default`.
 
 1. **Label** — The group heading and accessible name, composed rather than re-declared. Starts primary and bold; its label text, required marker, emphasis and weight surface on the group. Its size follows the group; a fix to FieldLabel reaches here without a copy. Fills the group's width; a long heading wraps at FieldLabel's max width.
 2. **Description cell** (optional) — Holds the optional helper text and the space around it, so both hide together. Hidden by default.
@@ -129,7 +129,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 6 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 6 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -137,14 +137,14 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/label` | instance | every member |
-| `container/descriptionCell` | frame | every member |
-| `container/descriptionCell/description` | text | every member |
-| `container/items` | slot | every member |
-| `container/items/row1` | instance | every member |
-| `container/items/row2` | instance | every member |
-| `container/items/row3` | instance | every member |
+| `container` | frame | every variant |
+| `container/label` | instance | every variant |
+| `container/descriptionCell` | frame | every variant |
+| `container/descriptionCell/description` | text | every variant |
+| `container/items` | slot | every variant |
+| `container/items/row1` | instance | every variant |
+| `container/items/row2` | instance | every variant |
+| `container/items/row3` | instance | every variant |
 | `container/message` | instance | status=error |
 
 ### Spacing and size
@@ -181,7 +181,7 @@ Keyed by `size`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/descriptionCell/description` | `type.body.xs.default` |
 | size=small | `container/descriptionCell/description` | `type.body.xs.default` |

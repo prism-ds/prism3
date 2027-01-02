@@ -17,7 +17,7 @@ A short line of plain text that names or describes a control. It shows when the 
 
 ## Anatomy
 
-Shown on the default member: placement `top`.
+Shown on the default variant: placement `top`.
 
 1. **Container** — Holds the bubble and its arrow, the arrow on the side facing the control. It paints nothing.
 2. **Bubble** — The inverse surface behind the text, with rounded corners and no shadow. As wide as the text, up to 240px.
@@ -128,7 +128,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 4 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 4 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -136,9 +136,9 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/bubble` | frame | every member |
-| `container/bubble/label` | text | every member |
+| `container` | frame | every variant |
+| `container/bubble` | frame | every variant |
+| `container/bubble/label` | text | every variant |
 | `container/topGlyph` | glyph | placement=top |
 | `container/bottomGlyph` | glyph | placement=bottom |
 | `container/startGlyph` | glyph | placement=start |
@@ -148,9 +148,9 @@ The token names and px values here are the ones the default brand settings give.
 
 Padding reads top / right / bottom / left when its sides differ.
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-**every member**
+**every variant**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -159,11 +159,11 @@ Keyed by nothing: one row covers every member.
 
 ### Type
 
-Keyed by nothing: one row covers every member.
+Keyed by nothing: one row covers every variant.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
-| every member | `container/bubble/label` | `type.body.sm.default` |
+| every variant | `container/bubble/label` | `type.body.sm.default` |
 
 ### Color
 

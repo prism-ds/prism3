@@ -93,7 +93,7 @@ console.log('\n2. #4206: typography.links: [] (written by the Studio before #370
 console.log('\n3. #4206: a modeAnchors column that is no interactive column (ignored before #3873)');
 {
   const b = plant({ modeAnchors: { dark: { secondary: 500, primary: 400 }, light: { ghost: 300 } } });
-  ok(/'secondary' is not an interactive column/.test(refusal(b) ?? ''), `#4206 modeAnchors column premise: the engine refuses it, as #3873 made it (${refusal(b)})`);
+  ok(/'secondary' is not a button set/.test(refusal(b) ?? ''), `#4206 modeAnchors column premise: the engine refuses it, as #3873 made it (${refusal(b)})`);
   const m = migrateStoredInput(b);
   ok(JSON.stringify((m.input as { modeAnchors?: unknown }).modeAnchors) === JSON.stringify({ dark: { primary: 400 } }) && refusal(m.input) === null && restores(m.input),
     `#4206 modeAnchors column: secondary and ghost go, primary stays, an emptied mode goes, and it loads (${JSON.stringify((m.input as { modeAnchors?: unknown }).modeAnchors)})`);
@@ -346,8 +346,8 @@ console.log('\n#4472, Q-HC2 A: a custom mode saved on a name generated high cont
   const m = migrateStoredInput(b), again = migrateStoredInput(m.input);
   ok(/already has a custom mode named/.test(refusal(b) ?? '') && !restores(b) && refusal(m.input) === null && restores(m.input) && again.input === m.input,
     `#4472 clash: refused as stored, the brand loads once migrated, and is migrated once only (${refusal(m.input)})`);
-  ok(JSON.stringify(m.notes) === JSON.stringify(["The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode.",
-    "The brand-b-hc-light-2 anchor for 'primary' moved from 333 to 350, the nearest step on its ramp."]),
+  ok(JSON.stringify(m.notes) === JSON.stringify(["The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b’s generated high contrast mode.",
+    "The brand-b-hc-light-2 anchor for 'primary' moved from 333 to 350, the nearest shade it has."]),
     `#4472 clash: the note says what was renamed, from what to what, and a later note uses the new name (${JSON.stringify(m.notes)})`);
   ok(savedFrom(b)?.customModes?.at(-1)?.name === `${N}-2`, '#4472 clash: Reset returns to the renamed brand');
   // Every field Studio's own rename moves (`MODE_REFS`, the table a rename by hand runs) moves here too.
@@ -372,7 +372,7 @@ console.log('\n#4538 with #4472: a saved brand that needs its custom mode rename
   const is = (x: BrandInput | null | undefined): boolean => x?.customModes?.at(-1)?.name === `${N}-2` && x.typography?.responsive?.minViewport === 1;
   const m = migrateStoredInput(b), again = migrateStoredInput(m.input);
   ok(is(m.input as BrandInput) && refusal(m.input) === null && restores(m.input) && !restores(b), `#4538+#4472 both: one load renames the mode and raises the viewport, and the brand opens (${refusal(m.input)})`);
-  ok(JSON.stringify(m.notes) === JSON.stringify([`The custom mode '${N}' is now named '${N}-2', because '${N}' is the name of brand-b's generated high contrast mode.`,
+  ok(JSON.stringify(m.notes) === JSON.stringify([`The custom mode '${N}' is now named '${N}-2', because '${N}' is the name of brand-b’s generated high contrast mode.`,
     'The minimum viewport moved from 0px to 1px, because it must be above 0px.']), `#4538+#4472 both notes: one for each change (${JSON.stringify(m.notes)})`);
   ok(again.input === m.input && again.notes.length === 0 && JSON.stringify(b) === before, '#4538+#4472 again: a second open changes nothing and says nothing, and the stored blob itself is not changed');
   ok(is(savedFrom(b)), '#4538+#4472 Reset: returns to the brand with both changes');

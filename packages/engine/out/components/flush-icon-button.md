@@ -18,7 +18,7 @@ An icon-only button made to sit inside another component, such as the minus and 
 
 ## Anatomy
 
-Shown on the default member: shape `flush`, size `medium`, surface `default`, tone `neutral`.
+Shown on the default variant: shape `flush`, size `medium`, surface `default`, tone `neutral`.
 
 1. **Container** — Flush: the glyph square, with no padding, fill or border; in code, an invisible overlay extends the hit area to at least 44×44px around it. Round: a circle with a light edge, the glyph centered in it.
 2. **Icon** — The single icon, and the entire visible control. Rendered aria-hidden; the button owns the accessible name.
@@ -115,7 +115,7 @@ The accessible name is a verb naming the action ("Close", "Increase quantity"), 
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 120 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 120 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -123,11 +123,11 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/icon` | swap | every member |
+| `container` | frame | every variant |
+| `container/icon` | swap | every variant |
 | `container/focusRing` | instance | state=focus-visible |
 
-Code-only states, with no design-file member: `inactive`.
+Code-only states, with no design-file variant: `inactive`.
 
 ### Spacing and size
 

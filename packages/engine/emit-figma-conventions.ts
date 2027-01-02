@@ -163,7 +163,7 @@ const component = (d: (typeof componentDefs)[number]) => {
 };
 
 const components = () => ({
-  rule: 'A component set is named for its def id, and each member for its variant values in Figma\'s `key=value, key=value` form. A def that builds single components names each `<id>/<value>`, or names its one component `<id>` when it has no variant; it has no variant properties, and `values` lists what `<value>` can be.',
+  rule: 'A component set is named for its def id, and each variant for its values in Figma\'s `key=value, key=value` form. A def that builds single components names each `<id>/<value>`, or names its one component `<id>` when it has no variant; it has no variant properties, and `values` lists what `<value>` can be.',
   source: src(ANATOMY_SRC, 'export const planComponentName'),
   privatePrefix: {
     prefix: '_',
@@ -248,7 +248,7 @@ const variables = () => {
 /* ── canvas furniture ────────────────────────────────────────────────────────────────────────────────── */
 
 const furniture = () => ({
-  rule: `Canvas furniture is drawn around a component set on its page and is never part of the set: label instances for its rows and columns, backdrops behind its inverse members, and instances of the Scrim component behind a dialog's modal members. Each instance carries shared plugin data under namespace "${FURNITURE_NS}", key "${FURNITURE_KEY}", so a reader can skip it.`,
+  rule: `Canvas labels and backdrops are drawn around a component set on its page and are never part of the set: label instances for its rows and columns, backdrops behind its inverse variants, and instances of the Scrim component behind a dialog's modal variants. Each instance carries shared plugin data under namespace "${FURNITURE_NS}", key "${FURNITURE_KEY}", so a reader can skip it.`,
   source: src(FURNITURE_SRC, 'export const FURNITURE_KEY'),
   tag: { namespace: FURNITURE_NS, key: FURNITURE_KEY },
   // The list keeps the ids of retired sets a file may still hold (#5629); the convention names today's components.
@@ -258,7 +258,7 @@ const furniture = () => ({
     { name: BACKDROP_COMPONENT, binds: `<root>/${BACKDROP_VARIABLE}`, source: src(TEMPLATES_SRC, 'export const BACKDROP_COMPONENT') },
   ],
   aboutFrame: {
-    rule: `An Update draws one "${ABOUT_NAME}" frame on the Cover page, beside the file's thumbnail: the engine and token contract versions, the date it was drawn, and what changed in the latest release. A later Update redraws it when it saves a named version before changing sets or pages, or finds the frame missing or drawn for another engine or token contract; a run that stops part way leaves it. It carries shared plugin data under namespace "${ABOUT_NS}", key "${ABOUT_KEY}", so a reader can skip it; a copy a designer edited is renamed "${ABOUT_NAME} (edited)" and loses the tag.`,
+    rule: `Update file draws one "${ABOUT_NAME}" frame on the Cover page, beside the file's thumbnail: the engine and token contract versions, the date it was drawn, and what changed in the latest release. A later Update file redraws it when it saves a named version before changing sets or pages, or finds the frame missing or drawn for another engine or token contract; a run that stops part way leaves it. It carries shared plugin data under namespace "${ABOUT_NS}", key "${ABOUT_KEY}", so a reader can skip it; a copy a designer edited is renamed "${ABOUT_NAME} (edited)" and loses the tag.`,
     name: ABOUT_NAME,
     tag: { namespace: ABOUT_NS, key: ABOUT_KEY },
     source: src(ABOUT_SRC, 'export const ABOUT_KEY'),
@@ -282,7 +282,7 @@ const furniture = () => ({
     tag: { namespace: SPEC_PANEL_NS, key: SPEC_PANEL_KEY },
   },
   fileTemplates: {
-    rule: `Page headers are instances of "${SECTION_HEADER_SET}"; "${HEADINGS_SET}" is a labeling set a designer places by hand. Both live on the Sandbox section's file components page with the furniture templates, and their names start with "_" so a library leaves them out.`,
+    rule: `Page headers are instances of "${SECTION_HEADER_SET}"; "${HEADINGS_SET}" is a labeling set a designer places by hand. Both live on the Sandbox section's file components page with the canvas label and backdrop templates, and their names start with "_" so a library leaves them out.`,
     names: [SECTION_HEADER_SET, HEADINGS_SET],
     source: src(FILE_COMPONENTS_SRC, 'export const SECTION_HEADER_SET'),
   },
@@ -292,7 +292,7 @@ const furniture = () => ({
 
 export const buildConventions = () => {
   return {
-    about: 'How a Prism3 Figma file is laid out and named: pages, components, icons, native slots, variables and canvas furniture. Generated from the code; do not edit by hand.',
+    about: 'How a Prism3 Figma file is laid out and named: pages, components, icons, native slots, variables, and canvas labels and backdrops. Generated from the code; do not edit by hand.',
     generatedBy: 'npx tsx packages/engine/emit-figma-conventions.ts',
     checkedBy: 'npx tsx packages/engine/emit-figma-conventions.ts --check',
     pages: pages(),

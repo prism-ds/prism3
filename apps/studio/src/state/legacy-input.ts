@@ -36,7 +36,7 @@ const iconNotes = ({ renamed, dropped }: Extract<StoredRepair, { kind: 'icons' }
 const notesOf = (r: StoredRepair): string[] => {
   switch (r.kind) {
     // Q-HC2: one line per custom mode renamed.
-    case 'mode': return [`The custom mode '${r.from}' is now named '${r.to}', because '${r.from}' is the name of ${r.brand}'s generated high contrast mode.`];
+    case 'mode': return [`The custom mode '${r.from}' is now named '${r.to}', because '${r.from}' is the name of ${r.brand}’s generated high contrast mode.`];
     case 'icons': return iconNotes(r);
     // DRAFT wording for the owner (#6677).
     case 'radio-dot': return [`The radio dot size moved from ${String(r.from)}% to ${r.to}%, because ${String(r.from)}% is no longer a choice.`];
@@ -56,7 +56,7 @@ const notesOf = (r: StoredRepair): string[] => {
     case 'anchor-column': return [`The ${r.mode} anchor for '${r.column}' is gone: no button set has that name.`];
     case 'anchor-step': {
       const label = r.mode !== undefined ? `The ${r.mode} anchor for '${r.column}'` : r.builtIn ? `The ${r.column} anchor` : `The anchor for '${r.column}'`;
-      return [`${label} moved from ${String(r.from)} to ${r.to}, the nearest step on its ramp.`];
+      return [`${label} moved from ${String(r.from)} to ${r.to}, the nearest shade it has.`];
     }
     // Q6102.1 A: one line per name. DRAFT wording for the owner.
     case 'name': return [`The ${{ color: 'color', column: 'button set', gradient: 'gradient', curve: 'curve' }[r.what]} '${r.from}' is now named '${r.to}', because two tokens had the same name in the stylesheet. Update any code that uses the old name.`];

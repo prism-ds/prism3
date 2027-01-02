@@ -346,16 +346,16 @@ section('carry — a Checkbox group instance with five visible rows becomes five
   const mig = p.slotMigration;
   const cap = mig?.instances.find((c) => c.name === 'Shipping filters');
   ok(!!cap && JSON.stringify(cap.rows.map((r) => r.row)) === JSON.stringify(['row1', 'row2', 'row4', 'row5', 'row6']),
-    `carry/order: the dry run reads the five visible rows in the member's order (${JSON.stringify(cap?.rows.map((r) => r.row))})`);
+    `carry/order: the dry run reads the five visible rows in the member’s order (${JSON.stringify(cap?.rows.map((r) => r.row))})`);
   ok(!!cap && JSON.stringify(cap.hidden) === JSON.stringify(['row3', 'row7', 'row8']),
     `carry/hidden listed: row 3 (hidden by hand) and rows 7 and 8 (off) are listed as hidden (${JSON.stringify(cap?.hidden)})`);
   const lines = previewVerdict(pre).lines;
   const line = lines.find((l) => l.startsWith('checkbox-group instance "Shipping filters"'));
   ok(!!line && line.includes('5 rows become 5 items in the slot, in order ("Email" selection=checked; "SMS" selection=unchecked; "Push" selection=checked; "Post" selection=unchecked; "Phone" selection=indeterminate)') && line.includes('Hidden, so left out: row3, row7, row8.'),
-    `dry run/lines: the instance's line names what moves, in order, and what is hidden (${line})`);
-  ok(lines.some((l) => l === 'checkbox-group: the rows move into the "items" slot. 2 instances in this file carried across, 8 items in all, 1 with something that can\'t carry over.'),
-    `dry run/summary: the set's migration line counts instances and items (${lines.filter((l) => l.includes('"items" slot')).join(' | ')})`);
-  ok(!!line && line.includes("Can't carry over: row5: opacity changed by hand."),
+    `dry run/lines: the instance’s line names what moves, in order, and what is hidden (${line})`);
+  ok(lines.some((l) => l === 'checkbox-group: the rows move into the "items" slot. 2 instances in this file carried across, 8 items in all, 1 with something that can’t carry over.'),
+    `dry run/summary: the set’s migration line counts instances and items (${lines.filter((l) => l.includes('"items" slot')).join(' | ')})`);
+  ok(!!line && line.includes("Can’t carry over: row5: opacity changed by hand."),
     `lost/named: an override no component property carries is named (${line})`);
 
   const res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre));
@@ -366,7 +366,7 @@ section('carry — a Checkbox group instance with five visible rows becomes five
   const items = slotOf(five)?.children ?? [];
   ok(items.length === 5, `carry/five items: the slot holds five items (${items.length})`);
   ok(JSON.stringify(items.map((x) => (x.componentProperties as Record<string, { value: Val }>)['Label#1:0'].value)) === JSON.stringify(['Email', 'SMS', 'Push', 'Post', 'Phone']),
-    `carry/labels: each item keeps its row's label, in order (${JSON.stringify(items.map((x) => (x.componentProperties as Record<string, { value: Val }>)['Label#1:0'].value))})`);
+    `carry/labels: each item keeps its row’s label, in order (${JSON.stringify(items.map((x) => (x.componentProperties as Record<string, { value: Val }>)['Label#1:0'].value))})`);
   ok(JSON.stringify(items.map((x) => ((x.exposedInstances as Model[])[0].componentProperties as Record<string, { value: Val }>).selection.value)) === JSON.stringify(['checked', 'unchecked', 'checked', 'unchecked', 'indeterminate']),
     `carry/checked: each item keeps its checked state (${JSON.stringify(items.map((x) => ((x.exposedInstances as Model[])[0].componentProperties as Record<string, { value: Val }>).selection.value))})`);
   ok(!items.some((x) => (x.componentProperties as Record<string, { value: Val }>)['Label#1:0'].value === 'Hidden by hand'),
@@ -374,7 +374,7 @@ section('carry — a Checkbox group instance with five visible rows becomes five
   ok(items.every((x) => x.layoutAlign === 'STRETCH'), `carry/layout: every carried item stretches across the slot as the default items do (${items.map((x) => String(x.layoutAlign)).join(',')})`);
   const plainItems = slotOf(plain)?.children ?? [];
   ok(plainItems.length === 3, `untouched/three: an instance at its defaults carries its three default rows as three items (${plainItems.length})`);
-  ok(v.lines.includes('checkbox-group: 2 instances carried into the slot, 8 items in all.'), `carry/verdict: the apply's line counts what it carried (${v.lines.join(' | ').slice(0, 400)})`);
+  ok(v.lines.includes('checkbox-group: 2 instances carried into the slot, 8 items in all.'), `carry/verdict: the apply’s line counts what it carried (${v.lines.join(' | ').slice(0, 400)})`);
   const again = await previewUpdate(w.host, [target]);
   ok(!again.sets[0].slotMigration && again.sets[0].counts.current === again.sets[0].counts.members,
     `converge/checkbox: the next dry run has nothing to carry and every member reads current (${JSON.stringify(again.sets[0].counts)})`);
@@ -407,10 +407,10 @@ section('#2722 stale — an instance edited after the check refuses the confirm,
   const res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre));
   // #3326: no `issued` is the panel's confirm, which names Update file. An agent's keeps the check-and-confirm words.
   ok(res.refusedAll === 'the file changed since the check. Run Update file again' && res.outcomes.every((o) => !o.updated.length && !o.carried),
-    `#2722 stale/refused: the confirm with the earlier check's hash is refused as changed since the check (${res.refusedAll ?? 'applied'}; ${res.outcomes.length} outcomes)`);
+    `#2722 stale/refused: the confirm with the earlier check’s hash is refused as changed since the check (${res.refusedAll ?? 'applied'}; ${res.outcomes.length} outcomes)`);
   ok(staleRefusal('h', () => true) === CHANGED_SINCE_CHECK && CHANGED_SINCE_CHECK === 'the file changed since the check. Run the check again, then confirm the new one',
     `#3326 stale/agent: a hash a check gave an agent is refused in the check-and-confirm words (${staleRefusal('h', () => true)})`);
-  ok(!(slotOf(inst)?.children ?? []).length, `#2722 stale/not filled: the edited instance's slot is not filled (${(slotOf(inst)?.children ?? []).length} items)`);
+  ok(!(slotOf(inst)?.children ?? []).length, `#2722 stale/not filled: the edited instance’s slot is not filled (${(slotOf(inst)?.children ?? []).length} items)`);
 }
 
 // ---- stopped ------------------------------------------------------------------------------------------------------
@@ -457,7 +457,7 @@ section('stopped — a set that stops at member N still fills the instances of t
     ok(!!slotOf(first) && JSON.stringify(labels(first).slice(0, 2)) === JSON.stringify([`Email ${members.indexOf(marks[0]) + 1}`, `SMS ${members.indexOf(marks[0]) + 1}`]),
       `stopped/earlier kept: an instance of a member finished before the stop holds its rows' content in the slot (${JSON.stringify(labels(first))})`);
     const checked = (slotOf(first)?.children ?? []).map((x) => ((x.exposedInstances as Model[] | undefined)?.[0]?.componentProperties as Record<string, { value: Val }> | undefined)?.selection?.value);
-    ok(checked[0] === 'checked', `stopped/earlier state: its first item keeps the row's checked state (${JSON.stringify(checked)})`);
+    ok(checked[0] === 'checked', `stopped/earlier state: its first item keeps the row’s checked state (${JSON.stringify(checked)})`);
     ok(!slotOf(stoppedAt) && stoppedAt.children.some((c) => c.name === 'row1'),
       `stopped/later untouched: an instance of the member the stop hit still has its rows, for the next run to read (${stoppedAt.children.map((c) => c.name).join(',')})`);
     ok(!!o.carried && !o.carried.misses.some((m) => m.includes('after the update')),
@@ -465,7 +465,7 @@ section('stopped — a set that stops at member N still fills the instances of t
     const again = await previewUpdate(w.host, [target]);
     const caps = again.sets[0].slotMigration?.instances.map((c) => c.name) ?? [];
     ok(!caps.includes(first.name) && caps.includes(stoppedAt.name),
-      `stopped/rerun: the next dry run reads the untouched instance's rows, and has nothing left to read on the filled one (${JSON.stringify(caps)})`);
+      `stopped/rerun: the next dry run reads the untouched instance’s rows, and has nothing left to read on the filled one (${JSON.stringify(caps)})`);
   }
 }
 
@@ -498,9 +498,9 @@ section('closed — a set the plugin is closed in part-way keeps the rows of the
   const o = res.outcomes[0];
   const wrong = reached.filter((p) => { const i = placed.indexOf(p) + 1; return JSON.stringify(labels(p).slice(0, 2)) !== JSON.stringify([`Email ${i}`, `SMS ${i}`]); }).map((p) => `${p.name}=${JSON.stringify(labels(p))}`);
   ok(!o?.stopped && wrong.length === 0,
-    `closed/reached carried: the next run fills each reached instance's slot with its own rows' labels (${o?.stopped ?? 'finished'}; wrong: ${wrong.join(', ') || 'none'})`);
+    `closed/reached carried: the next run fills each reached instance’s slot with its own rows' labels (${o?.stopped ?? 'finished'}; wrong: ${wrong.join(', ') || 'none'})`);
   const states = reached.map((p) => ((slotOf(p)?.children ?? [])[0]?.exposedInstances as Model[] | undefined)?.[0]?.componentProperties as Record<string, { value: Val }> | undefined).map((c) => c?.selection?.value);
-  ok(states.every((v) => v === 'checked'), `closed/reached state: each reached instance's first item keeps its row's checked state (${JSON.stringify(states)})`);
+  ok(states.every((v) => v === 'checked'), `closed/reached state: each reached instance’s first item keeps its row’s checked state (${JSON.stringify(states)})`);
   const unreached = placed.filter((p) => !reached.includes(p));
   ok(unreached.every((p) => { const i = placed.indexOf(p) + 1; return JSON.stringify(labels(p).slice(0, 2)) === JSON.stringify([`Email ${i}`, `SMS ${i}`]); }),
     `closed/rest carried: the instances the first run never reached are carried by the second as usual (${unreached.map((p) => JSON.stringify(labels(p))).join(' ')})`);
@@ -536,7 +536,7 @@ section('refused/set write — a host refusal inside the set\'s own writes leave
   try { const r = await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre)); stopped = r.failed ?? r.outcomes[0]?.stopped ?? ''; } catch (e) { threw = (e as Error).message; }
   set.deleteComponentProperty = realDel;
   ok(dels >= 3 && /the host refused/.test(threw || stopped),
-    `premise: the host refused the set's third property removal (${dels} removals; ${threw ? `threw ${threw}` : `ended ${stopped || 'no'}`})`);
+    `premise: the host refused the set’s third property removal (${dels} removals; ${threw ? `threw ${threw}` : `ended ${stopped || 'no'}`})`);
   const mid = (await previewUpdate(w.host, [target])).sets[0].counts;
   ok(mid.handEdited === 0 && mid.update === mid.members,
     `refused/mid no false hand edit: the next dry run reads every member as to update, none as edited by hand (${JSON.stringify(mid)})`);
@@ -574,7 +574,7 @@ section('closed after the write — a set closed after its write but before its 
   ok(setUpToDate(settled.sets[0]), `closed after/settled: once filled, the set reads up to date (${JSON.stringify(settled.sets[0].counts)})`);
 }
 
-section('kept/edges — a kept instance gone from the file, and a row component the host can\'t find, are named misses (#3796 review)');
+section('kept/edges — a kept instance gone from the file, and a row component the host can’t find, are named misses (#3796 review)');
 {
   // The review's proofs D and E, folded in. Modelled as `closed after`: every instance comes from the kept capture, plus
   // one whose instance was deleted since, and the host finds no row component by id.
@@ -594,12 +594,12 @@ section('kept/edges — a kept instance gone from the file, and a row component 
   const content = res?.outcomes[0]?.content ?? [];
   ok(!threw && content.includes('checkbox-group instance "Gone": no longer in the file'),
     `kept/edges gone: a kept instance no longer in the file is a named miss, not a throw (${threw || JSON.stringify(content.filter((l) => l.includes('Gone')))})`);
-  const notMade = placed.filter((p) => content.includes(`checkbox-group instance "${p.name}": row1 -> NOT MADE (its component can't be instanced here)`)).length;
-  ok(notMade === placed.length, `kept/edges no component: a kept row whose component the host can't find is named NOT MADE (${notMade} of ${placed.length})`);
+  const notMade = placed.filter((p) => content.includes(`checkbox-group instance "${p.name}": row1 -> NOT MADE (its component can’t be instanced here)`)).length;
+  ok(notMade === placed.length, `kept/edges no component: a kept row whose component the host can’t find is named NOT MADE (${notMade} of ${placed.length})`);
   const left = (w.set().getSharedPluginData as (ns: string, k: string) => string)('prism3', 'slotCarry');
   // #5892: the entry used to be removed once tried, and the labels with it. It now holds each instance still in the file
   // until its rows are in, or until someone changes the slot by hand (#5893). The one gone from the file is dropped.
-  ok(!left.includes('GONE:1') && placed.every((p) => left.includes(p.id)), `kept/edges kept: the entry still holds each instance whose rows didn't go in, and not the one gone from the file (${left.length} chars)`);
+  ok(!left.includes('GONE:1') && placed.every((p) => left.includes(p.id)), `kept/edges kept: the entry still holds each instance whose rows didn’t go in, and not the one gone from the file (${left.length} chars)`);
 }
 
 // ---- refused values, and slots changed after a close (#5892, #5893) -------------------------------------------------
@@ -639,14 +639,14 @@ section('fill refused — labels Figma refuses stay saved and named, and the nex
     const said = applyVerdict(res).lines.find((l) => l.startsWith('checkbox-group instance "Contact"')) ?? '';
     ok(said.includes('"Email me"') && said.includes('"Text me"') && said.includes('run Update file again'), `${id}/named: the result names the labels and says how to put them back (${said || 'no line'})`);
     const due = await previewUpdate(w.host, [target]);
-    ok(!setUpToDate(due.sets[0]), `${id}/due: the next check doesn't call the set up to date`);
+    ok(!setUpToDate(due.sets[0]), `${id}/due: the next check doesn’t call the set up to date`);
     const next = await applyUpdate(w.host, w.api as any, [target], previewHashOf(due));
     ok(JSON.stringify(labelsIn(inst)) === JSON.stringify(['Email me', 'Text me', 'Option']) && !next.outcomes[0]?.content.length && savedOn(w.set()) === '',
       `${id}/next run: once Figma accepts them, the labels are in the slot and the saved copy is cleared (${JSON.stringify(labelsIn(inst))}; ${savedOn(w.set()).length} chars left)`);
   }
 }
 
-section('fonts — a row\'s fonts are loaded before its label is written (#5892)');
+section('fonts — a row’s fonts are loaded before its label is written (#5892)');
 {
   // A host that refuses text whose font isn't loaded, as Figma does. Mutation: the fill's `faces` call dropped →
   // `#5892 fonts/label`.
@@ -710,10 +710,10 @@ section('changed since — after a close, a slot the designer has since changed 
   const before = read(inst);
   const res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(await previewUpdate(w.host, [target])));
   ok(read(inst) === before && savedOn(w.set()) === '' && !applyVerdict(res).lines.some((l) => l.includes('stays as it is')),
-    `#5893 already filled: a slot the closed run had filled is not remade, and isn't called changed (${JSON.stringify(labelsIn(inst))})`);
+    `#5893 already filled: a slot the closed run had filled is not remade, and isn’t called changed (${JSON.stringify(labelsIn(inst))})`);
 }
 
-section('holder — an instance someone put in another instance\'s slot is theirs to carry; one its holder owns is left to it (#5922)');
+section('holder — an instance someone put in another instance’s slot is theirs to carry; one its holder owns is left to it (#5922)');
 {
   const target: UpdateTarget = { def: 'checkbox-group', plans: figmaAnatomySet(defOf('checkbox-group'), { swapTarget: SWAP_TARGET }) };
   const node = (id: string, type: string, parent: Model | null, children: Model[] = []): Model => { const m = { id, name: 'Card', type, parent, children } as unknown as Model; for (const c of children) c.parent = m; return m; };
@@ -725,10 +725,10 @@ section('holder — an instance someone put in another instance\'s slot is their
     ['placed in a slot', true, (id) => ({ id, parent: slot(holder('9:9', DESIGNS, [])) })],
     ['placed in a slot, named as a layer of the holder', true, (id) => ({ id: `I9:9;${id}`, parent: slot(holder('9:9', DESIGNS, ['7:7'])) })],
     ['placed in a slot of a layer of another instance', true, (id) => ({ id: `I8:8;9:9;${id}`, parent: slot(holder('I8:8;9:9', holder('8:8', DESIGNS, ['9:9']), [])) })],
-    ['a slot\'s default item', false, () => ({ id: 'I9:9;7:7', parent: slot(holder('9:9', DESIGNS, ['7:7'])) })],
-    ['put in a slot inside the holder\'s own component', false, () => ({ id: 'I8:8;9:9;7:7', parent: slot(holder('I8:8;9:9', holder('8:8', DESIGNS, ['I9:9;7:7']), [])) })],
+    ['a slot’s default item', false, () => ({ id: 'I9:9;7:7', parent: slot(holder('9:9', DESIGNS, ['7:7'])) })],
+    ['put in a slot inside the holder’s own component', false, () => ({ id: 'I8:8;9:9;7:7', parent: slot(holder('I8:8;9:9', holder('8:8', DESIGNS, ['I9:9;7:7']), [])) })],
     ['a layer of the holder', false, () => ({ id: 'I9:9;7:7', parent: holder('9:9', DESIGNS, ['7:7']) })],
-    ['a holder whose component can\'t be read', false, () => ({ id: 'I9:9;7:7', parent: slot(holder('9:9', DESIGNS, null)) })],
+    ['a holder whose component can’t be read', false, () => ({ id: 'I9:9;7:7', parent: slot(holder('9:9', DESIGNS, null)) })],
   ];
   for (const [what, own, at] of cases) {
     const w = await world(LEGACY['checkbox-group'](), target.plans), medium = memberNamed(w.set(), 'status=default, size=medium');
@@ -750,7 +750,7 @@ section('holder — an instance someone put in another instance\'s slot is their
   const banner = (id: string, parent: Model): Model => { const m = node(id, 'INSTANCE', parent, [Object.assign(body('Typed'), { name: 'body' })]); m.getMainComponentAsync = async () => node('BM:1', 'COMPONENT', null, [Object.assign(body('Default'), { name: 'body' })]); return m; };
   const both = [banner('I9:9;5:5', slot(holder('9:9', DESIGNS, ['7:7']))), banner('I9:9;7:7', slot(holder('9:9', DESIGNS, ['7:7'])))];
   const read = await captureSlotText({ children: [{ getInstancesAsync: async () => both }] } as unknown as TextMigNode, { def: 'banner', kind: 'slot-text', slot: 'body', text: 'placeholder', property: 'body', show: 'rich body', hide: 'body', issue: 1 });
-  ok(JSON.stringify([...read.live.keys()]) === '["I9:9;5:5"]' && read.migration.instances.map((c) => !!c.nested).join() === 'false,true', `#5922 text: a Banner put in another instance's slot is carried, and a slot's default one is left to its holder (${[...read.live.keys()].join(', ')})`);
+  ok(JSON.stringify([...read.live.keys()]) === '["I9:9;5:5"]' && read.migration.instances.map((c) => !!c.nested).join() === 'false,true', `#5922 text: a Banner put in another instance’s slot is carried, and a slot’s default one is left to its holder (${[...read.live.keys()].join(', ')})`);
   // HALF-WAY, THEN AGAIN. In a slot, the plugin closed part-way through the set (#3762's shape): the second run fills the
   // ones reached from the saved copy and the rest as usual, and a third has nothing to do. The holder is read each time.
   {
@@ -784,13 +784,13 @@ section('changed meanwhile — an instance on a page, worked on while the update
   };
   const b = await go(2, (last) => { row(last).setProperties!(typed); });
   ok(!slotOf(b.last) && (row(b.last).componentProperties as Record<string, { value: Val }>)['Label#1:0'].value === 'Typed meanwhile', '#5890 before its turn/kept: a label typed on an instance before its variant is written stays on it');
-  const line = b.lines.find((l) => l.includes('an instance of it changed while the update was running')) ?? '';
+  const line = b.lines.find((l) => l.includes('an instance of it changed while Update file was running')) ?? '';
   ok(line.includes('1 variant left') && b.placed.slice(0, -1).every((p, i) => labelsIn(p)[0] === `Email ${i + 1}`), `#5890 before its turn/named: the variant is left and named, and the other instances are carried (${line})`);
   await applyUpdate(b.w.host, b.w.api as any, [target], previewHashOf(await previewUpdate(b.w.host, [target])));
   ok(labelsIn(b.last)[0] === 'Typed meanwhile' && setUpToDate((await previewUpdate(b.w.host, [target])).sets[0]), `#5890 before its turn/next run: the next run carries the label typed then (${JSON.stringify(labelsIn(b.last))})`);
   const a2 = await go(5, (_, first) => { slotOf(first)!.children[0].setProperties!(typed); });
   const said = a2.lines.find((l) => l.includes('On page 1"')) ?? '';
-  ok(labelsIn(a2.first)[0] === 'Typed meanwhile' && said.includes('changed while the update was running') && said.includes('"Email 1"'), `#5890 after its turn/kept: a label typed into the new slot before it's filled stays, and what it held before is named (${said})`);
+  ok(labelsIn(a2.first)[0] === 'Typed meanwhile' && said.includes('changed while the update was running') && said.includes('"Email 1"'), `#5890 after its turn/kept: a label typed into the new slot before it’s filled stays, and what it held before is named (${said})`);
 }
 
 // ---- stopped, slot text (#3225) ------------------------------------------------------------------------------------
@@ -881,13 +881,13 @@ section('stopped/text — a Banner set that stops part-way still fills each body
     `premise: the dry run captured every edited body, and the set stopped after its properties were added (${after.pre.sets[0].slotTextMigration?.instances.length} captured of ${after.placed.length}; ${after.o?.stopped}; ↳ body text ${after.hasProp ? 'present' : 'absent'})`);
   const wrong = after.placed.filter((p, i) => after.bodyText(p) !== `Edited ${i + 1}` || p._own.length !== 0).map((p) => p.name);
   ok(wrong.length === 0 && after.o?.carriedText?.moved === after.placed.length && after.o.carriedText.misses.length === 0,
-    `stopped/text after the pass filled: every instance's edited text is in "↳ body text" and its old slot copy cleared (${JSON.stringify(after.o?.carriedText)}; wrong: ${wrong.join(', ') || 'none'})`);
+    `stopped/text after the pass filled: every instance’s edited text is in "↳ body text" and its old slot copy cleared (${JSON.stringify(after.o?.carriedText)}; wrong: ${wrong.join(', ') || 'none'})`);
 
   // #6529 — THE SAME CARRY FOR A RIGHT-TO-LEFT SET. The ledger names the component, so each reader finds the entry by the set's
   // source. Banner has no right-to-left set yet; its is the ledger's one slot-text entry. Mutation: `slotTextMigrationOf` on the id alone.
   const mirrored = await run('no such key', { as: 'rtl/banner' });
   ok(mirrored.placed.length > 0 && mirrored.placed.every((p, i) => mirrored.bodyText(p) === `Edited ${i + 1}`) && mirrored.o?.carriedText?.moved === mirrored.placed.length,
-    `#6529 text carry, right to left: every placed copy's own text is in "↳ body text" (${JSON.stringify(mirrored.o?.carriedText)}, ${mirrored.placed.length} placed)`);
+    `#6529 text carry, right to left: every placed copy’s own text is in "↳ body text" (${JSON.stringify(mirrored.o?.carriedText)}, ${mirrored.placed.length} placed)`);
 
   const rawText = (after.w.set().getSharedPluginData as (ns: string, k: string) => string)('prism3', 'slotTextCarry');
   ok(rawText === '', `stopped/text after the pass keeps nothing: every body filled, so no capture is left on the set (${rawText.length} chars)`);
@@ -907,7 +907,7 @@ section('stopped/text — a Banner set that stops part-way still fills each body
   };
   const next = await rerun(inside);
   ok(!next.o?.stopped && next.wrong.length === 0 && (next.o?.carriedText?.moved ?? 0) === inside.placed.length,
-    `stopped/text inside the pass carried next run: the next run puts each instance's edited text into "↳ body text" (${next.o?.stopped ?? 'finished'}; ${JSON.stringify(next.o?.carriedText)}; wrong: ${next.wrong.join(', ') || 'none'})`);
+    `stopped/text inside the pass carried next run: the next run puts each instance’s edited text into "↳ body text" (${next.o?.stopped ?? 'finished'}; ${JSON.stringify(next.o?.carriedText)}; wrong: ${next.wrong.join(', ') || 'none'})`);
   const settled = await previewUpdate(inside.w.host, [inside.target]);
   ok(!settled.sets[0].slotTextMigration, `stopped/text converge: once carried, the next dry run has nothing left to carry (${settled.sets[0].slotTextMigration?.instances.length ?? 0})`);
 
@@ -916,7 +916,7 @@ section('stopped/text — a Banner set that stops part-way still fills each body
   ok(closed.yields >= 3 && !closed.hasProp, `premise: the run was closed inside its member pass, before "↳ body text" was added (${closed.yields} yields)`);
   const after2 = await rerun(closed);
   ok(!after2.o?.stopped && after2.wrong.length === 0,
-    `closed/text carried next run: after a close, the next run puts each instance's edited text into "↳ body text" (${after2.o?.stopped ?? 'finished'}; ${JSON.stringify(after2.o?.carriedText)}; wrong: ${after2.wrong.join(', ') || 'none'})`);
+    `closed/text carried next run: after a close, the next run puts each instance’s edited text into "↳ body text" (${after2.o?.stopped ?? 'finished'}; ${JSON.stringify(after2.o?.carriedText)}; wrong: ${after2.wrong.join(', ') || 'none'})`);
 
   // #5892, the text half: Figma refuses the write, or doesn't keep it, on a set that finished. The text stays saved and
   // named, the slot still holds its own copy, and the next run puts it in. Mutation: a refused text not `pending` →
@@ -927,8 +927,8 @@ section('stopped/text — a Banner set that stops part-way still fills each body
     const r = await run('nothing stops this run', { wrap: (inst) => { const real = inst.setProperties as (p: Record<string, Val>) => void; inst.setProperties = (p: Record<string, Val>) => { if (!on) return real(p); if (how === 'refused') throw new Error('Cannot write to node with unloaded font'); }; } });
     const said = applyVerdict(r.res!).lines.filter((l) => l.includes('run Update file again to put it back'));
     ok(!r.o?.stopped && r.placed.every((p, i) => savedText(r).includes(`Edited ${i + 1}`) && said.some((l) => l.startsWith(`banner instance "${p.name}"`) && l.includes(`"Edited ${i + 1}"`))),
-      `#5892 text ${how}/saved: each body Figma didn't take stays saved on the set and is named (${savedText(r).length} chars; ${said[0] ?? 'no line'})`);
-    ok(r.placed.every((p) => p._own.length === 1), `#5892 text ${how}/slot copy: the text in the slot isn't cleared until the property holds it (${r.placed.map((p) => p._own.length).join(',')})`);
+      `#5892 text ${how}/saved: each body Figma didn’t take stays saved on the set and is named (${savedText(r).length} chars; ${said[0] ?? 'no line'})`);
+    ok(r.placed.every((p) => p._own.length === 1), `#5892 text ${how}/slot copy: the text in the slot isn’t cleared until the property holds it (${r.placed.map((p) => p._own.length).join(',')})`);
     on = false;
     const again = await rerun(r);
     ok(!again.wrong.length && savedText(r) === '', `#5892 text ${how}/next run: once Figma accepts it, each body is in "↳ body text" and nothing stays saved (wrong: ${again.wrong.join(', ') || 'none'})`);
@@ -1015,7 +1015,7 @@ section('kept/bound — a capture too large to keep, or one the host refuses, ca
   const vBig = applyVerdict(resBig);
   ok(oBig?.unkept?.length === 1 && oBig.unkept[0].kind === 'rows' && !oBig.unkept[0].refused && oBig.unkept[0].bytes > CARRY_MAX_BYTES
     && vBig.lines.some((l) => l.startsWith('checkbox-group: its placed instances\' slot content is too large to save on the set (') && l.endsWith('so only this run carries it.')),
-    `kept/too large named: the set's outcome names the capture it carried in memory only (${JSON.stringify(oBig?.unkept)}; ${vBig.lines.filter((l) => l.includes('too large')).join(' | ')})`);
+    `kept/too large named: the set’s outcome names the capture it carried in memory only (${JSON.stringify(oBig?.unkept)}; ${vBig.lines.filter((l) => l.includes('too large')).join(' | ')})`);
 
   // Refused: the host throws on any non-empty slotCarry write, as Figma does over its own limit (proof G, scaled).
   const ref = await setUp((i) => `Email ${i + 1}`);
@@ -1032,7 +1032,7 @@ section('kept/bound — a capture too large to keep, or one the host refuses, ca
   const vRef = resRef ? applyVerdict(resRef) : null;
   ok(oRef?.unkept?.[0]?.refused === 'Error: plugin data too large'
     && !!vRef?.lines.includes('checkbox-group: Figma refused to save its placed instances\' slot content on the set (Error: plugin data too large), so only this run carries it.'),
-    `kept/refused named: the set's outcome names the refusal and that only this run carried it (${JSON.stringify(oRef?.unkept)})`);
+    `kept/refused named: the set’s outcome names the refusal and that only this run carried it (${JSON.stringify(oRef?.unkept)})`);
   const settled = await previewUpdate(ref.w.host, [target]);
   ok(setUpToDate(settled.sets[0]), `kept/refused settles: the next dry run reads the set up to date (${JSON.stringify(settled.sets[0].counts)})`);
 
@@ -1082,7 +1082,7 @@ section('kept/over — a merged capture over the bound still keeps what an inter
     `kept/over premise 2: the second run closed too, having reached ${reached2.length - reached1.length} more, and not the late one`);
   const second = raw();
   ok(JSON.stringify(idsIn(second)) === JSON.stringify(all) && second.length <= CARRY_MAX_BYTES,
-    `kept/over entry: the over-bound second run leaves the first run's ${placed.length} instances on the set, within the bound (${idsIn(second).length} kept; ${second.length} chars)`);
+    `kept/over entry: the over-bound second run leaves the first run’s ${placed.length} instances on the set, within the bound (${idsIn(second).length} kept; ${second.length} chars)`);
   const pre = await previewUpdate(w.host, [target]);
   const o = (await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre))).outcomes[0];
   const wrong = placed.filter((p, i) => labelOf(p) !== `Email ${i + 1}`).map((p) => `${p.name}=${JSON.stringify(labelOf(p))}`);
@@ -1112,7 +1112,7 @@ section('kept/over — a merged capture over the bound still keeps what an inter
   }
 }
 
-section('kept/malformed — an entry this version can\'t read is ignored, named, and cleared by the set\'s next write (#3796 review B2)');
+section('kept/malformed — an entry this version can’t read is ignored, named, and cleared by the set’s next write (#3796 review B2)');
 {
   // `keptCarry` checked only that `instances` was an array, so `{"instances":[null]}` threw inside `previewUpdate`, outside
   // `applyUpdate`'s #3697 L1 catch, and nothing cleared it. Mutation: the validation back to `Array.isArray(instances)` →
@@ -1138,14 +1138,14 @@ section('kept/malformed — an entry this version can\'t read is ignored, named,
     try { lines = pre ? previewVerdict(pre).lines : []; } catch (e) { threw ||= (e as Error).message; }
     const named = lines.includes('checkbox-group: slot content saved by an earlier update can\'t be read, so this update ignores it. The set\'s next update clears it.');
     ok(!!pre && !threw && named && JSON.stringify(pre.sets[0].carryUnreadable) === '["rows"]' && pre.sets[0].slotMigration?.instances.length === placed.length,
-      `kept/malformed preview (${what}): the dry run doesn't throw, names the entry, and reads the instances afresh (${threw || `${pre?.sets[0].slotMigration?.instances.length} read; named ${named}`})`);
+      `kept/malformed preview (${what}): the dry run doesn’t throw, names the entry, and reads the instances afresh (${threw || `${pre?.sets[0].slotMigration?.instances.length} read; named ${named}`})`);
     if (!pre) continue;
     let res: Awaited<ReturnType<typeof applyUpdate>> | null = null;
     try { res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre)); } catch (e) { threw = (e as Error).message; }
     const wrong = placed.filter((p, i) => (slotOf(p)?.children ?? []).map((x) => (x.componentProperties as Record<string, { value: Val }>)['Label#1:0']?.value)[0] !== `Email ${i + 1}`).length;
     const left = (w.set().getSharedPluginData as (ns: string, k: string) => string)('prism3', 'slotCarry');
     ok(!!res && !threw && !res.failed && wrong === 0 && left === '',
-      `kept/malformed apply (${what}): the apply doesn't throw, carries every instance and clears the entry (${threw || res?.failed || `${wrong} wrong; ${left.length} chars left`})`);
+      `kept/malformed apply (${what}): the apply doesn’t throw, carries every instance and clears the entry (${threw || res?.failed || `${wrong} wrong; ${left.length} chars left`})`);
   }
 
   // A malformed entry of a kind this set has nothing to carry for (a text entry on a Checkbox group): the set's write
@@ -1159,13 +1159,13 @@ section('kept/malformed — an entry this version can\'t read is ignored, named,
     const res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre));
     const left = (w.set().getSharedPluginData as (ns: string, k: string) => string)('prism3', 'slotTextCarry');
     ok(JSON.stringify(pre.sets[0].carryUnreadable) === '["text"]' && !res.failed && left === '',
-      `kept/malformed cleared alone: an unreadable entry with nothing of its kind to carry is cleared by the set's write (${JSON.stringify(pre.sets[0].carryUnreadable)}; ${res.failed ?? 'finished'}; ${left.length} chars left)`);
+      `kept/malformed cleared alone: an unreadable entry with nothing of its kind to carry is cleared by the set’s write (${JSON.stringify(pre.sets[0].carryUnreadable)}; ${res.failed ?? 'finished'}; ${left.length} chars left)`);
     // On a set already up to date (proof H): the dry run and the apply read it without a throw, and it stays up to date.
     (w.set().setSharedPluginData as (ns: string, k: string, v: string) => void)('prism3', 'slotCarry', '{"instances":[null]}');
     let threw = '', again: Awaited<ReturnType<typeof previewUpdate>> | null = null, res2: Awaited<ReturnType<typeof applyUpdate>> | null = null;
     try { again = await previewUpdate(w.host, [target]); res2 = await applyUpdate(w.host, w.api as any, [target], previewHashOf(again)); } catch (e) { threw = (e as Error).message; }
     ok(!threw && !!again && setUpToDate(again.sets[0]) && JSON.stringify(again.sets[0].carryUnreadable) === '["rows"]' && !res2?.failed,
-      `kept/malformed up to date: on an up-to-date set the dry run and the apply don't throw, and the set still reads up to date (${threw || JSON.stringify(again?.sets[0].counts)})`);
+      `kept/malformed up to date: on an up-to-date set the dry run and the apply don’t throw, and the set still reads up to date (${threw || JSON.stringify(again?.sets[0].counts)})`);
     // #3803: the apply clears it although the set has no other work, so the next check no longer names it, and the set
     // still reads up to date. Mutation: the apply's clear of an unreadable entry on a set with no write dropped
     // (`clearUnread` a no-op) → `kept/malformed up to date cleared`.
@@ -1196,7 +1196,7 @@ section('kept/malformed — an entry this version can\'t read is ignored, named,
 
 // ---- failed --------------------------------------------------------------------------------------------------------
 
-section('failed — a throw outside the set\'s write returns what was done, not nothing (#3697 L1)');
+section('failed — a throw outside the set’s write returns what was done, not nothing (#3697 L1)');
 {
   // The set's write finishes; then the slot fill throws (an instance whose layers can no longer be read), outside the
   // build's pass and outside the fill's own catches. `applyUpdate` used to throw, so the caller wrote no ledger for the
@@ -1224,9 +1224,9 @@ section('failed — a throw outside the set\'s write returns what was done, not 
     `failed/partial: the set written before the throw is in the result, with its members updated (${o?.updated.length ?? 0})`);
   const v = res ? applyVerdict(res) : null;
   ok(!!v && !v.ok && v.headline === '✗ update failed' && v.lines[0].startsWith('The update failed: Error: the instance could not be read.') && v.lines.slice(1).some((l) => l.startsWith('checkbox-group:')),
-    `failed/verdict: the verdict fails, says why first, and keeps the set's line for what was done (${v?.headline}; ${JSON.stringify(v?.lines.slice(0, 2))})`);
+    `failed/verdict: the verdict fails, says why first, and keeps the set’s line for what was done (${v?.headline}; ${JSON.stringify(v?.lines.slice(0, 2))})`);
   // #3758: a run that threw did not go through every set, so Update file's run must stop there, not go on as a warning.
-  ok(v?.completed === false, `failed/not completed: a thrown update's verdict says the run did not complete (completed ${String(v?.completed)})`);
+  ok(v?.completed === false, `failed/not completed: a thrown update’s verdict says the run did not complete (completed ${String(v?.completed)})`);
 }
 
 // ---- finished, slot missing (#3763 N1) ------------------------------------------------------------------------------
@@ -1400,15 +1400,15 @@ section('dialog — the footer buttons move into the nested Button.Group slot, k
     `dialog/only changes: the typed instance carries "Keep" and "Delete" at positions 1 and 2, and the untouched one (still "Button") is left out (${JSON.stringify(migration.instances.map((c) => [c.name, c.rows.map((r) => r.props)]))})`);
   const sw = byName('Swapped');
   ok(!!sw && sw.lost.some((l) => /cancelInline: swapped to appearance=outline/.test(l)) && JSON.stringify(sw.rows.map((r) => r.props)) === JSON.stringify([{}, { 'label#1:1': 'Remove' }].filter((p) => Object.keys(p).length)),
-    `dialog/swapped named: a button swapped by hand is named as not carried, and the other's label still carries (${JSON.stringify(sw)})`.slice(0, 600));
+    `dialog/swapped named: a button swapped by hand is named as not carried, and the other’s label still carries (${JSON.stringify(sw)})`.slice(0, 600));
   const lines = migrationLines('dialog', migration);
-  ok(/moves? into the "items" slot of a nested button-group/.test(lines[0]) && lines.some((l) => /"Delete address".*keep their changes.*"Keep"; "Delete"/.test(l)) && lines.some((l) => /"Swapped".*Can't carry over: cancelInline: swapped/.test(l)),
-    `dialog/dry run: the lines name the nested slot, what each instance keeps, and what can't carry over (${JSON.stringify(lines)})`.slice(0, 700));
+  ok(/moves? into the "items" slot of a nested button-group/.test(lines[0]) && lines.some((l) => /"Delete address".*keep their changes.*"Keep"; "Delete"/.test(l)) && lines.some((l) => /"Swapped".*Can’t carry over: cancelInline: swapped/.test(l)),
+    `dialog/dry run: the lines name the nested slot, what each instance keeps, and what can’t carry over (${JSON.stringify(lines)})`.slice(0, 700));
   updated = true;
   const out = await fillSlots('dialog', entry, live, migration);
   const labels = (inst: MigNode) => (((inst.children ?? [])[0]?.children ?? [])[0]?.children?.[0]?.children ?? []).map((x) => Object.values(x.componentProperties ?? {})[0]?.value);
   ok(out.misses.length === 0 && JSON.stringify(labels(typed)) === JSON.stringify(['Keep', 'Delete']) && JSON.stringify(labels(swappedInst)) === JSON.stringify(['Cancel', 'Remove']) && out.items === 3,
-    `dialog/defaults kept: the slot's default buttons stay and take the changed labels by name, across label keys ("Keep", "Delete"; "Cancel" kept, "Remove") (${JSON.stringify({ misses: out.misses, typed: labels(typed), swapped: labels(swappedInst), items: out.items })})`);
+    `dialog/defaults kept: the slot’s default buttons stay and take the changed labels by name, across label keys ("Keep", "Delete"; "Cancel" kept, "Remove") (${JSON.stringify({ misses: out.misses, typed: labels(typed), swapped: labels(swappedInst), items: out.items })})`);
   // #5892, #5893 on the kept defaults: read back from a saved copy. "Delete address" was typed into since the close, and
   // Figma refuses "Swapped". Mutations: `now` never set → `#5893 dialog/kept`; a refused value not `pending` → `#5892 dialog/saved`.
   const buttons = (inst: MigNode): MigNode[] => [...((inst.children ?? [])[0]?.children ?? [])[0]?.children?.[0]?.children ?? []];
@@ -1430,10 +1430,10 @@ section('dialog — the footer buttons move into the nested Button.Group slot, k
   const plans = figmaAnatomySet(defOf('dialog'), { swapTarget: SWAP_TARGET });
   const found = await slotMigrationFor({ def: 'dialog', plans }, stackedOnly);
   const current = await slotMigrationFor({ def: 'dialog', plans }, mk({ id: 'DS3', name: 'dialog', type: 'COMPONENT_SET', children: [mk({ id: 'DM:3', name: 'm', type: 'COMPONENT', children: [mk({ name: 'footer', type: 'FRAME', children: [] })] })] }));
-  ok(!!found && current === null, `dialog/old shape: a set with the stacked footer's old buttons migrates, and one already holding the group does not (${!!found}, ${current === null})`);
+  ok(!!found && current === null, `dialog/old shape: a set with the stacked footer’s old buttons migrates, and one already holding the group does not (${!!found}, ${current === null})`);
 }
 
-section('report — a placed instance\'s name, page and text stay out of Report a problem (#4351)');
+section('report — a placed instance’s name, page and text stay out of Report a problem (#4351)');
 {
   // The slot migrations name each placed instance by the client's own layer and page names, and the line carries the
   // client's own text (the rows' labels, the body that moves). The drawer keeps it; Report a problem must not. The
@@ -1473,10 +1473,10 @@ section('report — a placed instance\'s name, page and text stay out of Report 
   const filled = (lines: string[]): boolean => lines.some((l) => l.includes('instance') && SECRET.test(l));
   ok(filled(rows) && filled(bodies.misses), `#4351 report/instance premise: each fill names the instance in its own misses (${JSON.stringify([rows.filter((l) => SECRET.test(l)), bodies.misses])})`.slice(0, 600));
   const cases: [string, string[]][] = [
-    ['the check\'s line', check],
-    ['the rows fill\'s misses', rows],
-    ['the text fill\'s misses', bodies.misses],
-    ['the slot text\'s line, with its page', [slotTextLine('banner', { property: 'body text', show: 'Show body', hide: 'Hide body' },
+    ['the check’s line', check],
+    ['the rows fill’s misses', rows],
+    ['the text fill’s misses', bodies.misses],
+    ['the slot text’s line, with its page', [slotTextLine('banner', { property: 'body text', show: 'Show body', hide: 'Hide body' },
       { id: 'T:1', name: 'Checkout Hero', page: 'Unannounced', member: 'm', case: { kind: 'move', characters: 'Spring Sale' } })]],
     ['a name holding a quote and a line break', ['checkbox-group instance "Checkout "Hero"\nUnannounced": no longer in the file']],
   ];
@@ -1485,13 +1485,13 @@ section('report — a placed instance\'s name, page and text stay out of Report 
     const text = report(lines);
     const kept = text.split('\n').filter((l) => /\binstance ["'\[]/.test(l));
     ok(lines.some((l) => SECRET.test(l)) && !SECRET.test(text) && kept.length > 0 && kept.every((l) => l.endsWith(' instance [removed]')),
-      `#4351 report/instance: the report keeps the set and cuts the instance's name, page and text, ${name} (${JSON.stringify(kept)})`);
+      `#4351 report/instance: the report keeps the set and cuts the instance’s name, page and text, ${name} (${JSON.stringify(kept)})`);
   }
 }
 
 // ---- kept: several sets in one run, an early keep refused or over the bound (#3801 arm 2) ---------------------------
 
-section('kept/several — a run with two sets whose FIRST set\'s keep is refused or over the bound still updates and carries the second (#3801)');
+section('kept/several — a run with two sets whose FIRST set’s keep is refused or over the bound still updates and carries the second (#3801)');
 {
   // #3796's `kept/bound` arms hold one set. The review's concern was "that set and every set after it": a keep that
   // stops the run at the first set loses the second set's update and its carry. Here one file holds a Checkbox group and

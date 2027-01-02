@@ -278,7 +278,7 @@ const yOfLstar = (L: number) => ((L + 16) / 116) ** 3;
 
 /**
  * Snap each extra pin to its step and check it can be placed (#5534). Refuses rather than nudges.
- * Every message is DRAFT (#5534) until the owner has seen it on screen.
+ * The messages are approved by the owner, 2027-01-01, except the two `order` ones: DRAFT (#5534) until the owner has seen them on screen.
  *   cap       more than PIN_CAP extras
  *   no-step   the pin snaps to white (000) or black (999)
  *   hue       off-family ΔE00 above PIN_HUE_LIMIT
@@ -299,7 +299,7 @@ export const placePins = (written: RampOpts): { placed: Anchor[]; refusals: PinR
 
   if (extras.length > PIN_CAP) {
     refuse('cap', extras.slice(PIN_CAP).map(pinLabel).join(', '),
-      `${extras.length} additional colors, and a palette takes at most ${PIN_CAP} beside its base. Remove ${extras.length - PIN_CAP}, or make one its own palette.`);
+      `${extras.length} added colors, and a palette takes at most ${PIN_CAP}. Remove ${extras.length - PIN_CAP}, or add one as its own brand color.`);
   }
   const considered = extras.slice(0, PIN_CAP).map((o) => {
     const rgb = oklchToRgb(o);
@@ -310,14 +310,14 @@ export const placePins = (written: RampOpts): { placed: Anchor[]; refusals: PinR
     const before = refusals.length;
     if (x.snap === 'white' || x.snap === 'black') {
       const black = x.snap === 'black';
-      refuse('no-step', x.label, `${x.label} (L* ${f1(x.L)}) is closest to ${black ? 'black (999)' : 'white (000)'}, which is not a palette step. Use the palette's ${black ? '950' : '025'} or pick a ${black ? 'lighter' : 'darker'} color.`);
+      refuse('no-step', x.label, `${x.label} is closer to ${black ? 'black than to the darkest step, 950' : 'white than to the lightest step, 025'}. Pick a ${black ? 'lighter' : 'darker'} color.`);
     }
     // Off-family: the pin against the palette's own color at the pin's lightness, so only hue and chroma count.
     const de = deltaE2000(x.rgb, oklchToRgb({ l: x.oklch.l, c: cFor(x.oklch.l), h: hue }));
     if (de > PIN_HUE_LIMIT)
-      refuse('hue', x.label, `${x.label} is too far from the palette's hue to place (ΔE ${f1(de)} from the palette's own color at that lightness; the limit is ${PIN_HUE_LIMIT}). Add it as its own palette instead.`);
+      refuse('hue', x.label, `${x.label} is too different in hue from this palette (difference ${f1(de)}; the limit is ${PIN_HUE_LIMIT}). Add it as a brand color instead.`);
     if (!inGamut(x.oklch))
-      refuse('gamut', x.label, `${x.label} is outside sRGB; at most ${f3(maxChroma(x.oklch.l, x.oklch.h))} chroma shows at that lightness and hue. Lower the chroma to pin it exactly.`);
+      refuse('gamut', x.label, `screens can’t show ${x.label} exactly. At this lightness and hue, chroma can be ${f3(maxChroma(x.oklch.l, x.oklch.h))} at most. Lower it to keep the color exact.`);
     if (refusals.length > before) refusedOne.add(x.oklch);
   }
 
@@ -329,7 +329,7 @@ export const placePins = (written: RampOpts): { placed: Anchor[]; refusals: PinR
     if (typeof x.snap !== 'number' || refusedOne.has(x.oklch)) continue;
     const other = seen.get(x.snap);
     if (other) {
-      refuse('same-step', x.label, `${other.label} and ${x.label} both land on step ${stepKey(x.snap)} (L* ${f1(other.L)} and ${f1(x.L)}). Keep one, or move one to a lighter or darker color.`);
+      refuse('same-step', x.label, `${other.label} and ${x.label} both land on step ${stepKey(x.snap)}. Keep one, or make one lighter or darker.`);
       continue;
     }
     seen.set(x.snap, { label: x.label, L: x.L });
@@ -352,7 +352,7 @@ export const placePins = (written: RampOpts): { placed: Anchor[]; refusals: PinR
     const w = contrast(rgb, WHITE), b = contrast(rgb, BLACK);
     if (w < 4.5 || b < 4.5) {
       const [ylo, yhi] = dualContrastWindow(4.5);
-      refuse('role-500', pinLabel(on500.oklch), `${pinLabel(on500.oklch)} lands on step 500, which must read at 4.5:1 on both white and black; it reads ${f2(w)} on white and ${f2(b)} on black. Use a color between L* ${f1(lstarOfY(ylo))} and ${f1(lstarOfY(yhi))} for 500, or one that lands on 450 or 550.`);
+      refuse('role-500', pinLabel(on500.oklch), `${pinLabel(on500.oklch)} lands on step 500, which must reach 4.5:1 on white and on black; it reaches ${f2(w)} and ${f2(b)}. Use a lightness between ${f1(lstarOfY(ylo))} and ${f1(lstarOfY(yhi))}, or a color that lands on 450 or 550.`);
     }
   }
   return { placed: refusals.length ? [] : placed, refusals };

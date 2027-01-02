@@ -205,9 +205,9 @@ for (const [name, t] of readoutThemes) {
     if (got) said[`${name}|${v}`] = BUTTON_OPTIONS_COPY.contentSize(got);
   }
 }
-ok(said['prism3|match'] === 'Medium button label: 14px (label/md). Icon: 18px.' && said['prism3|smaller'] === "Medium button label: 12px, the small button's (label/sm). Icon: 16px.",
+ok(said['prism3|match'] === 'Medium button label: 14px (label/md). Icon: 18px.' && said['prism3|smaller'] === "Medium button label: 12px, the small button’s (label/sm). Icon: 16px.",
   `literal: prism3 reads "${said['prism3|match']}" and "${said['prism3|smaller']}"`);
-ok(said['planted 16/14|match'] === 'Medium button label: 16px (label/md). Icon: 18px.' && said['planted 16/14|smaller'] === "Medium button label: 14px, the small button's (label/sm). Icon: 16px.",
+ok(said['planted 16/14|match'] === 'Medium button label: 16px (label/md). Icon: 18px.' && said['planted 16/14|smaller'] === "Medium button label: 14px, the small button’s (label/sm). Icon: 16px.",
   `literal: two brands with different label sizes show different numbers — the planted brand reads "${said['planted 16/14|match']}" and "${said['planted 16/14|smaller']}"`);
 const unemitted = brandTheme(structuredClone(brands.prism3));
 unemitted.typography.composites = unemitted.typography.composites.filter((c) => !(c.group === 'label' && c.variant === 'sm'));

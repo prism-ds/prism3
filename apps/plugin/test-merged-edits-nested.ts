@@ -50,7 +50,7 @@ for (const [name, on] of [['the small current one', SMALL_CUR], ['the small plai
   const placed = place(nav(MED_CUR), screens), was = setNow(placed);
   const r = await runOf(CHAIN), said = rowOf(r.check, 'link')?.rebuilds ?? '';
   ok(shows() === AS_BUILT && setNow(placed) === was, `waits/look: with ${name} red, every nav item still shows the Link it was built with, and nothing in the set changed (${shows()})`);
-  ok(links.every((m) => !m.removed) && said.includes("This set won't update as it is. It merges away variants that nav-item still uses") && lineOf(r, 'link').startsWith('link: not updated. It merges away variants that nav-item still uses'),
+  ok(links.every((m) => !m.removed) && said.includes("This set won’t update as it is. It merges away variants that nav-item still uses") && lineOf(r, 'link').startsWith('link: not updated. It merges away variants that nav-item still uses'),
     `waits/link: Link waits with it, and its row and the result both say for which set (${lineOf(r, 'link')})`);
   // Again, twice: nothing a run did to icon and focus ring since reads as an edit.
   for (let i = 0; i < 2; i++) await runOf(CHAIN);
@@ -83,7 +83,7 @@ for (const edited of [true, false]) {
   if (edited) red(nav(SMALL_CUR));
   await runOf(['icon', 'focus-ring']);
   const r = await runOf(['link']);
-  ok(shows() === AS_BUILT && links.every((m) => !m.removed) && row(r, 'link').includes("nav-item isn't part of this update"), `alone/link: left out of the run, a nav item set ${edited ? 'with an edit' : 'nobody edited'} holds Link back (${lineOf(r, 'link')})`);
+  ok(shows() === AS_BUILT && links.every((m) => !m.removed) && row(r, 'link').includes("nav-item isn’t part of this update"), `alone/link: left out of the run, a nav item set ${edited ? 'with an edit' : 'nobody edited'} holds Link back (${lineOf(r, 'link')})`);
   if (!edited) { await runOf(CHAIN); ok(links.every((m) => m.removed) && clean(), 'alone/then both: and the two update together'); }
 }
 {
@@ -105,7 +105,7 @@ console.log('a file an older build updated');
     return nav;
   };
   const nav0 = await old(), r0 = await runOf(CHAIN);
-  ok(rowOf(r0.check, 'nav-item').handEdited === 0 && nav0(MED) === undefined && clean(), `older build/untouched: four nav items whose Link was renamed or merged under them read as nobody's edit, and the set updates (${rowOf(r0.check, 'nav-item').handEdited}, ${lineOf(r0, 'nav-item')})`);
+  ok(rowOf(r0.check, 'nav-item').handEdited === 0 && nav0(MED) === undefined && clean(), `older build/untouched: four nav items whose Link was renamed or merged under them read as nobody’s edit, and the set updates (${rowOf(r0.check, 'nav-item').handEdited}, ${lineOf(r0, 'nav-item')})`);
   const swapTo = (m: any, was: string, to: string): void => { const l = linkIn(m), c = linkSet().children.find((x: any) => x.name === String(l.mainComponent.name).replace(was, to)); l.swapComponent(c); };
   const EDITS: [string, (m: any) => void][] = [
     ['another size', (m) => swapTo(m, 'size=medium', 'size=large')], ['another tone', (m) => swapTo(m, 'tone=interactive', 'tone=neutral')],
@@ -155,7 +155,7 @@ console.log('three deep, and a set whose updates are off');
   const was = items(), PAGED = [...CHAIN, 'page-nav'];
   red(pages().children.find((m: any) => m.name === 'size=small'));
   const r = await runOf(PAGED);
-  ok(was.includes('size=small') && items() === was && shows() === AS_BUILT && links.every((m) => !m.removed) && lineOf(r, 'nav-item').includes('variants that page-nav still uses') && lineOf(r, 'link').includes("variants that nav-item still uses, and nav-item can't be updated as it is"),
+  ok(was.includes('size=small') && items() === was && shows() === AS_BUILT && links.every((m) => !m.removed) && lineOf(r, 'nav-item').includes('variants that page-nav still uses') && lineOf(r, 'link').includes("variants that nav-item still uses, and nav-item can’t be updated as it is"),
     `three deep/waits: a page nav edited by hand holds the nav items it nests, and their Link (${lineOf(r, 'link').slice(0, 90)})`);
   const over = await runOf(PAGED, 'overwrite');
   ok(wrote(over.res) && links.every((m) => m.removed) && nav(SMALL) === undefined && pages().children.length === 1, `three deep/overwrite: and Overwrite lets all three go (${over.res?.headline})`);
@@ -164,7 +164,7 @@ console.log('three deep, and a set whose updates are off');
   const { links } = await chain(true), set = page.children.find((n) => n.name === 'page-nav') as any;
   for (const m of set.children) m.name += ', mine=yes';
   const r = await runOf([...CHAIN, 'page-nav']);
-  ok(links.every((m) => !m.removed) && shows() === AS_BUILT && lineOf(r, 'nav-item').includes("page-nav can't be updated as it is"), `three deep/refused: a page nav the update refuses holds both as well (${lineOf(r, 'nav-item')})`);
+  ok(links.every((m) => !m.removed) && shows() === AS_BUILT && lineOf(r, 'nav-item').includes("page-nav can’t be updated as it is"), `three deep/refused: a page nav the update refuses holds both as well (${lineOf(r, 'nav-item')})`);
 }
 {
   // EVERY REASON A SET IS LEFT OUT OF A RUN, or a variant of it is. In each, somebody has switched the Link in the plain medium nav item to the
@@ -176,12 +176,12 @@ console.log('three deep, and a set whose updates are off');
     ['refused, over an option somebody renamed', () => { for (const m of setOf().children) m.name = m.name.replace('size=', 'scale='); }, { row: 'Its row in Updates says why' }],
     ['refused, a variant there twice', () => { const c = shim.createComponentFromNode(shim.createFrame()); c.name = MED; setOf().appendChild(c); }, { row: 'Its row in Updates says why' }],
     ["unreadable, the set's properties", () => { Object.defineProperty(setOf(), 'componentPropertyDefinitions', { configurable: true, get: () => { throw new Error('Component set has existing errors'); } }); }, {}],
-    ...['description', 'id'].map((k): Reason => [`refused, its ${k} can't be read`, () => { Object.defineProperty(setOf(), k, { configurable: true, get: () => { throw new Error(`in get_${k}: not now`); } }); }, { row: 'Its row in Updates says why' }]),
+    ...['description', 'id'].map((k): Reason => [`refused, its ${k} can’t be read`, () => { Object.defineProperty(setOf(), k, { configurable: true, get: () => { throw new Error(`in get_${k}: not now`); } }); }, { row: 'Its row in Updates says why' }]),
     ['waiting, over an edit of its own', (nav) => red(nav(SMALL)), { row: 'edited by hand' }],
     ['updated, with that variant kept', () => undefined, { row: 'edited by hand' }],
     ['updated, accepting its edits', () => undefined, { how: 'accept', row: 'edited by hand' }],
-    ['not ticked', () => undefined, { defs: ['icon', 'focus-ring', 'link'], row: "isn't part of this update" }],
-    ['renamed by hand', () => { setOf().name = 'my nav'; }, { row: "isn't one it knows" }],
+    ['not ticked', () => undefined, { defs: ['icon', 'focus-ring', 'link'], row: "isn’t part of this update" }],
+    ['renamed by hand', () => { setOf().name = 'my nav'; }, { row: "isn’t one it knows" }],
     ['updates off, by Prism3', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'auto'), { row: 'Turn them back on' }],
     ['updates off, by Prism3, and not asked about, as the panel leaves it', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'auto'), { defs: ['icon', 'focus-ring', 'link'], row: 'Turn them back on' }],
     ['updates off, by somebody', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'designer'), { free: 'shows the one that stays' }],
@@ -196,10 +196,10 @@ console.log('three deep, and a set whose updates are off');
     make(nav);
     const was = set.children.map((m: any) => linkIn(m)?.mainComponent?.name).join(), r = await runOf(defs, how), at = rowOf(r.check, 'link')?.rebuilds ?? '', line = lineOf(r, 'link');
     const gone = links.every((m) => m.removed), kept = !med.removed && l.mainComponent.name.includes('selection=selected');
-    if (free === undefined ? gone || !kept || !at.includes("won't update as it is") || !line.includes('not updated') || !at.includes(says ?? '') || !line.includes(says ?? '') || (!set.children.some((m: any) => m.name.includes('orientation')) && was !== set.children.map((m: any) => linkIn(m)?.mainComponent?.name).join())
+    if (free === undefined ? gone || !kept || !at.includes("won’t update as it is") || !line.includes('not updated') || !at.includes(says ?? '') || !line.includes(says ?? '') || (!set.children.some((m: any) => m.name.includes('orientation')) && was !== set.children.map((m: any) => linkIn(m)?.mainComponent?.name).join())
       : !gone || !at.includes(free) || !r.lines.some((x) => x.includes(free)) || line.includes('not updated')) wrong.push(`${why}: ${gone ? 'merged' : 'held'}, ${kept ? 'kept' : 'undone'} [${at}] [${line}]`);
   }
-  ok(REASONS.length === 16 && !wrong.length, `left out/each: for each of ${REASONS.length} reasons a set or a variant isn't rewritten, Link waits and the switch survives, or both the check and the result say what changes (${wrong.join('; ') || 'all'})`);
+  ok(REASONS.length === 16 && !wrong.length, `left out/each: for each of ${REASONS.length} reasons a set or a variant isn’t rewritten, Link waits and the switch survives, or both the check and the result say what changes (${wrong.join('; ') || 'all'})`);
 }
 {
   // #6823: Link waits for nav item's edited variant. Each row says which sets Overwrite must be chosen for, and the words it ends.
@@ -207,14 +207,14 @@ console.log('three deep, and a set whose updates are off');
   red(nav(SMALL));
   const r = await runOf(CHAIN), link = rowOf(r.check, 'link'), item = rowOf(r.check, 'nav-item');
   const ends = (x: any): string => `${x.overwriteEnds?.needs?.join()}:${String(x.rebuilds ?? '').includes(x.overwriteEnds?.line ?? '\u0000')}`;
-  ok(ends(link) === 'nav-item:true' && ends(item) === 'nav-item:true', `overwrite/ends: Link's wait and nav item's both end with Overwrite on nav item (${ends(link)}; ${ends(item)})`);
+  ok(ends(link) === 'nav-item:true' && ends(item) === 'nav-item:true', `overwrite/ends: Link’s wait and nav item’s both end with Overwrite on nav item (${ends(link)}; ${ends(item)})`);
 }
 {
   // #6823 (review of #6867): Link waits for nav item, which waits for page nav too. Overwrite on nav item alone ends neither.
   const { nav } = await chain(true), pageNav = page.children.find((n) => n.name === 'page-nav') as any;
   red(nav(SMALL)); red(pageNav.children.find((m: any) => String(m.name).includes('size=small')));
   const r = await runOf([...CHAIN, 'page-nav']), needs = [...rowOf(r.check, 'link').overwriteEnds?.needs ?? []].sort().join();
-  ok(needs === 'nav-item,page-nav', `overwrite/two deep: Link's wait ends only with Overwrite on nav item and on page nav (${needs}; ${rowOf(r.check, 'link').rebuilds})`);
+  ok(needs === 'nav-item,page-nav', `overwrite/two deep: Link’s wait ends only with Overwrite on nav item and on page nav (${needs}; ${rowOf(r.check, 'link').rebuilds})`);
 }
 {
   // #7098: a nav item Prism3 has no record of, one that stays and nests a Link that merges away. Nobody can say what was done to it, so nav item waits, and Link with it: the nav items go on showing the Link they were built with.
@@ -222,7 +222,7 @@ console.log('three deep, and a set whose updates are off');
   forget();
   const placed = place(nav(MED_CUR), screens), was = setNow(placed), r = await runOf(CHAIN), link = rowOf(r.check, 'link'), item = rowOf(r.check, 'nav-item');
   ok(setNow(placed) === was && shows() === AS_BUILT && links.every((m) => !m.removed) && lineOf(r, 'nav-item').startsWith('nav-item: not updated. Prism3 has no record of how it built 1 variant') && lineOf(r, 'link').includes('nav-item still uses'), `unrecorded/Link waits too #7098: nothing in either set changes, and both say why (${lineOf(r, 'nav-item')}; ${lineOf(r, 'link')})`);
-  ok(link.overwriteEnds?.needs?.join() === 'nav-item' && !link.overwriteEnds.accept && item.overwriteEnds?.needs?.join() === 'nav-item' && !item.overwriteEnds.accept && item.overwriteEnds.stuck === 1, `unrecorded/ends #7098: Overwrite on nav item ends both waits, and Accept as baseline neither, as this version changes that nav item's layers (${JSON.stringify([link.overwriteEnds, item.overwriteEnds].map((x) => [x?.needs, x?.accept, x?.stuck]))})`);
+  ok(link.overwriteEnds?.needs?.join() === 'nav-item' && !link.overwriteEnds.accept && item.overwriteEnds?.needs?.join() === 'nav-item' && !item.overwriteEnds.accept && item.overwriteEnds.stuck === 1, `unrecorded/ends #7098: Overwrite on nav item ends both waits, and Accept as baseline neither, as this version changes that nav item’s layers (${JSON.stringify([link.overwriteEnds, item.overwriteEnds].map((x) => [x?.needs, x?.accept, x?.stuck]))})`);
   const over = await runOf(CHAIN, 'overwrite');
   ok(links.every((m) => m.removed) && clean(), `unrecorded/overwrite #7098: with Overwrite both go on in one run (${over.res?.headline})`);
 }
@@ -231,7 +231,7 @@ console.log('three deep, and a set whose updates are off');
   const { nav } = await chain();
   note(nav(MED_CUR));
   const r = await runOf(CHAIN), link = rowOf(r.check, 'link');
-  ok(String(link.rebuilds ?? '').includes('a layer added or removed by hand') && !link.overwriteEnds, `overwrite/not ended: where Overwrite can't end the wait, no choice takes the line (${JSON.stringify(link.overwriteEnds ?? null)}; ${link.rebuilds})`);
+  ok(String(link.rebuilds ?? '').includes('a layer added or removed by hand') && !link.overwriteEnds, `overwrite/not ended: where Overwrite can’t end the wait, no choice takes the line (${JSON.stringify(link.overwriteEnds ?? null)}; ${link.rebuilds})`);
 }
 {
   // Stopped once Link is written: what is left was about to be rewritten, so it is nobody's work, and the next run does it.
@@ -240,7 +240,7 @@ console.log('three deep, and a set whose updates are off');
   const r = await runOf(CHAIN), left = !clean() && links.every((m) => m.removed) && nav(SMALL) !== undefined;
   const check = await send({ type: 'update-check-request', defs: CHAIN }, ['update-check']);
   await runOf(CHAIN);
-  ok(left && rowOf(check, 'nav-item').handEdited === 0 && clean(), `left out/stopped: stopped right after Link, the nav items hold nobody's edit, and the next run finishes them (${left}, ${r.res?.headline})`);
+  ok(left && rowOf(check, 'nav-item').handEdited === 0 && clean(), `left out/stopped: stopped right after Link, the nav items hold nobody’s edit, and the next run finishes them (${left}, ${r.res?.headline})`);
 }
 {
   // A switched variant, moved out as the row says to: the check names it before anyone confirms, and the result after.
@@ -256,12 +256,12 @@ console.log('three deep, and a set whose updates are off');
     const carried = (r.res?.results ?? []).flatMap((x: any) => x.loose ?? []).join();
     if (!told || !links.every((x) => x.removed) || m.removed || (detached ? !!at || !!line : !named) || carried !== (detached ? '' : 'my nav item') || (!detached && r.res?.look !== true)) says.push(`${what}: ${told} [${at}] [${line}] carried [${carried}]`);
   }
-  ok(!says.length, `moved out/named: a variant moved out whose Link still changes is named in the check and in the result, and one whose Link was detached isn't touched (${says.join('; ') || 'all 3'})`);
+  ok(!says.length, `moved out/named: a variant moved out whose Link still changes is named in the check and in the result, and one whose Link was detached isn’t touched (${says.join('; ') || 'all 3'})`);
   // Moved out while the version saves: nobody was shown it.
   const { nav, links } = await chain(), m = nav(MED_CUR);
   during.onSave = () => { page.appendChild(m); m.name = 'my nav item'; };
   const r = await runOf(CHAIN);
-  ok(links.every((x) => !x.removed) && lineOf(r, 'link').includes(`"my nav item" uses, and this update's check didn't show that`), `moved out/meanwhile: moved out once the run began, it holds Link until the next check (${lineOf(r, 'link')})`);
+  ok(links.every((x) => !x.removed) && lineOf(r, 'link').includes(`"my nav item" uses, and this update’s check didn’t show that`), `moved out/meanwhile: moved out once the run began, it holds Link until the next check (${lineOf(r, 'link')})`);
 }
 {
   // THE TABLE. A switched Link, in a variant that merges or one moved out, with every other thing that can be going on. Each row keeps the switch, or
@@ -292,12 +292,12 @@ console.log('three deep, and a set whose updates are off');
     const { nav, links } = await chain(); before(nav);
     during.onSave = () => during0(nav);
     const r = await runOf(CHAIN), line = r.lines.filter((x) => x.startsWith('link: ')).join(' '), at = rowOf(r.check, 'link').rebuilds ?? '';
-    if (held ? links.some((x) => x.removed) || !line.includes("this update's check didn't show that") : !links.every((x) => x.removed) || !at.includes('changes 2 components') || !line.includes('changed 2 components')) wrong.push(`${what}: [${at}] [${line}]`);
+    if (held ? links.some((x) => x.removed) || !line.includes("this update’s check didn’t show that") : !links.every((x) => x.removed) || !at.includes('changes 2 components') || !line.includes('changed 2 components')) wrong.push(`${what}: [${at}] [${line}]`);
   }
   // Both at once, as the check has them: a page nav that waits, and a nav item set somebody turned off, over one Link.
   const { nav } = await chain(), other = nav(SMALL_CUR); red(nav(SMALL)); page.appendChild(other); other.name = 'my nav item';
   const check = await send({ type: 'update-check-request', defs: CHAIN }, ['update-check']), at = rowOf(check, 'link').rebuilds ?? '';
-  if (!at.includes("won't update as it is") || !at.includes('"my nav item"')) wrong.push(`waits and changes: [${at}]`);
+  if (!at.includes("won’t update as it is") || !at.includes('"my nav item"')) wrong.push(`waits and changes: [${at}]`);
   ok(!wrong.length, `moved out/count and meanwhile: each is counted by itself, a change nobody was shown holds Link, and a wait hides none of it (${wrong.join('; ') || 'all'})`);
 }
 {
@@ -335,7 +335,7 @@ console.log('three deep, and a set whose updates are off');
   link.getInstancesAsync = async () => [linkIn(gone), stays];
   const to = linkSet().children[0], moved = await moveInstances([{ from: link, to }]), read = readdirSync(new URL('./src/', import.meta.url)).filter((f) => f.endsWith('.ts') && /\.getInstancesAsync\??\.?\(/.test(readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8')));
   ok((await instancesOf(link))?.length === 1 && linkIn(gone).mainComponent.name === link.name && stays.mainComponent.name === to.name && to.name !== link.name && !moved.misses.length && read.join() === 'icon-retire.ts,keep-default.ts,live-instances.ts',
-    `deleted/readers: what counts an icon's or a size's uses, and what moves placed copies, leaves it out, and no other step asks Figma for the list itself (${read.join(', ')}; ${moved.misses.join('; ')})`);
+    `deleted/readers: what counts an icon’s or a size’s uses, and what moves placed copies, leaves it out, and no other step asks Figma for the list itself (${read.join(', ')}; ${moved.misses.join('; ')})`);
 }
 {
   // THE LIVE STEPS, 5 TO 10. After each, checked as the panel asks and over every set, nothing names a variant that wasn't touched, or is gone.
@@ -361,7 +361,7 @@ console.log('three deep, and a set whose updates are off');
     const said = [...[r.check, ...later].flatMap((c) => c.sets.map((x: any) => x.rebuilds ?? '')), ...r.lines].join('\n').replaceAll(LINK_RED, may.includes(LINK_RED) ? '' : LINK_RED);
     const odd = NAMES.filter((x) => !may.includes(x) && said.includes(x)), due = may.filter((x) => x !== LINK_RED && !said.includes(x));
     // Once a step's update has gone through, only what still waits says anything; and an off set never reads as one left out by choice.
-    const still = /^(5|7|8|10)$/.test(step) ? /won't update as it is/ : /^$/, ends = later.map((c) => String(rowOf(c, 'link').rebuilds ?? ''));
+    const still = /^(5|7|8|10)$/.test(step) ? /won’t update as it is/ : /^$/, ends = later.map((c) => String(rowOf(c, 'link').rebuilds ?? ''));
     if (odd.length || due.length || !still.test(ends[1]) || (step === '5' && !ends.every((x) => x.includes('Turn them back on')))) wrong.push(`${step}: named ${odd.join(' | ') || 'nothing odd'}, not named ${due.join(' | ') || 'none'} [${ends.join('] [')}]`);
   }
   ok(STEPS.length === 9 && !wrong.length, `walk/5 to 10: through each live step, no row or result names an untouched or a deleted variant (${wrong.join('; ') || 'all'})`);
@@ -374,7 +374,7 @@ console.log('three deep, and a set whose updates are off');
   m.children.splice(m.children.findIndex((c: any) => c.name === 'my note'), 1);
   setOf().setSharedPluginData('prism3', 'updatesOff', '');
   await runOf(CHAIN);
-  ok(stayed && held.every((x) => x.includes('a layer added or removed by hand, which Use Prism3\'s keeps too. Undo that')) && links.every((x) => x.removed) && clean(), `layer/advice: Link's row names the layer, not Use Prism3's, and with the layer gone and updates on both update (${held.join(' | ')})`);
+  ok(stayed && held.every((x) => x.includes('a layer added or removed by hand, which Use Prism3\'s keeps too. Undo that')) && links.every((x) => x.removed) && clean(), `layer/advice: Link’s row names the layer, not Use Prism3's, and with the layer gone and updates on both update (${held.join(' | ')})`);
 }
 {
   // A designer's own component follows a merge, as a placed copy does: one moved out of its set, and one never Prism3's.
@@ -414,18 +414,18 @@ console.log('a set somebody worked on, then a switch');
   for (const on of [SMALL_CUR, MED_CUR]) {
     const { nav } = await chain(true); rename('link', 'selection=', 'mode=');
     const m = nav(on), l = linkIn(m); to(l, 'link', 'mode=selected', 'mode=unselected');
-    await spared(`Link's option renamed, ${on}`, m, l, 'nav-item');
+    await spared(`Link’s option renamed, ${on}`, m, l, 'nav-item');
   }
   for (const [axis, was, now] of [['size=', 'scale=small', 'scale=medium'], ['selection=', 'mode=selected', 'mode=unselected']]) {
     await chain(true); rename('nav-item', axis, `${was.split('=')[0]}=`);
     const m = pageNav().children.find((c: any) => c.name === 'size=small'), i = below(m).find((n) => n.type === 'INSTANCE' && String((n as any).mainComponent.name).includes(was)) as any; to(i, 'nav-item', was, now);
-    await spared(`Nav item's ${axis} renamed`, m, i, 'page-nav');
+    await spared(`Nav item’s ${axis} renamed`, m, i, 'page-nav');
   }
   {
     const { nav } = await chain(true); rename('page-nav', 'size=', 'scale=');
     const m = pageNav().children.find((c: any) => c.name === 'scale=small'), i = below(m).find((n) => n.type === 'INSTANCE') as any, at = i.mainComponent.name; to(i, 'nav-item', 'size=small', 'size=medium');
     await runOf(PAGED);
-    if (m.removed || i.mainComponent.name === at || !nav) lost.push("Page nav's own option renamed");
+    if (m.removed || i.mainComponent.name === at || !nav) lost.push("Page nav’s own option renamed");
   }
   ok(!lost.length, `renamed by hand/each: with an option of Link, Nav item or Page nav renamed, a switch is neither merged away nor written over: its variant is named, or its whole set waits (${lost.join('; ') || 'all 5'})`);
   // With Overwrite, on a variant the check had listed, while the version saves.
@@ -527,7 +527,7 @@ const calm = (before: File, was: [string, string], after: File, now: [string, st
       }
     }
   }
-  ok(within === 1292 && across === 284 && tampered === 5320 && !lost.length, `class/a person's: over ${WAYS.length} ways a name changes, each of ${within} switches between two components one file holds, each other pair of the ${across} across an update, and each of ${tampered} in a set a person had renamed or reordered, reads as an edit (${lost.length} lost: ${lost.slice(0, 3).join('; ') || 'none'})`);
+  ok(within === 1292 && across === 284 && tampered === 5320 && !lost.length, `class/a person’s: over ${WAYS.length} ways a name changes, each of ${within} switches between two components one file holds, each other pair of the ${across} across an update, and each of ${tampered} in a set a person had renamed or reordered, reads as an edit (${lost.length} lost: ${lost.slice(0, 3).join('; ') || 'none'})`);
   ok(!held.length, `class/Prism3's: and every name Prism3 changed itself reads as nobody's (${held.length} held: ${held.slice(0, 3).join('; ') || 'none'})`);
   // What waits though nobody edited it: a set stopped part-way through its update, or not on today's names, and a file that can't be read.
   const [, before, after] = WAYS[0], old: [string, string] = ['link', before.link[4]], went = WAYS[0][3](...old);
@@ -552,7 +552,7 @@ const calm = (before: File, was: [string, string], after: File, now: [string, st
   ok(before === '' && kept === 'link', `left/kept: an edit no hash holds, made as a run stopped, is recorded as one (before "${before}", after "${kept}")`);
   linkIn(m).rotation = 5;
   const turned = await read(was);
-  ok(turned === 'link', `turned/kept: and one turned by hand on a file from an older build isn't read back as untouched ("${turned}")`);
+  ok(turned === 'link', `turned/kept: and one turned by hand on a file from an older build isn’t read back as untouched ("${turned}")`);
 }
 {
   // A grid's own fields (#2934) are a person's to change in a variant that merges, and the nested component's in one it nests.
@@ -594,7 +594,7 @@ console.log('a size set inside a nested component, on a layer pinned both ways o
     return [...setInsides(await snapshotMember({ name: 'm', type: 'COMPONENT', id: '1:1', children: [n] }))].map(([k, v]) => `${k}=${v}`).join();
   };
   const got = await Promise.all([read('STRETCH', 300, { width: 280 }), read('SCALE', 300, { width: 270 }), read('STRETCH', 300, { width: 100, layoutSizingHorizontal: 'FILL' }), read('STRETCH', 300, { width: 180 }), read('SCALE', 300, { width: 180 }), read('STRETCH', 300, { width: undefined })]);
-  ok(got.join('|') === '||' + '|link › bar: width=["STRETCH",-120]|link › bar: width=["SCALE",0.6]|link › bar: width=unread', `pinned size/its component's: one that follows in a wider instance, or fills, is no edit; one that kept the old width is; and one Figma won't say is never taken for untouched (${got.join('|')})`);
+  ok(got.join('|') === '||' + '|link › bar: width=["STRETCH",-120]|link › bar: width=["SCALE",0.6]|link › bar: width=unread', `pinned size/its component’s: one that follows in a wider instance, or fills, is no edit; one that kept the old width is; and one Figma won’t say is never taken for untouched (${got.join('|')})`);
 }
 console.log('held back, through the check Studio makes before it writes (#6824)');
 {
@@ -603,15 +603,15 @@ console.log('held back, through the check Studio makes before it writes (#6824)'
   const same = (defs: string[], first: any, again: any): boolean => { const was = seenOf(defs, first.sets, again.sets); return again.sets.every((x: any) => was[x.def]?.[0] === x.hash); };
   const AGAIN = 'orientation=horizontal, selection=unselected, expansion=none, state=rest', check = (defs: string[]): Promise<any> => send({ type: 'update-check-request', defs }, ['update-check']);
   const HELD: [string, string, (nav: (n: string) => any) => void, string][] = [
-    ['one another waits for, over an edit', 'nav-item', (nav) => red(nav(SMALL)), "isn't part of this update"],
-    ['one nobody edited', 'nav-item', () => undefined, "isn't part of this update"],
+    ['one another waits for, over an edit', 'nav-item', (nav) => red(nav(SMALL)), "isn’t part of this update"],
+    ['one nobody edited', 'nav-item', () => undefined, "isn’t part of this update"],
     ['Icon', 'icon', () => undefined, 'icon/placeholder'],
     ['Icon, with the nav item waiting', 'icon', (nav) => red(nav(SMALL)), 'icon/placeholder'],
-    ['one refused, over a property added', 'nav-item', () => { for (const m of setOf().children) m.name += ', mine=Default'; }, "isn't part of this update"],
-    ['one refused, over a property renamed', 'nav-item', () => { for (const m of setOf().children) m.name = m.name.replace('size=', 'scale='); }, "isn't part of this update"],
-    ['one refused, a variant there twice', 'nav-item', () => { const c = shim.createComponentFromNode(shim.createFrame()); c.name = MED; setOf().appendChild(c); }, "isn't part of this update"],
+    ['one refused, over a property added', 'nav-item', () => { for (const m of setOf().children) m.name += ', mine=Default'; }, "isn’t part of this update"],
+    ['one refused, over a property renamed', 'nav-item', () => { for (const m of setOf().children) m.name = m.name.replace('size=', 'scale='); }, "isn’t part of this update"],
+    ['one refused, a variant there twice', 'nav-item', () => { const c = shim.createComponentFromNode(shim.createFrame()); c.name = MED; setOf().appendChild(c); }, "isn’t part of this update"],
     ['one Prism3 turned off', 'nav-item', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'auto'), 'Turn them back on'],
-    ['one with a deprecated variant the plan builds again', 'nav-item', (nav) => { const m = nav(MED_CUR); m.name = AGAIN.replace('unselected', 'selected'); m.description = `${DEPRECATED_MARK} Prism3 no longer builds this variant.`; }, "isn't part of this update"],
+    ['one with a deprecated variant the plan builds again', 'nav-item', (nav) => { const m = nav(MED_CUR); m.name = AGAIN.replace('unselected', 'selected'); m.description = `${DEPRECATED_MARK} Prism3 no longer builds this variant.`; }, "isn’t part of this update"],
   ];
   const wrong: string[] = [];
   for (const [what, back, make, why] of HELD) {
@@ -630,7 +630,7 @@ console.log('held back, through the check Studio makes before it writes (#6824)'
     ['the Link in one switched', CHAIN, (nav) => { const l = linkIn(nav(MED)); l.swapComponent(linkSet().children.find((x: any) => x.name === String(l.mainComponent.name).replace('selection=unselected', 'selection=selected'))); }],
     ['a Link variant that merges edited', ['icon', 'focus-ring', 'link'], (_nav, links) => red(below(links[0]).find((n) => n.type === 'TEXT'))],
     ['one moved out', ['icon', 'focus-ring', 'link'], (nav) => { const m = nav(SMALL_CUR); page.appendChild(m); m.name = 'my nav item'; }],
-    ["the nav item's updates turned off by somebody", ['icon', 'focus-ring', 'link'], () => setOf().setSharedPluginData('prism3', 'updatesOff', 'designer')],
+    ["the nav item’s updates turned off by somebody", ['icon', 'focus-ring', 'link'], () => setOf().setSharedPluginData('prism3', 'updatesOff', 'designer')],
   ];
   const missed: string[] = [];
   for (const [what, defs, change] of REAL) {

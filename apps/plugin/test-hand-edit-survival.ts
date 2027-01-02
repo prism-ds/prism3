@@ -616,11 +616,11 @@ const run = async (w: World, def: string, plans: AnatomyPlan[]) => {
 // Each arm first checks the member WAS skipped for that reason, so a fixture that stops producing the skip fails here
 // rather than passing vacuously.
 for (const c of [
-  { name: 'no record', reason: 'no as-built record', noBaseline: 'skip' as const,
+  { name: 'no record', reason: 'no record of how Prism3 built it', noBaseline: 'skip' as const,
     prep: (m: Node, plans: AnatomyPlan[]) => { (m.setSharedPluginData as (a: string, b: string, c: string) => void)('prism3', BASELINE_KEY, ''); return rootChanged(plans); } },
   { name: 'unstamped', reason: 'not built by Prism3', noBaseline: undefined,
     prep: (m: Node, plans: AnatomyPlan[]) => { (m.setSharedPluginData as (a: string, b: string, c: string) => void)('prism3', STAMP_KEY, ''); return rootChanged(plans); } },
-  { name: 'root replaced', reason: 'the member itself would need replacing', noBaseline: undefined,
+  { name: 'root replaced', reason: 'the variant itself would need replacing', noBaseline: undefined,
     prep: (_m: Node, plans: AnatomyPlan[]) => rootChanged(plans).map((q) => (planComponentName(q) === TAG_MEMBER ? { ...q, root: { ...q.root, type: 'TEXT' as AnatomyPlan['root']['type'] } } : q)) },
 ]) {
   const plans = plansOf('tag');

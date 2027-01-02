@@ -224,15 +224,15 @@ export const leverManifest: Lever[] = [
     description: 'The 2px bar along the bottom of the current item in a header or page navigation. Full width spans the whole item; Partial is half the item’s width, centered.' },
   // #5556 (owner decisions 2026-12-21, Q1 B, Q6 A: `componentSizes` and the label "Sizes", all DRAFT, owner-approved): the sizes
   // each component keeps. Structural: a coded component offers fewer size values. Its home in the Studio is a family row per
-  // component group (PR 3, parked). The tip and description are DRAFT for the owner's voice pass.
+  // component group (PR 3, parked). The tip is DRAFT for the owner's voice pass; the description is approved by the owner, 2027-01-01.
   { key: 'componentSizes', group: 'form', kind: 'structural', label: 'Sizes', control: 'object', itemLabel: 'component id: sizes kept',
     tip: 'The sizes each component keeps. Medium is always kept; every size token stays.',
-    description: 'The sizes each component keeps, as a list per component. A component not listed keeps every size, and medium is always kept. The other sizes build no design-file member and leave the brand\u2019s component docs; every size token stays. A size another component nests is kept for it.' },
+    description: 'The sizes each component keeps, as a list per component. A component not listed keeps every size, and medium is always kept. The other sizes are not built in Figma and are left out of the brand\u2019s component docs; every size token stays. A size another component uses inside it is kept for it.' },
   // #5510 (owner decision 2026-12-21, Q3 A: the name). A `value` lever: in code one component serves both directions. Its
-  // control is Brand › Languages. The label and tip are the approved wireframe's (2026-12-22); the description is DRAFT.
+  // control is Brand › Languages. The label and tip are the approved wireframe's (2026-12-22); the description is approved by the owner, 2027-01-01.
   { key: 'rtlComponents', group: 'form', kind: 'value', label: 'Right-to-left components', control: 'list', itemLabel: 'component id',
     tip: 'Mirrored form components for Figma. In code, one component does both.',
-    description: 'The components that also get a right-to-left version in Figma, for Arabic. Text field, Select, Textarea, Password field, Card number field, Number input, Switch row, Choice tile and its group, and the Checkbox and Radio rows and groups can have one. The parts each needs come with it. It needs Arabic type to be set first. Code uses the same component for both directions.' },
+    description: 'The components that also get a right-to-left version in Figma, for Arabic: Text field, Select, Textarea, Password field, Card number field, Number input, Switch row, Choice tile and its group, and the Checkbox and Radio rows and groups. The parts each needs come with it. Set up Arabic type first. Code uses the same component for both directions.' },
   // #3086 (owner Q816 A, no new token) — label, option labels and description are a DRAFT for the owner. It moves token
   // values, not a binding: Radio binds `control.size.{sm,md,lg}.dot`, and this sets what those hold. Nothing else follows
   // it: List bullets were sized to the text (#3155, Q3155.1 A) and Badge's presence dot to `space.100` (#3226, Q3226.1 A).
@@ -326,7 +326,7 @@ export const leverManifest: Lever[] = [
   { key: 'typography.underline', group: 'type', kind: 'value', label: 'Underline thickness and offset', control: 'object', advanced: true,
     default: { thickness: 'auto', offset: 'auto' }, unit: '% of font size',
     tip: 'The link underline\'s thickness and offset, as a share of the font size.',
-    description: 'The underline on every link style, as a share of the font size: 5% thickness is 0.8px on 16px text, and a 25% offset puts the line 4px below the text. Auto leaves it to the font.' },
+    description: 'The underline on every link style, as a share of the font size: 5% thickness is 0.8px on 16px text, and a 25% offset puts the line 4px below the text. Automatic leaves it to the font.' },
   { key: 'typography.italics', group: 'type', kind: 'value', label: 'Italic styles', control: 'list', advanced: true, itemLabel: 'type role',
     description: 'Which text types ship an italic style for each weight. The default is none.' },
   { key: 'typography.italicDefault', group: 'type', kind: 'value', label: 'Italic-only text types', control: 'list', advanced: true, itemLabel: 'type role',
@@ -334,7 +334,7 @@ export const leverManifest: Lever[] = [
     description: 'Which text types are italic only: every style is italic, with no upright style. The default is none. A text type here can’t also be in Italic styles.' },
 
   // ---- MOTION ----
-  { key: 'motionPersonality.tempo', group: 'motion', kind: 'value', label: 'Motion tempo', control: 'enum', default: 'standard',
+  { key: 'motionPersonality.tempo', group: 'motion', kind: 'value', label: 'Speed', control: 'enum', default: 'standard',
     options: enumOpts(['snappy', 'Snappy'], ['standard', 'Standard'], ['relaxed', 'Relaxed']),
     tip: 'How fast every duration runs: Snappy 0.8×, Standard 1×, Relaxed 1.3×.',
     description: 'How fast every duration runs: Snappy is 0.8×, Standard 1×, Relaxed 1.3×. Reduced motion is set for you.' },

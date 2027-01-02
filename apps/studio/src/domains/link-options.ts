@@ -1,6 +1,6 @@
 /**
  * Link options (#2942, owner Q3 A). Link's first settings block: one read-only line for the link underline, whose one
- * home is Theme › Type › Weights and styles (`typography.underline`, beside Underlined link styles). Nothing here edits,
+ * home is Theme › Type › Every text type (`typography.underline`, beside Underlined link styles). Nothing here edits,
  * so a derived mode leaves the line as it is (`ui/home-line.ts`).
  *
  * WHERE IT IS DRAWN: once, in the Components page's Link section, after its one set, as Banner options are
@@ -13,16 +13,17 @@ import { LINK_DESC, pageOfTab } from '../shell/pages';
 import { h, hook } from '../shell/dom';
 import { homeLine } from '../ui/home-line';
 
-/** The block's copy. DRAFT placeholders (owner Q2 A): the owner replaces the wording before merge. */
+/** The block's copy. DRAFT placeholders (owner Q2 A): the owner replaces the wording before merge. `underlineLink` is approved
+ *  by the owner, 2027-01-01. */
 export const LINK_OPTIONS_COPY = {
   title: 'Link options',
   desc: LINK_DESC,
   underlineLabel: 'Underline',
   /** The proposal's line, "Underline · 5% thick · 25% offset · set in Theme ›", split into value and link. */
   underlineValue: (thickness: number | 'auto', offset: number | 'auto'): string =>
-    thickness === 'auto' && offset === 'auto' ? 'Auto'
-      : `${thickness === 'auto' ? 'Auto' : `${thickness}%`} thick · ${offset === 'auto' ? 'Auto' : `${offset}%`} offset`,
-  underlineLink: 'Set it in Theme › Type › Weights and styles',
+    thickness === 'auto' && offset === 'auto' ? 'Automatic'
+      : `${thickness === 'auto' ? 'Automatic' : `${thickness}%`} thick · ${offset === 'auto' ? 'Automatic' : `${offset}%`} offset`,
+  underlineLink: 'Set it in Theme › Type › Every text type',
 } as const;
 
 /** The underline's read-only line, as Type › Weights and styles shows it. */

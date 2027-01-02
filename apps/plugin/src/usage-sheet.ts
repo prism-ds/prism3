@@ -373,7 +373,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     for (const { e, m } of found) {
       // A provider's own colors don't follow the mode, so its example is the variant that reads on this ground (#5242).
       const shown = on ? groundExample(set, m, on) : m, ink = shown ? null : fixedInk(m);
-      if (ink && on) grounds.push(`The ${g.mode} example of ${plan.def} is drawn at ${formatRatio(contrast(ink, on))} on its ground, under the ${NON_TEXT_FLOOR}:1 floor for a non-text mark; no member of its set clears it, so it shows the default`);
+      if (ink && on) grounds.push(`The ${g.mode} example of ${plan.def} is drawn at ${formatRatio(contrast(ink, on))} on its ground, under the ${NON_TEXT_FLOOR}:1 floor for a non-text mark; no variant of its set clears it, so it shows the default`);
       await example(s, shown ?? m, groundCaption(e.caption, m, shown ?? m), g.inverse ? 'inverseQuiet' : 'quiet');
     }
   };
@@ -424,7 +424,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       left = left.filter((m) => !here.includes(m));
       if (x && here.length) marked.push({ spec: x.spec, stage: x.stage as unknown as PNode, marks: here });
     }
-    for (const m of left) miss(refused.has(m) ? `part ${m.n} (${m.part}) stayed hidden, because Figma refused to show it` : `part ${m.n} (${m.part}) is shown by no member of ${plan.def}'s set`);
+    for (const m of left) miss(refused.has(m) ? `part ${m.n} (${m.part}) stayed hidden, because Figma refused to show it` : `part ${m.n} (${m.part}) is shown by no variant of ${plan.def}’s set`);
   };
   const doDont = async (into: PartNode, d: { do: string[]; dont: string[] }): Promise<void> => {
     const two = add(into, k.frame('Do and Don’t', 'HORIZONTAL', { itemSpacing: TWO_GAP })), width = (SECTION_W - TWO_GAP) / 2, inner = width - 80;

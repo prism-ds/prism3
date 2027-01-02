@@ -425,13 +425,14 @@ export const coverPageOnlyLine = (o: { about: boolean; cover: boolean }, done: b
 };
 
 /** The sentence that says the name shown is the readable id (Q5 A). DRAFT wording. */
-const unnamedNote = (shown: string | undefined): string => (shown === undefined ? '' : ` No display name is set, so it shows ${shown}, from the brand's id.`);
+const unnamedNote = (shown: string | undefined): string => (shown === undefined ? '' : ` No display name is set, so it shows ${shown}, from the brand’s id.`);
 
-/** The dry run's line for the cover, or ''. DRAFT wording, the wireframe's where it has one. */
+/** The dry run's line for the cover, or ''. DRAFT wording, the wireframe's where it has one; the `no-version` line is approved
+ *  by the owner, 2027-01-01. */
 export const coverDueLine = (d: CoverDue | undefined, engine: string = ENGINE_VERSION): string => {
   if (!d) return '';
   if (d.state === 'missing') return d.noBrand ? `${COVER_NAME}: the file has no brand yet. Run Update file with Theme ticked, then it draws the cover.` : `${COVER_NAME}: to draw on the Cover page.${unnamedNote(d.unnamed)}`;
-  if (d.state === 'no-version') return `${COVER_EDITED}: its version text is gone, so Update writes nothing to it.`;
+  if (d.state === 'no-version') return `${COVER_EDITED}: its version text is gone, so Update file writes nothing to it.`;
   if (d.state !== 'stale') return '';
   if (d.redraw) return `${COVER_NAME}: to redraw in the new design, at ${engine}.${unnamedNote(d.unnamed)}`;
   const what = [
@@ -704,7 +705,7 @@ export const drawCover = async (api: CoverApi, root: CoverRoot, o: { brand?: str
   if (!edited && isEdited(frame, record)) return drawCover(api, root, o);
   if (version.characters !== coverVersion(engine)) {
     if (ready.has(version)) { version.characters = coverVersion(engine); out.engine = engine; }
-    else misses.push(`the version text's font ${font(version) || '(mixed)'} would not load, so it still shows ${String(version.characters ?? '')}`);
+    else misses.push(`the version text’s font ${font(version) || '(mixed)'} would not load, so it still shows ${String(version.characters ?? '')}`);
   }
   if (edited) {
     if (!out.engine) return { did: 'none', fontMisses: misses };
@@ -718,7 +719,7 @@ export const drawCover = async (api: CoverApi, root: CoverRoot, o: { brand?: str
   let rename = !!wordmark && brand !== null && wordmark.characters !== brand;
   if (rename && !ready.has(wordmark!)) {
     rename = false;
-    misses.push(`the brand text's font ${font(wordmark!) || '(mixed)'} would not load, so it still shows ${String(wordmark!.characters ?? '')}`);
+    misses.push(`the brand text’s font ${font(wordmark!) || '(mixed)'} would not load, so it still shows ${String(wordmark!.characters ?? '')}`);
   }
   const before = paintKey(frame.fills);
   if (isPlaceholder(frame.fills, GROUND_PLACEHOLDER)) frame.fills = paint(api, vars, GROUND_VARIABLE, GROUND_PLACEHOLDER);

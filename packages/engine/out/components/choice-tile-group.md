@@ -17,7 +17,7 @@ A labeled set of ChoiceTile options in equal-width columns, for picking exactly 
 
 ## Anatomy
 
-Shown on the default member: columns `3`, selectionMode `single`, size `medium`, status `default`.
+Shown on the default variant: columns `3`, selectionMode `single`, size `medium`, status `default`.
 
 1. **Container** — The group: the question, the tiles, and the message at error. It fills the width it is given.
 2. **Label** — The question and the group's accessible name. Its text, required marker, emphasis and weight are set on the group.
@@ -140,7 +140,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 48 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 48 variants. Values are token names; a px value appears only where the build writes a number.
 
 The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
@@ -148,12 +148,12 @@ The token names and px values here are the ones the default brand settings give.
 
 | Part | Kind | In |
 | --- | --- | --- |
-| `container` | frame | every member |
-| `container/label` | instance | every member |
-| `container/descriptionCell` | frame | every member |
-| `container/descriptionCell/descriptionLift` | frame | every member |
-| `container/descriptionCell/description` | text | every member |
-| `container/items` | slot | every member |
+| `container` | frame | every variant |
+| `container/label` | instance | every variant |
+| `container/descriptionCell` | frame | every variant |
+| `container/descriptionCell/descriptionLift` | frame | every variant |
+| `container/descriptionCell/description` | text | every variant |
+| `container/items` | slot | every variant |
 | `container/items/line` | frame | columns=3 or 2 or 4 |
 | `container/items/line/tile1` | instance | columns=3 or 2 or 4 |
 | `container/items/line/tile2` | instance | columns=3 or 2 or 4 |
@@ -204,7 +204,7 @@ Keyed by `size`.
 
 Keyed by `size`.
 
-| Members | Part | Text style |
+| Variants | Part | Text style |
 | --- | --- | --- |
 | size=medium | `container/descriptionCell/description` | `type.body.xs.default` |
 | size=small | `container/descriptionCell/description` | `type.body.xs.default` |

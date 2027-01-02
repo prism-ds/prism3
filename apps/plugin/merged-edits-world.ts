@@ -180,7 +180,7 @@ export const clean = (): boolean => inSet().length === 48 && !inSet().some((n) =
 
 /** Everything on the set, and where its placed instance points: unchanged, the update wrote nothing there. */
 export const state = (placed?: any): string => JSON.stringify([setOf().children.map((m: any) => [faceOf(m, new Set()), ['memberStamp', 'memberAsBuilt', 'memberUpdating', 'memberLeftAt', 'memberUnproven'].map((k) => m.getSharedPluginData('prism3', k))]), setOf().name, setOf().componentPropertyDefinitions, placed?.mainComponent?.name, page.children.length]);
-export const WAITS = "This set won't update as it is. It merges away";
+export const WAITS = "This set won’t update as it is. It merges away";
 export const row = (r: { check: any }, def = 'nav-item'): string => String(r.check?.sets?.find((s: any) => s.def === def)?.rebuilds ?? '');
 /** The set waited: unchanged, and the check and the result both name the variant, and no other. */
 export const waited = (r: { check: any; lines: string[] }, was: string, placed: any, name = SMALL, others = [SMALL, SMALL_CUR].filter((x) => x !== name)): string => [

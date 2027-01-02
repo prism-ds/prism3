@@ -9962,73 +9962,73 @@
   },
   "motion": {
     "motion.duration.instant": {
-      "$description": "motion duration instant — 50ms (tempo: standard)",
+      "$description": "motion duration instant — 50ms (speed: standard)",
       "meaning": "Motion duration role — instant",
       "when_to_use": "A press, or a color or opacity toggle. Under reduced motion, use `motion.duration-reduced.instant`.",
       "resolves_to": "{refds.motion.duration-ms.50}"
     },
     "motion.duration.fast": {
-      "$description": "motion duration fast — 100ms (tempo: standard)",
+      "$description": "motion duration fast — 100ms (speed: standard)",
       "meaning": "Motion duration role — fast",
       "when_to_use": "A hover, a selection, or a tooltip or popover opening. Under reduced motion, use `motion.duration-reduced.fast`.",
       "resolves_to": "{refds.motion.duration-ms.100}"
     },
     "motion.duration.normal": {
-      "$description": "motion duration normal — 200ms (tempo: standard)",
+      "$description": "motion duration normal — 200ms (speed: standard)",
       "meaning": "Motion duration role — normal",
       "when_to_use": "A small move, such as a switch thumb, a tab underline or an accordion panel. Under reduced motion, use `motion.duration-reduced.normal`.",
       "resolves_to": "{refds.motion.duration-ms.200}"
     },
     "motion.duration.moderate": {
-      "$description": "motion duration moderate — 300ms (tempo: standard)",
+      "$description": "motion duration moderate — 300ms (speed: standard)",
       "meaning": "Motion duration role — moderate",
       "when_to_use": "A dialog, sheet or drawer entrance. Under reduced motion, use `motion.duration-reduced.moderate`.",
       "resolves_to": "{refds.motion.duration-ms.300}"
     },
     "motion.duration.slow": {
-      "$description": "motion duration slow — 500ms (tempo: standard)",
+      "$description": "motion duration slow — 500ms (speed: standard)",
       "meaning": "Motion duration role — slow",
       "when_to_use": "A larger reveal, or a change that replaces the whole screen. Under reduced motion, use `motion.duration-reduced.slow`.",
       "resolves_to": "{refds.motion.duration-ms.500}"
     },
     "motion.duration.slower": {
-      "$description": "motion duration slower — 800ms (tempo: standard)",
+      "$description": "motion duration slower — 800ms (speed: standard)",
       "meaning": "Motion duration role — slower",
       "when_to_use": "A whole-screen change that needs longer than `motion.duration.slow`. Under reduced motion, use `motion.duration-reduced.slower`.",
       "resolves_to": "{refds.motion.duration-ms.800}"
     },
     "motion.duration.long": {
-      "$description": "motion duration long — 900ms (tempo: standard)",
+      "$description": "motion duration long — 900ms (speed: standard)",
       "meaning": "Motion duration role — long",
       "when_to_use": "A whole-screen change that needs longer than `motion.duration.slower`. Under reduced motion, use `motion.duration-reduced.long`.",
       "resolves_to": "{refds.motion.duration-ms.900}"
     },
     "motion.duration.longer": {
-      "$description": "motion duration longer — 1100ms (tempo: standard)",
+      "$description": "motion duration longer — 1100ms (speed: standard)",
       "meaning": "Motion duration role — longer",
       "when_to_use": "A whole-screen change that needs longer than `motion.duration.long`. Under reduced motion, use `motion.duration-reduced.longer`.",
       "resolves_to": "{refds.motion.duration-ms.1100}"
     },
     "motion.duration.longest": {
-      "$description": "motion duration longest — 1300ms (tempo: standard)",
+      "$description": "motion duration longest — 1300ms (speed: standard)",
       "meaning": "Motion duration role — longest",
       "when_to_use": "A whole-screen change that needs longer than `motion.duration.longer`. Under reduced motion, use `motion.duration-reduced.longest`.",
       "resolves_to": "{refds.motion.duration-ms.1300}"
     },
     "motion.duration.slowest": {
-      "$description": "motion duration slowest — 1500ms (tempo: standard)",
+      "$description": "motion duration slowest — 1500ms (speed: standard)",
       "meaning": "Motion duration role — slowest",
       "when_to_use": "A whole-screen change that needs longer than `motion.duration.longest`, the longest step. Under reduced motion, use `motion.duration-reduced.slowest`.",
       "resolves_to": "{refds.motion.duration-ms.1500}"
     },
     "motion.duration.spin": {
-      "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every tempo",
+      "$description": "motion duration spin — 800ms per full turn of a spinner, linear, the same at every speed",
       "meaning": "Motion duration role — one full turn of a spinner",
       "when_to_use": "The period of a spinner's rotation, run linear and infinite. Under reduced motion, use `motion.duration-reduced.spin`, a slower turn.",
       "resolves_to": "{refds.motion.duration-ms.800}"
     },
     "motion.duration.sweep": {
-      "$description": "motion duration sweep — 1600ms per pass of an indeterminate progress bar's segment across its track, the same at every tempo",
+      "$description": "motion duration sweep — 1600ms per pass of an indeterminate progress bar's segment across its track, the same at every speed",
       "meaning": "Motion duration role — one pass of an indeterminate progress bar",
       "when_to_use": "The period of the moving segment on an indeterminate progress bar, one pass across the track, repeated. Under reduced motion, use `motion.duration-reduced.sweep`, a slower pass.",
       "resolves_to": "{refds.motion.duration-ms.1600}"
@@ -10106,33 +10106,33 @@
       "resolves_to": "{refds.motion.duration-ms.2600}"
     },
     "motion.delay.show": {
-      "$description": "delay show — 400ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every tempo",
+      "$description": "delay show — 400ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every speed",
       "meaning": "Motion delay — show",
-      "when_to_use": "How long a tooltip or a busy indicator waits before it shows, so a fast result shows nothing. The same at every tempo.",
+      "when_to_use": "How long a tooltip or a busy indicator waits before it shows, so a fast result shows nothing. The same at every speed.",
       "resolves_to": "{refds.motion.duration-ms.400}"
     },
     "motion.delay.min-show": {
-      "$description": "delay min-show — 500ms, the least time a shown busy indicator stays, so it does not flash; the same at every tempo",
+      "$description": "delay min-show — 500ms, the least time a shown busy indicator stays, so it does not flash; the same at every speed",
       "meaning": "Motion delay — min-show",
-      "when_to_use": "The least time a shown busy indicator stays, so it does not flash. The same at every tempo.",
+      "when_to_use": "The least time a shown busy indicator stays, so it does not flash. The same at every speed.",
       "resolves_to": "{refds.motion.duration-ms.500}"
     },
     "motion.delay.hide": {
-      "$description": "delay hide — 300ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every tempo",
+      "$description": "delay hide — 300ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every speed",
       "meaning": "Motion delay — hide",
-      "when_to_use": "How long a tooltip stays after the pointer leaves, so the pointer can move onto it. The same at every tempo.",
+      "when_to_use": "How long a tooltip stays after the pointer leaves, so the pointer can move onto it. The same at every speed.",
       "resolves_to": "{refds.motion.duration-ms.300}"
     },
     "motion.delay.skip": {
-      "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every tempo",
+      "$description": "delay skip — 300ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every speed",
       "meaning": "Motion delay — skip",
-      "when_to_use": "After one tooltip closes, how long the next shows at once, with no delay and no animation. The same at every tempo.",
+      "when_to_use": "After one tooltip closes, how long the next shows at once, with no delay and no animation. The same at every speed.",
       "resolves_to": "{refds.motion.duration-ms.300}"
     },
     "motion.delay.hold": {
-      "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every tempo",
+      "$description": "delay hold — 2000ms a swapped label stays before the first one returns; the same at every speed",
       "meaning": "Motion delay — hold",
-      "when_to_use": "How long a swapped label, such as a confirmation, stays before the first one returns. The same at every tempo.",
+      "when_to_use": "How long a swapped label, such as a confirmation, stays before the first one returns. The same at every speed.",
       "resolves_to": "{refds.motion.duration-ms.2000}"
     },
     "motion.easing-role.default": {
