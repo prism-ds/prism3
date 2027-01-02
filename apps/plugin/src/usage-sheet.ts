@@ -34,7 +34,7 @@ import { anatomyMembers, find, partMarkers, reveal, type MarkedSpecimen, type An
 import { byTail } from './brand-type';
 import { boundable, tailFinder } from './host-lookups';
 import { USAGE_WORDS, words, type UsageExample, type UsagePlan, type UsageRow, type UsageSection, type UsageSheet, type UsageStage, type UsageTable } from './usage-plan';
-import { drawTable, scaleOf, tableMembers, tableOn, tableShows, type TableOn } from './variant-table';
+import { drawTable, scaleOf, tableMembers, tableOn, tableShows, widthsOf, type TableOn } from './variant-table';
 import { RTL_SAMPLES } from './rtl-samples';
 import { partsOf, propertyOf } from './other-variants';
 import { checksSvg, seeThrough, valuesOf } from './see-through';
@@ -136,13 +136,11 @@ const tableOf = (set: Look, t: UsageTable, called?: string): TableOn => {
   const inside = [...t.cols, ...t.rows].filter((a) => a.inside).map((a) => a.prop), part = inside.length ? partWith(set.member({}), inside) : undefined;
   return tableOn(set.base, t, set.member, called, Object.fromEntries(Object.entries(part?.componentProperties ?? {}).map(([k, p]) => [k, String(p.value)])));
 };
-/** How wide the examples of a table are measured, each width once. */
-const widthsOf = (t: TableOn): number[] => [...new Set(tableMembers(t).map(fitWidth))];
 /** A section's tables and its line, as `from` has them. The right-to-left one holds a value where it can, and only the parts to switch on. */
 const sectionOn = (x: UsageSection, from: Look): { tables: UsageTable[]; line: string } => {
   const filled = x.rtl && Object.entries(from.base).find(([k]) => from.all.some((v) => v[k] === 'filled'))?.[0];
   const spread = !x.spread ? null : 'prop' in x.spread ? propertyOf(from, x.spread.prop) : partsOf(from, x.spread.size, filled ? { [filled]: 'filled' } : {}, !!x.rtl);
-  const fit = x.fit && fitTable(from.base, from.all, x.fit, USAGE_WORDS.inOrder, from.text), wide = fit ? widthsOf(tableOf(from, fit)) : [];
+  const fit = x.fit && fitTable(from.base, from.all, x.fit, USAGE_WORDS.inOrder, from.text), wide = fit ? [...new Set(widthsOf(tableOf(from, fit)))] : [];
   const tables = [...(x.table ? [x.table] : []), ...(spread?.tables ?? []), ...(fit ? [fit] : [])], scale = Math.min(1, ...tables.map((t) => scaleOf(tableOf(from, t))));
   return { tables, line: [x.rtl ? x.line : x.id === 'fits' ? USAGE_WORDS.fitsLine(wide) : spread?.line ?? x.line, ...(x.rtl && spread ? [USAGE_WORDS.tinted] : []), ...(x.rtl && fit ? [USAGE_WORDS.fitsRtl] : []), ...(scale < 1 ? [USAGE_WORDS.smaller(Math.round(scale * 100))] : [])].filter(Boolean).join(' ') };
 };
@@ -421,7 +419,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     try { setSays(i, prop, n.words); } catch { miss(`how much text fits in ${plan.def}`); drop(f); return undefined; }
     recordExample(outer, i);
     w.example(i);
-    add(f, await k.text('Caption', W.fitsIn(n.chars, widthsOf(on).length > 1 ? fitWidth(of) : undefined), 'note', 'quiet'));
+    add(f, await k.text('Caption', W.fitsIn(n.chars, new Set(widthsOf(on)).size > 1 ? fitWidth(of, prop) : undefined), 'note', 'quiet'));
     return f as unknown as PNode;
   };
   /** What evens each table's rows, once Figma has laid them out. */
@@ -549,7 +547,6 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       await ctx.pause?.();
     }
   }
-  fits.done();
   const markers = partMarkers(api, misses);
   return { frame: outer as unknown as PNode, misses, grounds, built: got.built, mark: () => { for (const even of evens) even(); return markers.drawMarkers(marked); } };
 };

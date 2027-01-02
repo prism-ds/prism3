@@ -584,7 +584,7 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
     return n;
   };
   const label = (o: Any = {}): Any => box({ type: 'TEXT', componentPropertyReferences: { characters: 'label#1:0' }, fontName: { family: 'Inter', style: 'Regular' }, fontSize: 16, width: 40, ...o });
-  const room = (of: Any): number | undefined => { const x = textFor(of, 'label'); return x && roomFor(of, x); };
+  const both = (of: Any): { room: number; wide: number } => roomFor(of, textFor(of, 'label')!), room = (of: Any): number => both(of).room;
   const row = (o: Any, ...k: Any[]): Any => box({ layoutMode: 'HORIZONTAL', layoutSizingHorizontal: 'HUG', ...o }, ...k);
   is([
     room(row({ paddingLeft: 16, paddingRight: 24 }, label())),
@@ -599,17 +599,17 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
     room(row({ itemSpacing: 10, layoutWrap: 'WRAP' }, label(), box({ width: 200 }))),
     room(row({ paddingLeft: 400 }, label())),
   ], [280, 254, 320, 224, 315, 320, 305, 280, 155, 320, 0], 'fits/the room is the width less padding, gaps, borders and the layers that show beside it, up to its cap');
-  is([320, 560, 200].map((width) => room(row({ layoutSizingHorizontal: 'FIXED', width }, label()))).concat(room(row({ width: 900 }, label()))), [320, 560, 320, 320], 'fits/how wide: a component with a width of its own at that, where it’s over 320, and one that follows its words at 320');
+  is([[{ layoutSizingHorizontal: 'FIXED', width: 560 }, {}], [{ layoutSizingHorizontal: 'FIXED', width: 240 }, {}], [{ width: 900 }, {}], [{ paddingLeft: 16 }, { maxWidth: 224 }], [{ layoutSizingHorizontal: 'FIXED', width: 320, paddingLeft: 16 }, { maxWidth: 224 }]].map(([o, l]) => { const x = both(row(o, label(l))); return [x.wide, x.room]; }), [[560, 560], [240, 240], [320, 320], [240, 224], [320, 224]], 'fits/how wide: a component with a width of its own at that, one that follows its words at 320, or at the widest its text lets it get');
   const hidden = (by?: string): Any => box({ visible: false, ...(by ? { componentPropertyReferences: { visible: by } } : {}) }, label());
   is([textFor(row({}, hidden('help#3:1')), 'label')?.on, textFor(row({}, hidden()), 'label')?.on, textFor(row({}, box({ type: 'INSTANCE' }, label())), 'label')?.on, textFor(row({}, label()), 'value')?.on], [['help'], undefined, undefined, undefined], 'fits/where a text shows: with the part it’s in switched on, and never in a component inside, or under another name');
   is(room(row({ itemSpacing: 8 }, hidden('help'), box({ width: 50, visible: false, componentPropertyReferences: { visible: 'help#3:1' } }), box({ width: 70, visible: false, componentPropertyReferences: { visible: 'icon#4:1' } }))), 262, 'fits/a layer switched on with it takes its room');
   // Then the measuring, in a font where every character is 10 wide.
-  const probe: Any = { get width() { return String(this.characters).length * 10 * (this.fontSize / 16); }, remove() { this.gone = true; } }, many: Any[] = [], fit = fitter(() => { many.push(probe); return probe; }, async (f) => f.family !== 'Missing');
+  let gone = 0;
+  const probe: Any = { get width() { return String(this.characters).length * 10 * (this.fontSize / 16); }, remove() { gone++; } }, many: Any[] = [], fit = fitter(() => { many.push(probe); return probe; }, async (f) => f.family !== 'Missing');
   const at = async (width: number, o: Any = {}): Promise<unknown> => { const of = row({ paddingLeft: 320 - width }, label(o)), x = await fit.fit(of, textFor(of, 'label')!, 'One two three four'); return x && [x.chars, x.words]; };
   is([await at(320), await at(139), await at(130), await at(25), await at(140, { fontSize: 32 }), await at(5), await at(0), await at(300, { fontName: Symbol('mixed') }), await at(300, { fontName: { family: 'Missing', style: 'Regular' } })],
     [[32, 'One two three four'], [13, 'One two three'], [13, 'One two three'], [2, 'On'], [7, 'One two'], undefined, undefined, undefined, undefined], 'fits/how many characters, and as many whole words as go in, or part of one where none does');
-  fit.done();
-  is([many.length, probe.gone, probe.textAutoResize], [1, true, 'WIDTH_AND_HEIGHT'], 'fits/one layer measures them all, and is taken away');
+  is([many.length > 0, many.length === gone, probe.textAutoResize], [true, true, 'WIDTH_AND_HEIGHT'], 'fits/each layer made to measure with is taken away');
 
   // WHICH TEXTS, AND WHAT THE DEFINITION SAYS: typed from the definitions.
   const said = (id: string): unknown => { const s = planUsage(def(id), { modes, names }).sheets.find((x) => x.id === 'variants')?.sections.find((x) => x.id === 'fits'); return s && [(s.fit?.texts ?? []).map((t) => t.name).join(', '), ...s.rows.map((r) => `${r.name}: ${r.text}`)]; };
@@ -653,6 +653,7 @@ const valuesOf = (n: string): Record<string, string> => Object.fromEntries(n.spl
   is([(c.of('How much text fits').rows as Any[]).map((r) => [r[0], r.slice(1).filter(Boolean).length]), c.misses], [[['label', 3], ['help text', 3]], []], 'fits/checkbox-row: its label and its help text, which is off by default');
   const p = await draw('progress');
   is([p.of('How much text fits').heads, (p.of('How much text fits').rows as Any[]).map((r) => r.length), p.misses, p.line.includes('360 wide')], [['medium'], [2], [], true], 'fits/progress: only the size that has a label, at the width it’s built');
+  is((await draw('tooltip')).line, 'About how many characters fit on one line, 240 wide. Measured with the same sample sentence each time.', 'fits/tooltip, whose text stops it at 240');
   const o = await draw('toast');
   is([o.line, o.misses], ['What a longer text does.', []], 'fits/toast, whose text belongs to a part inside: what a longer one does, and nothing measured');
 }

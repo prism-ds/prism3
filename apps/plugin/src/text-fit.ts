@@ -8,8 +8,8 @@
  * show. It's read off the layers, so a brand that changes its padding or its font makes the sheet due without anything being drawn first
  * (`fitShows`).
  *
- * HOW WIDE. A component that follows its words is measured at 320, the width fields are built at. One with a width of its own is measured at
- * that, where it's more: a dialog squeezed to 320 isn't how anybody sees one.
+ * HOW WIDE. A component that follows its words is measured at 320, the width fields are built at, or at the widest it gets: a Tooltip's text stops
+ * it at 240. One with a width of its own is measured at that: a dialog squeezed to 320 isn't how anybody sees one.
  *
  * WHERE A TEXT IS SHOWN: on the variant nearest the default that has it, a field's value on its filled one, and with the part it's in switched
  * on where that is off by default.
@@ -43,14 +43,14 @@ export const textFor = (of: PNode, prop: string): FitText | undefined => {
   return undefined;
 };
 
-/** How wide `of` is measured. */
-export const fitWidth = (of: PNode): number => ((of as unknown as Layer).layoutSizingHorizontal === 'FIXED' ? Math.max(FIT_WIDTH, Math.round(num(of.width))) : FIT_WIDTH);
-/** The room a text has on one line in `of`. */
-export const roomFor = (of: PNode, { t, on }: FitText): number => {
+/** The room a text has on one line in `of`, and how wide `of` is with that line full. */
+export const roomFor = (of: PNode, { t, on }: FitText): { room: number; wide: number } => {
   const path: Layer[] = [];
   for (let n = t as unknown as Layer | null | undefined; n && String(n.id) !== String(of.id); n = n.parent as Layer | null) path.unshift(n);
-  let room = fitWidth(of), at = of as unknown as Layer;
-  const capped = (n: Layer): void => { if (num(n.maxWidth) > 0) room = Math.min(room, num(n.maxWidth)); };
+  const own = (of as unknown as Layer).layoutSizingHorizontal === 'FIXED' && num(of.width) > 0;
+  let room = own ? num(of.width) : FIT_WIDTH, wide = room, at = of as unknown as Layer;
+  // What a maximum width takes off the line, a component that follows its words doesn't get.
+  const capped = (n: Layer): void => { const over = num(n.maxWidth) > 0 ? Math.max(0, room - num(n.maxWidth)) : 0; room -= over; if (!own) wide -= over; };
   for (const next of path) {
     const edges = at as unknown as { strokeLeftWeight?: number; strokeRightWeight?: number };
     capped(at);
@@ -64,7 +64,7 @@ export const roomFor = (of: PNode, { t, on }: FitText): number => {
     at = next;
   }
   capped(at);
-  return Math.max(0, room);
+  return { room: Math.max(0, room), wide: Math.round(wide) };
 };
 
 /** How a text is set, as Figma is told it: none where it's in two fonts. */
@@ -74,29 +74,33 @@ const faceOf = (t: PNode): { fontName: { family: string; style: string }; fontSi
   return fontName && typeof fontName === 'object' && typeof fontSize === 'number' ? { fontName: fontName as { family: string; style: string }, fontSize, ...(plain(letterSpacing) ? { letterSpacing } : {}), ...(plain(textCase) ? { textCase } : {}) } : undefined;
 };
 /** What a text's number comes from, for `of`'s place on the sheet: when this moves, the sheet is due. */
-export const fitShows = (of: PNode, prop: string): string => { const x = textFor(of, prop); return x ? JSON.stringify([fitWidth(of), Math.round(roomFor(of, x)), faceOf(x.t) ?? null]) : ''; };
+export const fitShows = (of: PNode, prop: string): string => { const x = textFor(of, prop); if (!x) return ''; const { room, wide } = roomFor(of, x); return JSON.stringify([wide, Math.round(room), faceOf(x.t) ?? null]); };
+/** How wide `of` is measured for a text. */
+export const fitWidth = (of: PNode, prop: string): number => { const x = textFor(of, prop); return x ? roomFor(of, x).wide : FIT_WIDTH; };
 
 export interface Fits { /** About how many characters go on a line. */ chars: number; /** As much of the sentence as does, in whole words. */ words: string }
-/** Measures a text with one layer of its own, which `done` takes away. `loads`: whether a font is on this computer. */
-export const fitter = (make: () => PartNode, loads: (f: { family: string; style: string }) => Promise<boolean>): { fit(of: PNode, x: FitText, sentence: string): Promise<Fits | undefined>; done(): void } => {
-  let probe: PartNode | undefined;
+/** Measures a text with a layer of its own, made, read and taken away with nothing between, so closing the plugin can't leave it on the page. `loads`: whether a font is on this computer. */
+export const fitter = (make: () => PartNode, loads: (f: { family: string; style: string }) => Promise<boolean>): { fit(of: PNode, x: FitText, sentence: string): Promise<Fits | undefined> } => {
   const widths = new Map<string, number>();
   return {
     async fit(of, x, sentence) {
-      const face = faceOf(x.t), room = roomFor(of, x);
+      const face = faceOf(x.t), { room } = roomFor(of, x);
       if (!face || !await loads(face.fontName)) return undefined;
+      // Nothing from here on waits.
+      let probe: PartNode | undefined;
       const wide = (words: string): number => {
         const key = JSON.stringify([face, words]);
         if (!widths.has(key)) { probe ??= make(); Object.assign(probe, face, { textAutoResize: 'WIDTH_AND_HEIGHT', characters: words }); widths.set(key, num(probe.width)); }
         return widths.get(key)!;
       };
-      const whole = wide(sentence), chars = whole > 0 ? Math.floor((room * sentence.length) / whole) : 0;
-      if (chars < 1) return undefined;
-      let words = sentence;
-      while (wide(words) > room && words.includes(' ')) words = words.slice(0, words.lastIndexOf(' '));
-      return { chars, words: wide(words) > room ? sentence.slice(0, chars) : words };
+      try {
+        const whole = wide(sentence), chars = whole > 0 ? Math.floor((room * sentence.length) / whole) : 0;
+        if (chars < 1) return undefined;
+        let words = sentence;
+        while (wide(words) > room && words.includes(' ')) words = words.slice(0, words.lastIndexOf(' '));
+        return { chars, words: wide(words) > room ? sentence.slice(0, chars) : words };
+      } finally { (probe as unknown as PNode | undefined)?.remove?.(); }
     },
-    done() { (probe as unknown as PNode | undefined)?.remove?.(); probe = undefined; },
   };
 };
 

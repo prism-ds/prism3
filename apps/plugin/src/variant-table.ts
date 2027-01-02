@@ -75,11 +75,13 @@ export const arrange = (t: Pick<TableOn, 'cols' | 'rows'>, widest: number, width
 };
 /** Each variant a table shows. */
 export const tableMembers = (t: TableOn): PNode[] => places([...t.cols, ...t.rows]).flatMap((p) => t.at(p) ?? []);
+/** How wide each example of a table that says how much text fits is measured, in the order of `tableMembers`. */
+export const widthsOf = (t: TableOn): number[] => places([...t.cols, ...t.rows]).flatMap((p) => { const m = t.at(p), prop = t.cases(p).find((c) => c.says)?.says; return m && prop ? fitWidth(m, prop) : []; });
 /** How much smaller a table's examples are drawn: 1, unless one is taller than `TALLEST`. */
 export const scaleOf = (t: TableOn): number => { const tall = Math.max(0, ...tableMembers(t).map((m) => Number(m.height ?? 0))); return tall > TALLEST && !t.fit ? TALLEST / tall : 1; };
 const sizeOf = (t: TableOn): { widest: number; tallest: number; scale: number } => {
-  const all = tableMembers(t), scale = scaleOf(t);
-  return { scale, widest: scale * Math.max(0, ...all.map((m) => (t.fit ? fitWidth(m) : Number(m.width ?? 0)))), tallest: Math.ceil(scale * Math.max(0, ...all.map((m) => Number(m.height ?? 0)))) };
+  const all = tableMembers(t), at = t.fit ? widthsOf(t) : [], scale = scaleOf(t);
+  return { scale, widest: scale * Math.max(0, ...all.map((m, i) => at[i] ?? Number(m.width ?? 0))), tallest: Math.ceil(scale * Math.max(0, ...all.map((m) => Number(m.height ?? 0)))) };
 };
 /** A name as the component has it. One that is on or off says what is: `message: on`. `group`: it's around others, so it says which property it is. */
 const nameOf = (t: TableOn, a: UsageAxis, v: string, group: boolean): string => {

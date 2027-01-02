@@ -636,6 +636,17 @@ const copies = (f: F): number => earlierIn(f.page.children.filter(isEarlierDocs)
       arrive: () => { const t = turnedInDocs(host, page, 'rtl/text-field', brand); Object.assign(t._own, { x: -2000, y: 200, width: 900, height: 400 }); return t; }, follow: () => followTurned(api, 'rtl/text-field', opts),
       variants: () => sheets().children.find((n: Any) => n.name === 'Variants'), kept: () => page.findAll((n: Any) => readPanelTag(n)?.state === 'kept') };
   };
+  {
+    // Closing the plugin leaves the page as it is at that wait, so at none of them is there a loose text that was made to measure with (step 4).
+    const left: string[] = [], waits: number[] = [], start = (t: unknown): boolean => String(t).startsWith('Sample') || String(t).startsWith('نص تجريبي');
+    for (const f of [await file('checkbox-row'), await (async () => { const x = await field(); x.arrive(); return x; })()]) {
+      let n = 0;
+      f.host.wait = (call) => { n++; for (const t of f.page.children) if (t.type === 'TEXT' && start(t.characters)) left.push(`wait ${n}, ${call}: ${t.characters}`); };
+      await f.draw(); f.host.wait = null; waits.push(n);
+      if (!f.sheets().findAll((t: Any) => t.type === 'TEXT' && start(t.characters)).length) left.push('no sentence drawn');
+    }
+    is([waits.every((n) => n > 50), left], [true, []], `fits/closed at any of ${waits.join(' and ')} waits, the plugin leaves no text it measured with on the page`);
+  }
   const sec = (f: { variants(): Any }): Any => f.variants().findAll((n: Any) => n.name === 'Right to left' && n.type === 'FRAME')[0], words = (n: Any): Any[] => n.findAll((t: Any) => t.type === 'TEXT'), own = (f: F, t: Any, to: string): void => { f.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = to; };
   {
     const f = await field(); await f.draw();
