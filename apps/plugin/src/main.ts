@@ -4082,7 +4082,9 @@ const newerRefusal = (cmd: WriteCmd, agent: boolean): (MainToUi & { type: 'refus
 /** #4158: close the undo step the plugin's earlier actions are in. A host without it (a Node shim) has nothing to close. */
 const commitUndo = (): void => { try { (figma as { commitUndo?: () => void }).commitUndo?.(); } catch { /* no undo history to close */ } };
 /** #6717: and the step a write leaves, so a person's next edit is its own (`undo-step.ts`). */
-const undo = createUndoStep<RunPress>(commitUndo, () => guard.busy());
+/** #7256: whether this window's panel answers `step-ask`, as its `ui-ready` said. */
+let panelAnswers = false;
+const undo = createUndoStep<RunPress>(commitUndo, () => guard.busy(), (n) => { if (panelAnswers) postToUi({ type: 'step-ask', n }); return panelAnswers; });
 onVersion.press = () => undo.kept(); // #6801: one press, one version
 const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<void>, confirm?: (...a: A) => boolean) =>
   (...a: A): Promise<void> => {
@@ -4648,7 +4650,11 @@ figma.on('close', () => { brandWatch.close(); try { agentLink.setOn(false); } ca
 
 onUiMessage((msg: UiToMain) => {
   switch (msg.type) {
+    case 'step-answer':
+      undo.answered(msg.n);
+      return;
     case 'ui-ready':
+      panelAnswers = msg.answers === true;
       // UI's listener is attached — rehydrate the knobs, then run the boot read-back (seed summary).
       restoreToUi();
       brandWatch.open();

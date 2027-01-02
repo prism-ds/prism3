@@ -107,7 +107,7 @@ export const nextCheck = async (r: Row): Promise<{ due: string[]; fresh: string 
 
 /** The file without what is only ever Prism3's note of a run: its History, which a preview and a refusal add to, in a step whose place depends on timing, and a newer
  *  release's stamp, which is that release's write. */
-const bare = (file: string): string => JSON.stringify((JSON.parse(file) as unknown[]).map((part) => (Array.isArray(part)
+export const bare = (file: string): string => JSON.stringify((JSON.parse(file) as unknown[]).map((part) => (Array.isArray(part)
   ? part.filter((x) => !(Array.isArray(x) && (x[0] === 'prism3:run-history' || x[0] === 'prism3:prism3:builtBy'))) : part)));
 
 /* ── a row ─────────────────────────────────────────────────────────────────────────────────────────────────────── */

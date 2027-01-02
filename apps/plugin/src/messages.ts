@@ -47,7 +47,11 @@ export type PanelSet = { set: string; name: string; n: number };
 export type UiToMain =
   /** UI booted and its message listener is attached — main can now safely postMessage (and it's
    *  the cue for the boot read-back). Posted by the figma commit adapter, not the shared UI body. */
-  | { type: 'ui-ready' }
+  | { type: 'ui-ready';
+    /** #7256: the panel answers `step-ask`. */
+    answers?: true }
+  /** #7256: the answer to `step-ask` `n`, posted as it arrives, so after everything the panel sent before it. */
+  | { type: 'step-answer'; n: number }
   /** Materialise this brand into `figma.variables` (#108). Carries the live `BrandInput` from the
    *  shared UI's knobs; the main thread rebuilds the plan + runs the executor. */
   | { type: 'apply-theme'; input: BrandInput;
@@ -617,6 +621,9 @@ export type SetResult = { readonly def: string; readonly did: 'updated' | 'curre
 
 /** Messages the main thread sends TO the UI iframe. */
 export type MainToUi =
+  /** #7256: the plugin is about to close a write's undo step, and asks the panel to answer `step-answer` first, so what the
+   *  panel still had to send (the run's History row) is inside the step (`undo-step.ts`). Read by the UI entry. */
+  | { type: 'step-ask'; n: number }
   /** #4365 PR 3: what was read of the selected component, for the panel to plan its sheet from. `brand` is absent
    *  where the file's own can't be read, and null where it holds none. `written`: the sections somebody has written in on this page's
    *  sheets of it. `leaveOut`: the file leaves the ones nobody has written off (Q4365.4 A). `turned`: its right-to-left set in

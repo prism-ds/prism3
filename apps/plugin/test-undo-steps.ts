@@ -30,6 +30,8 @@
  *   · the step closed as `guarded` ends, with no wait (`CLOSE_MS` 0) → `history: the second takes back the whole run …`;
  *   · a run's start no longer canceling the wait → `back to back: … still one step`;
  *   · `undo.wrote()` dropped from a record's write → that record's arm;
+ *   · `due` closing without asking (#7256) → `#7256 asks`, and in `test-write-flows-panel.ts` the `a slow panel` rows;
+ *   · `answered` taking any number → `#7256 stale`;
  *   · `undo.end()` dropped where a build lets go of the file → `build: … while Figma settles`;
  *   · the quiet re-record left after the settle probe → `build: … the re-record with it`.
  */
@@ -43,7 +45,7 @@ import { envelope, sendSnippet } from './agent-snippets';
 import { materializeForBrand } from './src/brand-def';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
-import { createUndoStep } from './src/undo-step';
+import { CLOSE_MS, createUndoStep, QUIET_MS } from './src/undo-step';
 import { MAILBOX } from './src/agent-protocol';
 
 let failed = 0, executed = 0;
@@ -253,6 +255,30 @@ log('\nApply Theme');
   ok(commits === 2, `#6717 late end: a build's end inside the next run commits nothing, so that run stays one step (${commits} commits)`);
   held = false; step.end(); await wait(CLOSED);
   ok(commits === 3, `#6717 late end: and that run's own end closes for both (${commits} commits)`);
+}
+
+{
+  // #7256: with a panel that answers, `CLOSE_MS` ends in a question, and the answer closes the step.
+  let commits = 0, held = false;
+  const out: number[] = [];
+  const step = createUndoStep(() => { commits++; }, () => held, (n) => { out.push(n); return true; });
+  /** One panel write, and the wait for its question. `start` commits what came before it, so the count starts after. */
+  const write = async (): Promise<number> => { step.start(true); step.end(); commits = 0; await wait(CLOSED); return out.at(-1)!; };
+  const first = await write();
+  ok(out.length === 1 && commits === 0, `#7256 asks: a write's step waits for the panel's answer (${out.length} asked, ${commits} commits)`);
+  step.wrote();
+  step.answered(first);
+  ok(commits === 0, `#7256 stale: an answer from before the last write closes nothing (${commits} commits)`);
+  await wait(CLOSED);
+  step.answered(out.at(-1)!);
+  ok(out.length === 2 && commits === 1, `#7256 answered: the write after it asks again, and its answer closes the step (${commits} commits)`);
+  const second = await write();
+  held = true; step.answered(second);
+  ok(commits === 0, `#7256 held: an answer that comes while a run holds the file commits nothing (${commits} commits)`);
+  held = false;
+  await write();
+  await wait(QUIET_MS + CLOSE_MS);
+  ok(commits === 1, `#7256 silent: a panel that never answers isn't waited for past \`QUIET_MS\` (${commits} commits)`);
 }
 
 log('\nWrites outside a run');

@@ -6,7 +6,7 @@
  *
  * INDEPENDENCE (docs/34): each row's words and due sets are typed here. The four checks are `flow-table.ts`'s.
  */
-import { closeWorld, finish, go, openUpdates, openWorld, runFlow, settled, shared, type Flow, type Press, type Row } from './flow-table';
+import { bare, closeWorld, finish, go, ok, openUpdates, openWorld, row, runFlow, settled, shared, type Flow, type Press, type Row } from './flow-table';
 import { dim, FOUR, QUIET } from './flow-files';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -52,7 +52,8 @@ const specs: Press = {
   // #7131: Draw specs now asks first, and the dialog's own button starts the run.
   press: async (r) => { await r.panel.locator('[data-p3="docs-pick-draw"]').click(); await r.panel.locator('[data-p3="draw-go"]').click(); },
   at: (r) => r.holdAfter((m) => m.type === 'version-saved'),
-  wait: async (r) => { await r.until((m) => /-result$/.test(m.type)); await r.page.waitForTimeout(900); },
+  // The run is over once the plugin has its History row (`settled`), which a slow machine makes late.
+  wait: async (r) => { await r.until((m) => /-result$/.test(m.type)); await settled(r); },
 };
 const sheet: Flow = {
   name: 'Docs › Draw specs',
@@ -76,7 +77,7 @@ const sheet: Flow = {
 const remove: Press = {
   press: async (r) => { await r.panel.locator('[data-p3="clean-prune-confirm"]').click(); },
   at: (r) => r.holdAfter((m) => m.type === 'version-saved'),
-  wait: async (r) => { await r.until((m) => m.type === 'prune-result' && (m as any).preview !== true); await r.page.waitForTimeout(900); },
+  wait: async (r) => { await r.until((m) => m.type === 'prune-result' && (m as any).preview !== true); await settled(r); },
 };
 let pressable = true;
 const cleanReady = async (r: Row, tick: boolean): Promise<void> => {
@@ -103,5 +104,24 @@ const cleaning: Flow = {
 
 await openWorld();
 for (const f of [adding, drawing, sheet, cleaning]) await runFlow(f);
+
+/* ── a slow panel (#7256) ──────────────────────────────────────────────────────────────────────────────────────── */
+// The History row is the panel's to send, and here it arrives well after `CLOSE_MS`. The two flows outside `update-run`.
+if (!process.argv[2]) for (const [flow, press] of [[sheet, specs], [cleaning, remove]] as const) {
+  const name = `${flow.name} › a slow panel`;
+  console.log(`\n${name}`);
+  const r = await row(flow.before);
+  try {
+    r.undo.edit(() => { flow.edit(r); });
+    await flow.ready(r);
+    const before = r.read();
+    r.lag(1500);
+    await press.press(r);
+    await press.wait(r);
+    ok(bare(r.read()) !== bare(before), `premise: ${name}: the run wrote to the file`);
+    ok(bare(r.undo.after(1)) === bare(before), `${name} · #7256: one undo takes back the whole run, its History row with it`);
+    ok(r.asked.some((m) => m.type === 'step-answer'), `${name} · #7256: the panel answered the plugin before the step closed`);
+  } catch (e) { ok(false, `${name}: ${String(e).slice(0, 300)}`); } finally { await r.done(); }
+}
 await closeWorld();
 finish();

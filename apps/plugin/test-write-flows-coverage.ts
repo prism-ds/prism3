@@ -23,6 +23,7 @@ const PANEL: Record<string, string> = {
   'style-guide': ROWS('panel'), 'agent-command': ROWS('agent'),
   'update-run': 'part of every Update file row: where its undo step starts and ends', 'update-stop': 'the Stop of the Update file rows',
   'add-queue': 'part of adding a set: the queue, kept in the file', 'history-keep': 'part of every row: the run’s History record',
+  'step-answer': 'part of every row that writes: the panel’s answer before the write’s undo step closes (#7256)',
   'doc-settings-save': 'part of Docs’ Update file: what is chosen, kept in the file',
   'ui-ready': READS, 'set-preview-lists': READS, 'set-theme-pref': READS, 'file-sets-request': READS, 'due-request': READS, 'docs-state-request': READS,
   'show-set': READS, 'activity-note': READS, 'activity-running': READS, 'run-ended': READS, 'hand-edits-request': READS, 'update-check-request': READS,
