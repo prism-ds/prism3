@@ -76,8 +76,13 @@ export const startStripRun = (now: number): StripRun => ({ startedAt: now, heard
 /** The run after a reading from it. An update's `work` reading names the set it starts, so the set before it is done. */
 export const withReading = (r: StripRun, m: RunReading, now: number): StripRun => (m.phase === 'draw' ? { ...r, heardAt: now, drawing: m, throttled: !!r.throttled || !!m.throttled } : {
   ...r, heardAt: now, reading: m, throttled: !!r.throttled || !!m.throttled,
-  seen: m.run === 'update' && m.phase === 'work' && m.item && !r.seen.includes(m.item) ? [...r.seen, m.item] : r.seen,
+  seen: m.run === 'update' && m.phase === 'work' && m.item && !r.seen.includes(m.item) ? [...r.seen, m.item] : leftAnnounced(r, m) ? r.seen.slice(0, -1) : r.seen,
 });
+
+/** #7242: a Stop that reaches the host once it has announced a set leaves that set unwritten, and its `finish` counts the
+ *  same sets done as the announcement did. So that set, the last one seen, was never written. */
+const leftAnnounced = (r: StripRun, m: RunReading): boolean =>
+  m.run === 'update' && m.phase === 'finish' && r.reading?.run === 'update' && r.reading.phase === 'work' && r.reading.done === m.done && r.reading.item === r.seen[r.seen.length - 1];
 
 /** #4476: the Build set and Style guides progress line, with the throttling note after it once the host reads the run as
  *  throttled (`STRIP_COPY.throttled`, the one copy of the words). */
