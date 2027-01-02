@@ -6,6 +6,6 @@
 
 **The same road on other variants.** The step relinked a cut link on a variant that was up to date with the edit accepted, and on a variant somebody made themselves. Both stay now.
 
-**Found beside it.** When an update moved the icon a set starts with, Figma switched it on every variant, and the check lists no edit on a turned-off size. So an icon somebody swapped there was lost. It now holds the set's default, as one on any other variant does (#6953).
+**Found beside it.** When an update moved the icon a set starts with, Figma switched it on every variant, and the check lists no edit on a turned-off size. So an icon somebody swapped there was lost. It now holds the set's default, as one on any other variant does (#6953). It doesn't where the variant shows the set's own icon, which Prism3 switched in itself, nor under **Use Prism3's** (found in review: the record of a size that is never written goes stale, so a faded layer there could hold an old icon for good).
 
 **What it follows.** The rule is #7171's: a link stays as somebody left it, and a property Prism3 puts back is linked only where that takes nothing of theirs.

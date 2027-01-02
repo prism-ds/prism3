@@ -1290,7 +1290,13 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
         // that: a retired one is never written, so no choice would ever let the default go.
         // #7225: the check lists no edit on a turned-off size, so each icon its record says somebody swapped counts.
         const left = ours.has(c) ? undefined : unknown.has(toCoord(String(c.name ?? ''))) || (offIds.has(idOf(c)) && readBaseline(c)) ? { has: () => true, size: 1 } : new Set(p.handEdits.filter((h) => h.member === toCoord(String(c.name ?? ''))).map((h) => h.path.replace(/#\d+$/, '')).concat(readBaseline(c)?.accepted ?? []));
-        if (left?.size) { for (const k of ownSwaps(c, await snapshotMember(c), left)) chosen.add(k); await tick?.(); }
+        if (!left?.size) continue;
+        const snap = await snapshotMember(c), off = offIds.has(idOf(c));
+        // A turned-off size is never written, so its record can name an icon from before Prism3's last switch: one that is still the default is Prism3's. And
+        // the check offers no choice for it, so the run's own lets the default go.
+        const shown = new Map([...nodesByPath(snap).values()].map((n) => [(n.componentPropertyReferences as Record<string, string> | null | undefined)?.mainComponent, idOf(n.main)] as const));
+        for (const k of ownSwaps(c, snap, left)) if (!off || (opts.handEdits !== 'overwrite' && shown.get(k) !== live.componentPropertyDefinitions?.[k]?.defaultValue)) chosen.add(k);
+        await tick?.();
       }
       for (const k of chosen) pickedStart.add(k);
       // #7061: a default that is a library's icon stays, as the icon it puts on each variant does, and so does one on any variant.
