@@ -6,7 +6,7 @@
  *
  * LAYOUT: built to the closest existing pattern, Update file's dialog (`update-file.ts`) and its Kept edits group — a
  * modal over a scrim, a row per item with its name and a select, and the select that covers every row in the foot
- * beside Cancel and the primary action. The layout and every string are DRAFT (#1909: the owner's call).
+ * beside Cancel and the primary action.
  *
  * DIALOG: modal (`aria-modal`); focus goes into it as it opens and back where it was as it closes (#6324); Escape and a
  * click on the scrim cancel; Tab stays inside (`trapTab`). A repaint keeps focus on the same control (`data-key`).

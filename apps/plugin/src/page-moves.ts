@@ -184,7 +184,7 @@ export const removeEmptyFormerPages = (children: readonly PageLike[], current: u
 
 const pageNames = (pages: readonly string[]): string => pages.map((p) => p.slice(NEST_PREFIX.length)).join(', ');
 
-/** DRAFT (#5392): Clean up's sentence for the former pages, before and after the removal, and for one kept because it
+/** #5392: Clean up's sentence for the former pages, before and after the removal, and for one kept because it
  *  was open. Empty when there are none. */
 export const formerPagesPruneText = (pages: readonly string[], applied: boolean): string =>
   !pages.length ? '' : applied

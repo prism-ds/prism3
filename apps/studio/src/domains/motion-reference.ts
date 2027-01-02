@@ -17,12 +17,12 @@ const COPY = {
   durations: {
     title: 'Durations',
     desc: 'Each duration at this speed, and its reduced-motion value.',
-    head: ['Step', 'Duration', 'Reduced motion'],                     // DRAFT
-    eliminated: 'none',                                               // DRAFT
-    stagger: 'Between items that animate one after another.',         // DRAFT
+    head: ['Step', 'Duration', 'Reduced motion'],
+    eliminated: 'none',
+    stagger: 'Between items that animate one after another.',
     spinTitle: 'spin',                                                // the token's own name
     spinNote: 'A loop, not a step: the same at every speed.',
-    perTurn: (ms: number) => `${ms}ms per turn`,                       // DRAFT
+    perTurn: (ms: number) => `${ms}ms per turn`,
     // #4693: approved by the owner (2026-12-05, decision A) as written.
     reducedTurn: (ms: number) => `reduced ${ms}ms`,
     // #2790: approved by the owner (2026-12-04, decision A) as written.

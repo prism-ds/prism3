@@ -22,7 +22,7 @@
  * Pure: `main.ts` decides when to `sync`; this holds whether the listener is on.
  */
 
-/** DRAFT copy (#3982): the confirm's two download buttons. Pending the owner; see the PR. */
+/** #3982: the confirm's two download buttons. Pending the owner; see the PR. */
 export const SAVE_FIRST = {
   brief: 'Download design.md',
   tokens: 'Download tokens',

@@ -10,7 +10,6 @@
  * The rows come from the refusal itself (`HostSession.collisions`, which the main thread's `conflictKey` keyed), and the
  * choices go back by those keys alone, so a choice can only answer a collision the host named.
  *
- * Every string is a DRAFT placeholder (#1909: the layout and copy are the owner's call), in `COLLISION_COPY`.
  */
 import type { CollisionChoices, CollisionView } from '../write-adapter';
 import { must } from '../must';
@@ -41,7 +40,7 @@ export const choicesToPost = (rows: readonly CollisionView[], picks: Picks): Col
  *  So a Rename onto a name someone else holds asks only for the new name, and the apply can finish. */
 export const withEarlier = (earlier: CollisionChoices | null, choices: CollisionChoices): CollisionChoices => ({ ...(earlier ?? {}), ...choices });
 
-/** DRAFT copy (#1909), the owner's call, listed in the PR body. */
+/** (#1909), the owner's call, listed in the PR body. */
 export const COLLISION_COPY = {
   title: 'Already in this file',
   intro: (n: number): string => `${n} item${n === 1 ? '' : 's'} Prism3 writes ${n === 1 ? 'is' : 'are'} already in this file, made by someone else. Nothing was written. Choose what happens to each, then run Update file again.`,

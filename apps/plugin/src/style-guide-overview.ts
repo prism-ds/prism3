@@ -10,7 +10,7 @@
  * IT IS A TABLE LIKE ANY OTHER to a run: chosen or left out, stopped, redrawn and kept by the same code (`style-guide.ts`,
  * `style-guide-sheet.ts`). Only its shapes and its width are its own.
  *
- * The words here are DRAFT.
+ * DRAFT: the "Type", "Space" and "Depth" section lines, which an executor-revision follow-up rewords.
  */
 import type { SgCatalog, SgRow, SgTable, SgVariable } from './style-guide';
 

@@ -212,7 +212,7 @@ export const renderMarkdown = (def: ComponentDef): string => {
         break;
       case 'usage':
         para(s.usage);
-        // #3986: generated from the parts' `mirror` fields. DRAFT wording.
+        // #3986: generated from the parts' `mirror` fields. 
         if (s.rtl) out.push(`**In RTL.** ${s.rtl}`, '');
         if (s.do.length) { out.push('### Do', ''); bullets(s.do); }
         if (s.dont.length) { out.push("### Don't", ''); bullets(s.dont); }

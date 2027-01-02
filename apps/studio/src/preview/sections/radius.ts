@@ -29,7 +29,7 @@ export const USED_BY_NONE = 'No component uses this yet.';
  *  size it is (the engine marks the two pill sizes on the ladder), never by its px, so wireframe's 0px pills still
  *  read "Pill". */
 export const PILL_LABEL = 'Pill';
-/** The sub-heading over the four shapes. DRAFT. */
+/** The sub-heading over the four shapes. */
 export const SHAPES_TITLE = 'Control shape';
 
 export type RadiusRow = { name: string; px: number; pill: boolean };

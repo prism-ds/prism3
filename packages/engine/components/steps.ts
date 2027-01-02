@@ -16,7 +16,7 @@
  *     replaced it with the vertical list on 2026-12-23 (#6036, #5976), because one line lost the links back and the
  *     error on a failed step. No viewport axis (#3383 Q3 A).
  *   - 7 — the connector is a line.
- *   - 8 — the hidden status words are DRAFT (on StepItem).
+ *   - 8 — the hidden status words are on StepItem.
  *
  * THE ITEMS SLOT (owner decision Q307 A): a native Figma slot holding StepItem instances, three by default (one
  * complete, one current, one not started), at least two, preferred StepItem only. Its direction follows the member

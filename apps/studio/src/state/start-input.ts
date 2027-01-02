@@ -76,7 +76,7 @@ export const guardText = (brand: string, choice: string, n: number, saved = fals
   discard: n === 0 ? 'Replace brand' : n === 1 ? 'Discard 1 edit' : `Discard ${n} edits`,
 });
 
-/** #6160 (owner, 2026-12-24: A), DRAFT: the question when the file's saved brand can't be read. It was never on screen, so
+/** #6160 (owner, 2026-12-24: A): the question when the file's saved brand can't be read. It was never on screen, so
  *  Undo load can't bring it back, and only the next Update file writes over it. */
 export const unreadGuardText = (choice: string): GuardText => ({
   title: `Replace this file’s saved brand with ${choice}?`,
@@ -164,7 +164,7 @@ export const errorLine = (text: string, message: string, internal: boolean): num
   return null;
 };
 
-/** #4193 D: the next step after a design.md that loaded but could not be used (DRAFT, for the owner). A refusal the
+/** #4193 D: the next step after a design.md that loaded but could not be used (for the owner). A refusal the
  *  studio rewords already ends on its own fix (the contrast floor's, Q76 A), so this follows the raw message only. */
 export const IMPORT_NEXT_STEP = 'Fix it in the design.md, then import it again.';
 
@@ -175,7 +175,7 @@ const parserLine = (e: unknown): { line: number; unlocated: string } | null => {
   return typeof x?.frontmatterLine === 'number' && typeof x.unlocated === 'string' ? { line: x.frontmatterLine, unlocated: x.unlocated } : null;
 };
 
-/** #5484 step 6, DRAFT: why a design.md was refused, in plain words, by what the refusal says. The common ones only, as a refused
+/** #5484 step 6: why a design.md was refused, in plain words, by what the refusal says. The common ones only, as a refused
  *  change's are (`plainReason`): any other is in Details alone. */
 const PLAIN_IMPORT: readonly (readonly [RegExp, string])[] = [
   [/has no setting by this name/, 'It has a setting that Prism3 doesn’t know.'],
@@ -209,7 +209,7 @@ const refusal = (text: string, e: unknown, lead: string, input?: BrandInput): { 
  *  BrandInput, `parseDesignMd`) or STANDARD (a flat `colors:` hex map, `parseStandardDesignMd` +
  *  `standardToBrandInput`). A top-level flat `colors:` map is the standard dialect; engine-native briefs never have
  *  one. */
-/** Text that isn't a design.md at all: it opens with no fence, whichever parser says so. Any other parser refusal is about one line of it. DRAFT. */
+/** Text that isn't a design.md at all: it opens with no fence, whichever parser says so. Any other parser refusal is about one line of it. */
 const NOT_A_DESIGN_MD = 'This isn’t a design.md. It should start with a line of three dashes.';
 const CANT_READ = 'This design.md couldn’t be read.';
 const CANT_LOAD = 'This design.md couldn’t be loaded.';

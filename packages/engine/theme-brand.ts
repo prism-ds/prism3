@@ -70,7 +70,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // #3875: the id names every file the CLI writes (`<id>.tokens.json` and the rest, `emit-dtcg.ts`), so a separator in
   // it wrote outside --out ('../escaped') or failed mid-write ('a/b'), and an empty id wrote hidden dotfiles. Refused
   // here, the choke point every entry path passes through. Only what makes an id unsafe as a file name is refused:
-  // a full slug rule could refuse ids hosts already store, and is held for the owner on #3875. DRAFT wording.
+  // a full slug rule could refuse ids hosts already store, and is held for the owner on #3875. 
   const id: unknown = input.id;
   if (typeof id !== 'string' || id.trim() === '' || /[/\\\0]/.test(id) || id === '.' || id === '..')
     throw new Error(`id: ${JSON.stringify(id)} can't name the brand's files. Use a name with no slash or backslash, such as 'aurora'.`);
@@ -167,7 +167,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   }
   const modesAll: ModeName[] = customNames.length ? [...modes, ...customNames] : modes;
   if (customModes.length) notes.push(`custom modes: ${customModes.map((cm) => `${cm.name} (started from ${cm.base})`).join(', ')} — each keeps the copy of that mode's settings taken when it was made, and later changes to that mode do not reach it.`);
-  // DRAFT wording, both. A brand named apart from its mode, and a dark one in a file with Dark off, are said, never silent.
+  // both. A brand named apart from its mode, and a dark one in a file with Dark off, are said, never silent.
   const renamed = customModes.filter((cm, i) => authoredModes[i]?.brand === undefined && cm.brand !== cm.name);
   if (renamed.length) notes.push(`custom modes: ${renamed.map((cm) => `${cm.name} is the brand ${cm.brand}`).join(', ')} — another brand in the file has the mode's own name, or it isn't lowercase words joined by single hyphens.`);
   const hidden = customModes.filter((cm, i) => authoredModes[i]?.brand === undefined && !modes.includes(cm.base));
@@ -419,7 +419,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   notes.push(`primary: the brand color is pinned at step ${anchorStep} (${input.primary.c < ACHROMATIC_C ? 'no hue' : `hue ${n2(input.primary.h)}`}) — the ramp is built around it.`);
 
   // M-03, #6106 (Q6106.1 A): a pinned anchor too strong for sRGB is toned down at its own lightness and hue (`fitSrgb`),
-  // and the note says from what to what. DRAFT wording.
+  // and the note says from what to what. 
   const gamutNote = (name: string, o: OKLCH) => {
     const fit = fitSrgb(o);
     if (fit.c !== o.c) notes.push(`anchor '${name}' (oklch ${n4(o.l)} ${n4(o.c)} ${n2(o.h)}) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from ${n4(o.c)} to ${fit.c}, and its lightness and hue are kept. It ships as ${hex(oklchToRgb(fit))}.`);
@@ -439,7 +439,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const neutral = neutralRamp(input.neutral, input.primary);
   const shadowTintDefault = neutral.tintHue;
   // #5534: extra pinned colors beside a palette's base. The engine snaps each by CIE L* and refuses one it cannot
-  // place (`PinRefusalError`, its DRAFT messages, each led by the palette name passed here). Absent, nothing changes.
+  // place (`PinRefusalError`, its messages, each led by the palette name passed here). Absent, nothing changes.
   const pinsOf = (palette: string, pins?: OKLCH[]): { palette?: string; pins?: OKLCH[] } => pins?.length ? { palette, pins } : {};
   if (nAnchor) notes.push(`neutral: pinned to the brand's gray (lightness ${n4(nAnchor.l)}) at step ${autoPlaceStep(nAnchor.l)} — the ramp is built from that gray, not from a hue and chroma.`);
   else if (input.neutral.auto) notes.push(primaryHueless
@@ -499,7 +499,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // ---- action role (decoupled from brand) ----
   // #4207 (owner decision A, 2026-11-19): `actionPalette` and `roleColors.action` are schema aliases, so two that
   // name DIFFERENT palettes are refused, naming both. Before, `roleColors.action` won silently, and the action note
-  // below described a lever the brand never authored. Equal values are the same instruction twice, and pass. DRAFT.
+  // below described a lever the brand never authored. Equal values are the same instruction twice, and pass. 
   if (input.actionPalette !== undefined && input.roleColors?.action !== undefined && input.actionPalette !== input.roleColors.action)
     throw new Error(`actionPalette is '${input.actionPalette}' and roleColors.action is '${input.roleColors.action}'; both set the action palette, so set one of them, or give both the same palette.`);
   const actionPalette = input.actionPalette ?? 'primary';
@@ -803,7 +803,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const gapNotes = gridGapNotes(layout, buildDims(baseUnit, spaceBase, density, rScale, baseMd, [], radioDot));
   notes.push(`layout: ${layout.breakpoints.length} breakpoints (${layout.breakpoints.map((b) => `${b.name} ${n2(b.px)}`).join(', ')}); ${layout.baseColumns}-column grid (${layout.grid.map((g) => g.columns).join('/')} by breakpoint); gutters ${layout.grid.map((g) => g.gutterPx).join('/')}px and margins ${layout.grid.map((g) => g.marginPx).join('/')}px, ${gapNotes.length ? 'from the spacing scale except as noted below' : 'from the spacing scale'}; containers max ${n2(layout.containerMax)}px, narrow ${n2(layout.containerNarrow)}px.`);
   notes.push(...gapNotes);
-  // #4542: an override for a breakpoint this brand doesn't have moves nothing, so the log says so. DRAFT wording.
+  // #4542: an override for a breakpoint this brand doesn't have moves nothing, so the log says so. 
   for (const field of ['columnOverrides', 'gutterOverrides', 'marginOverrides'] as const)
     for (const k of Object.keys(input.layout?.[field] ?? {})) if (!layout.breakpoints.some((b) => b.name === k))
       notes.push(`layout: ${field}.${k} is not used, because this brand has no ${k} breakpoint.`);
@@ -903,7 +903,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   //     heavier (A). The style keeps its name; its `fontWeight` re-points to the weight role carrying that number, or
   //     is the number itself when no role carries it. Resolved per mode the same way, from the mode's faces and numbers.
   //   · A composite with a `facePin` (#1368) is left as pinned: the brand named that slot's face verbatim.
-  // One note per moved (category, weight role), per mode. DRAFT wording, listed in the #5224 PR.
+  // One note per moved (category, weight role), per mode. 
   {
     const authored = input.typography?.weights ?? {};
     const locksOf = (g: TypeGroup): Set<WeightRoleName> => new Set<WeightRoleName>([
@@ -966,7 +966,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     }
     // #6105: Figma sets a cut by name, and has one for each hundred. A weight between two is only reached by a face the
     // engine has no list for, a variable face or another script's, and its Figma text style takes the nearest name. One
-    // note per weight. DRAFT wording.
+    // note per weight. 
     const between = new Map<number, Set<string>>();
     const add = (n: number, r: WeightRoleName): void => { if (!NAMED_WEIGHTS.includes(n)) between.set(n, (between.get(n) ?? new Set()).add(`'${r}'`)); };
     for (const c of typography.composites) {
@@ -1113,7 +1113,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // values are the brand's choice rather than the derived ones.
   const capSizes = Object.entries(input.typography?.sizes?.caption ?? {});
   if (capSizes.length) notes.push(`typography: caption sizes set by the brand: ${capSizes.map(([v, px]) => `caption.${v} ${px}px`).join(', ')}, one size in every mode.`);
-  // #5730 (owner decision, 2026-12-26). DRAFT wording. Studio reads its lead (`engine-warnings.ts`).
+  // #5730 (owner decision, 2026-12-26). Studio reads its lead (`engine-warnings.ts`).
   const raised = arabicLabelUnder(input.typography);
   if (raised !== null) notes.push(`typography: Arabic label.md is ${ARABIC_LABEL_MIN}px, not the ${raised}px the brand sets. Medium buttons, tabs and sign-in buttons use it, and ${ARABIC_LABEL_MIN}px is the smallest it can be: Google sets its sign-in button's words at that size.`);
   const trackPins = TYPE_GROUPS.filter((g) => input.typography?.tracking?.[g]).map((g) => `${g} ${input.typography!.tracking![g]}`);
@@ -1230,7 +1230,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // hold. Each is applied exactly (`modes.ts` `pickBrand`, `exact`, #331), and `pickBrand` used to swap an off-ramp
   // step for 500 without a word, so a typo became a different, uncorrected color, and the build failed contrast on a
   // step nobody chose. A `modeAnchors` column must be one the engine reads: primary, destructive, or a declared
-  // interactive column; any other key was ignored. Wording: DRAFT for the owner, except the "not a button set" line (approved
+  // interactive column; any other key was ignored. Wording, except the "not a button set" line (approved
   // by the owner, 2027-01-01).
   const paletteOf = (name: string) => palettes.find((p) => p.palette === name);
   if (input.actionAnchorStep !== undefined)
@@ -1265,7 +1265,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const actionAnchorStep = interactiveStepFor(resolvedAction);   // #4214: the helper's three cases, never a copy
   // A pinned `actionAnchorStep` is applied exactly (`modes.ts` `restFill`, `exact`, #331) and never moved, so
   // the note reports the pin, not the auto-placed step, and drops the auto-move clause (#1894). Its floor miss
-  // is reported as the role's own ratio. Wording: DRAFT for the owner (#1894 Q-block). The pin applies on ANY
+  // is reported as the role's own ratio. Wording: (#1894 Q-block). The pin applies on ANY
   // action palette (`modes.ts` reads `theme.actionAnchorStep` whatever the palette), so the pin sentence is said for
   // any pin, primary included, not only under a brand color (#3284, owner decision A: widened to match).
   if (input.actionAnchorStep !== undefined)

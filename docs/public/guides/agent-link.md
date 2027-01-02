@@ -1,6 +1,6 @@
 # Use the agent link
 
-<!-- DRAFT for owner review (#2637, lane 4; corrected to the Agent switch, Update file and the desktop bridge for #3264). -->
+<!-- DRAFT for owner review: only what was added or changed after 2026-12-31 (#2637, lane 4; corrected to the Agent switch, Update file and the desktop bridge for #3264). -->
 
 The agent link lets an AI agent drive the Prism3 plugin you have open in Figma. The agent asks for an action, such as writing the theme or building a component set, and the plugin runs the same write Update file runs, then hands back the same result you would see in History. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS"#6f82c64a --> <!-- src: tools/figma-mcp/README.md@"Sections 1–4 run the".."the result carries the"#26342fd0 -->
 Three things differ: an agent's theme write uses the brand settings the agent supplies, an agent's clean-up preview appears in History only, and the requests that change layers you name, such as `set-text`, have no button in the panel.
@@ -98,7 +98,7 @@ The panel shows each result an agent's request produced, in History, as if you h
 
 ## Other ways an agent works with Prism3
 
-- Without Figma: the Prism3 engine has its own MCP server, which can generate and check a brand's tokens, look up one token or component, and write the files to disk. It does not touch Figma files. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#3a61260a --> <!-- src: packages/engine/README.md@"- It doesn't write to"#782d7cd2 -->
+- Without Figma: the Prism3 engine has its own MCP server, which can generate and check a brand's tokens, look up one token or component, and write the files to disk. It does not touch Figma files. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#6cea77fa --> <!-- src: packages/engine/README.md@"- It doesn't write to"#782d7cd2 -->
 - With the plugin closed: a set of scripts runs the plugin's own steps through Figma's MCP connection, for test files. This route is for maintainers and is documented in the repository's `tools/figma-mcp` folder. <!-- src: tools/figma-mcp/README.md@"# tools/figma-mcp — ".."\u007c `apps/plugin/src/mcp" -->
 
 See the [feature reference](features.md) for what each route can do.

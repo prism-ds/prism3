@@ -1,6 +1,6 @@
 # Design right-to-left pages
 
-<!-- DRAFT for owner review (#5510, PR 9). -->
+<!-- History: (#5510, PR 9). -->
 
 Prism3 can add two things to a brand for pages in Arabic: Arabic type, and right-to-left versions of its form components in Figma. This page turns them on, uses them in a design, and says what code does by itself.
 A brand that turns on neither gets nothing extra in its Figma file or its exports. <!-- src: packages/engine/rtl-components.ts@"/**\n * Prism3 engine — THE RIGHT-TO-LEFT COMPONENTS SETTING".." * may ask for and refuses the rest by name."#5fc990e7 -->

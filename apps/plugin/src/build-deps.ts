@@ -132,11 +132,11 @@ export const prebuildDependencies = async (
   const before = presentNames(ctx.host);
   const deps = missingDependencies(root, { defs: ctx.defs, project: ctx.project, present: (n) => before.has(n) });
   const built: BuiltDependency[] = [];
-  /** DRAFT (#6744): Dialog doesn't nest Scrim, so a refusal doesn't say it does. */
+  /** #6744: Dialog doesn't nest Scrim, so a refusal doesn't say it does. */
   const needs = (id: string): string => `${root.id} ${drawnOver(root.id).includes(id) ? 'is drawn over' : 'nests'} ${id}`;
   // #5629: A DEPENDENCY THE FILE HOLDS UNDER AN EARLIER ID is not missing. Building it would add a second one beside it,
   // and the next Update would then find the current id and leave the earlier one, and every instance placed from it,
-  // where it is. Stop before anything is built: Update file renames it in place. DRAFT wording.
+  // where it is. Stop before anything is built: Update file renames it in place. 
   for (const { def, targets } of deps)
     for (const former of formerDefIds(def.id))
       if (targets.some((t) => before.has(former + t.slice(def.id.length))))

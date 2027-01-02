@@ -84,7 +84,7 @@ export type DocSection =
   | { id: 'overview'; title: string; description: string; fields: DocField[] }
   | { id: 'anatomy'; title: string; specimen: { axis: string; value: string }[]; parts: DocPart[] }
   | { id: 'styles'; title: string; axes: DocAxis[]; states: string[] }
-  /** `rtl` (#3986): the short "In RTL" note, generated from the parts' `mirror` fields (`rtl-mirror.ts`). DRAFT wording. */
+  /** `rtl` (#3986): the short "In RTL" note, generated from the parts' `mirror` fields (`rtl-mirror.ts`). */
   | { id: 'usage'; title: string; usage?: string; do: string[]; dont: string[]; rtl?: string }
   | { id: 'accessibility'; title: string; fields: DocField[]; wcag: string[]; motion: DocField[] }
   /** `holds` (#822): the joined content model, one row per prop in `props` order. Empty when the def has none. */

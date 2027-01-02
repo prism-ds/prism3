@@ -15,7 +15,6 @@
  * that nothing was checked.
  *
  * `scanSource` and `formatReport` are PURE; `runScoreConsumption` is the I/O shell (file reads, exit code), called from `cli.ts`.
- * Every user-facing string here is DRAFT (#5163) until the owner approves the wording and the command name on the PR.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, extname } from 'node:path';
@@ -69,12 +68,12 @@ export const listSourceFiles = (dir: string): string[] => {
   return out;
 };
 
-/** The plain-language report. DRAFT (#5163): every string below is the owner's to approve. */
+/** The plain-language report. (#5163): every string below is the owner's to approve. */
 export const formatReport = (score: ConsumptionScore, refs: SourceRef[], where: { folder: string; files: number; brand: string; root: string }): string => {
   const lines: string[] = [];
   const named = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
   lines.push(`Checked ${named(where.files, 'file', 'files')} in ${where.folder} against the brand '${where.brand}': ${named(score.total, 'token reference', 'token references')} (names starting --${where.root}- or --${SHIPPED_CSS_PREFIX}-, and {${where.root}.…}).`);
-  lines.push('A name built in code, such as var(--' + SHIPPED_CSS_PREFIX + '-color-${x}), is skipped: only whole names written in the source are checked.'); // DRAFT (#5600)
+  lines.push('A name built in code, such as var(--' + SHIPPED_CSS_PREFIX + '-color-${x}), is skipped: only whole names written in the source are checked.'); // (#5600)
   if (score.total === 0) lines.push('No token references found, so nothing was checked.');
   else lines.push(`${score.valid} of ${score.total} name a real token.`);
   if (score.invented.length) {
@@ -88,7 +87,7 @@ export const formatReport = (score: ConsumptionScore, refs: SourceRef[], where: 
     lines.push('', 'Replace each invented name with a real one, then run this check again.');
   }
   if (score.primitiveLeaks.length) lines.push('', `${named(score.primitiveLeaks.length, 'reference reaches', 'references reach')} a raw primitive (core.*), where a semantic role exists: ${score.primitiveLeaks.join(', ')}`);
-  if (score.total > 0 && !score.invented.length) lines.push('', 'No invented token names.'); // DRAFT (#5600): with nothing checked, the line above is all the report says
+  if (score.total > 0 && !score.invented.length) lines.push('', 'No invented token names.'); // #5600: with nothing checked, the line above is all the report says
   return lines.join('\n');
 };
 

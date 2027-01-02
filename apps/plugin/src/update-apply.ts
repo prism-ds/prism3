@@ -593,7 +593,7 @@ const plan = (p: SetPreview, choice: HandEditChoice, noRecord: Unrecorded, unlis
       if (noRecord === 'skip' || noRecord === 'wait') { skipped.push({ member: s.member, reason: 'no record of how Prism3 built it' }); continue; }
       if (noRecord === 'accept') {
         if (rootReplaced.has(s.member)) { skipped.push({ member: s.member, reason: 'the variant itself would need replacing' }); continue; }
-        // #7098, DRAFT: as a hand-edited one is left where its layers would change.
+        // #7098: as a hand-edited one is left where its layers would change.
         if (s.restructured) { skipped.push({ member: s.member, reason: 'no record of how Prism3 built it, and the update changes its structure' }); around.push(s.member); continue; }
         // Every layer of it is kept. Which those are is read off the file (`applySet`), as the check lists no edit on it.
         members.set(at, { keep: new Set(['.']), edited: new Set(['.']), accept: true });
@@ -606,9 +606,9 @@ const plan = (p: SetPreview, choice: HandEditChoice, noRecord: Unrecorded, unlis
       continue;
     }
     if (edits.some((e) => e.structural)) {
-      // DRAFT wording for the owner (#2413, the issue's option A): a skipped member that also draws wrong says so, in
+      // #2413, the issue's option A: a skipped member that also draws wrong says so, in
       // the verify lines' `faultLine` form, so the reader knows it still draws other than its plan.
-      // DRAFT wording for the owner (#2674): one whose reactions dangle says they are left so, in the dry run's words for
+      // #2674: one whose reactions dangle says they are left so, in the dry run's words for
       // such a destination (`reactions.ts`).
       const d = s.damaged ?? [];
       skipped.push({ member: s.member, reason: 'a layer was added or removed by hand'
@@ -620,11 +620,11 @@ const plan = (p: SetPreview, choice: HandEditChoice, noRecord: Unrecorded, unlis
     if (rootReplaced.has(s.member)) { skipped.push({ member: s.member, reason: 'the variant itself would need replacing' }); continue; }
     // AN EDIT THE UPDATE WOULD LOSE (#2673): its layer is removed or replaced, so keeping it by path keeps nothing. Under
     // Keep and Accept the member is skipped whole, as a layer added by hand is, and named. Overwrite writes the plan, so
-    // it rebuilds the layer as asked. DRAFT wording for the owner.
+    // it rebuilds the layer as asked.
     const lost = choice === 'overwrite' ? [] : edits.filter((e) => e.lost).map((e) => e.path.replace(/#\d+$/, ''));
     if (lost.length) { skipped.push({ member: s.member, reason: `the update rebuilds ${lost.length === 1 ? 'a layer' : 'layers'} edited by hand (${lost.slice(0, 3).join(', ')}${lost.length > 3 ? ', …' : ''})` }); around.push(s.member); continue; }
     // A STRUCTURAL UPDATE ON A MEMBER EDITED BY HAND (#2956 point 2, owner decision 2026-10-23): skipped whole and
-    // named, wherever on the member the edits are. Overwrite writes the plan. DRAFT wording for the owner, after the
+    // named, wherever on the member the edits are. Overwrite writes the plan. Follows the
     // #2956 wireframe's "hand-edited, and the update changes their structure".
     if (s.restructured && choice !== 'overwrite') { skipped.push({ member: s.member, reason: 'hand-edited, and the update changes its structure' }); around.push(s.member); continue; }
     // `overwrite` writes over every edited node; `keep` and `accept` leave them, and differ only in the record.
@@ -729,7 +729,7 @@ const nodeAt = (n: AnatomyPlan['root'] | undefined, path: string): AnatomyPlan['
   for (const seg of path.split('/')) at = at?.children?.find((c) => c.name === seg);
   return at;
 };
-/** #5685: a host value in the words Figma's panel uses. DRAFT wording for the owner. */
+/** #5685: a host value in the words Figma's panel uses. */
 const HOST_WORD: Record<string, string> = {
   AUTO: 'hug contents', FIXED: 'fixed', MIN: 'start', CENTER: 'center', MAX: 'end', SPACE_BETWEEN: 'space between', BASELINE: 'baseline',
   HORIZONTAL: 'horizontal', VERTICAL: 'vertical', WRAP: 'on', NO_WRAP: 'off', HEIGHT: 'auto height', WIDTH_AND_HEIGHT: 'auto width', NONE: 'none', true: 'on', false: 'off',
@@ -747,7 +747,7 @@ const alignOf = (n: AnatomyPlan['root'] | undefined, main: boolean): string => (
 type PlainWord = [string | ((n: AnatomyPlan['root'] | undefined, parent: AnatomyPlan['root'] | undefined) => string), ((to: string) => string)?];
 const ABSOLUTE: PlainWord = ['position', () => 'absolute'];
 /** #5685: THE PLAIN WORD FOR EVERY OTHER FIELD A CHANGE CAN NAME (the readback's `FIELDS`, and the dry run's own), each
- *  with its value in words. `kept report/plain fields` holds the list to every field the plans carry. DRAFT wording,
+ *  with its value in words. `kept report/plain fields` holds the list to every field the plans carry. Wording
  *  except "the variant" (approved by the owner, 2027-01-01). */
 const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
   type: ['layer type', (to) => said(to).toLowerCase().replace(/_/g, ' ')], children: ['layer'], stamp: ['Prism3 version', () => 'current'],
@@ -785,7 +785,7 @@ const SIZING_MODES: readonly string[] = ['primaryAxisSizingMode', 'counterAxisSi
 const FILLS = ['layoutGrow', 'layoutAlign'] as const;
 /** The side a sizing change is on, as `changeWords` says it. */
 const sideWord = (c: SetPreview['changes'][number], root?: AnatomyPlan['root']): string => changeWords(c, root)[0].split(' → ')[0];
-/** #3421 (DRAFT wording, except "the variant", approved by the owner, 2027-01-01; Q3421.2): one dry-run change, in the designer's words: `border → <variable>` on the member,
+/** #3421 (except "the variant", approved by the owner, 2027-01-01; Q3421.2): one dry-run change, in the designer's words: `border → <variable>` on the member,
  *  `<part>: fill → <variable>` on a part. A paint change names each paint the plan binds; any other change its field in
  *  its plain word (#5685), and a field with no word yet the layer alone, never its key (owner Q826 A). */
 const PAINT_WORD: Record<string, string> = { fills: 'fill', strokes: 'border' };
@@ -1067,11 +1067,11 @@ const settleAdded = async (host: ApplyHost, t: UpdateTarget, p: SetPreview, live
     noteAdding(on, open);
   } catch { /* as above */ }
 };
-/** #5890, DRAFT: why a variant was left. */
+/** #5890: why a variant was left. */
 const CHANGED_MEANWHILE = 'it changed while Update file was running';
 /** #7117, DRAFT: why a variant was left whose icon the update would draw again. */
 const NOTED = 'a layer inside its icon holds an annotation or an export setting, and the update draws that icon again';
-/** #5890, DRAFT: why a set isn't updated. */
+/** #5890: why a set isn't updated. */
 const UNREADABLE_MEANWHILE = "it changed while Update file was running, and Figma can’t read its properties now, which two variants of one name cause. Run the check again";
 /** #5890: what the run's check read of one set, and what this run has renamed since. */
 type SinceCheck = { members: ReadonlyMap<string, AsRead>; /** #7117: what was on each layer the check named. */ marks: ReadonlyMap<string, string>; definitions: HostSetView['definitions']; renamed: ReadonlyMap<string, string> };
@@ -1132,7 +1132,7 @@ const mergesIn = (t: UpdateTarget, p: SetPreview, live: LiveSet): { mg: NonNulla
   const gone = at(mg.member), into = at(mg.into);
   return gone && into ? [{ mg, gone, into }] : [];
 });
-/** #6851, DRAFT: said with why a set waits, where some of its instances had moved by then. */
+/** #6851: said with why a set waits, where some of its instances had moved by then. */
 const movedAlready = (k: number): string => `${n(k, 'placed instance')} already moved to the variant that stays, with everything set on ${k === 1 ? 'it' : 'them'}`;
 const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { /** #6917: the sets it is drawn on that this run leaves. Said beside its own reasons, since one of those may be why they wait. */ needs?: readonly string[]; description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; unlist: ReadonlySet<string>; noBaseline: Unrecorded; around: (p: SetPreview) => ReturnType<ReturnType<typeof holders>>; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; marking?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #6660: filled as the run removes the set's properties. */ removed: Removed; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
   const p = withOrderMoves(preview, t, opts.handEdits, opts.noBaseline);
@@ -2524,14 +2524,14 @@ const n = (k: number, one: string, many = `${one}s`): string => `${k} ${k === 1 
 
 /** The plain word for each field a plan binds (`anatomy-figma.ts`, `bound.<field>`), so a kept hand edit is named in
  *  the designer's words, never by the host's property key (owner Q826 A, #3086). The per-side fields share one word:
- *  four padding sides read "padding", the per-side stroke weights "border width". DRAFT wording. */
+ *  four padding sides read "padding", the per-side stroke weights "border width". */
 export const KEPT_FIELD_WORD: Record<string, string> = {
   width: 'size', height: 'size',
   minWidth: 'min width', minHeight: 'min height',
   itemSpacing: 'gap',
-  // #1739: the space between a wrapping row's lines (Tag.Group). DRAFT wording.
+  // #1739: the space between a wrapping row's lines (Tag.Group). 
   counterAxisSpacing: 'line gap',
-  // #2934: a grid's space across and down. DRAFT wording.
+  // #2934: a grid's space across and down. 
   gridColumnGap: 'gap', gridRowGap: 'gap',
   paddingTop: 'padding', paddingRight: 'padding', paddingBottom: 'padding', paddingLeft: 'padding',
   strokeWeight: 'border width', strokeTopWeight: 'border width', strokeRightWeight: 'border width',
@@ -2539,7 +2539,7 @@ export const KEPT_FIELD_WORD: Record<string, string> = {
   topLeftRadius: 'corner radius', topRightRadius: 'corner radius', bottomLeftRadius: 'corner radius', bottomRightRadius: 'corner radius',
 };
 
-/** DRAFT wording for the owner (#3086, Q826 A): the properties a kept hand edit holds against the plan's bindings, each
+/** #3086, Q826 A: the properties a kept hand edit holds against the plan's bindings, each
  *  once, the layer name first: "dot size", "container padding". A field with no word yet names the layer alone, never
  *  its key. Empty when the build found none. */
 const keptProps = (o: SetOutcome): string => {
@@ -2557,7 +2557,7 @@ export const heldLine = (set: string, h: { members: readonly string[] | number; 
   return `${set}: hand edits kept on ${n(k, 'variant')} keep out ${h.changes.length} of Prism3's values (${named}). Listed under Kept edits until ${layers ? `${k === 1 ? 'the change to its layers is' : 'the changes to their layers are'} undone in Figma` : "Use Prism3's is chosen for it, or its edits stop being listed"}.`;
 };
 
-/** #4437 (the owner, 2026-12-17; DRAFT (#4437), the words drafted on #4162): the as-built record the update wrote was
+/** #4437 (the owner, 2026-12-17; (#4437), the words drafted on #4162): the as-built record the update wrote was
  *  refused (`recordSets` threw, past every split), so the sets it acted on read as due at the next check. Said once,
  *  naming the sets by `andList`. The run turns `⚠`, as a missing template does (`withTemplateWarning`): what it built
  *  stands, but the file will not read it as current. */
@@ -2601,7 +2601,7 @@ export const updateLog = (r: ApplyResult): { set: string; lines: string[]; notKe
   return r.outcomes.map((o) => ({ set: o.set, lines: misses.get(o.set) ?? [], notKept: o.notKept ?? [] })).filter((x) => x.lines.length || x.notKept.length);
 };
 
-/** #6953, DRAFT: an icon left as it was, as the name Prism3 looks for isn't one component's alone. */
+/** #6953: an icon left as it was, as the name Prism3 looks for isn't one component's alone. */
 export const iconTwiceLine = (name: string): string => `an icon was left as it was. This file has more than one component called "${name}", and Prism3 can't tell which to use. Rename the one it shouldn't use, then run Update file again.`;
 
 /** #7061, DRAFT: a library's icon left where the update would have put the file's: of the same name, or of the name Prism3 gives its own now. */
@@ -2613,7 +2613,7 @@ export const libraryIconLine = (x: { icon: string; called?: string; members: rea
 /** #7061, DRAFT: the icon a set starts with, replaced because Figma couldn't find it. */
 export const lostStartLine = (icon: string): string => `the icon this set started with couldn't be found, and no variant shows it. The set now starts with Prism3's "${icon}".`;
 
-/** #4068 (DRAFT wording for the owner): a part written in the fallback face its component declares. */
+/** #4068: a part written in the fallback face its component declares. */
 export const fallbackLine = (set: string, f: FontFallback): string =>
   `${set}: ${f.face} isn’t installed, so ${n(f.count, f.part)} ${f.count === 1 ? 'uses' : 'use'} ${f.used}, as the component allows.`;
 
@@ -2624,10 +2624,10 @@ export const fallbackLine = (set: string, f: FontFallback): string =>
  *  unless the run stopped, refused a set, or the re-spacing moved a set the check did not list. */
 const wroteTo = (o: SetOutcome): boolean => !o.refused && !o.stopped && !o.off && !isIdle(o) && !o.asPreviewed;
 
-/** #3170 Q3170.4 A, DRAFT wording: a run the person stopped at a set boundary. #6596, DRAFT "with changes": the check and
+/** #3170 Q3170.4 A: a run the person stopped at a set boundary. #6596 "with changes": the check and
  *  the Queue count every set the run was given, this counts those it had something to write, so it says which. */
 const haltedHeadline = (h: NonNullable<ApplyResult['halted']>): string =>
-  h.after ? `⚠ stopped after ${h.after}: ${h.done} of ${n(h.total, 'set')}${h.total < h.given ? ' with changes' : ''} updated` : h.moved ? '⚠ stopped before the first set: no sets updated' : '⚠ stopped before writing: nothing updated';   // #6014: the middle one is DRAFT
+  h.after ? `⚠ stopped after ${h.after}: ${h.done} of ${n(h.total, 'set')}${h.total < h.given ? ' with changes' : ''} updated` : h.moved ? '⚠ stopped before the first set: no sets updated' : '⚠ stopped before writing: nothing updated';   // #6014
 const haltedLine = (h: NonNullable<ApplyResult['halted']>): string =>
   `${h.after ? `Stopped after ${h.after}, as asked.` : h.moved ? 'Stopped before the first set, as asked.' : 'Stopped before the first write, as asked. Nothing was written.'}${h.left.length ? ` Not updated, and still due: ${h.left.join(', ')}.` : ''}`;
 
@@ -2641,7 +2641,7 @@ export const CHANGED_SINCE_CHECK = 'the file changed since the check. Run the ch
 /** #3326 (owner, 2026-11-03): the same refusal as the panel says it. A person has no hash to confirm and no check to run by
  *  itself: the one step is Update file. `issued` is passed for an agent only, which keeps `CHANGED_SINCE_CHECK`. */
 export const CHANGED_SINCE_PANEL_CHECK = 'the file changed since the check. Run Update file again';
-/** #5622, DRAFT wording: a confirm whose hash no check gave (mistyped, from another file, or from before the plugin was
+/** #5622: a confirm whose hash no check gave (mistyped, from another file, or from before the plugin was
  *  reopened). Nothing says the file changed, so the line doesn't. */
 export const NOT_FROM_A_CHECK = "that previewHash isn’t one this check has given since the plugin opened. Run the check, then confirm with the previewHash it gives";
 /** Why a confirm whose hash doesn't match is refused: the file moved past a hash a check gave, or no check gave it.
@@ -2649,7 +2649,7 @@ export const NOT_FROM_A_CHECK = "that previewHash isn’t one this check has giv
 export const staleRefusal = (previewHash: string, issued?: (h: string) => boolean): string =>
   (!issued ? CHANGED_SINCE_PANEL_CHECK : issued(previewHash) ? CHANGED_SINCE_CHECK : NOT_FROM_A_CHECK);
 
-/** #5890, #5894, DRAFT: what somebody changed on a set while the update ran, by name. `due`: only what is left to do. */
+/** #5890, #5894 (DRAFT only: the "a layer inside … holds an annotation" line): what somebody changed on a set while the update ran, by name. `due`: only what is left to do. */
 export const meanwhileLines = (set: string, m: Meanwhile, due = false): string[] => {
   const one = (l: readonly string[], a: string, b: string): string => (l.length === 1 ? a : b);
   const list = (l: readonly string[]): string => `${l.slice(0, 8).join('; ')}${l.length > 8 ? ` and ${l.length - 8} more` : ''}`;
@@ -2758,12 +2758,12 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
     // #2956: a set whose updates are off was left as it is, and says so calmly: no cause, never ⚠.
     if (o.off) { lines.push(UPDATES_OFF_COPY.left(o.set)); continue; }
     if (o.refused) { lines.push(`${o.set}: not updated. ${o.refused}.`); causes.push(cause('bad', o.def, CAUSE_WHAT.notUpdated, [`${o.refused}.`])); continue; }
-    // #3796 review B1 (DRAFT wording): a slot carry this run could not keep on the set, so it carried it in memory only.
+    // #3796 review B1: a slot carry this run could not keep on the set, so it carried it in memory only.
     for (const u of o.unkept ?? []) lines.push(unkeptLine(o.set, u));
-    // #5892, #5893 (DRAFT wording): each placed instance Figma refused, and each left alone because it changed since. Said
+    // #5892, #5893: each placed instance Figma refused, and each left alone because it changed since. Said
     // for a stopped set too: a changed instance's saved copy is gone once this run ends.
     for (const c of [o.carried, o.carriedText, o.carriedNest]) if (c) lines.push(...c.refused, ...c.left);
-    // #5922 (DRAFT wording): the instances this set left to the component that holds them, which the check had named alone.
+    // #5922: the instances this set left to the component that holds them, which the check had named alone.
     for (const c of [o.carried, o.carriedText]) if (c?.follows.length) lines.push(...c.follows.slice(0, FOLLOWS_NAMED), ...(c.follows.length > FOLLOWS_NAMED ? [`${o.set}: ${n(c.follows.length - FOLLOWS_NAMED, 'more instance')} inside other instances, not changed here.`] : []));
     // #5896: what its merges changed beside it, which a set stopped after them did too.
     if (changesLine(o, true)) lines.push(`${o.set}: ${changesLine(o, true)}.`);
@@ -2797,17 +2797,17 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
       // #3392 (approved by the owner, 2027-01-01, #4091 review S1): the dry run's "to merge into another variant" as done.
       o.merged?.length ? `${o.merged.length} merged into another variant` : '',
       ...(o.combined ? combineParts(o.combined, 'moved here', 'marked deprecated') : []),
-      // DRAFT wording for the owner (#2188 Q173), the dry run's "to move" as done.
+      // #2188 Q173, the dry run's "to move" as done.
       o.moved ? `${o.moved} moved` : '',
       // Wording approved, Q246 A (#2542, Q245.2 A), the dry run's "moves to its place on the page" as done.
       o.setMoved ? 'the set moved to its place on the page' : '',
-      // DRAFT wording for the owner (#2865), the dry run's "description to update" as done.
+      // #2865, the dry run's "description to update" as done.
       o.described ? (o.described > 1 ? `${o.described} descriptions updated` : 'description updated') : '',
       ...furnitureParts(o.furniture, 'drawn', 'cleared'),
       // #4954 (owner decision Q1, 2026-12-05): what was due and not drawn, in the check's own words, as the next check reads it.
       ...furnitureParts(o.undrawn, 'to draw', 'to clear'),
       keptIn(o) ? `${n(keptIn(o), 'hand edit')} ${o.handEdits === 'overwrite' ? 'overwritten' : o.handEdits === 'accept' ? 'accepted as baseline' : 'kept'}${o.unlisted ? `, ${o.unlisted === keptIn(o) ? 'no longer listed' : `${o.unlisted} of them no longer listed`}` : ''}${keptProps(o)}` : '',
-      // #7098, DRAFT.
+      // #7098. DRAFT: only "kept as … by an earlier choice".
       accepted(o).length ? `${accepted(o).length} with no record of how Prism3 built ${accepted(o).length === 1 ? 'it' : 'them'} before kept as ${accepted(o).length === 1 ? 'it is' : 'they are'} and recorded so` : '',
       still(o).length ? `${still(o).length} kept as ${still(o).length === 1 ? 'it is' : 'they are'} by an earlier choice` : '',
       o.unrecorded.length - (o.earlierRecord?.length ?? 0) ? `${o.unrecorded.length - (o.earlierRecord?.length ?? 0)} of them without a record of how Prism3 built them` : '',
@@ -2819,7 +2819,7 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
     // for a set the dry run doesn't call up to date (one Adopt could claim a member of, #2495).
     lines.push(parts.length ? `${o.set}: ${parts.join(', ')}.` : o.asPreviewed && !o.asPreviewed.upToDate ? o.asPreviewed.line : `${o.set}: already up to date.`);
     if (o.meanwhile) { lines.push(...meanwhileLines(o.set, o.meanwhile)); if (isDue(o.meanwhile) && !isIdle(o)) causes.push(cause('warn', o.def, CAUSE_WHAT.updated, meanwhileLines(o.set, o.meanwhile, true).map((l) => l.slice(`${o.set}: `.length)))); }
-    // #5629 (DRAFT wording for the owner): the placed instances left on the old set, by name. Calm: they keep working.
+    // #5629: the placed instances left on the old set, by name. Calm: they keep working.
     if (o.leftBehind) {
       const all = o.leftBehind.instances;
       lines.push(`${o.set}: still on ${o.leftBehind.set} — ${all.slice(0, 10).join(', ')}${all.length > 10 ? ` and ${all.length - 10} more` : ''}.`);
@@ -2840,17 +2840,17 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
     // #4954 review B2: furniture still to draw makes the run a warning, as a missing template does (`templateCauses`):
     // the set reads "updated with problems", its reason the line's own to-draw clause. No copy of its own.
     if (furnitureDueCount(o.undrawn)) causes.push(cause('warn', o.def, CAUSE_WHAT.updated, [`${furnitureParts(o.undrawn, 'to draw', 'to clear').join(', ')}.`]));
-    // #6418 (DRAFT wording): each variant left whole for the edits on it, by name, whatever became of the rest of the set.
+    // #6418: each variant left whole for the edits on it, by name, whatever became of the rest of the set.
     if (o.aroundEdits?.length) lines.push(...o.skipped.filter((x) => o.aroundEdits!.includes(x.member)).slice(0, 3).map((x) => `${o.set}: ${x.member} kept as you edited it: ${x.reason}.`),
       ...(o.aroundEdits.length > 3 ? [`${o.set}: ${o.aroundEdits.length - 3} more kept as you edited them.`] : []));
     if (isIdle(o) && !keptWhole(o)) causes.push(cause('bad', o.def, CAUSE_WHAT.notUpdated, o.skipped.map((x) => `${x.member}: ${x.reason}`)));
-    // DRAFT wording for the owner (#2649): the placed instances whose rows became slot items.
+    // #2649: the placed instances whose rows became slot items.
     if (o.carriedText) lines.push(`${o.set}: ${n(o.carriedText.instances, 'instance')} carried: ${n(o.carriedText.moved, 'body', 'bodies')} moved into the text property, ${o.carriedText.rich} kept in the slot, ${o.carriedText.emptied} left empty.`);
-    // #5094: the nested text carried onto the set's own property (DRAFT wording for the owner), then each instance's
-    // value that had nowhere to go, by name: a trailing icon in the owner's words (`ARROW_LINE`), anything else DRAFT. What could not carry is a warning ("updated with problems"), never silent.
+    // #5094: the nested text carried onto the set's own property, then each instance's
+    // value that had nowhere to go, by name: a trailing icon in the owner's words (`ARROW_LINE`). What could not carry is a warning ("updated with problems"), never silent.
     if (o.carriedNest) {
       lines.push(`${o.set}: ${n(o.carriedNest.instances, 'instance')} carried: ${n(o.carriedNest.carried, 'value')} moved onto the component’s own properties.`);
-      if (o.carriedNest.kept) lines.push(`${o.set}: ${n(o.carriedNest.kept, 'thing')} set by hand on a label kept.`);   // #6917, DRAFT
+      if (o.carriedNest.kept) lines.push(`${o.set}: ${n(o.carriedNest.kept, 'thing')} set by hand on a label kept.`);   // #6917
       lines.push(...o.carriedNest.lost);
       if (o.carriedNest.lost.length) causes.push(cause('warn', o.def, CAUSE_WHAT.updated, o.carriedNest.lost));
     }
@@ -2859,20 +2859,20 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
     for (const x of o.libraryIcons ?? []) lines.push(`${o.set}: ${libraryIconLine(x)}`);
     for (const x of o.lostStarts ?? []) lines.push(`${o.set}: ${lostStartLine(x)}`);
     for (const x of o.iconsTwice ?? []) lines.push(`${o.set}: ${iconTwiceLine(x)}`);
-    // #4068 (DRAFT wording for the owner): a declared font fallback, one line per part and face, never ⚠.
+    // #4068: a declared font fallback, one line per part and face, never ⚠.
     for (const f of o.fallbacks ?? []) lines.push(fallbackLine(o.set, f));
     const at = lines.length;
     if (o.identity.length) lines.push(`${o.set}: component IDs changed — ${o.identity.slice(0, 3).join('; ')}${o.identity.length > 3 ? '; …' : ''}.`);
     lines.push(...contentClause(o).map((c) => `${o.set}: ${c}`));
-    // DRAFT wording for the owner (#2477, the issue's option A): a member written but not finished, by name.
+    // #2477, the issue's option A: a member written but not finished, by name.
     const { members, others } = unfinishedOf(o);
     if (members.length) {
       lines.push(members.length === 1
         ? `${o.set}: 1 variant not finished — ${members[0]} (the record of how Prism3 built it could not be written). It still reads as out of date; run Update file again to finish it.`
         : `${o.set}: ${members.length} variants not finished — ${members.join(', ')} (the records of how Prism3 built them could not be written). They still read as out of date; run Update file again to finish them.`);
     }
-    // DRAFT wording for the owner (#2477): any other miss the build's pass reported, with its own reason.
-    // #2956 point 4 (Q1 A, DRAFT wording for the owner): what the build left because the member is hand-edited, apart
+    // #2477: any other miss the build's pass reported, with its own reason.
+    // #2956 point 4 (Q1 A): what the build left because the member is hand-edited, apart
     // from the misses and never ⚠.
     if (o.editedMisses?.length) lines.push(`${o.set}: not written because the variant is hand-edited — ${o.editedMisses.slice(0, 3).join('; ')}${o.editedMisses.length > 3 ? '; …' : ''}.`);
     // #4370 (#4185 B, owner decision 2026-11-20 on #4364): the same one line the build shows, counting bindings; the raw
@@ -2894,17 +2894,17 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
   if (r.canvasRefused) { const line = canvasRefusedLine(r.canvasRefused); lines.push(line); causes.push(cause('warn', null, CAUSE_WHAT.updated, [line])); }
   // #2989: the sets moved to their pages, and any page the move left empty, for the owner to delete by hand.
   if (relocated || tablesMoved) lines.push(pageMovesLine([...(r.relocated ?? []), ...(r.relocatedTables ?? [])], true));
-  // #5144 (DRAFT wording, pre-approved): a table the move could not place stays where it was, named as the style-guide run names it.
+  // #5144 (pre-approved): a table the move could not place stays where it was, named as the style-guide run names it.
   const notPlaced = unplacedMiss(r.unplacedTables ?? []);
   if (notPlaced) { lines.push(`${notPlaced}.`); causes.push(cause('warn', null, CAUSE_WHAT.updated, [`${notPlaced}.`])); }
   lines.push(...blockHeadersLines(r.headers, true));
   if (r.emptied?.length) lines.push(emptiedLine(r.emptied));
-  // #4100 (DRAFT wording for the owner): the icons removed, and each one ticked that stayed, with why.
+  // #4100: the icons removed, and each one ticked that stayed, with why.
   const icons = r.icons;
   if (icons) lines.push(...retiredLines(icons));
   const iconFaults = retireFaults(icons);
   if (iconFaults.length) causes.push(cause('warn', null, CAUSE_WHAT.updated, iconFaults));
-  // #3170 Q3170.4 A (DRAFT wording): the stop the person asked for, and the sets it left as they were.
+  // #3170 Q3170.4 A: the stop the person asked for, and the sets it left as they were.
   if (r.halted) {
     lines.push(haltedLine(r.halted));
     // A stop the person asked for: each set it left is not updated, and the stop is the reason.
@@ -2915,10 +2915,10 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
   // #2859: the library cover, kept current before it.
   if (r.cover && coverLine(r.cover)) lines.push(coverLine(r.cover));
   if (r.about) lines.push(aboutLine(r.about));
-  // #6016: either one refused is a warning with its cause, never a ✓ over an empty Cover page. DRAFT clause.
+  // #6016: either one refused is a warning with its cause, never a ✓ over an empty Cover page.
   const refusedFrames = [...(r.cover?.refused ? [[COVER_NAME, coverLine(r.cover)]] : []), ...(r.about?.refused ? [[ABOUT_NAME, aboutLine(r.about)]] : [])];
   for (const [, line] of refusedFrames) causes.push(cause('warn', null, CAUSE_WHAT.updated, [line]));
-  // #4067 (DRAFT wording for the owner): the sets to check, by name, so the headline's count names what it counts.
+  // #4067: the sets to check, by name, so the headline's count names what it counts.
   // #6824: a set that waits is left on purpose, so it doesn't end the run, as one not written for no reason known here does.
   const waiting = r.outcomes.filter((o) => o.refused && o.waits).length + r.refused.length;
   const completedRun = !stopped && !r.halted && refused === waiting;
@@ -2926,7 +2926,7 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
   if (r.version) lines.push(`Saved a version first: "${r.version}".`);
   else if (r.aboutOnly && (r.about?.drawn || coverDid(r.cover))) lines.push(coverPageOnlyLine({ about: !!r.about?.drawn, cover: coverDid(r.cover) }, true));
   const completed = completedRun;
-  // #3711 (Q-UF3 A, DRAFT wording): every set written, some left to check. The count is the sets the run wrote
+  // #3711 (Q-UF3 A): every set written, some left to check. The count is the sets the run wrote
   // (`wroteTo`, #4067), those to check after it; the To check line names them.
   const written = r.outcomes.filter(wroteTo).length;
   // #4938: whether the run wrote a description (#2865), which is not a member write, so none of the member counts holds it.
@@ -2948,40 +2948,40 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
               : merged ? `✓ ${merged} merged into another variant`
               : renamed ? `✓ renamed ${renamed}`
                 : moved ? `✓ moved ${moved}`
-                  // DRAFT wording for the owner: sets moved AND pages reordered in one run, the two approved headlines
+                  // sets moved AND pages reordered in one run, the two approved headlines
                   // (Q246 A, Q264 A) joined, so neither hides the other.
                   : setsMoved && reordered ? `✓ ${n(setsMoved, 'set')} moved, reordered ${n(reordered, 'page')}`
                     : setsMoved ? `✓ ${n(setsMoved, 'set')} moved` : reordered ? `✓ reordered ${n(reordered, 'page')}`
                       // Owner-approved wording (#2989, Q3 A, 2026-10-24): a run whose only work was moving sets to their pages.
                       : relocated ? `✓ ${n(relocated, 'set')} moved to ${relocated === 1 ? 'its page' : 'their pages'}`
-                      // DRAFT wording for the owner (#3171): the same, for style-guide tables.
+                      // #3171: the same, for style-guide tables.
                       : tablesMoved ? `✓ ${n(tablesMoved, 'table')} moved to ${tablesMoved === 1 ? 'its page' : 'their pages'}`
-                      // DRAFT wording for the owner (#3172): a run whose only work was a block header.
+                      // #3172: a run whose only work was a block header.
                       : headers ? `✓ ${n(headers, 'section header')} placed`
-                      // DRAFT wording for the owner (#6692): a run whose only page work was the canvas.
+                      // #6692: a run whose only page work was the canvas.
                       : r.canvas ? `✓ ${n(r.canvas.length, 'page')} recolored`
                       // #4938: a run whose only set work was descriptions wrote to its sets, so never "already up to date". The
                       // count and words are the panel's own for the same run (`STRIP_COPY.updated` over this verdict's `sets`).
                       : described ? `✓ ${n(written, 'set')} updated`
-                      // #7098, DRAFT: a run over variants accepted whole, now or before, changed none of them.
+                      // #7098: a run over variants accepted whole, now or before, changed none of them.
                       : asAccepted ? `✓ ${n(asAccepted, 'variant')} kept as ${asAccepted === 1 ? 'it is' : 'they are'}`
-                      // DRAFT wording for the owner (#2803, Q379 A): a run whose only work was the canvas furniture.
+                      // #2803, Q379 A: a run whose only work was the canvas furniture.
                       : sheetsOnly ? `✓ usage drawn for ${n(sheets, 'component')}`
                       : furnished ? `✓ labels and usage drawn for ${n(furnished, 'set')}`
-                        // DRAFT wording for the owner (#4100): a run whose only set work was the icon delete.
+                        // #4100: a run whose only set work was the icon delete.
                         : icons ? `✓ ${RETIRE_COPY.head(icons.removed.length)}`
-                        // DRAFT wording for the owner (#2858): a run whose only work was the About frame.
+                        // #2858: a run whose only work was the About frame.
                         : r.about?.drawn ? `✓ ${ABOUT_NAME} drawn`
-                          // DRAFT wording for the owner (#2859): a run whose only work was the cover.
+                          // #2859: a run whose only work was the cover.
                           : coverDid(r.cover) ? `✓ ${COVER_NAME} ${r.cover!.did === 'drawn' ? 'drawn' : 'updated'}` : r.outcomes.some((o) => o.asPreviewed && !o.asPreviewed.upToDate) ? '✓ No changes found'
-                            // DRAFT wording for the owner (#2956): a run whose every set was left because its updates are off.
-                            // #6419 (DRAFT wording): a run whose every set was left for the edits on it.
+                            // #2956: a run whose every set was left because its updates are off.
+                            // #6419: a run whose every set was left for the edits on it.
                             : whole ? `✓ ${n(whole, 'set')} left as ${whole === 1 ? 'it is' : 'they are'}, edits kept`
                             : offLeft ? `✓ ${n(offLeft, 'set')} left as ${offLeft === 1 ? 'it is' : 'they are'}, updates off` : '✓ already up to date';
   // #3421: Keep is a choice, so the run goes on; the headline says how many sets hold changes back, never a bare ✓.
   const held = r.outcomes.filter((o) => o.held).length;
   // #3697 L1: a run that threw says so first, in the headline the caller's own catch uses, over what it did before the throw.
-  // DRAFT wording for the owner: the line that introduces the partial result.
+  // The line that introduces the partial result.
   const painted = r.canvas ? { canvas: r.canvas.length } : {};
   if (r.failed) {
     const all = [`The update failed: ${r.failed}. What is listed below was done before it.`, ...lines];
@@ -2993,9 +2993,9 @@ export const applyVerdict = (r: ApplyResult): { declined?: true; ok: boolean; co
   const breaking = breakingClause(r.outcomes);
   // #5144: a table left unplaced is never a bare ✓: the mark turns ⚠ and the clause says how many.
   const unplacedClause = notPlaced ? ` · ${n(r.unplacedTables!.length, 'table')} not placed` : '';
-  // DRAFT clause for the owner (#6692), the same way.
+  // #6692, the same way.
   const canvasClause = r.canvasRefused ? ` · ${n(r.canvasRefused.length, 'page')} not recolored` : '';
-  // DRAFT clause for the owner (#6883): the canvas set beside other work is never left out of the headline.
+  // #6883: the canvas set beside other work is never left out of the headline.
   const paintedClause = r.canvas && !headline.includes(`${n(r.canvas.length, 'page')} recolored`) ? ` · ${n(r.canvas.length, 'page')} recolored` : '';
   const headMark = notPlaced || r.canvasRefused || iconFaults.length || refusedFrames.length ? headline.replace(/^✓/u, '⚠') : headline;
   const framesClause = refusedFrames.length ? `${refusedFrames.map(([name]) => name).join(' and ')} not drawn` : '';

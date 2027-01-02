@@ -15,7 +15,7 @@
 // eslint-disable-next-line no-control-regex
 const NOT_IN_A_FONT_NAME = /[\u0000-\u001f\u007f-\u009f\u2028\u2029"\\{};<>]|\/\*|\*\//;
 
-/** Why `name` can't be a font name, or null when it can. DRAFT wording. */
+/** Why `name` can't be a font name, or null when it can. */
 export const fontNameError = (name: string): string | null => {
   const hit = NOT_IN_A_FONT_NAME.exec(name)?.[0];
   if (hit === undefined) return null;

@@ -138,7 +138,7 @@ const labelLayer = (n: NestNode | null | undefined, name: string): NestNode | un
   for (const k of n?.children ?? []) { const f = k.type === 'TEXT' && k.name === name ? k : k.type === 'INSTANCE' ? undefined : labelLayer(k, name); if (f) return f; }
   return undefined;
 };
-/** What each field is called where it couldn't be kept. DRAFT (#6917). */
+/** What each field is called where it couldn't be kept. (#6917). */
 const FIELD: Record<string, string> = { fills: 'color', fillStyleId: 'color style', strokes: 'stroke color', effects: 'effect', reactions: 'prototype link', fontSize: 'text size', fontName: 'font', textStyleId: 'text style', styledTextSegments: 'styling on part of the text', visible: 'visibility', explicitVariableModes: 'variable mode', annotations: 'annotation', mainComponent: 'swapped component', componentProperties: 'nested properties' };
 const fieldName = (f: string): string => FIELD[f] ?? f.replace(/([A-Z])/g, ' $1').toLowerCase();
 /** One thing that can't be kept. `key`: where it is, the field and its value, so a copy's own is told from the one it only shows. */
@@ -287,7 +287,7 @@ const who = (c: NestTextCapture): string => {
   return `${label !== undefined ? JSON.stringify(label) : 'An item'}${c.page ? ` on ${c.page}` : ''}`;
 };
 
-/** Some of an item's saved values, as a line names them. DRAFT (#5893). */
+/** Some of an item's saved values, as a line names them. (#5893). */
 const savedValues = (c: NestTextCapture, names: readonly string[]): string => names.map((to) => (to in c.values ? `${to} ${JSON.stringify(c.values[to])}` : `a ${fieldName(to)} set by hand`)).join(', ');
 
 /** One item's line, owner-approved 2026-12-07 (#5099): it keeps its label, or has nothing to carry, then the trailing

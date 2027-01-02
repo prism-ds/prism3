@@ -38,7 +38,7 @@ export const brandLabel = (slug: string, customModes: readonly { brand?: string;
   return plain;
 };
 
-/** A mode that can't be edited, said one way wherever it is said (#5484 step 6). DRAFT, round one's words. `m` and `from` are labels. */
+/** A mode that can't be edited, said one way wherever it is said (#5484 step 6). `m` and `from` are labels. */
 export const MODE_NOTE = {
   derived: (m: string, from: string): string => `${m} is made from ${from}. Switch to ${from} to edit.`,
   go: (from: string): string => `Switch to ${from}`,

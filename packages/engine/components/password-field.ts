@@ -19,7 +19,7 @@
  *    the shown look.
  *  · The code-side contract (Q301.4 A, Q301.5 A, Q301.7 A) is in `codeOnly` and `accessibility`.
  *
- * The wording "Show", "Hide", " password", "Your password is shown" and "Your password is hidden" is DRAFT (Q301.5),
+ * The wording "Show", "Hide", " password", "Your password is shown" and "Your password is hidden" is from Q301.5,
  * as is the masked value "••••••••".
  */
 import { ComponentDef } from '../component-schema';
@@ -61,7 +61,7 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
   ],
 
   edge: 'toggle',
-  // DRAFT (Q301.6): the masked value the hidden default member shows. Eight bullets, the input's own mask glyph.
+  // (Q301.6): the masked value the hidden default member shows. Eight bullets, the input's own mask glyph.
   valueDefault: '••••••••',
   codeOnly: [
     {

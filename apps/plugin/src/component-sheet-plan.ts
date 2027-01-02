@@ -37,7 +37,6 @@ export const ODD_WORDS = {
   who: (n: number, of: number, names: string, more: number): string => `${n} of ${of}: ${names}${more ? `; and ${more} more` : ''}`,
   apart: (n: number): string => `${n} variant${n === 1 ? ' is' : 's are'} unlike the rest, and listed above under “Other variants”.`,
 } as const;
-/** DRAFT wording. */
 export const SHEET_WORDS = {
   lede: 'What this component is made of, read from the file.',
   whole: 'Whole component',
@@ -90,7 +89,7 @@ export const RTL_WORDS = {
   /** Approved by the owner, 2027-01-01, these three (#5510): the caption over a drawing the text cursor is marked on, and the ends of a row's padding. */
   marked: 'Right to left. The line marks where typing continues', start: 'start', end: 'end',
 } as const;
-/** What a definition or a person writes, never a file. An `id` is kept on the frame somebody writes in, so never change one. DRAFT. */
+/** What a definition or a person writes, never a file. An `id` is kept on the frame somebody writes in, so never change one. */
 export const AUTHORED = [
   { id: 'purpose', title: 'Purpose', line: 'What this component is for.' },
   { id: 'use', title: 'When to use it, and when not to', line: 'And what to use in its place.' },

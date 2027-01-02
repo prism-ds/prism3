@@ -20,7 +20,7 @@ import { RADIO_DESC } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
 import { choice, leverBlock, leverOf, keepFocus } from '../ui/lever-kit';
 
-/** The block's copy. DRAFT for the owner (#3086), in Banner options' pattern. */
+/** The block's copy. (#3086), in Banner options' pattern. */
 export const RADIO_OPTIONS_COPY = {
   title: 'Radio options',
   desc: RADIO_DESC,

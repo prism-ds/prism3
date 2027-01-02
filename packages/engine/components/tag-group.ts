@@ -27,7 +27,7 @@
  *
  * ── STILL HELD ──────────────────────────────────────────────────────────────────────────────────────────────────────
  *
- *   · `generationPriority` 2 (Button.Group's tier) and the 320px placement width; all shipped prose is DRAFT.
+ *   · `generationPriority` 2 (Button.Group's tier) and the 320px placement width.
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';

@@ -8,7 +8,7 @@
  * table, and a sheet holds several, so a sheet is out of date when any part of it is, or when part of it is missing, and is to
  * draw only when none of it is there.
  *
- * Pure: no DOM. Every string is DRAFT until the owner has read it on the built page.
+ * Pure: no DOM.
  */
 import { STYLE_GUIDE_GROUPS } from '@prism3/engine';
 import { guidesChoiceOf, withChoice, type GuidesChoice, type SavedStyleGuide } from './style-guides';
@@ -29,13 +29,13 @@ export const DOCS_ROW_COPY = {
   /** Under None, what is drawn stays: nothing keeps it up to date, so it is not called so. */
   drawn: (what: string): string => `${what} drawn`,
   noneKeeps: 'None keeps what is drawn until you remove it in Updates › Clean up.',
-  /** #4882, DRAFT: a cover under None that Clean up leaves. */
+  /** #4882: a cover under None that Clean up leaves. */
   stays: 'Edited by hand, so Clean up leaves it.',
   /** Built before Prism3 kept a record, as Updates says of a component it can't judge yet. */
   unknown: (what: string): string => `${what} not checked yet. Check them in Updates.`,
   off: (what: string, n: number): string => `${what} left as ${n === 1 ? 'it is' : 'they are'}: updates are off`,
   failed: (what: string, n: number, why: string): string => `Couldn’t draw ${what}: ${why}${n > 1 ? ', and more' : ''}`,
-  /** #4882 (Q-DX7 A), DRAFT: after a failure, what stayed; and a row the last run didn't get to. */
+  /** #4882 (Q-DX7 A): after a failure, what stayed; and a row the last run didn't get to. */
   stayed: (n: number): string => `The ${n === 1 ? 'one drawn stays' : `${n} drawn stay`}.`,
   notRunPerson: 'Not run: you stopped the last run.',
   notRunAfter: (row: string): string => `Not run: the last run stopped at ${row}.`,
@@ -66,7 +66,7 @@ export const DOCS_FOOT_COPY = {
   theme: 'Your theme changes aren’t in this file yet, so sheets are drawn from the theme it has. Apply them in Updates.',
 } as const;
 
-/** #4882 (build brief PR 9): people's own work on a row's drawings, counted by drawing, and the way to each. DRAFT for the owner. */
+/** #4882 (build brief PR 9): people's own work on a row's drawings, counted by drawing, and the way to each. */
 export const DOCS_EDIT_COPY = {
   edited: (n: number): string => `${n} edited by hand`,
   written: (n: number): string => `${n} with notes written in`,

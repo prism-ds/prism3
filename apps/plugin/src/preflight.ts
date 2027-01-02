@@ -293,8 +293,7 @@ export const modeLimitOf = async (plan: PreflightPlan, api: PreflightApi): Promi
   return brand ? { allowed, needed: brand.needed, collection: BRAND_COLLECTION } : { allowed, needed };
 };
 
-/** #4157 (owner decision A): the refusal, one plain line. DRAFT for the owner, to `docs/voice-standard.md`. The brand
- *  layer's line (#4472) is DRAFT too. */
+/** #4157 (owner decision A): the refusal, one plain line, to `docs/voice-standard.md`. The brand layer's line is #4472. */
 export const modeLimitLine = (l: ModeLimit): string =>
   l.collection === BRAND_COLLECTION
     ? `This file’s Figma plan allows ${l.allowed} mode${l.allowed === 1 ? '' : 's'} per collection, and its brands need ${l.needed} in the brand collection. Nothing was written. Move the file to a team on a plan with more modes.`

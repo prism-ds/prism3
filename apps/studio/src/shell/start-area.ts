@@ -18,7 +18,6 @@
  * WHAT IT NEVER DOES: write to the file, call the network, rebind a layer or place a component (the build plan's Not in
  * scope). The plugin's scan only reads (`apps/plugin/src/panel-scan.ts`).
  *
- * Its decisions and every word it shows are `state/start-review.ts`'s, and every word is a DRAFT (Q-SR12 A).
  */
 import { fitSrgb, hex, oklchToRgb, type BrandInput, type DraftCheck, type FileFactsReport, type PickKey, type Review } from '@prism3/engine';
 import { START_COPY, brandPreview, type BrandPreview, nameOfScanFile, scopeLine } from '../state/start-review';
@@ -324,7 +323,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
 
 const render = (lend: StartLend): Node[] => {
   const out: Node[] = [];
-  // DRAFT (#5345): the add mode's one line, the owner's A2 wording.
+  // #5345: the add mode's one line, the owner's A2 wording.
   if (adding && state.phase === 'pick') out.push(hook(h('p', 'p3-review-hint', START_COPY.addHint), 'start-add-hint'));
   if (state.phase === 'pick') out.push(...sources(lend));
   else if (state.phase === 'added') out.push(...addedScreen(lend, state.added));

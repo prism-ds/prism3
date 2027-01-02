@@ -57,17 +57,17 @@ export const SHAPE_COPY = {
   padding: 'Padding is set per component.',
   paddingLink: 'Set it in Components',
   next: 'Continue to Motion',   // #4812: Depth's Continue (#4571) now that Depth is on this page, approved on #4829 (2026-12-03)
-  // DRAFT, pending the owner: the labels and tooltips in plain words (D16, E2).
+  // pending the owner: the labels and tooltips in plain words (D16, E2).
   densityTip: 'Control heights, and each component’s padding and gaps, one step up or down.',
   softnessLabel: 'Radius softness',
   softnessTip: 'How round every corner is, from sharp (0) to round (2). Pill and 1px corners stay fixed.',
-  // #2361 — DRAFT for the owner: leads with what the shape reaches (Q139); Boxed reaches fields and checkboxes too.
+  // #2361 —: leads with what the shape reaches (Q139); Boxed reaches fields and checkboxes too.
   // #2695 (Q333, taking Q6 A) adds the last sentence, as on the engine's own description.
   shapeTip: 'The corners of buttons, fields and checkboxes: hairline, boxed, rounded or pill.',
   baseLabel: 'Base radius',
   baseTip: 'The medium radius at standard softness, 2 to 12px. Every other size is a multiple.',
   baseHint: BASE_RADIUS_DESC,   // #4193 A: one string for the medium radius, where it was three
-  /** #2909 Q2909.4 A: Control shape's line. DRAFT placeholder (Q2909.10 A). */
+  /** #2909 Q2909.4 A: Control shape's line. Q2909.10 A. */
   shapeLink: 'Set it in Components',
 } as const;
 /** The base radius values the picker offers: the manifest's own range and step. */

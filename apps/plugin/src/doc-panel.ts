@@ -205,7 +205,7 @@ export const anatomyMarks = (def: ComponentDef, listed: readonly string[]): Anat
 
 /** The number a repeat's part carries (`cell4` → 4), or null for a part that is not numbered. */
 const instanceNo = (id: string): string | null => /\d+$/.exec(id)?.[0] ?? null;
-/** A legend entry's name and caption (#3265, owner decisions Q3265.1 A and Q3265.2 A; the wording DRAFT under Q10). The
+/** A legend entry's name and caption (#3265, owner decisions Q3265.1 A and Q3265.2 A). The
  *  name is the def's part key through `partName`, never a layer's name; a part that holds a repeat reads "Cell slot"
  *  (#3552 Q-UG5 A). One instance reads "Cell 4" and keeps its own note. A run reads "Cells 1–6" (an en dash) and takes its parts' note when they share one, else the nested component's
  *  summary, so the caption is true of every part the entry covers. */
@@ -213,7 +213,7 @@ export const anatomyEntry = (def: ComponentDef, m: AnatomyMark, caption: (id: st
   const no = instanceNo(m.part);
   const all = (def.anatomy?.parts ?? {}) as Record<string, { kind?: string; nests?: string; children?: readonly string[] }>;
   const nests = all[m.part];
-  // A SLOT THAT HOLDS A RUN (#3552 Q-UG5 A; the wording DRAFT under Q10) is named for what it holds, "Item slot", so it
+  // A SLOT THAT HOLDS A RUN (#3552 Q-UG5 A) is named for what it holds, "Item slot", so it
   // does not read like the run below it ("Items" above "Items 1–2"). Generated from the first repeat it holds.
   const held = m.part === def.anatomy?.root ? undefined : (nests?.children ?? []).find((c) => instanceNo(c) && all[c]?.kind === 'nest');
   if (held) return { label: `${partName(held.replace(/\d+$/, ''))} slot`, caption: caption(m.part) };
@@ -837,7 +837,7 @@ export const ownerSet = (n: PNode, kids: readonly PNode[]): PNode | undefined =>
 /** Whether `set` has a live panel beside it: after a draw that did not land, the one it had (#5898). */
 export const hasPanel = (set: PNode): boolean =>
   (((set.parent as PanelParent | null | undefined)?.children ?? []) as readonly PNode[]).some((c) => { const t = c.removed ? null : readPanelTag(c); return t?.state === 'live' && t.set === String(set.id ?? ''); });
-/** How a run names a panel it did not draw (#5898): the set's own panel, when it still has one, stays as it was. DRAFT. */
+/** How a run names a panel it did not draw (#5898): the set's own panel, when it still has one, stays as it was. */
 export const notDrawn = (set: PNode, defId: string): string => (hasPanel(set) ? `The usage sheet for ${defId} stays as it was` : `No usage sheet for ${defId}`);
 
 /**
@@ -858,7 +858,7 @@ export const wholeDraw = async <A extends PanelApi, T>(host: A, draw: (api: A, m
 
 /** Whether the file's brand has a component's right-to-left set. Undefined: the brand has no right-to-left script at all. */
 export type HasRtl = (id: string) => boolean | undefined;
-/** The run's clauses for a panel: each skip, each panel kept aside, and what could not be written. DRAFT wording. */
+/** The run's clauses for a panel: each skip, each panel kept aside, and what could not be written. DRAFT: only the "edited by hand … kept in Earlier docs" clause, which an executor-revision follow-up rewords. */
 export const panelItems = (o: PanelOutcome | undefined): string[] => {
   if (!o) return [];
   const parts = [...o.skipped, ...(o.grounds ?? []), ...(o.back ?? []).map((b) => backLine(o.def, b))];

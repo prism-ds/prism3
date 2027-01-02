@@ -13,7 +13,7 @@
 import { GLASS_ROLE_NAME, SHIPPED_GLASS_ROLE, type GlassRoleInput } from '@prism3/engine';
 import { brandState, getPath, setPath } from './store';
 
-/** The sources the page offers, DRAFT labels for the owner (#3073). Each is `role:<path>` or `palette:<color>`. */
+/** The sources the page offers, labels for (#3073). Each is `role:<path>` or `palette:<color>`. */
 export const GLASS_SOURCES: readonly { v: string; l: string }[] = [
   { v: 'role:foreground.primary', l: 'Card color' },
   { v: 'role:background.primary', l: 'Page color' },
@@ -33,12 +33,12 @@ const write = (roles: Record<string, GlassRoleInput>): void => {
   else delete (brandState as { glassRoles?: unknown }).glassRoles;
 };
 
-/** The name field's hint, a DRAFT for the owner (#3106, Q827 A). The field starts empty: no name is chosen for the designer. */
+/** The name field's hint (#3106, Q827 A). The field starts empty: no name is chosen for the designer. */
 export const GLASS_NAME_HINT = 'e.g. card, header, overlay';
 
 /**
- * Why a typed glass fill name can't be taken, or null when it can (#3106, Q827 A; each line a DRAFT for the owner, except the
- * built-in and already-named lines, approved by the owner, 2027-01-01). The
+ * Why a typed glass fill name can't be taken, or null when it can (#3106, Q827 A; each line: the
+ * built-in and already-named lines are approved by the owner, 2027-01-01). The
  * name becomes a token segment, `color.glass.<name>`, so it is required, a lowercase slug (the engine's own rule,
  * `GLASS_ROLE_NAME`, so the page and the engine refuse the same names), not the shipped `surface`, and not one the
  * brand already has. Surrounding spaces are dropped; nothing else is changed for the designer, so what is added is

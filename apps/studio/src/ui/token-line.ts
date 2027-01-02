@@ -12,7 +12,7 @@ import { infoTip, plainLabel } from './lever-kit';
 const copyOf = (token: string): HTMLElement => {
   liveRegion();   // in the page before the press, so the first "Copied" is announced too
   const b = copyButton(hook(h('button', 'p3-btn p3-btn-ghost p3-tokcopy'), 'token-copy'), token);
-  b.append(h('span', 'p3-btn-label', 'Copy'));   // DRAFT (#5484)
+  b.append(h('span', 'p3-btn-label', 'Copy'));   // (#5484)
   return b;
 };
 export const tokenLine = (token: string): HTMLElement => {

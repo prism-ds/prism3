@@ -53,7 +53,7 @@ export const guideOptions = (cat: StyleGuideCatalog | null, rec: SavedStyleGuide
   const kept = cat ? cat.tables.flatMap((t, i) => (c!.choice !== 'chosen' || c!.list.includes(t.key) ? [i] : [])) : [];
   const k = cat ? kindsOf(cat, new Set(kept)) : new Set<StyleGuideKind>();
   const from = [
-    // DRAFT for the owner (#4882): the heading and both hints, which spoke of the earlier tables' chips and cells.
+    // #4882: the heading and both hints, which spoke of the earlier tables' chips and cells.
     ...(offers(k, 'aliases') ? [lever('Aliases', sw('aliases', 'Aliases'), 'Names the token each value comes from, beside it.')] : []),
     ...(offers(k, 'rem') ? [lever('REM', sw('rem', 'REM'), 'Shows each length in REM too, at a 16px base.')] : []),
   ];
@@ -68,7 +68,7 @@ export const guideOptions = (cat: StyleGuideCatalog | null, rec: SavedStyleGuide
     lever('Font sample', select('sg-opt-font-sample', 'fontSample', 'Font sample', [['auto', 'From each variable’s kind'], ['generic', 'Generic'], ['family', 'Family'], ['size', 'Size'], ['weight', 'Weight'], ['letterSpacing', 'Letter spacing'], ['lineHeight', 'Line height']]),
       'A sample with one property bound to the variable. By default each variable binds the property it is for.', true),
   ]));
-  if (!body.children.length) body.append(h('p', 'p3-sub', 'These sheets have no options.'));   // DRAFT (#4882)
+  if (!body.children.length) body.append(h('p', 'p3-sub', 'These sheets have no options.'));   // (#4882)
   return body;
 };
 

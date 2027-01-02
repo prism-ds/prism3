@@ -14,7 +14,6 @@
  * one operation running; when a run of more than one set ends, `runVerdict` is its one result. A run of one set keeps
  * the plugin's own verdict, word for word, as a single build always has.
  *
- * Copy is DRAFT, the approved wireframe's own words (#2700).
  */
 import type { Catalog } from './component-catalog';
 import type { SetBuild } from './host-session';
@@ -126,7 +125,7 @@ export const stopRun = (r: BuildRun): BuildRun => (r.done ? r : { ...r, stopping
 /** The run's place, 1-based, for "Building 2 of 4…". */
 export const positionOf = (r: BuildRun): { at: number; of: number } => ({ at: Math.min(r.results.length + 1, r.ids.length), of: r.ids.length });
 
-/** The run's copy. DRAFT (#2700's wireframe). */
+/** The run's copy. (#2700's wireframe). */
 export const RUN_COPY = {
   runLabel: (n: number): string => (n ? `Build ${GROUPS_COPY.sets(n)}` : 'Build'),
   built: (n: number): string => `Built ${GROUPS_COPY.sets(n)}`,

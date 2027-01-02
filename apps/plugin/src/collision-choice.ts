@@ -69,7 +69,7 @@ export const isChoices = (x: unknown): x is CollisionChoices =>
 export const conflictKey = (c: Pick<Conflict, 'kind' | 'name' | 'collection'>): string =>
   c.kind === 'variable' ? `variable:${c.collection ?? ''}:${c.name}` : `${c.kind}:${c.name}`;
 
-/** The name a Rename writes under. DRAFT (#1909): the suffix is the owner's call, listed in the PR for approval. */
+/** The name a Rename writes under. (#1909): the suffix is the owner's call, listed in the PR for approval. */
 export const RENAME_SUFFIX = ' (Prism3)';
 export const renamedOf = (name: string): string => `${name}${RENAME_SUFFIX}`;
 
@@ -218,7 +218,7 @@ export const resolveCollisions = (plans: ApplyPlans, conflicts: readonly Conflic
   return { ok: true, plans: p, names, tally };
 };
 
-/** The result line for a resolved apply. DRAFT copy (#1909), listed in the PR for the owner. */
+/** The result line for a resolved apply. (#1909), listed in the PR for the owner. */
 export const choiceNote = (t: ChoiceTally): string | null => {
   if (!t.skipped && !t.renamed) return null;
   const parts = [t.skipped ? `${t.skipped} skipped` : '', t.renamed ? `${t.renamed} renamed` : ''].filter(Boolean);

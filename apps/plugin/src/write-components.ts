@@ -2377,7 +2377,7 @@ const writeComponentSet = async (
       // DIAGNOSE, then report (#1280 PR-C). Was the bare name and nothing else, which said neither what
       // the file holds under it nor what to do about it. The advice names `n.swapTarget` itself rather
       // than relying on this prefix, because misses render concatenated — see `swapMissAdvice`'s header.
-      // #4485 — in place, an ambiguous target leaves the instance there (`fitsHost`), so the line says so. DRAFT (#4485)
+      // #4485 — in place, an ambiguous target leaves the instance there (`fitsHost`), so the line says so. (#4485)
       else if (!target) misses.push(`${n.name}.swapTarget -> ${n.swapTarget} (${swapMissAdvice(swapFound(n.swapTarget), n.swapTarget)}; ${ex && ex.type === 'INSTANCE' ? 'the existing instance was left as it is' : SWAP_PLACEHOLDER})`);
       if (ex) {
         // IN PLACE: the instance stays and points at the plan's target. A placeholder frame the plan now has a
@@ -3420,7 +3420,7 @@ const writeComponentSet = async (
       if (t?.type === 'INSTANCE') {
         const texts = (t.findAll?.((x) => x.type === 'TEXT') ?? []) as Wr[];
         t = texts.length === 1 ? texts[0] : undefined;
-        if (!t) why = `holds ${texts.length} text layers, not one`;   // DRAFT (#2456)
+        if (!t) why = `holds ${texts.length} text layers, not one`;   // (#2456)
       }
       const lh = (t?.lineHeight ?? {}) as { unit?: string; value?: number }, fs = t?.fontSize;
       const L = lh.unit === 'PIXELS' ? lh.value ?? NaN : lh.unit === 'PERCENT' && typeof fs === 'number' && typeof lh.value === 'number' ? (lh.value / 100) * fs : NaN;
@@ -3904,7 +3904,7 @@ const writeComponentSet = async (
   };
   for (let i = 0; i < cells.length; i++) {
     const spec = cells[i];
-    // DRAFT (#5890): the reason the run gives for stopping here.
+    // #5890: the reason the run gives for stopping here.
     if (opts.update && during && set && isGone(set)) throw new Error('somebody deleted the set while it was being updated');
     // #3828: AN EMITTED COMPONENT'S NAME HELD BY TWO OR MORE plain components (the #1796 policy). Neither is read as the
     // existing member, and no third is added beside them: named, and left for the designer to resolve.

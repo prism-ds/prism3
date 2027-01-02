@@ -147,7 +147,7 @@ export const SCRIM_ROLE = 'scrim.default';
 export const brandScrimStrength = (): ScrimStrength =>
   (getPath(brandState, 'scrimStrength') ?? leverManifest.find((l) => l.key === 'scrimStrength')?.default ?? 'standard') as ScrimStrength;
 export const setScrimStrength = (v: ScrimStrength): void => { setPath(brandState, 'scrimStrength', v); };
-/** The darkest ground the brand's controls may sit on (#3339, owner C; the control's copy is a DRAFT). Brand-wide, like
+/** The darkest ground the brand's controls may sit on (#3339, owner C). Brand-wide, like
  *  the scrim's strength: the engine holds the per-mode grounds itself, so it writes the same bytes from any editable
  *  mode. Unset reads as the manifest's default, `floor`, today's behavior. */
 export const brandInteractiveGround = (): InteractiveGround =>
@@ -278,7 +278,7 @@ export const floorGroundSteps = (mode: string): Array<{ key: string; hex: string
   const pal = theme.palettes.find((p) => p.palette === nPal);
   return (pal?.steps ?? []).filter((s) => on.has(s.key)).map((s) => ({ key: s.key, hex: s.hex }));
 };
-/** The contrast floor's groups (#3366, owner decision Q3366.4 A; labels are the DRAFT copy as rendered, Q3366.6 A):
+/** The contrast floor's groups (#3366, owner decision Q3366.4 A; labels are the copy as rendered, Q3366.6 A):
  *  each names a family of the roles the engine measures against the floor, by the role's name. A role matches the
  *  first group whose rule takes it. */
 export const FLOOR_GROUPS: ReadonlyArray<{ id: string; label: string; takes: (role: string) => boolean }> = [
@@ -538,7 +538,7 @@ export const PAIR_ICONS_CONFIRM = {
   body: (n: number): string => n === 1
     ? 'This removes 1 custom icon color. Icons will follow their text color again.'
     : `This removes ${n} custom icon colors. Icons will follow their text color again.`,
-  /** #4193 E (DRAFT): the verb names the outcome (voice standard §5, Destructive). */
+  /** #4193 E: the verb names the outcome (voice standard §5, Destructive). */
   action: (n: number): string => `Remove ${n} icon color${n === 1 ? '' : 's'}`,
 } as const;
 /** The text role an icon row is locked to in `mode`, or null when the row is editable. Locked only while icons are

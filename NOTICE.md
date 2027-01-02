@@ -1,6 +1,6 @@
 # Work from others
 
-<!-- DRAFT for the owner (#6048). `apps/plugin/test-license.ts` holds this list to the license files in the repository
+<!-- #6048. `apps/plugin/test-license.ts` holds this list to the license files in the repository
      and to the packages the products bundle. -->
 
 The [`LICENSE`](LICENSE) file covers Prism3's own work. It doesn't cover what is listed here. Each item belongs to its

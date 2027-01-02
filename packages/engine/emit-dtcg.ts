@@ -52,7 +52,7 @@ const outDir = resolve(here, 'out');
 // WRITTEN, not by the published input schema, which stays as it is. Windows refuses the characters `< > : " | ? *` and
 // the control characters in any file name, and reserves the device names CON, PRN, AUX, NUL, COM0–9 and LPT0–9 (with
 // the superscript digits ¹ ² ³) as the part before the first dot, whatever the extension and the case. Every platform
-// refuses them, so a brand that writes on one machine writes on all of them. Returns why, or undefined. DRAFT wording.
+// refuses them, so a brand that writes on one machine writes on all of them. Returns why, or undefined. 
 const WINDOWS_RESERVED = /^(CON|PRN|AUX|NUL|COM[0-9¹²³]|LPT[0-9¹²³])$/i;
 export const windowsInvalidName = (name: string): string | undefined => {
   const bad = [...name].find((c) => '<>:"|?*'.includes(c) || c.charCodeAt(0) < 32);
@@ -143,7 +143,7 @@ const KNOWN_KEYWORDS = new Set(['$ref', 'oneOf', 'anyOf', 'allOf', 'not', 'enum'
   '$schema', '$id', '$defs', 'title', 'description', 'default', 'deprecated']);
 // #4133, #4200 A (owner decisions 2026-11-19): every message says what failed and what the field takes, in the
 // voice standard's §3 pattern, "X is …; it takes …, such as …". These feed the CLI, validate_brand, theme_brand,
-// score_consumption and export_theme at once. DRAFT wording, for the owner's voice pass.
+// score_consumption and export_theme at once. DRAFT: only the `stagger` pattern's phrase below ("a step to start after…").
 /** #4200 A: what a schema `pattern` that has no `title` takes, in words, with an example the pattern accepts, keyed by
  *  the pattern's source. A `title` still wins. Held here rather than as 27 `title`s in `theme-schema.json` because
  *  `tools/list` carries the schema's keywords to every agent on every connect, and these are read only on a refusal.
@@ -321,7 +321,7 @@ const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string
     if (typeof data !== 'string' || (schema.minLength !== undefined && data.length < schema.minLength)) e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}`);
     else if (schema.pattern && !new RegExp(schema.pattern).test(data))
       // #5131: `FPO-default-icon` is the one removed icon name outside the icon-name shape, so it is refused here, before
-      // `icon-map.ts` can name its successor. DRAFT wording.
+      // `icon-map.ts` can name its successor. 
       e.push(`${at} is ${shapeOf(data)}; it takes ${patternTakes(schema, sp)}${sp.startsWith('properties.icons.') && iconSuccessor(data) ? `. That icon is now '${iconSuccessor(data)}'` : ''}`);
   } else if (t === 'boolean') {
     if (typeof data !== 'boolean') e.push(`${at} is ${shapeOf(data)}; it takes true or false`);
@@ -349,7 +349,7 @@ export const validateBrandInput = (input: unknown): string[] => {
  *  `pattern` without building a whole brand around it (#4200). */
 export const validateSchemaNode = (data: unknown, schema: unknown, path = 'the value', schemaPath = ''): string[] => validate(data, schema, brandSchema.$defs ?? {}, path, schemaPath);
 /** #4200 C: the header over a schema failure, shared by the CLI and every brand-taking MCP tool, so one phrase names
- *  the kind across both surfaces. The lines under it each say what the field takes. DRAFT, for the owner's voice pass. */
+ *  the kind across both surfaces. The lines under it each say what the field takes. */
 export const FAILS_SCHEMA = 'the brand input fails the schema';
 /** Read + compile a committed example brand's design.md into a BrandInput (I/O shell). */
 export const readExampleBrand = (relPath: string): BrandInput =>

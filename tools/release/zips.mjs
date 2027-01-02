@@ -14,7 +14,7 @@
  * here can write to a release. `prepare.ts` takes the names and the stamp's shape from this file. Its test is
  * `apps/plugin/test-release-zips.ts`.
  *
- * WORDING IS DRAFT for the owner: the file names, the tag `v<version>` and every printed line.
+ * WORDING: every printed line is DRAFT for the owner.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';

@@ -103,7 +103,7 @@ export const noneRetired = (): IconsRetired => ({ removed: [], kept: [], failed:
 
 const n = (k: number, one: string): string => `${k} ${one}${k === 1 ? '' : 's'}`;
 const some = (where: readonly string[]): string => `${where.slice(0, 2).join(', ')}${where.length > 2 ? `, and ${where.length - 2} more` : ''}`;
-/** DRAFT wording for the owner (#4100). */
+/** (#4100). */
 export const RETIRE_COPY = {
   copy: 'a copy of another icon',
   record: 'Prism3 has no record of how it was built',

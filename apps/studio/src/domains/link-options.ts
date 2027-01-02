@@ -13,7 +13,7 @@ import { LINK_DESC, pageOfTab } from '../shell/pages';
 import { h, hook } from '../shell/dom';
 import { homeLine } from '../ui/home-line';
 
-/** The block's copy. DRAFT placeholders (owner Q2 A): the owner replaces the wording before merge. `underlineLink` is approved
+/** The block's copy. Owner Q2 A. `underlineLink` is approved
  *  by the owner, 2027-01-01. */
 export const LINK_OPTIONS_COPY = {
   title: 'Link options',

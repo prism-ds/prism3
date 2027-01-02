@@ -163,7 +163,7 @@ export const keepShown = (set: string, property: string, key: string, value: boo
   return { kept: { property, value, instances }, misses };
 };
 
-/** What the update kept, as a line of the run's result. DRAFT wording for the owner (#5577). */
+/** What the update kept, as a line of the run's result. (#5577). */
 export const keptDefaultLine = (set: string, k: KeptDefault): string =>
   `${set}: ${k.instances} placed ${k.instances === 1 ? 'instance keeps' : 'instances keep'} "${k.property}" ${k.value ? 'on' : 'off'}. New ones start with it ${k.value ? 'off' : 'on'}.`;
 

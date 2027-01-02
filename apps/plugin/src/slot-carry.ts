@@ -169,22 +169,22 @@ export const defsOf = (set: unknown): Record<string, { defaultValue?: unknown }>
   try { return (set as { componentPropertyDefinitions?: Record<string, { defaultValue?: unknown }> }).componentPropertyDefinitions; } catch { return undefined; }
 };
 
-/** #5893, DRAFT: an instance changed since an unfinished update saved its content, so the saved content isn't written. */
+/** #5893: an instance changed since an unfinished update saved its content, so the saved content isn't written. */
 export const changedLine = (where: string, saved: string, meanwhile?: true): string => meanwhile
-  // #5890, DRAFT: the same, where it changed while this update was writing its set.
+  // #5890: the same, where it changed while this update was writing its set.
   ? `${where}: changed while the update was running, so it stays as it is. Before the update it held: ${saved}.`
   : `${where}: changed since an update that didn't finish, so it stays as it is. Before that update it held: ${saved}.`;
-/** #5892, DRAFT: an instance whose content couldn't go back in. `savedLine` says where that content is now. */
+/** #5892: an instance whose content couldn't go back in. `savedLine` says where that content is now. */
 export const refusedLine = (where: string, saved: string): string => `${where}: its content couldn't be put back: ${saved}.`;
-/** #5892, DRAFT: whether a refused instance's content is still saved on its set. */
+/** #5892: whether a refused instance's content is still saved on its set. */
 export const savedLine = (u: CarryUnkept | null): string => u ? "It couldn't be saved on the set, so copy it from here." : "It's saved on the set: run Update file again to put it back.";
 
-// ---- the words (DRAFT, for the owner: #3796 review) ----------------------------------------------------------------
+// ---- the words (for the owner: #3796 review) ----------------------------------------------------------------
 
-/** The apply's line for a capture it could not keep. DRAFT. */
+/** The apply's line for a capture it could not keep. */
 export const unkeptLine = (set: string, u: CarryUnkept): string => u.refused
   ? `${set}: Figma refused to save its placed instances' slot content on the set (${u.refused}), so only this run carries it.`
   : `${set}: its placed instances' slot content is too large to save on the set (${Math.ceil(u.bytes / 1000)} kB, over ${CARRY_MAX_BYTES / 1000} kB), so only this run carries it.`;
 
-/** The dry run's line for an entry this version cannot read. DRAFT. */
+/** The dry run's line for an entry this version cannot read. */
 export const unreadableLine = (set: string): string => `${set}: slot content saved by an earlier update can't be read, so this update ignores it. The set's next update clears it.`;

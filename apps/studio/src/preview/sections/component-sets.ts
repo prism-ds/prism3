@@ -27,7 +27,7 @@ export const SETS_COPY = {
   /** The reason when the projector cannot build the definition (it declares no reason of its own). */
   noProjection: "the Figma build can’t read its definition yet",
   web: 'Building sets needs the Figma plugin.',
-  /** #2909 (Q2909.5 A): in the plugin, sets are added from Update file's checklist. DRAFT (Q2909.10 A). */
+  /** #2909 (Q2909.5 A): in the plugin, sets are added from Update file's checklist. (Q2909.10 A). */
   plugin: 'Sets not in this file are added from Update file.',
   built: 'Built just now',
   problems: 'Built with problems',

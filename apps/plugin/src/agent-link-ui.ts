@@ -89,8 +89,7 @@ const HOME_SLOT = '[data-p3="home-agent"]';
 const REBIND_SLOT = '[data-p3="home-rebind"]';
 
 /** #3113 (Q3113.7 A): each agent command in operation words, the Activity drawer's titles where the command is one of its
- *  operations. DRAFT wording for the rest, except "Adopt variants"
- *  (approved by the owner, 2027-01-01). */
+ *  operations. */
 export const AGENT_CMD_WORDS: Readonly<Record<string, string>> = {
   status: 'Status', 'apply-theme': OP_TITLE['apply'], 'build-components': OP_TITLE.components, 'file-setup': OP_TITLE.filesetup,
   'style-guide': OP_TITLE.styleguide, prune: OP_TITLE.prune, readback: OP_TITLE.readback, 'draw-specs': OP_TITLE.specs,
@@ -99,7 +98,7 @@ export const AGENT_CMD_WORDS: Readonly<Record<string, string>> = {
   // #5329 Q5316.1 A: every node write is the one Layer edits operation.
   ...Object.fromEntries(NODE_WRITE_COMMANDS.map((c) => [c, OP_TITLE.layeredits])),
 };
-/** A relative age in words (Q3113.7 A; DRAFT): "just now" under a minute, then minutes, hours and days ago. Pure. */
+/** A relative age in words (Q3113.7 A): "just now" under a minute, then minutes, hours and days ago. Pure. */
 export const agoWords = (ms: number): string => {
   const s = Math.max(0, Math.floor(ms / 1000));
   if (s < 60) return 'just now';
@@ -111,7 +110,7 @@ export const agoWords = (ms: number): string => {
 
 /** The link's full status line, from the published state (the old popover's words; since #2213, the open Activity drawer's
  *  first line). Since #3113 (Q3113.7 A) in operation words with a relative age: "Listening for agent commands (in this
- *  file, every 2 s). Last: Build set, built 48 variants, 2 min ago." DRAFT wording, except how it listens and "nothing is
+ *  file, every 2 s). Last: Build set, built 48 variants, 2 min ago.". How it listens and "nothing is
  *  connected" (approved by the owner, 2027-01-01). `now` is milliseconds since the
  *  epoch. `bridgeHeld` (#3297): the relay was told another paired instance holds the desktop bridge (Prism3 open with the
  *  link on in another file), so this one listens on its mailbox and the line says why. Pure. */
@@ -133,7 +132,7 @@ export const agentLinkStatusText = (s: AgentLinkState | null, now: number = Date
   return listening + last + inbox;
 };
 
-/** #3297: the full line's note while another Prism3 instance holds the desktop bridge. DRAFT wording, for the owner (the
+/** #3297: the full line's note while another Prism3 instance holds the desktop bridge. (The
  *  PR's Owner Q-block). The short word stays "Listening · mailbox", which is true and holds still. */
 export const BRIDGE_HELD_LINE = 'The desktop bridge is connected to Prism3 in another file, so its commands run there. To use it here, turn the agent link off in that file.';
 
@@ -229,7 +228,7 @@ export const agentSwitchName = (on: boolean): string => (on ? 'Agent on' : 'Agen
 /** #5866 (Q5866.8 A): the tooltip and the description while the desktop bridge waits for its code. */
 export const PAIR_NEEDED = 'Agent is on. The desktop bridge still needs its code.';
 /** #5947: the tooltip and the description while nothing is listening. Off and on again is a new switch-on, which reads the
- *  file again (`agent-link.ts` `setOn`). DRAFT wording, for the owner. */
+ *  file again (`agent-link.ts` `setOn`). */
 export const NOT_LISTENING_SAYS = 'On, but no agent can connect. Turn it off and on again.';
 
 /** The strip's line while the link is off: the product's name, nothing about the link. */
@@ -372,7 +371,7 @@ export const mountAgentLink = (): void => {
   restore.append(glyph('restore'));
   restore.addEventListener('click', () => post({ type: 'minimize-ui', minimized: false }));
   const turnOff = hook(h('button', 'p3-btn', 'Turn off'), 'agent-strip-off');
-  turnOff.type = 'button'; turnOff.setAttribute('aria-label', 'Turn off Agent link'); turnOff.title = 'Turn off Agent link';  // #4184 6 A (DRAFT): the name says what it turns off; the 480px strip keeps the short word
+  turnOff.type = 'button'; turnOff.setAttribute('aria-label', 'Turn off Agent link'); turnOff.title = 'Turn off Agent link';  // #4184 6 A: the name says what it turns off; the 480px strip keeps the short word
   turnOff.addEventListener('click', () => switchLink(false));
   strip.append(stripDot, stripText, restore, turnOff);
   document.body.append(strip);

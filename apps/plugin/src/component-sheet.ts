@@ -65,7 +65,7 @@ export const SHEET_PRINT = 'componentSheetPrint';
  *  layers out. A row still waiting off the sheet holds, after `?`, its component and what is in it (`Waiting`). */
 export const SHEET_OPEN = 'componentSheetOpen';
 export const SHEET_PIECE = 'componentSheetPiece';
-/** Ends the name of a sheet that isn't finished. DRAFT wording. */
+/** Ends the name of a sheet that isn't finished. */
 export const UNFINISHED = ' (unfinished)';
 /** Somebody deleted the sheet while it was drawn, or took out the part everything else goes in. */
 export class SheetStopped extends Error { constructor(readonly how: 'deleted' | 'apart') { super(`the sheet was ${how === 'deleted' ? 'deleted' : 'taken apart'} while it was drawn`); this.name = 'SheetStopped'; } }

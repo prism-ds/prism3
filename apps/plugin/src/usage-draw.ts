@@ -83,7 +83,7 @@ export const drawDocPanel = (host: PanelApi, set: PNode, def: ComponentDef, opts
 /** A draw that stops partway takes back what it made (`wholeDraw`), but not a sheet somebody has already worked on (#6887): that stays,
  *  set aside as an edited one is, and the run says so beside what stopped the draw (`leftLine`). */
 const left = new WeakMap<object, string>();
-/** The run's line for a new sheet left standing by the draw that `e` stopped, or none. DRAFT wording. */
+/** The run's line for a new sheet left standing by the draw that `e` stopped, or none. */
 export const leftLine = (e: unknown, defId: string): string[] => { const n = e && typeof e === 'object' ? left.get(e) : undefined; return n === undefined ? [] : [`Somebody had already changed the new usage sheet for ${defId}, so it is kept as "${n}"`]; };
 const leaveTheirs = async (w: DrawWatch, made: PNode[], set: PNode, def: ComponentDef, e: unknown): Promise<void> => {
   const n = w.root;

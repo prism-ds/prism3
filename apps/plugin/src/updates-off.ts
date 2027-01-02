@@ -52,12 +52,12 @@ export const clearAutoOff = (node: unknown): void => {
 
 /**
  * THE WORDS. `state`, `turnOff` and `turnOn` are the owner's approved copy (2026-11-17). `left` is the Activity line
- * that uses them: DRAFT, for the owner's wording.
+ * that uses them.
  */
 export const UPDATES_OFF_COPY = {
   state: 'Updates off',
   turnOff: 'Turn off updates',
   turnOn: 'Turn updates back on',
-  /** DRAFT: a set Update file left because its updates are off. Calm, never ⚠. */
+  /** a set Update file left because its updates are off. Calm, never ⚠. */
   left: (set: string): string => `${set}: left as it is. Updates off.`,
 } as const;

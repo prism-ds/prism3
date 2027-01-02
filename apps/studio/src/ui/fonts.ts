@@ -59,7 +59,7 @@ export type HostFonts = {
   readonly hostFontStyles: ReadonlyMap<string, number>;
   readonly hostFontStyleNames?: ReadonlyMap<string, readonly string[]>;
 };
-/** A font that isn't here, said one way wherever it is said (#5484 step 6). DRAFT, round one's words.
+/** A font that isn't here, said one way wherever it is said (#5484 step 6).
  *  `here`: this computer can't draw it, so a preview stands in; `figma` is what follows where Figma has it.
  *  `figma`: the file's Figma can't load it, so nothing is written with it. */
 const nameList = (fonts: readonly string[]): string => (fonts.length < 2 ? fonts.join('') : `${fonts.slice(0, -1).join(', ')} and ${fonts[fonts.length - 1]}`);
@@ -144,7 +144,7 @@ export const cutsOf = (family: string, fonts: HostFonts): FaceCut[] | null => {
  *  styles agree. A tie takes the HEAVIER cut since #5224 (it took the lighter before). */
 export { nearestCut };
 
-/** The notes a brand-face line can carry. DRAFT under `docs/voice-standard.md` (owner decision Q5 A: as drafted),
+/** The notes a brand-face line can carry. Under `docs/voice-standard.md` (owner decision Q5 A: as drafted),
  *  except `cutFigma` and `cutWeb` (approved by the owner, 2027-01-01). */
 export const FACE_NOTE = {
   fallbackFigma: (family: string): string => `${FONT_MISSING.lead([family])} Figma uses ${family}.`,

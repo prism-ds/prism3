@@ -276,7 +276,7 @@ export const tab: ComponentDef = {
       {
         class: 'responsive-layout',
         disposition: 'carried',
-        // DRAFT (#1758): the floor line #5692 wrote for the other fixed-height controls.
+        // #1758: the floor line #5692 wrote for the other fixed-height controls.
         description:
           'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the tab taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame\'s minimum.',
       },

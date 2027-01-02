@@ -29,7 +29,7 @@ const must = <T>(x: T | undefined, what: string): T => {
 export type Breakpoint = { name: string; px: number };
 export type GridStep = { bp: string; columns: number; gutterPx: number; marginPx: number };
 /** SPACE BETWEEN CARDS (#2934, Q571 A), what `layout.cardGap` takes: the page's own gutter at each breakpoint, or one
- *  spacing step at every breakpoint. The steps a brand is offered, none to 32px. Key, options and words DRAFT. */
+ *  spacing step at every breakpoint. The steps a brand is offered, none to 32px. Key and options DRAFT. */
 export const CARD_GAPS = ['gutter', '0', '050', '100', '150', '200', '300', '400'] as const;
 export type CardGap = (typeof CARD_GAPS)[number];
 export type LayoutAxis = {
@@ -120,23 +120,21 @@ export const buildLayout = (input: BrandInput['layout'] = {}): LayoutAxis => {
   // is the layout for every width below the second: a first floor of 320 leaves screens under 320px with
   // no layout. The studio locks the field at 0, so only a hand-written brief or saved file reaches this.
   // The wording is the owner's, approved on #2132, with the value as entered.
-  //
   // #2137 (owner decision 2026-10-05, Q22 a: refuse). An EMPTY list built a brand with no layout at all, and
   // has no first value for the message above to name, so it is refused first, in its own approved wording.
-  //
   // #3698 R2 (owner decision 2026-11-12: refuse fewer than two). One floor built, and emitted no `md` tier, so
   // four GUARANTEED contract paths (`breakpoint.md`, `grid.md.*`) went missing from a brand that validated.
   // The contract's sparsest layout member is `minimal-bp2`, so two is the smallest list the contract covers.
   // The schema says the same (`minItems: 2`); this refusal is for input that never meets the schema (the studio,
   // a direct `brandTheme` call). It absorbs #2137's empty list, whose "at least one" sentence is now untrue.
-  // DRAFT wording, awaiting the owner (OWNER DECISION on the PR), with the count as entered.
+  // The refusal gives the count as entered.
   if (floors.length < 2)
     throw new Error(`The brand needs at least two breakpoints, starting at 0px. This brand has ${floors.length}.`);
   if (floors[0] !== 0)
     throw new Error(`The first breakpoint must be 0px. This brand starts at ${floors[0]}px.`);
   // #2198 (owner decision 2026-10-06, Q43 A: refuse). `bpNames` names seven, xs to 3xl. An eighth built and
   // took the placeholder `bp7` from the fallback below, a name no consumer could expect. Refused here, in the
-  // build path, so `validate_brand` and the generating tools report it in this sentence (DRAFT wording,
+  // build path, so `validate_brand` and the generating tools report it in this sentence (wording
   // awaiting the owner). The studio's input already stops at seven (`MAX_BREAKPOINTS`).
   if (floors.length > 7)
     throw new Error(`The brand can have at most seven breakpoints. This brand has ${floors.length}.`);
@@ -156,7 +154,7 @@ export const buildLayout = (input: BrandInput['layout'] = {}): LayoutAxis => {
   // column ladder: smallest = 4, next = 8, top reaches the base count.
   const cols = (i: number): number => i === 0 ? Math.min(4, base) : i === n - 1 ? base : i === 1 ? Math.min(8, base) : base;
   // #4542: an override keyed by a name no brand's breakpoint can have did nothing, with nothing said. A real name this
-  // brand's count doesn't reach (`2xl` with two breakpoints) still builds, and `brandTheme` notes it. DRAFT wording.
+  // brand's count doesn't reach (`2xl` with two breakpoints) still builds, and `brandTheme` notes it. 
   for (const field of ['columnOverrides', 'gutterOverrides', 'marginOverrides'] as const)
     for (const k of Object.keys(input[field] ?? {})) if (!BP_NAMES.includes(k))
       throw new Error(`layout.${field}.${k}: '${k}' is not a breakpoint. This brand's breakpoints are ${names.join(', ')}.`);

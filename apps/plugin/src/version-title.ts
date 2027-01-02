@@ -47,18 +47,18 @@ export const versionOf = (r: VersionRun): { title: string; description: string }
   if (r.run === 'apply-theme') return { title: `${MARKER} applied the theme`, description: `${engine} Variables and styles.` };
   // Owner-approved wording (D3709.1, 2026-11-12): a confirmed prune saves one before its first removal.
   if (r.run === 'prune') return { title: `${MARKER} removed stale items`, description: `${engine} Variables, modes, collections and styles the brand no longer emits.` };
-  // DRAFT for the owner (#5897): Draw specs, and Clean up's usage panels and specs. #4994: and an agent's removal of the style-guide tables.
+  // #5897: Draw specs, and Clean up's usage panels and specs. #4994: and an agent's removal of the style-guide tables.
   if (r.run === 'specs') return { title: `${MARKER} drew specs`, description: `${engine} Sets: ${r.sets.map((s) => s.set).join(', ')}.` };
   if (r.run === 'tables') return { title: `${MARKER} removed style guides`, description: `${engine} The tables ticked in Clean up.` };
   if (r.run === 'panels') return { title: `${MARKER} removed ${r.cover ? 'the cover' : r.tables ? 'style guides' : r.specs ? 'specs' : 'usage sheets'}`, description: `${engine} Only those nobody edited.` };
-  // DRAFT for the owner (#5563): Remap.
+  // #5563: Remap.
   if (r.run === 'remap') return { title: `${MARKER} remapped ${r.name}`, description: `${engine} ${r.matches} ${r.matches === 1 ? 'match' : 'matches'}.` };
   // Owner-approved wording (#2989, Q3 A, 2026-10-24): Set up file saves one only when it moves sets to their pages.
   if (r.run === 'setup') return { title: `${MARKER} set up the file`, description: `${engine} Sets moved to their pages: ${r.sets.map((s) => s.set).join(', ')}.` };
   const n = r.sets.length;
   const usage = r.run === 'update' && !!r.usage;
-  const verb = usage ? 'drew usage for' : r.run === 'update' ? 'updated' : 'added';   // the usage verb DRAFT (#6801)
-  const what = n === 1 ? (r.sets[0].name ?? r.sets[0].set) : n > 1 ? `${n} ${usage ? 'components' : 'sets'}` : r.run === 'update' && r.pageOrder ? 'the page order' : r.run === 'update' && r.canvas ? 'the page canvas' : 'the file';   // the canvas DRAFT (#6692)
+  const verb = usage ? 'drew usage for' : r.run === 'update' ? 'updated' : 'added';   // the usage verb (#6801)
+  const what = n === 1 ? (r.sets[0].name ?? r.sets[0].set) : n > 1 ? `${n} ${usage ? 'components' : 'sets'}` : r.run === 'update' && r.pageOrder ? 'the page order' : r.run === 'update' && r.canvas ? 'the page canvas' : 'the file';   // the canvas (#6692)
   const list = n > 1 ? ` Sets: ${r.sets.map((s) => s.set).join(', ')} (${n}).` : '';
   const pages = r.run === 'update' && r.pageOrder && n > 0 ? ' Page order.' : '';
   // The About frame (#2858) and the library cover (#2859) ride the description, never the title. An Update that is
@@ -73,7 +73,7 @@ export type VersionHost = { saveVersionHistoryAsync?(title: string, description?
  *  first write, so one press saved up to four. The first holds the file as it was before the press, which is the way back; the
  *  later ones are dropped. A press is what one undo takes back (#6722, `undo-step.ts`), so whatever ends that step (an
  *  agent's write between two parts, a run gone silent) starts another press, which saves again. `steps` are the run's parts, as
- *  the panel names them; `docs` marks Docs' own Update file, which changes no component. The words are DRAFT. */
+ *  the panel names them; `docs` marks Docs' own Update file, which changes no component. */
 export type Press = { readonly steps: readonly string[]; readonly docs: boolean; saved?: { title: string; description: string; id: string | null } };
 const PART: Readonly<Record<string, string>> = { setup: 'set up', theme: 'theme', update: 'components', sets: 'new sets', guides: 'style guides', specs: 'specs', cover: 'cover' };
 /** The version a run of several parts saves, named for the run and not for the part that happens to save it. */

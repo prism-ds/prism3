@@ -121,7 +121,7 @@ export const adherenceReport = (dir: string, notes: Notes) => {
   };
 };
 
-/** DRAFT wording throughout (#665): the owner approves it on the PR. */
+/** Wording: #665. */
 export const renderAdherence = (d: ReturnType<typeof adherenceReport>, src: string, twin: string) => {
   const c = d.conditions;
   const arm = (id: string) => d.arms.find((a) => a.id === id)!;

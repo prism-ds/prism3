@@ -468,7 +468,7 @@ export type SetPreview = {
   carryUnreadable?: CarryKind[];
 };
 
-/** The field a reaction difference is named under (#2466). DRAFT wording. */
+/** The field a reaction difference is named under (#2466). */
 export const REACTIONS = 'prototype reactions';
 
 /** The reactions the plan gives one member and the ones it holds, as `reactions.ts` reads them; `null` for a member
@@ -535,7 +535,7 @@ const rebuiltIn = (node: SnapNode, path: string, fresh: ReadonlySet<string>, mov
   if (node.type !== 'INSTANCE') for (const k of node.children ?? []) rebuiltIn(k, `${path}/${k.name}`, fresh, movedFrom, out);
 };
 
-/** The field a move into a new frame is listed under (#2595). DRAFT wording. */
+/** The field a move into a new frame is listed under (#2595). */
 export const MOVES = 'moves into';
 
 /**
@@ -1192,7 +1192,7 @@ export type HeldBy = { set: string; why: 'edited' | 'line' | 'out' | 'name' | 'l
 type Held = { by: HeldBy[]; frees: string[]; loose: string[] };
 /** A set of the run, for `holders`. `overwrite`: the choice made for it. `changed`: was this variant edited since the check? */
 export type Goer = { p: SetPreview; set: LiveSet; overwrite?: boolean; /** #7098: what was chosen for its variants with no record. Absent: nothing, so it waits. */ bare?: 'update' | 'skip' | 'accept'; changed?: (variant: unknown) => Promise<boolean> };
-/** DRAFT: what a set that can't be read is called. */
+/** what a set that can't be read is called. */
 const UNREAD_SET = 'a set Prism3 couldn’t read';
 type UseNode = { id?: unknown; name?: unknown; type?: unknown; description?: unknown; parent?: UseNode | null; children?: readonly UseNode[]; getInstancesAsync?(): Promise<readonly unknown[]> };
 /**
@@ -2061,7 +2061,7 @@ export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, d
   return view;
 };
 
-/** The reason a member is left out when its node moved between the read and the write (#2301). DRAFT. */
+/** The reason a member is left out when its node moved between the read and the write (#2301). */
 export const MOVED = 'it moved or is gone since it was read';
 
 /** The live child a member was read from, by its node id, or `null` when that node is gone or renamed since. */
@@ -2742,7 +2742,7 @@ const pageViews = (found: readonly PageSet[]) => {
   return views;
 };
 
-/** Why a set waits when its check threw (#6758). DRAFT. */
+/** Why a set waits when its check threw (#6758). */
 const unreadWhy = (e: unknown): Reason => WHY.unread(e);
 
 /** The component name a target's set goes by: its def's first plan's, else the def id. */
@@ -3195,7 +3195,7 @@ export const hasScriptMode = async (host: Pick<UpdateHost, 'variables'>, at: Scr
   ((await host.variables.getLocalVariableCollectionsAsync?.()) ?? []).some((c) => c.name === at.collection && asWritten(c).modes.some((m) => m.name === at.mode));
 /** The owner's words (Q-RC11 A, 2026-12-24) for a right-to-left set in a file Theme has written no Arabic type to. */
 export const WAITS_FOR_THEME = WHY.theme();
-/** Why a right-to-left set is left alone (review of #6521): Prism3 built no variant of it, so it is somebody's own. DRAFT. */
+/** Why a right-to-left set is left alone (review of #6521): Prism3 built no variant of it, so it is somebody's own. */
 export const notPrism3s = WHY.notPrism3s;
 
 /**
@@ -3337,7 +3337,7 @@ export const adoptMembers = async (file: UpdateHost, targets: readonly UpdateTar
   return out;
 };
 
-// ---- the words (DRAFT, for the owner: #2265) --------------------------------------------------------------
+// ---- the words (for the owner: #2265) --------------------------------------------------------------
 
 const n = (k: number, one: string, many = `${one}s`): string => `${k} ${k === 1 ? one : many}`;
 
@@ -3399,7 +3399,7 @@ const upToDate = (p: SetPreview): boolean => noChanges(p) && !p.counts.revisionU
 /** Whether the dry run calls the set up to date, for the apply's verdict to say the same (#2495, owner Q205 A). */
 export const setUpToDate = upToDate;
 
-/** #6351, DRAFT where the dry run's own line (`previewLine`) has no words: what an update that redraws no variant does
+/** #6351: what an update that redraws no variant does
  *  to the set, so its row in Update file can say it rather than "0 of 45". */
 const besideVariants = (p: SetPreview): string[] => {
   const c = p.counts;
@@ -3459,9 +3459,9 @@ export const changeKinds = (breaking: readonly Breaking[]): ChangeKinds => ({
 /** How many named differences each set's lines carry, so a set that differs everywhere stays a few lines long. */
 export const DIFFERENCE_LINES = 8;
 const partName = (part: string): string => (part === '.' ? 'the variant' : part);
-/** One named difference, as a line. DRAFT, except the "Prism3 expects" line and "the variant" (approved by the owner, 2027-01-01). */
+/** One named difference, as a line. */
 export const differenceLine = (where: string, d: { part: string; field: string; plan: string; file: string }, members?: number): string =>
-  // DRAFT wording for the owner (#2595, the issue's option A): a part the update moves into a new frame, kept.
+  // #2595, the issue's option A: a part the update moves into a new frame, kept.
   d.field === MOVES ? `${where} · ${partName(d.part)} · ${MOVES} ${d.plan}, kept${members && members > 1 ? ` (${members} variants)` : ''}.`
     : `${where} · ${partName(d.part)} · ${d.field}: Prism3 expects ${d.plan}, the file has ${d.file}${members && members > 1 ? ` (${members} variants)` : ''}.`;
 /** A set's named differences, capped, with what was left out counted. */
@@ -3473,7 +3473,7 @@ const namedLines = (where: string, list: { part: string; field: string; plan: st
 /** #5466 (owner decision C): the layers an update rebuilds with a new id, named on one line, for the check's lines and the
  *  set's row in Update file. Empty when there are none, the update refuses the set, or its updates are off. A layer
  *  rebuilt only where a hand edit is overwritten says so, since the check runs before that choice and Keep rebuilds
- *  nothing there. DRAFT: the sentence is the owner's, 2026-12-21; the layer list before it is held for the owner. */
+ *  nothing there. The sentence is the owner's, 2026-12-21. */
 export const rebuiltLine = (p: Pick<SetPreview, 'rebuiltLayers' | 'blockers'>): string => {
   const l = p.rebuiltLayers;
   if (!l || p.blockers.length) return '';
@@ -3482,12 +3482,12 @@ export const rebuiltLine = (p: Pick<SetPreview, 'rebuiltLayers' | 'blockers'>): 
 };
 
 const names = (l: readonly string[]): string => l.map((x) => `"${x}"`).join(', ');
-/** #5895, DRAFT: a property kept because nothing shows Prism3 made it, the same in the check and the result. */
+/** #5895: a property kept because nothing shows Prism3 made it, the same in the check and the result. */
 export const keptPropertiesLine = (l: readonly string[]): string => `${n(l.length, 'property', 'properties')} kept, as Prism3 has no record of adding ${l.length === 1 ? 'it' : 'them'}: ${names(l)}`;
-/** #5895, DRAFT: Prism3's own properties someone renamed. */
+/** #5895: Prism3's own properties someone renamed. */
 export const renamedPropertiesLine = (l: readonly { name: string; was: string }[]): string => `${n(l.length, 'property', 'properties')} kept under ${l.length === 1 ? 'its new name, as someone renamed it' : 'their new names, as someone renamed them'}: ${l.map((x) => `"${x.name}" (was "${x.was}")`).join(', ')}`;
 export type OwnDefault = { name: string; unrecorded?: true };
-/** #6417, DRAFT: the defaults kept, the same in the check and the result. */
+/** #6417: the defaults kept, the same in the check and the result. */
 export const ownDefaultsLine = (l: readonly OwnDefault[]): string => [
   [l.filter((x) => !x.unrecorded), (k: number) => `somebody changed ${k === 1 ? 'it' : 'them'}`] as const,
   [l.filter((x) => x.unrecorded), (k: number) => `Prism3 has no record of writing ${k === 1 ? 'it' : 'them'}`] as const,
@@ -3499,16 +3499,16 @@ export const ownOptionsLine = (l: readonly OwnDefault[]): string => [
 ].flatMap(([x, why]) => (x.length ? [`Preferred values kept on ${n(x.length, 'property', 'properties')}, as ${why}: ${names(x.map((y) => y.name))}`] : [])).join(', ');
 /** #6953: `was`, what an icon is called in the file; `to`, the one Prism3 puts there; and the variants that show it. */
 export type RenamedIcon = { was: string; to: string; members: string[] };
-/** #6953, DRAFT: the same, before the update (`done` false) and after. */
+/** #6953: the same, before the update (`done` false) and after. */
 export const renamedIconsLine = (l: readonly RenamedIcon[], done: boolean): string => l.map((x) => {
   const more = x.members.length - DIFFERENCE_LINES, one = x.members.length === 1;
   return `${n(x.members.length, 'variant')} ${done ? 'showed' : one ? 'shows' : 'show'} "${x.was}" where Prism3 put "${x.to}". This file had no "${x.to}", so it was taken as renamed, and the update ${done ? 'put' : 'puts'} Prism3's in. ${done ? 'If it was an icon of your own, restore the version saved first' : `To keep it, call it "${x.to}" again`}: ${x.members.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${more} more` : ''}`;
 }).join('. ');
-/** #5895, DRAFT: the second slot properties a build merges, on a set with no record. */
+/** #5895: the second slot properties a build merges, on a set with no record. */
 export const mergedSlotsLine = (l: readonly string[]): string => `${n(l.length, 'second slot property', 'second slot properties')} merged into Prism3's own: ${names(l)}`;
-/** #5895, DRAFT: the properties an update removes, before (`made` false) and after. */
+/** #5895: the properties an update removes, before (`made` false) and after. */
 export const removedPropertiesLine = (l: readonly string[], made: boolean): string => `${n(l.length, 'property', 'properties')} ${made ? 'removed' : 'to remove'}, with ${l.length === 1 ? 'its value' : 'their values'} on every instance: ${names(l)}`;
-/** #6921, DRAFT: the variants where nobody can say whose the setting was, before (`made` false) and after. One line, however many. */
+/** #6921: the variants where nobody can say whose the setting was, before (`made` false) and after. One line, however many. */
 export const strokesUnsureLine = (l: readonly string[], made: boolean): string => `"Strokes included in layout" ${made ? 'changed' : 'to change'} on ${n(l.length, 'variant')}, and Prism3 can't tell if somebody set it: ${l.slice(0, 3).join('; ')}${l.length > 3 ? ` and ${l.length - 3} more` : ''}`;
 /** What the check says of a set's properties, and of a layout setting it can't tell the owner of, on a set it would write. */
 const propertyNotes = (p: SetPreview): string[] => (p.blockers.length || upToDate(p) || p.updatesOff ? [] : [
@@ -3523,7 +3523,7 @@ const propertyNotes = (p: SetPreview): string[] => (p.blockers.length || upToDat
 ]);
 /** The notes on a set's row in Update file: the layers rebuilt, the variants an unfinished update left, then its properties. */
 const rowNotes = (p: SetPreview): string => [rebuiltLine(p), partWayLine(p), ...mergeNotes(p), ...propertyNotes(p).map((l) => `${l}.`)].filter(Boolean).join(' ');
-/** #5891, DRAFT: the members whose later edits can't be told from an unfinished update's own writes, named. */
+/** #5891: the members whose later edits can't be told from an unfinished update's own writes, named. */
 export const partWayLine = (p: Pick<SetPreview, 'partWay' | 'blockers' | 'updatesOff'>): string => {
   const l = p.partWay;
   if (!l || p.blockers.length || p.updatesOff) return '';
@@ -3531,7 +3531,7 @@ export const partWayLine = (p: Pick<SetPreview, 'partWay' | 'blockers' | 'update
   return `An update that didn’t finish was part-way through ${n(l.length, 'variant')}, so a change made to ${l.length === 1 ? 'it' : 'them'} since can’t be told from the update’s own, and this update redraws ${l.length === 1 ? 'it' : 'them'}: ${l.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}.`;
 };
 
-/** #5896, DRAFT: why a set waits, or '': an update would merge away a variant somebody edited by hand, or one nothing can check.
+/** #5896: why a set waits, or '': an update would merge away a variant somebody edited by hand, or one nothing can check.
  *  Only a person can say, so nothing in the set is written. */
 export const waitsFor = (merges: SetPreview['merges']): string => {
   const l = (merges ?? []).filter((x) => x.own);
@@ -3555,7 +3555,7 @@ export const uncheckedLine = (p: Pick<SetPreview, 'states' | 'counts' | 'handEdi
     + (stuck ? `Keep mine can't keep ${it} here: this update adds, removes or moves layers in ${one ? 'it' : stuck === l.length ? 'all of them' : `${stuck} of them`}, so it would leave ${stuck === 1 ? 'that one as it is' : 'those as they are'}`
       : `To keep ${it} as ${one ? 'it is' : 'they are'}${l.length < p.counts.members ? ' and update the rest' : ''}, choose Keep mine. Later updates then leave ${it} alone too${edited ? ', and the edits stop being listed' : ''}`);
 };
-/** #5896, DRAFT: why a set waits for the ones that use it, or ''. */
+/** #5896: why a set waits for the ones that use it, or ''. */
 const HELD: Record<HeldBy['why'], (set: string) => string> = {
   edited: (x) => `It merges away variants that ${x} still uses, and ${x} waits for a variant that was edited by hand, or that Prism3 can’t check for hand edits. Update ${x} first, or in the same run with Use Prism3's`,
   line: (x) => `It merges away variants that ${x} still uses, and ${x} can’t be updated as it is. Its row in Updates says why`,
@@ -3564,7 +3564,7 @@ const HELD: Record<HeldBy['why'], (set: string) => string> = {
   layer: (x) => `It merges away variants that ${x} still uses, in a variant with a layer added or removed by hand, which Use Prism3's keeps too. Undo that, turn ${x}’s updates back on if they’re off, and update both together`,
   since: (x) => `It merges away a variant that "${x}" uses, and this update’s check didn’t show that. Check again`,
 };
-/** #6851, DRAFT: why a set waits for placed instances, or ''. Their names go last: Report a problem cuts a line at the first. */
+/** #6851: why a set waits for placed instances, or ''. Their names go last: Report a problem cuts a line at the first. */
 export const staysFor = (stay: readonly string[] | undefined, since = false): string => {
   const l = stay ?? [], one = l.length === 1, more = l.length - DIFFERENCE_LINES, it = one ? 'it' : 'them';
   const why = since ? `this update’s check didn’t show ${it}. Check again` : `${one ? 'it has' : 'they have'} changes that can’t all go with ${it}. Nothing on ${it} is lost. To let this set update, reset those changes or detach the ${one ? 'instance' : 'instances'}, then check again`;
@@ -3580,12 +3580,12 @@ export const nestLacks = (plans: readonly AnatomyPlan[], set: unknown, name: str
     || (n.swapTarget === name && String(s.name) !== name) || n.children.some(lacks);
   return plans.some((p) => lacks(p.root));
 };
-/** #6917, DRAFT: why a set waits for ones it nests, or ''. */
+/** #6917: why a set waits for ones it nests, or ''. */
 export const needsLine = (names: readonly string[] | undefined): string => (names?.length ? `It uses ${names.join(' and ')}, which ${names.length === 1 ? "isn’t" : "aren’t"} updated yet, so it waits too. Once ${names.length === 1 ? 'that one is' : 'those are'} updated, this one can be: ${names.length === 1 ? 'its own line says' : 'their own lines say'} why` : '');
 export const waitsWith = (by: readonly HeldBy[] | undefined): string => (by ?? []).map((x) => HELD[x.why](x.set)).join('. ');
-/** #5896, DRAFT: the sets nobody updates any more that a merge changes, or ''. */
+/** #5896: the sets nobody updates any more that a merge changes, or ''. */
 export const freesLine = (sets: readonly string[] | undefined): string => (sets?.length ? `Where ${sets.join(' or ')} used a variant this merges away, it shows the one that stays, since its updates are off or that variant is deprecated` : '');
-/** #5896, DRAFT: the variants moved out of their set that a merge changes, or ''. Said before anyone confirms, and after. */
+/** #5896: the variants moved out of their set that a merge changes, or ''. Said before anyone confirms, and after. */
 export const looseLine = (names: readonly string[] | undefined, done = false): string => {
   const l = names ?? [], more = l.length - DIFFERENCE_LINES, one = l.length === 1;
   if (!l.length) return '';
@@ -3635,17 +3635,17 @@ const overwriteNeeds = (p: SetPreview, def: string, run: readonly SetPreview[], 
   return needs;
 };
 
-/** DRAFT wording for the owner (#2803, Q379 A): the furniture an update draws, in the line's "N to …" form, and as done.
+/** #2803, Q379 A: the furniture an update draws, in the line's "N to …" form, and as done.
  *  What is left over to clear is named only when nothing is drawn: a redraw clears the old instances anyway. */
 export const furnitureParts = (d: FurnitureDue | undefined, draw: string, clear: string): string[] => {
   if (!d) return [];
   const parts = [d.labels ? `${n(d.labels, 'canvas label')} ${draw}` : '', d.backdrops ? `${n(d.backdrops, 'backdrop')} ${draw}` : '', d.panels ? `${n(d.panels, 'usage sheet')} ${draw}` : ''].filter(Boolean);
-  // #6971: always said, beside a draw too: the pieces stay in the file. DRAFT wording for the owner.
+  // #6971: always said, beside a draw too: the pieces stay in the file.
   const hide = d.hide ? [`${n(d.hide, 'old canvas label or backdrop', 'old canvas labels or backdrops')} ${clear === 'to clear' ? 'to hide' : 'hidden'}`] : [];
   return [...(parts.length ? parts : d.clear ? [`${n(d.clear, 'canvas label or backdrop', 'canvas labels or backdrops')} ${clear}`] : []), ...hide];
 };
 
-/** #5629 — a combined set's old sets, as the check lists them and as the update did them. DRAFT wording. */
+/** #5629 — a combined set's old sets, as the check lists them and as the update did them. */
 export const combineParts = (c: NonNullable<SetPreview['combine']>, move: string, mark: string): string[] => {
   const moves = c.reduce((k, x) => k + x.instances, 0);
   const left = (key: 'stay' | 'unbuilt' | 'own' | 'held' | 'refused', why: string): string => {
@@ -3658,7 +3658,7 @@ export const combineParts = (c: NonNullable<SetPreview['combine']>, move: string
     left('stay', 'whose variant was edited by hand'),
     left('unbuilt', 'whose variant Prism3 does not build for this brand now'),
     left('own', 'on a variant Prism3 did not build'),
-    // #6846, DRAFT.
+    // #6846. 
     left('held', 'with changes Prism3 can’t move'),
     left('refused', 'since Figma wouldn’t move every change; the next update tries again'),
     unmarked.length ? `${unmarked.map((x) => x.as).join(' and ')} kept, ${mark}` : '',
@@ -3687,7 +3687,7 @@ export const previewLine = (p: SetPreview): string => {
     // Approved by the owner, 2027-01-01 (#3392): members an axis the ledger merges collapses, removed once their placed
     // instances move onto the member they merge into.
     p.merges?.length ? `${p.merges.length} to merge into another variant, with its instances moved` : '',
-    // DRAFT wording for the owner (#2188 Q173): the moves an update makes, in the line's "N to …" form.
+    // #2188 Q173: the moves an update makes, in the line's "N to …" form.
     c.move ? `${c.move} to move` : '',
     editedIn(p) ? `${n(editedIn(p), 'variant')} edited by hand` : '',
     c.noBaseline - (c.earlierRecord ?? 0) ? `${c.noBaseline - (c.earlierRecord ?? 0)} with no record of how Prism3 built ${c.noBaseline - (c.earlierRecord ?? 0) === 1 ? 'it' : 'them'}` : '',
@@ -3697,19 +3697,19 @@ export const previewLine = (p: SetPreview): string => {
   ].filter(Boolean);
   if (propChanges(p)) parts.push(n(propChanges(p), 'property change'));
   if (p.combine) parts.push(...combineParts(p.combine, 'to move here', 'to mark deprecated'));
-  // DRAFT wording for the owner (#2865): the description an update rewrites from the def's summary.
+  // #2865: the description an update rewrites from the def's summary.
   if (p.description) parts.push(p.description.nodes > 1 ? `${p.description.nodes} descriptions to update` : 'description to update');
   parts.push(...furnitureParts(p.furniture, 'to draw', 'to clear'));
-  // DRAFT (#2464): the members not built by Prism3 stay counted on a set that reads up to date, as on any other.
+  // #2464: the members not built by Prism3 stay counted on a set that reads up to date, as on any other.
   const own = c.unstamped ? ` ${c.unstamped} not built by Prism3, left as ${c.unstamped === 1 ? 'it is' : 'they are'}.` : '';
-  // DRAFT (#2476, owner decision Q191 2B): on a set with no changes, the members Adopt could claim are named as such.
+  // #2476, owner decision Q191 2B: on a set with no changes, the members Adopt could claim are named as such.
   const k = p.adoptable.length;
   const adopt = k ? ` Adopt can claim ${k === c.unstamped ? (k === 1 ? 'it' : 'them') : `${k} of them`}.` : '';
   if (upToDate(p)) return `${p.set}: up to date (${n(c.members, 'variant')}).${own}`;
   if (noChanges(p)) return `${p.set}: no changes (${n(c.members, 'variant')}).${own}${adopt}`;
   // Wording approved, Q246 A (#2542, Q245.2 A): the whole set moves on its page.
   const setMove = p.setMove ? ' The set moves to its place on the page.' : '';
-  // DRAFT wording for the owner (#2759): the set is renamed in place from its earlier name.
+  // #2759: the set is renamed in place from its earlier name.
   const setRename = p.setRename ? ` Renamed from ${p.setRename.from}.` : '';
   return parts.length ? `${p.set}: ${n(c.members, 'variant')}. ${parts.join(', ')}.${setMove}${setRename}` : `${p.set}: ${n(c.members, 'variant')}.${setMove}${setRename}`;
 };
@@ -3754,8 +3754,7 @@ const removedLayers = (p: SetPreview): Breaking[] => {
  *  of the library affect those files without breaking them, and are named by what they do. */
 export const breaksConsumers = (b: Breaking): boolean => b.kind === 'property' || b.kind === 'replace' || b.kind === 'layer' || b.kind === 'merge' || b.kind === 'size';
 
-/** One change that affects files using the library, as a line. DRAFT wording for the owner (#2831, #3711 Q-UF1 A), except
- *  the removed layer's line (approved by the owner, 2027-01-01). */
+/** One change that affects files using the library, as a line. #2831, #3711 Q-UF1 A. DRAFT: only "and breaks them". */
 export const breakingLine = (set: string, b: Breaking): string =>
   b.kind === 'drop' ? `${set} · ${b.member} · retired — its instances in files that use this library keep working and show as deprecated.`
     : b.kind === 'size' ? `${set} · ${SIZES_COPY.done(b.members)} — breaks files that use this library: their instances of them stop updating.`
@@ -3771,7 +3770,7 @@ const affects = (total: number): string => `${n(total, 'change')} ${total === 1 
 const ofThemBreak = (total: number, broken: number): string => (!broken ? '' : broken === total ? (total === 1 ? ' and breaks them' : ' and break them') : `, ${broken} ${broken === 1 ? 'breaks' : 'break'} them`);
 
 /** #2831 — a published set's changes that affect files using the library, as one line for Update file's checklist,
- *  beside the set: how many, then each kind by its real effect. Empty when there are none. DRAFT wording (the retired, merged and removed-layer sentences approved by the owner, 2027-01-01) for the owner
+ *  beside the set: how many, then each kind by its real effect. Empty when there are none. Wording
  *  (#3711 Q-UF1 A); `set` is the set's name, as the line names its retired members. */
 export const breakingSummary = (breaking: readonly Breaking[] | undefined, set = ''): string => {
   if (!breaking?.length) return '';
@@ -3794,7 +3793,7 @@ export const breakingSummary = (breaking: readonly Breaking[] | undefined, set =
 
 /** THE SECTION FOR CHANGES THAT AFFECT FILES USING THE LIBRARY (#2831), for the dry run (`made` false) and the apply
  *  (`made` true): a head line counting the changes and those that break, then each set's changes named, capped as its
- *  differences are. Empty when there are none. DRAFT wording for the owner (#3711 Q-UF1 A). */
+ *  differences are. Empty when there are none. (#3711 Q-UF1 A). */
 export const breakingSection = (sets: readonly { set: string; breaking?: Breaking[] }[], made: boolean): string[] => {
   const hit = sets.filter((x) => x.breaking?.length);
   const total = hit.reduce((k, x) => k + x.breaking!.length, 0);
@@ -3812,8 +3811,7 @@ export const consumerLines = (set: string, breaking: readonly Breaking[]): strin
   ...breaking.slice(0, DIFFERENCE_LINES).map((b) => breakingLine(set, b)),
   ...(breaking.length > DIFFERENCE_LINES ? [`${set}: ${breaking.length - DIFFERENCE_LINES} more changes not listed.`] : []),
 ];
-/** The headline's clause for changes that affect files using the library (#2831), or empty. DRAFT wording for the
- *  owner (#3711 Q-UF1 A): "breaks" only when some of them do. */
+/** The headline's clause for changes that affect files using the library (#2831), or empty. #3711 Q-UF1 A: "breaks" only when some of them do. */
 export const breakingClause = (sets: readonly { breaking?: Breaking[] }[]): string => {
   const total = sets.reduce((k, x) => k + (x.breaking?.length ?? 0), 0);
   const broken = sets.reduce((k, x) => k + (x.breaking?.filter(breaksConsumers).length ?? 0), 0);
@@ -3825,7 +3823,7 @@ export const breakingClause = (sets: readonly { breaking?: Breaking[] }[]): stri
 export const pagesLine = (pages: readonly string[] | undefined): string =>
   pages?.length ? `Component pages: ${pages.length} to reorder (${pages.map(stripNestPrefix).join(', ')}).` : '';
 
-/** DRAFT wording for the owner (#6692): the pages whose canvas goes from white to #F7F7F7, before and after the run, and any
+/** #6692: the pages whose canvas goes from white to #F7F7F7, before and after the run, and any
  *  Figma refused. Empty when none. */
 export const canvasLine = (pages: readonly string[] | undefined, done: boolean): string =>
   pages?.length ? `Page canvas: ${pages.length} ${done ? 'set' : 'to set'} to #F7F7F7 (${pages.map(stripNestPrefix).join(', ')}).` : '';
@@ -3834,7 +3832,7 @@ export const canvasRefusedLine = (pages: readonly string[] | undefined): string 
 
 /** The colour variables out of canonical order (#2860), named as the variables panel shows them: the name under its
  *  `<root>/color/`. A report only; the plugin cannot move a variable, so it says what to drag. Empty when none.
- *  DRAFT wording, not owner-approved. */
+ * */
 const VARIABLES_NAMED = 5;
 export const variablesLine = (variables: readonly string[] | undefined): string => {
   if (!variables?.length) return '';
@@ -3844,7 +3842,7 @@ export const variablesLine = (variables: readonly string[] | undefined): string 
 };
 
 /** The icons that draw one shape (#3076, owner decision 2026-11-20 A): a report, never a blocker, so the line says what
- *  is built and asks for nothing. Empty when none. DRAFT wording, not owner-approved. */
+ *  is built and asks for nothing. Empty when none. */
 const ICON_GROUPS_NAMED = 5;
 export const iconDuplicatesLine = (groups: readonly (readonly string[])[] | undefined): string => {
   if (!groups?.length) return '';
@@ -3875,14 +3873,14 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
   // #2989: the sets to move to their pages are work, as the page order is. Owner-approved wording (Q3 A, 2026-10-24).
   const relocate = r.pageMoves?.length ?? 0;
   // Owner-approved wording (#2568, Q264 A): pages to reorder and nothing else is its own headline.
-  // DRAFT wording for the owner (#2858): the About frame as the only work reads as work, as the page order does.
-  // DRAFT wording for the owner (#2859): the cover the same way, when the About frame is not also due.
+  // #2858: the About frame as the only work reads as work, as the page order does.
+  // #2859: the cover the same way, when the About frame is not also due.
   const about = aboutIsWork(r.about) ? `Would ${r.about!.state === 'stale' ? 'redraw' : 'draw'} ${ABOUT_NAME}`
     : coverIsWork(r.cover) ? `Would ${r.cover!.state === 'stale' ? 'update' : 'draw'} the ${COVER_NAME.toLowerCase()}` : '';
-  // DRAFT wording for the owner (#3172): a block header to place, when no set moves.
+  // #3172: a block header to place, when no set moves.
   const headers = r.blockHeaders?.length ?? 0;
   const moveTo = relocate ? `Would move ${n(relocate, 'set')} to ${relocate === 1 ? 'its page' : 'their pages'}` : headers ? `Would place ${n(headers, 'section header')}` : '';
-  // DRAFT wording for the owner (#6692): page canvases to set and no other page or set work.
+  // #6692: page canvases to set and no other page or set work.
   const paint = r.canvas?.length ? `Would recolor ${n(r.canvas.length, 'page')}` : '';
   const headline = r.sets.length + r.refused.length === 0 ? (reorder ? `Would reorder ${n(reorder, 'page')}` : moveTo || paint || about || 'No sets to check')
     : blocked ? `✗ ${n(blocked, 'set')} can’t be checked`

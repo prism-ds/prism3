@@ -19,7 +19,6 @@ export const starterToAdd = (catalog: Catalog, present: readonly string[]): stri
   STARTER_SET.map(([id]) => id).filter((id) => !present.includes(id) && catalog.some((e) => e.id === id && e.buildable));
 
 const names = STARTER_SET.map(([, name]) => name);
-/** Every word is DRAFT for the owner, from the approved drawings' own. */
 export const STARTER_COPY = {
   add: 'Add the starter set',
   noneTitle: 'No components in this file yet',

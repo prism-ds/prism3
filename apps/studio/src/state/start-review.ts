@@ -16,8 +16,6 @@
  *   · the fonts the scan found, for the families' control (Q-SR9 A);
  *   · "Use these" (Q-SR11 A): the confirmed draft through the normal compile and contrast checks, a failure shown first.
  *
- * Every user-facing string is in `START_COPY` and is a DRAFT for the owner (Q-SR12 A), with the review model's own
- * DRAFT strings (`BAND_LABEL`, `EVIDENCE_SOURCE`, `NO_EVIDENCE`, `layersLabel`).
  */
 import { plainReason, type Said } from './messages';
 import {
@@ -25,20 +23,20 @@ import {
   type ActionPalette, type BrandInput, type DraftCheck, type FileFactsReport, type PickKey, type Review,
 } from '@prism3/engine';
 
-/** DRAFT (Q-SR12 A and the build plan's strings): every word the Start area shows. */
+/** (Q-SR12 A and the build plan's strings): every word the Start area shows. */
 export const START_COPY = {
   area: 'Start',
   title: 'Start',
   fromFile: 'From this Figma file',
-  // #5563, DRAFT: a scan somebody stopped, over the review of what it had read.
+  // #5563: a scan somebody stopped, over the review of what it had read.
   partial: 'You stopped this scan, so only what it had read is here.',
   openScan: 'Open a scan',
   openScanHint: 'A scan the Prism3 plugin saved, or an agent captured, as a scan file (.json).',
   saveScan: 'Save the scan',
   // #5345 (the start dialog's sources, now Start's): the color, example and design.md cards. "Start from a color" and the
-  // examples' line are the owner's DRAFT list (comment 7795302498); the design.md card keeps the dialog's title.
+  // examples' line are the owner's list (comment 7795302498); the design.md card keeps the dialog's title.
   // Q-FR2 A (the owner, 2026-12-24; the drawing in "The first run and the Components page"): with no brand open the brand color
-  // leads and the other ways in are one quiet list. Every string here is DRAFT. The web has no Figma file to add a brand to.
+  // leads and the other ways in are one quiet list. The web has no Figma file to add a brand to.
   lead: (host: 'figma' | 'web'): string => (host === 'figma' ? 'Make a brand, then add it to this file.' : 'Make a brand, then export it.'),
   fromColor: 'Start from your brand color',
   colorHint: 'Prism3 builds the shades, text colors and components from it. Everything can be changed later.',
@@ -58,18 +56,18 @@ export const START_COPY = {
   // replace, and the web has no Figma file.
   examplesHint: (host: 'figma' | 'web', open: boolean): string =>
     [open ? 'Replaces the brand open here.' : '', host === 'figma' ? 'The Figma file changes only when you update it.' : ''].filter(Boolean).join(' '),
-  // #5979, DRAFT: in the add mode, under the ways in that open a new project rather than add a brand.
+  // #5979: in the add mode, under the ways in that open a new project rather than add a brand.
   replacesHint: 'Opens in a new project, in place of the open brand.',
   importMd: 'Import a design.md',
-  // #5345 step 2, the add mode (the owner's DRAFT list, comment 7795302498, A2): the title and the line under it.
+  // #5345 step 2, the add mode (the owner's list, comment 7795302498, A2): the title and the line under it.
   addTitle: 'Add a brand to this file',
-  // #6310 (Q-ST2 A), DRAFT: while an agent's command sets up the file, over the choices that wait for it.
+  // #6310 (Q-ST2 A): while an agent's command sets up the file, over the choices that wait for it.
   agentWorks: 'Your agent is setting up this file. You can choose here when it’s done.',
   addHint: 'Read a scan or a design.md, review what was found, then add it beside the brands already here.',
-  // #5345 step 3, the add mode's ending. Every string here is new wording: DRAFT (#5345), asked about on the issue.
+  // #5345 step 3, the add mode's ending. Every string here is new wording: (#5345), asked about on the issue.
   addUse: 'Add to this file',
   addedLine: (name: string, modes: readonly string[]): string => `Added ${name} to this file as ${plural(modes.length, 'mode', 'modes')}: ${modes.join(', ')}.`,
-  // #6781 (owner, Q-PG.3 A): under the line above, only when the add changed a color the file held. DRAFT.
+  // #6781 (owner, Q-PG.3 A): under the line above, only when the add changed a color the file held. 
   recoloredLine: (name: string, colors: readonly string[]): string => `${colors.length === 1 ? 'This color' : 'These colors'} in the file changed to match ${name}: ${colors.join(', ')}.`,
   droppedTitle: "A brand’s modes can’t hold these, so the file kept its own:",
   droppedRow: (field: string, kept: string): string => `${field} · ${kept}`,
@@ -102,11 +100,11 @@ export const START_COPY = {
   previewButton: 'Button',
   previewText: 'Text on the page',
   checksFailed: 'Check these before you use the draft:',
-  // #5484 step 6, DRAFT, round one's words: what happened, then what to do; the engine's or the reader's own text is behind Details.
+  // #5484 step 6, round one's words: what happened, then what to do; the engine's or the reader's own text is behind Details.
   refused: (why: string): Said => ({ text: ['This draft couldn’t be made.', plainReason(why)].filter(Boolean).join(' '), why }),
   scanFailed: (why: string): Said => ({ text: 'The scan stopped. Scan again.', why: why || null }),
   notAReport: (why: string): Said => ({ text: 'This file isn’t a Prism3 scan.', why }),
-  // #4869, DRAFT for the owner: the web fetches the review as a file of its own. It could not be had; and it came from a newer
+  // #4869: the web fetches the review as a file of its own. It could not be had; and it came from a newer
   // Studio than the page that is open.
   reviewMissing: 'The review didn’t load. Check your connection, then open the scan again.',
   reviewOutdated: 'The review didn’t load. Reload the page, then open the scan again.',
@@ -118,7 +116,7 @@ export const START_COPY = {
   overGo: 'Discard choices',
   lacks: (parts: readonly string[]): string => `it has no ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} or ` : ''}${parts[parts.length - 1]}`,
   misshapen: 'part of it is not in the form a scan has',
-  // #5563 Track 1, part 1: the overview of what the scan found. Every string is DRAFT (#5563), pre-approved by the owner.
+  // #5563 Track 1, part 1: the overview of what the scan found. Every string is pre-approved (#5563) by the owner.
   overviewTitle: 'What the scan found',
   overviewRaw: 'Raw values',
   overviewDistinct: 'Distinct values',
@@ -127,18 +125,18 @@ export const START_COPY = {
   overviewBar: 'Raw values by category',
   overviewRow: (distinct: number, uses: number): string => `${plural(distinct, 'value', 'values')} · ${plural(uses, 'use', 'uses')}`,
   overviewBound: (n: number): string => `${n} already bound`,
-  // #5563 Track 1, part 2: the candidates the scan found for each pick. DRAFT (#5563), pre-approved by the owner.
+  // #5563 Track 1, part 2: the candidates the scan found for each pick. (#5563), pre-approved by the owner.
   candidatesTitle: 'In the file',
   candidatesNone: 'Nothing in the file to choose from.',
   radiusRow: (px: number, scale: number): string => `${px} px · scale ${scale}`,
 } as const;
 
-/** DRAFT (Q-SR3 A): each pick's row name. Where a lever names the same setting, its label (`levers.ts`). */
+/** (Q-SR3 A): each pick's row name. Where a lever names the same setting, its label (`levers.ts`). */
 export const PICK_LABEL: Record<PickKey, string> = {
   primary: 'Primary brand color', accent: 'Accent color', actionPalette: 'Action palette', families: 'Typefaces',
   density: 'Density', radiusScale: 'Radius softness',
 };
-/** DRAFT: the families' three slots. */
+/** the families' three slots. */
 export const FAMILY_LABEL = { display: 'Display', body: 'Body', code: 'Code' } as const;
 /** The action palette's three choices (Q-SR8 A), in the order they are drawn, with the lever's own words. */
 export const PALETTE_LABEL: Record<ActionPalette, string> = { primary: 'Primary', accent: 'Accent', neutral: 'Neutral' };
@@ -149,7 +147,7 @@ export const RADIUS_STEPS = [0, 0.5, 1, 1.5, 2] as const;
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** DRAFT (Q-SR12 A): the scope line while the plugin scans. A whole file is read a page at a time, so it names the page (#5563). */
+/** (Q-SR12 A): the scope line while the plugin scans. A whole file is read a page at a time, so it names the page (#5563). */
 export const scopeLine = (p: { from: 'selection' | 'current-page' | 'whole-file'; frames: number; layers: number; page?: number; pages?: number }): string =>
   p.from === 'whole-file' ? `Reading the whole file: ${p.pages ? `page ${p.page} of ${p.pages}, ` : ''}${plural(p.layers, 'layer', 'layers')}`
   : `${p.from === 'selection' ? 'Reading the selection' : 'Reading this page'}: ${plural(p.frames, 'frame', 'frames')}, ${plural(p.layers, 'layer', 'layers')}`;
@@ -161,7 +159,7 @@ export const boundShare = (r: FileFactsReport): number => {
   for (const s of Object.values(r.bindingSummary)) { bound += s.variable + s.style; all += s.variable + s.style + s.raw; }
   return all ? Math.round((100 * bound) / all) : 0;
 };
-/** DRAFT (Q-SR12 A): the coverage line after the scan, from the report's own scope and coverage. */
+/** (Q-SR12 A): the coverage line after the scan, from the report's own scope and coverage. */
 export const coverageLine = (r: FileFactsReport): string =>
   `${plural(r.coverage.layers, 'layer', 'layers')} read · ${boundShare(r)}% bound to styles or variables`;
 /** What the scan read, from the report's scope: the selection, a page, or the file. */
@@ -222,7 +220,7 @@ export const nameOfScanFile = (file: string): string | null => {
   return n || null;
 };
 /** The name "Save the scan" gives its file: the scanned file's id before `file-facts.json`, which `nameOfScanFile`
- *  reads back. DRAFT (Q-SR12 A). */
+ *  reads back. (Q-SR12 A). */
 export const saveScanName = (fileName: string | null | undefined): string => {
   const id = draftId(fileName);
   return id === UNNAMED_ID ? 'file-facts.json' : `${id}.file-facts.json`;

@@ -133,8 +133,8 @@ const quoteEnd = (s: string, i: number): number => {
 // --- flow parser: `{ ... }` / `[ ... ]` one-liner leaves ----------------------
 // A small recursive-descent parser for inline flow collections with unquoted keys
 // and unquoted scalar values (the natural, compact YAML leaf form). What it can't read to the end it refuses by line
-// (#6101): a `}` too early used to end the brand there, and the settings after it took their defaults with nothing said.
-// DRAFT wording.
+// #6101: a `}` too early used to end the brand there, and the settings after it took their defaults with nothing said.
+
 const parseFlow = (src: string, line?: number): unknown => {
   let i = 0;
   const ws = () => { while (i < src.length && /\s/.test(src.charAt(i))) i++; };

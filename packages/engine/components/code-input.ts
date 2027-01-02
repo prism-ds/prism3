@@ -272,7 +272,7 @@ export const codeInputCell: ComponentDef = {
     aria: 'aria-hidden="true". A screen reader meets the code input\'s one input and its whole value, never a cell.',
   },
 
-  // DRAFT wording (#4527): how the cell is named, from its own `accessibility` and `digit` prop. Slider's thumb is the pattern.
+  // #4527: how the cell is named, from its own `accessibility` and `digit` prop. Slider's thumb is the pattern.
   content: {
     labelPattern: 'None of its own. The code input\'s label names the whole code, and a screen reader never meets a cell. A cell shows one character: a digit, or a letter in a code that allows letters.',
   },

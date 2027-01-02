@@ -15,7 +15,7 @@
  *   - 5 — in a horizontal row the label sits beside the marker, not under it.
  *   - 6 — the row becomes the vertical list where it does not fit, in code only (on Steps).
  *   - 7 — the connector is a line, not a chevron.
- *   - 8 — the hidden status words are DRAFT: "Completed", "Current step", "Not started", "Error".
+ *   - 8 — the hidden status words are "Completed", "Current step", "Not started", "Error".
  *
  * NO `_` PREFIX, BY OWNER DECISION Q394 A: a slot's preferred item keeps a plain id, so a file using the library can
  * insert it into the Steps `items` slot.

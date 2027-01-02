@@ -60,7 +60,7 @@ export const LAYOUT_COPY = {
   next: 'Continue to Components',
   toAuto: 'Return to Automatic',   // the value picker's reset, Type's approved words (S6.3)
 } as const;
-/** Copy this slice needed that the owner has not approved yet: DRAFT, listed in the PR for approval. Tooltips in
+/** Copy this slice needed. DRAFT: only the breakpoints hint ("The screen width where each layout starts…"). Tooltips in
  *  D16's plain words (the manifest's own descriptions say "min-width floors" and "reading-measure content column",
  *  which D16 retires from visible copy), the value pickers' one-line hints, and the line at the breakpoint limit. */
 export const LAYOUT_DRAFT = {
@@ -72,14 +72,14 @@ export const LAYOUT_DRAFT = {
   narrowTip: 'A narrower width for long text, so lines stay a readable length.',
   columnsHint: 'Any whole number from 4 to 24. These are the common ones.',
   // #3092: the gutter and margin pickers list the spacing steps, then the dimension steps (the engine's link order,
-  // Q785 A). DRAFT, the hint and both group names.
+  // Q785 A). The hint and both group names.
   gapHint: 'Spacing steps first; other sizes cover widths the spacing steps lack.',
   gapSpace: 'Spacing steps',
   gapDimension: 'Dimension steps',
   limit: 'Seven breakpoints at most, xs to 3xl.',
   // Q5976.4.7 A: an edit onto another breakpoint's width removes one of the two, and this names it when it had no settings
   // of its own (`LAYOUT_COPY.dropped` names one that had). Its old width too: the ones left take new names, so a list can
-  // still hold an lg after lg went. DRAFT.
+  // still hold an lg after lg went. 
   merged: (name: string, px: number): string => `Removed ${name} (${px}px): two breakpoints can’t share a width.`,
 } as const;
 

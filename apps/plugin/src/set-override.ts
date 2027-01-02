@@ -98,31 +98,31 @@ export const OVERRIDE_COPY = {
   ground: (mode: string, role: string): string => `${modeLabel(mode)} · ${role} is a ground — set it in Surfaces, so the roles measured on it follow.`,
   followsSource: (mode: string, role: string): string => `${modeLabel(mode)} · ${role} follows its source color — change the source instead.`,
   locked: (mode: string, icon: string, text: string): string => `${modeLabel(mode)} · ${icon} follows ${text} while icons match text.`,
-  /** DRAFT (OWNER DECISION on #3394's PR): the focus rings, read-only in Theme (#1966). */
+  /** #3394's PR: the focus rings, read-only in Theme (#1966). */
   lockedFocus: (mode: string, role: string): string => `${modeLabel(mode)} · ${role} isn't editable in Theme yet.`,
   unknownRole: (mode: string, role: string): string => `${modeLabel(mode)} has no role ${role}.`,
   unknownPalette: (mode: string, role: string, palette: string): string => `${modeLabel(mode)} · ${role}: ${palette} is not a palette in this brand.`,
   unknownStep: (mode: string, role: string, palette: string, step: string): string => `${modeLabel(mode)} · ${role}: ${palette} has no step ${step}.`,
   nothingToClear: (mode: string, role: string): string => `${modeLabel(mode)} · ${role} has no override to clear.`,
-  /** DRAFT (OWNER DECISION on #3394's PR): a mode the brand does not generate. */
+  /** #3394's PR: a mode the brand does not generate. */
   unknownMode: (mode: string): string => `This brand has no ${mode} mode.`,
-  /** DRAFT (OWNER DECISION on #3394's PR): a high contrast or wireframe mode, generated from light or dark. */
+  /** #3394's PR: a high contrast or wireframe mode, generated from light or dark. */
   /** `from` is the modes to edit instead: the file's Light and Dark, or an added brand's own (#4472). */
   notCustomizable: (mode: string, from: readonly string[] = ['light', 'dark']): string => `${modeLabel(mode)} is generated, not edited — override ${from.map(modeLabel).join(' or ')} instead.`,
   themeUnsaved: "Not saved — Theme has changes that aren't in the file yet. Run Update file or discard them, then send this again.",
   brandMoved: "Not saved — the file's brand changed after the preview. Preview again.",
-  /** DRAFT (OWNER DECISION on #3693): a confirm whose changes are not the ones its preview hashed. */
+  /** #3693: a confirm whose changes are not the ones its preview hashed. */
   changesMoved: "Not saved — these changes aren't the ones previewed. Preview them first.",
-  /** DRAFT (#6009): the file's variables or styles aren't the ones its saved brand wrote, or Prism3 can't tell. */
+  /** #6009: the file's variables or styles aren't the ones its saved brand wrote, or Prism3 can't tell. */
   fileMoved: "Not saved — Prism3 can't tell whether this file's variables and styles are its saved brand's, so this could put an older brand back. Run Update file with Theme ticked, then preview again.",
   /** DRAFT (#7097): an agent's `apply-theme`, refused where the panel's Theme asks. */
   themeBrandMoved: "Not applied — this file's brand changed since Prism3 last read it. Nothing was written. Ask the person whether to keep it. To replace it with the brand you sent, send this again with replace: true.",
   themeValuesMoved: "Not applied — this file's variables or styles changed since Prism3 last wrote them, or Prism3 can't tell. Nothing was written. Ask the person whether to keep them. To replace them with the brand you sent, send this again with replace: true.",
   noBrand: 'Not saved — this file holds no Prism3 brand. Run Update file with Theme ticked first.',
-  /** DRAFT (OWNER DECISION on #3394's PR): a stored brand this build can't read (`restoreInput` throws). */
+  /** #3394's PR: a stored brand this build can't read (`restoreInput` throws). */
   unreadableBrand: "Not saved — this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again.",
   headlineBelow: (n: number): string => `Not saved — ${n} ${plural(n, 'change puts', 'changes put')} a pair below its minimum.`,
-  /** DRAFT (OWNER DECISION on #3394's PR): a list refused for any reason other than contrast alone. */
+  /** #3394's PR: a list refused for any reason other than contrast alone. */
   headlineRefused: (n: number): string => `Not saved — ${n} ${plural(n, 'change', 'changes')} can't be made as sent.`,
   headlinePreview: (n: number): string => `Preview — ${n} ${plural(n, 'change', 'changes')}; no pair moves below its minimum.`,
   headlineSaved: (n: number, at: number, total: number): string =>

@@ -505,7 +505,7 @@ export const placeBlockHeaders = async (
   return { placed, emptied };
 };
 
-/** DRAFT wording for the owner (#3172): the block headers, as the dry run lists them and as the apply reports them done. */
+/** #3172: the block headers, as the dry run lists them and as the apply reports them done. */
 export const blockHeadersLines = (due: readonly BlockHeaderDue[] | undefined, done: boolean): string[] =>
   (due ?? []).map((d) => d.from
     ? `${d.title} header: ${done ? 'moved' : 'to move'} from ${d.from.slice(NEST_PREFIX.length)} to ${d.page.slice(NEST_PREFIX.length)}.`

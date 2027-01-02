@@ -33,11 +33,11 @@ const refusal = (change: (b: any) => void): string => {
 const pins = (main: string, ...add: string[]) => (b: any): void => { b.primary = oklchOf(main); b.primaryPins = add.map(oklchOf); };
 const END = ' You’re seeing your last working theme.';
 const CASES: readonly (readonly [string, (b: any) => void, string])[] = [
-  ['a color of another hue', pins('#0057B8', '#00A3A1'), 'That color is too different from the palette it was added to. Add it as its own palette instead.'],
+  ['a color of another hue', pins('#0057B8', '#00A3A1'), 'That color is too different from the palette it was added to. Add it as a brand color instead.'],
   ['two colors on one step', pins('#0057B8', '#6FA8DC', '#73A5E0'), 'Two colors in one palette are too close in lightness. Keep one, or make one lighter or darker.'],
   ['almost black', pins('#767676', '#050505'), 'That color is too close to black or white for a palette.'],
   ['outside sRGB', (b) => { b.primary = oklchOf('#0057B8'); b.primaryPins = [{ l: 0.6, c: 0.3, h: 255 }]; }, 'That color is too vivid for a screen to show. Make it less vivid.'],
-  ['a fourth added color', pins('#0057B8', '#D6E6F7', '#5B9BE0', '#003B7A', '#1A2F5A'), 'One palette can’t take that many added colors. Remove one, or make it its own palette.'],
+  ['a fourth added color', pins('#0057B8', '#D6E6F7', '#5B9BE0', '#003B7A', '#1A2F5A'), 'One palette can’t take that many added colors. Remove one, or add one as its own brand color.'],
   ['one that lands on 500', pins('#0057B8', '#4B7BBE'), 'That color can’t be read on both white and black, as the palette’s middle shade has to be. Make it lighter or darker.'],
   ['one out of order', pins('#D6002A', '#DC1030'), 'That color breaks the palette’s order from light to dark. Make it lighter or darker.'],
   ['a font with no such weight', (b) => { b.typography = { ...b.typography, families: { ...b.typography?.families, display: 'Instrument Serif' } }; }, 'That font doesn’t come in a weight this brand uses. Choose another font or weight.'],

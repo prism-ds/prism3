@@ -31,7 +31,7 @@
  * Conflicts and no-home values ship as empty lists in the spike §3.2 shape (Q-SR10 A); the seed does not emit them yet.
  *
  * Every user-facing string here (`BAND_LABEL`, `EVIDENCE_SOURCE`, `NO_EVIDENCE`, `layersLabel`, the provenance comments)
- * is DRAFT, for the owner's voice pass before merge (Q-SR12 A).
+ * follows Q-SR12 A.
  *
  * PURE: no `node:` import, so both surfaces can bundle it.
  */
@@ -61,14 +61,14 @@ export const BAND_FLOOR = { strong: 0.7, likely: 0.4 } as const;
  * check; primary passed 3/6, so it never shows above likely. Families (5/5), density (2/2) and radius (2/3) are uncapped.
  */
 export const BAND_CAPS: Partial<Record<PickKey, Band>> = { accent: 'check', actionPalette: 'check', primary: 'likely' };
-/** DRAFT (Q-SR5 A): the band names the screen shows. */
+/** (Q-SR5 A): the band names the screen shows. */
 export const BAND_LABEL: Record<Band, string> = { strong: 'Strong', likely: 'Likely', check: 'Check' };
 
-/** DRAFT (Q-SR4 A): where an evidence line's value came from. */
+/** (Q-SR4 A): where an evidence line's value came from. */
 export const EVIDENCE_SOURCE: Record<Evidence['from'], string> = { variable: 'Variable', style: 'Style', usage: 'Layer usage' };
-/** DRAFT (Q-SR4 A): what a defaulted pick says in place of evidence. */
+/** (Q-SR4 A): what a defaulted pick says in place of evidence. */
 export const NO_EVIDENCE = 'Nothing in the file pointed to a value';
-/** DRAFT: a layer count. */
+/** a layer count. */
 export const layersLabel = (n: number): string => `${n} ${n === 1 ? 'layer' : 'layers'}`;
 
 export type PickClass = 'observed' | 'inferred' | 'defaulted';
@@ -236,7 +236,7 @@ const KEY_OF: Record<PickKey | 'neutral', string> = {
   primary: 'primary', accent: 'brandColors', actionPalette: 'actionPalette', families: 'typography', density: 'density', radiusScale: 'radiusScale', neutral: 'neutral',
 };
 
-/** DRAFT: one provenance comment. */
+/** one provenance comment. */
 const provenance = (id: string, cls: PickClass, band: string, confidence: number, state: string, ev: EvidenceLine[]): string =>
   `# ${id} ${cls} · ${band} ${confidence} · ${state} · ${ev[0]?.text ?? NO_EVIDENCE}`;
 

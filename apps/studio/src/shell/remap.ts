@@ -11,7 +11,7 @@
  *   · Match: a row for each value, on "Skip" until somebody says otherwise. Auto match fills in the ones a single role has,
  *     suggests a close role, which waits for Use, and asks where several roles share the value.
  *   · Preview: what will look different, what will look the same, and what is left.
- *   · From 960px wide the three sit side by side; under that they are steps (R4 A). The rows, their counts and every word (DRAFT)
+ *   · From 960px wide the three sit side by side; under that they are steps (R4 A). The rows, their counts and every word
  *     are `state/remap.ts`'s.
  *
  * THE PAGE KEEPS ITS PLACE for the session (R5 A): leaving mid-scan lets the scan go on, and coming back shows it, or what it

@@ -156,7 +156,7 @@ export const toggleButton: ComponentDef = {
   status: 'draft',
   tileGlyph: TILE_GLYPHS['toggle-button'],
   inherits: 'button-neutral',
-  // DRAFT copy (#4112), for the owner.
+  // #4112, for the owner.
   summary: 'A button that stays pressed, for a mode that persists, such as Pin or Show archived.',
   description:
     'A Button that stays pressed: an action or mode that persists between presses, such as Pin, Mute or a view filter that stays on. While selected it takes a tint and a 2px outline drawn inside the button, so the button keeps its size, and the label keeps its weight. Pressing it changes the selected state; the label never changes. Not a Button (fires once), not a Switch.Row (a system setting), not a Checkbox.Row (a form value submitted later), and not a SegmentedControl (one of a set). For an icon-only toggle, use ToggleIconButton.',
@@ -244,7 +244,7 @@ export const toggleButton: ComponentDef = {
       // Button's derivation, word for word: its PRESENCE opts this def into Button's six brand settings
       // (`isButtonFamily`, owner decision 3 A), so a toggle beside a Button takes the same floor, icons, content,
       // weight, text hover and edge. At the default multiplier the medium floor is 104px, as on Button.
-      // DRAFT wording (#641). `test.ts` works the formula before the dash and holds the built floor to it.
+      // (#641). `test.ts` works the formula before the dash and holds the built floor to it.
       'min-width': 'height × buttonMinWidthMultiplier, rounded up to a multiple of 8px — one fixed number per size, worked out from the brand\'s heights at its baseline density, so a short label ("OK") cannot produce a stubby button',
       // Description only: `levers.controlShape.capsules` decides the reach, as on Button.
       'pill-radius': 'height ÷ 2 — only when the brand\'s control shape is pill; a literal radius token would be wrong at more than one height',
@@ -321,7 +321,7 @@ export const toggleButton: ComponentDef = {
     // Button's leading slot axis, for Button's reason: presence moves the container's padding. No trailing slot.
     slotAxes: [{ name: 'leading', part: 'leadingVisual', figmaName: 'leading icon' }],
     swaps: { leadingVisual: { part: 'leadingVisual', figmaName: '↳ swap leading icon' } },
-    // DRAFT placeholder copy (#4112), for the owner.
+    // #4112.
     texts: { label: { part: 'label', default: 'Toggle' } },
     booleans: {},
     gridAxis: 'state',
@@ -401,7 +401,7 @@ export const toggleIconButton: ComponentDef = {
   status: 'draft',
   tileGlyph: TILE_GLYPHS['toggle-button'],
   inherits: 'icon-button-neutral',
-  // DRAFT copy (#4112), for the owner.
+  // #4112, for the owner.
   summary: 'An icon-only button that stays pressed, such as Bold or Mute. Needs an accessible name.',
   description:
     'An IconButton that stays pressed: an icon-only action or mode that persists between presses, such as Bold, Italic or Mute in a toolbar. While selected it takes a tint and a 2px outline drawn inside the square, so the button keeps its size. Because there is no visible label, an accessible name is required, and it stays the same in both states. For a toggle with a visible label, use ToggleButton.',

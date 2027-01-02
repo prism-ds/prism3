@@ -1,6 +1,6 @@
 # Build style guides
 
-<!-- DRAFT for owner review (#2637, lane 4; corrected to Documentation and Update file for #3264). -->
+<!-- DRAFT for owner review: only what was added or changed after 2026-12-31 (#2637, lane 4; corrected to Documentation and Update file for #3264). -->
 
 Style guides are sheets that show the file's own variables, text styles, effect styles, gradient styles, grid styles and animation styles. Each group of tokens is a table, drawn as a section of its sheet. A rerun updates each one in place. <!-- src: apps/studio/src/shell/documentation.ts@"guides: 'The file’s colors"#28b97ba9 -->
 They are in the Figma plugin only. You choose what to draw in the **Docs** area, and **Update file** draws it. <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."go: 'Update file'," --> <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'documentation" -->

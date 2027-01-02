@@ -482,7 +482,7 @@ export const radioRow: ComponentDef = {
       // REVERSES #798): the shipped placeholder reads as obviously replaceable, not as a real product's
       // option (voice-standard §1 recessive).
       label: { part: 'label', default: 'Radio option' },
-      // DRAFT copy (#3153): the helper text's placeholder, Dialog's.
+      // #3153: the helper text's placeholder, Dialog's.
       helpText: { part: 'description', default: 'Supporting text', figmaName: '↳ help text' },
     },
     // No `swaps` — the Row nests `radio-control` and exposes its selection/state (the def picks the

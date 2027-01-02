@@ -24,7 +24,7 @@ export type Migrated = { readonly input: unknown; readonly notes: readonly strin
 /** #5068's note, approved by the owner on 2026-12-07 (#5087). It follows the #4040 sentence the owner approved. */
 export const LINKS_NOTE = 'Body and caption link styles now cover every size, because inline links use them.';
 
-/** #5729's notes, DRAFT wording for the owner: one line for every name that moved, then one for each setting left out. */
+/** #5729's notes: one line for every name that moved, then one for each setting left out. */
 const iconNotes = ({ renamed, dropped }: Extract<StoredRepair, { kind: 'icons' }>): string[] => [
   `Icons use their new names: ${renamed.map(({ from, to }) => `'${from}' is now '${to}'`).join(', ')}.`,
   ...dropped.map(({ from, to, kept }) => kept === to
@@ -32,13 +32,13 @@ const iconNotes = ({ renamed, dropped }: Extract<StoredRepair, { kind: 'icons' }
     : `'${to}' takes the setting saved for '${kept}', so the one saved for '${from}' is gone.`),
 ];
 
-/** One repair's lines. #4206's anchor and empty-list notes and #4538's are still DRAFT; #5068's links note is approved. */
+/** One repair's lines. */
 const notesOf = (r: StoredRepair): string[] => {
   switch (r.kind) {
     // Q-HC2: one line per custom mode renamed.
     case 'mode': return [`The custom mode '${r.from}' is now named '${r.to}', because '${r.from}' is the name of ${r.brand}’s generated high contrast mode.`];
     case 'icons': return iconNotes(r);
-    // DRAFT wording for the owner (#6677).
+    // (#6677).
     case 'radio-dot': return [`The radio dot size moved from ${String(r.from)}% to ${r.to}%, because ${String(r.from)}% is no longer a choice.`];
     // DRAFT wording for the owner (#1756). An empty group held nothing, so nothing is said.
     case 'brand-only': return r.names.length ? [`Stored motion values are gone: ${r.names.map((n) => `'${n}'`).join(', ')}. A brand holds no spring, distance or gesture numbers of its own, and no motion changes.`] : [];
@@ -58,9 +58,9 @@ const notesOf = (r: StoredRepair): string[] => {
       const label = r.mode !== undefined ? `The ${r.mode} anchor for '${r.column}'` : r.builtIn ? `The ${r.column} anchor` : `The anchor for '${r.column}'`;
       return [`${label} moved from ${String(r.from)} to ${r.to}, the nearest shade it has.`];
     }
-    // Q6102.1 A: one line per name. DRAFT wording for the owner.
+    // Q6102.1 A: one line per name.
     case 'name': return [`The ${{ color: 'color', column: 'button set', gradient: 'gradient', curve: 'curve' }[r.what]} '${r.from}' is now named '${r.to}', because two tokens had the same name in the stylesheet. Update any code that uses the old name.`];
-    // DRAFT wording for the owner (#6028).
+    // (#6028).
     case 'wash': return [`The ${r.state} wash moved from ${String(r.from)}% to ${r.to}%, because text was too faint on it.`];
   }
 };

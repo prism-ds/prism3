@@ -1,6 +1,6 @@
 # Use the tokens in an app
 
-<!-- DRAFT for owner review (#5981). `packages/tokens/check-guide.mjs` runs this page's code on every change, except the commands that download a new project, which it lists by name. -->
+<!-- DRAFT for owner review: only what was added or changed after 2026-12-31 (#5981). `packages/tokens/check-guide.mjs` runs this page's code on every change, except the commands that download a new project, which it lists by name. -->
 
 You have a brand in Studio, or a ZIP a designer sent you. This page takes you to a button in that brand's color, in light and dark. Pick one route and follow it. No brand yet? Follow [Start here](start-here.md) first.
 

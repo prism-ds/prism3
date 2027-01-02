@@ -1,7 +1,7 @@
 /**
  * START IN A FILE THAT IS SET UP (#5484, Q-FR4 A, the owner, 2026-12-24): the file's summary, which is what a teammate needs:
  * the brand, how many components, whether it is up to date, and the last update. What each says, with no DOM
- * (`shell/start-area.ts` draws it). Every string is DRAFT, from the approved drawing.
+ * (`shell/start-area.ts` draws it).
  */
 export type SummaryRead = {
   /** What the brands the file holds are called, the main one first, and its color as a hex. */

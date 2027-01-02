@@ -144,12 +144,12 @@ export const slotSince = (inst: TextMigNode, entry: SlotTextEntry, names: readon
   return { kind: 'rich', layers: text !== undefined ? [text] : kids.map((k) => String(k.name ?? k.type ?? '')) };
 };
 
-// ---- the words (DRAFT, for the owner: #3225) -------------------------------------------------------------------
+// ---- the words (for the owner: #3225) -------------------------------------------------------------------
 
-/** What an instance's body held, as a line names it. DRAFT. */
+/** What an instance's body held, as a line names it. */
 const savedBody = (k: SlotTextCase): string => k.kind === 'move' ? JSON.stringify(k.characters) : k.kind === 'rich' ? `its own content (${k.layers.join(', ')})` : 'an empty body';
 
-/** One instance's line: what the update does with its body. DRAFT. */
+/** One instance's line: what the update does with its body. */
 export const slotTextLine = (set: string, entry: Pick<SlotTextMigration, 'property' | 'show' | 'hide'>, c: SlotTextCapture): string => {
   const where = `${set} instance "${c.name}"${c.page ? ` on ${c.page}` : ''}`;
   if (c.nested) return `${where}: inside another instance, so it follows the component that holds it and is not changed here.`;
@@ -159,7 +159,7 @@ export const slotTextLine = (set: string, entry: Pick<SlotTextMigration, 'proper
   return `${where}: its body was emptied, so "${entry.hide}" is turned off and it stays empty.`;
 };
 
-/** The set's summary line, then one line per instance, every one listed. DRAFT. */
+/** The set's summary line, then one line per instance, every one listed. */
 export const slotTextLines = (set: string, m: SlotTextMigration): string[] => {
   const head = `${set}: the body’s text moves out of the "${m.slot}" slot into "${m.property}".`;
   if (!m.instances.length) return [`${head} No instance in this file changed its body, so none needs carrying.`];

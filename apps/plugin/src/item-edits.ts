@@ -143,7 +143,7 @@ const copiesHeld = async (set: PNode, own: Own, drawn: Drawn, unread: Reason[], 
  *  nothing would be lost. A usage panel's lines are typed by Prism3 on List item's layer, and its record can't say which layer
  *  was edited, so any edited one that still has them holds List item, one kept aside or duplicated too. A banner on a panel is
  *  read itself, since Prism3 types nothing on it. One that can't be read holds the set too, on a line of its own with the reason,
- *  and the rest are still read (#6758). DRAFT wording. */
+ *  and the rest are still read (#6758). */
 export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: () => unknown): Promise<Reason[]> => {
   const own = new Map(((set as PNode).children ?? []).flatMap((m) => { const t = goingOn(m, def); return t.length ? [[String(m.id), t] as const] : []; }));
   if (!own.size) return [];

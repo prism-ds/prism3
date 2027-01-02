@@ -78,7 +78,7 @@ export const nearestKey = (key: string, allowed: readonly string[]): string | nu
   return near[0]?.a ?? null;
 };
 
-/** DRAFT (#6012): why `args` can't be used as sent, naming each key `cmd` doesn't take; null when it takes them all. */
+/** #6012: why `args` can't be used as sent, naming each key `cmd` doesn't take; null when it takes them all. */
 export const unknownArgs = (cmd: AgentCmd, args: Record<string, unknown>, allowed = Object.keys((ARG_KEYS as Record<string, object>)[cmd])): string | null => {
   const bad = Object.keys(args).filter((k) => args[k] !== undefined && !allowed.includes(k) && PARSER_ANSWERS[cmd] !== k);
   if (!bad.length) return null;
@@ -88,7 +88,7 @@ export const unknownArgs = (cmd: AgentCmd, args: Record<string, unknown>, allowe
     + (bad.includes('confirm') && NO_PREVIEW.includes(cmd) ? ' It has no preview: it writes as soon as it runs.' : '');
 };
 
-/** DRAFT (#6012): why `outer`'s keys can't be used: one of them is an argument (or close to one) sent beside `args`.
+/** #6012: why `outer`'s keys can't be used: one of them is an argument (or close to one) sent beside `args`.
  *  `own` are the keys that belong out there. A key that is neither is left to the caller. */
 export const misplacedArg = (cmd: string, outer: Record<string, unknown>, own: readonly string[]): string | null => {
   const allowed = Object.keys((ARG_KEYS as Record<string, object | undefined>)[cmd] ?? {});

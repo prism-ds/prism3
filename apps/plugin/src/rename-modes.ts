@@ -104,7 +104,7 @@ export const beforeMoves = (plan: PreflightPlan, moves: readonly ModeMove[]): Pr
   }),
 };
 
-/** The run log's line for the modes that stepped aside. DRAFT copy. */
+/** The run log's line for the modes that stepped aside. */
 export const modesAsideNote = (moves: readonly ModeMove[]): string => {
   const names = [...new Map(moves.filter((m) => m.aside).map((m) => [m.from, m.to]))];
   return names.length ? `${names.length} removed ${names.length === 1 ? 'mode' : 'modes'} renamed, since a new one has the name (${names.map(([from, to]) => `${from}→${to}`).join(', ')}). Layers set to ${names.length === 1 ? 'it stay on it' : 'them stay on them'}` : '';
@@ -117,7 +117,7 @@ export const handModesOf = (collections: readonly VarCollection[], planned: NonN
     const names = [...new Set(planned.filter((p) => p.collection === c.name).flatMap((p) => p.names))];
     return names.length ? modesAsideOf(c, names).map((m) => ({ ...m, collection: c.name, of: c })) : [];
   });
-/** The run log's line for them, one mode to a clause. DRAFT copy. */
+/** The run log's line for them, one mode to a clause. */
 export const handModesNote = (modes: readonly HandMode[]): string => {
   const by = new Map<string, string[]>();
   for (const m of modes) by.set(`${m.from}→${m.to}`, [...(by.get(`${m.from}→${m.to}`) ?? []), m.collection]);
@@ -126,7 +126,7 @@ export const handModesNote = (modes: readonly HandMode[]): string => {
   return `Kept ${one ? 'a mode' : 'modes'} you made, under ${one ? 'a new name' : 'new names'}, since Prism3 writes one with that name (${[...by].map(([move, cols]) => `${move} on ${cols.join(' and ')}`).join(', ')}). Layers set to ${one ? 'it stay on it' : 'them stay on them'}`;
 };
 
-/** The same, for the ones Prism3 only presumes are its own (#6782): nothing says who made them, so the line doesn't. DRAFT copy. */
+/** The same, for the ones Prism3 only presumes are its own (#6782): nothing says who made them, so the line doesn't. */
 export const presumedModesNote = (modes: readonly HandMode[]): string => {
   const line = movesOf(modes.filter((m) => m.presumed)), one = modes.filter((m) => m.presumed).length === 1;
   return line && `Renamed ${one ? 'a mode' : 'modes'} Prism3 writes again (${line}). ${one ? 'It is' : 'They are'} from before it kept track of its modes, so it can’t tell who made ${one ? 'it' : 'them'}. Layers set to ${one ? 'it stay on it, with the values it' : 'them stay on them, with the values they'} had`;

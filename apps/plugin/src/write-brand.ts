@@ -212,12 +212,12 @@ export const bindBrandTwins = async (
 };
 
 /**
- * The run-log item for the layer, or '' for a file with one brand. DRAFT for the owner, to `docs/voice-standard.md`:
- * every string here is new designer-facing copy.
+ * The run-log item for the layer, or '' for a file with one brand. Every string here is
+ * designer-facing copy, written to `docs/voice-standard.md`.
  */
 export const brandLayerItem = (b: BrandLayerResult | null): string =>
   b ? `Brands: ${b.brands.length} (${b.brands.join(', ')}), ${b.total} brand variables (+${b.created})` : '';
-/** The removals and the keeps, said whenever there are any, since a removal is a deletion. DRAFT, as above. */
+/** The removals and the keeps, said whenever there are any, since a removal is a deletion. */
 export const brandLayerChangeNotes = (b: BrandLayerResult | null): string[] => !b ? [] : [
   b.removed.length ? `Removed ${b.removed.length} brand variable${b.removed.length === 1 ? '' : 's'} no brand needs now (${b.removed.slice(0, 3).join(', ')}${b.removed.length > 3 ? '…' : ''})` : '',
   b.kept.length ? `⚠ Kept ${b.kept.length} brand variable${b.kept.length === 1 ? '' : 's'} no brand needs now, because a variable still uses ${b.kept.length === 1 ? 'it' : 'them'} (${b.kept.slice(0, 3).join(', ')}${b.kept.length > 3 ? '…' : ''})` : '',

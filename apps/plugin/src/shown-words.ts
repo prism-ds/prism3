@@ -139,8 +139,8 @@ export const showSame = (a: SgNode, b: SgNode, mains: Mains): boolean => shownKe
 export const fromList = (sheet: SgNode, mains: Mains): Reading => (shownOn(sheet, mains).every((s) => s.listed) ? 'same' : 'unsure');
 /** Two readings of one sheet, as one: what is known to be edited first, then what can't be told. */
 export const both = (a: Reading, b: Reading): Reading => (a === 'edited' || b === 'edited' ? 'edited' : a === 'unsure' ? a : b);
-/** How a sheet set aside is named: one somebody changed, or one Prism3 can't tell about. DRAFT wording. */
+/** How a sheet set aside is named: one somebody changed, or one Prism3 can't tell about. */
 export const ASIDE = { edited: ' (edited)', unsure: ' (kept)' } as const;
 export const asideName = (name: string, was: 'edited' | 'unsure'): string => (name.endsWith(ASIDE.edited) || name.endsWith(ASIDE.unsure) ? name : `${name}${ASIDE[was]}`);
-/** Why it was kept, before "so it is kept". DRAFT wording. */
+/** Why it was kept, before "so it is kept". */
 export const whyAside = (name: string): string => (name.endsWith(ASIDE.unsure) ? 'was drawn by an earlier version that didn’t record all its words, and Prism3 can’t tell whether anybody changed them' : 'was edited by hand');

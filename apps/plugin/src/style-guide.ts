@@ -958,7 +958,7 @@ const planVariableTables = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
           // A TABLE OF CONTAINER WIDTHS IS DRAWN ON GRIDS & LAYOUTS (#3171, Q3171.5 A): moved there unchanged, its key
           // kept, so a file drawn before keeps its table (`relocateTables`).
           const container = type === 'dimension' && mine.every((m) => m.kind === 'container');
-          // DRAFT for the owner (#2371): the roles' title when the weights are split, so the two tables' titles differ.
+          // #2371: the roles' title when the weights are split, so the two tables' titles differ.
           // AN ICON-SIZE TABLE IS "Icon size" (#2728, owner decision Q341 A): titled from its collection it read "Icon",
           // the icon colors' title on the same page. The key is unchanged, so a rerun retitles the table in place.
           // A TABLE OF HEIGHTS IS "Control height", as the approved drawing names it (#4488); a rerun retitles it the same way.
@@ -1288,7 +1288,7 @@ const animationKindLabel = (e: { styleId?: string; name: string; props?: Readonl
 /**
  * THE ANIMATION-STYLE TABLE (#2857 motion phase 3, Q-PT22 A): one row per animation style the file holds, its reduced
  * sibling in the same row, then one row per pattern that is style-guide only (hover and press until a style can carry a
- * fill color, Q-PT18 A; and each travel, the Tabs underline, the Switch thumb and the Segmented pill, Q-MF3 A). The specimen is a card playing the style. DRAFT copy, for the owner: the title, the column
+ * fill color, Q-PT18 A; and each travel, the Tabs underline, the Switch thumb and the Segmented pill, Q-MF3 A). The specimen is a card playing the style.: the title, the column
  * names "Plays" and "Reduced", "Style guide only", and "—".
  */
 const planAnimationStyles = (catalog: SgCatalog): SgTable[] => {
@@ -1318,7 +1318,7 @@ const planAnimationStyles = (catalog: SgCatalog): SgTable[] => {
   };
   const rows: SgRow[] = [
     // A style's Plays cell says what it doesn't carry yet (#4608 review, finding 3), and a folder with no reduced style
-    // says what reduced motion does to its element (the owner's decision of 2026-11-26 on #4608). DRAFT copy.
+    // says what reduced motion does to its element (the owner's decision of 2026-11-26 on #4608). DRAFT: "not carried" and "not carried yet".
     ...styles.map((s) => {
       const plays = `${s.entries.join(' · ') || '—'}${s.notCarried?.length ? ` (not carried${s.notCarried.every((w) => w === NOT_CARRIED.distance) ? '' : ' yet'}: ${listOf(s.notCarried)})` : ''}`;
       const reduced = byName.get(`${s.folder}${ANIM_SEP}reduced`)?.description || animationReducedWords(s.folder) || '—';
@@ -1344,11 +1344,11 @@ export const GRID_STYLES_ID = 'grid-styles';
 export const OFF_SPACE_SCALE = 'off space scale';
 /** Owner-approved wording (#3171, Q3171.3 A): a gutter or margin that is a plain value, linked to no variable. */
 export const UNLINKED_PX = '⚠ unlinked px';
-/** The grid style holds `style` where the variable holds `variable` (#3171, Q3171.3 A). DRAFT wording for the owner: the
+/** The grid style holds `style` where the variable holds `variable` (#3171, Q3171.3 A).: the
  *  wireframe's chip with a comma for its not-equal sign (U+2260), which the chrome's subset of Inter does not carry, so the
  *  build's glyph gate (`apps/studio/chrome/glyphs.mjs`) refuses it in any string the panel can be handed. */
 export const gridMismatch = (style: number, variable: number): string => `⚠ style ${trimNum(style, 2)}, variable ${trimNum(variable, 2)}`;
-/** DRAFT wording for the owner (#3171): a breakpoint the layout variables have and no grid style is named for. */
+/** #3171: a breakpoint the layout variables have and no grid style is named for. */
 export const NO_GRID_STYLE = '⚠ no grid style';
 /**
  * THE GRIDS TABLE (#3171, owner decisions Q3171.1–4, all A). One row per breakpoint, which is one per grid style: the
@@ -3570,7 +3570,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     g.strokeAlign = 'INSIDE';
     if (g.cornerRadius === undefined || g.cornerRadius === 0) g.cornerRadius = GROUP_RADIUS;
   };
-  // DRAFT (#3928).
+  // (#3928).
   if (movedNotes.length) notes.push(`What you wrote or changed beside a sheet is kept, now under its notes: ${movedNotes.join(', ')}`);
   const groupsRemoved: string[] = [];
   const pagesWithGroups = new Set<SgPage>([...drawnOn, ...[...groupsBefore.keys()].map((g) => [...pages.values()].find((p) => onPage(g, p))).filter((p): p is SgPage => !!p)]);
@@ -3816,7 +3816,7 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
   // A failed table first, by its title and the host's reason (S11.2): it is what the designer has to act on.
   for (const t of failed) parts.push(`${t.title}: ${t.reason}`);
   if (r.stopped) parts.push(`Stopped after table ${r.stopped.done} of ${r.stopped.total}. The tables already drawn stay`);
-  // #6524: what a person put on a row and this run couldn't keep, each by its words. DRAFT.
+  // #6524: what a person put on a row and this run couldn't keep, each by its words. 
   for (const n of r.notKept ?? []) parts.push(`${n.what} on ${n.row} couldn’t be kept: ${n.why}`);
   // #3171: a table moved to its page, in Update file's words (#2989, Q3 A).
   if (r.relocated?.length) parts.push(movesClause(r.relocated.map((m) => ({ name: m.table, from: m.from, to: m.to })), true));
@@ -3846,7 +3846,7 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
   // #7108, DRAFT.
   if (r.pushed?.length) parts.push(`Moved to make room for the sheets: ${list(r.pushed)}`);
   if (r.groups?.drawn.length) parts.push(`${groupsOf(r.groups.drawn.length)} drawn: ${list(r.groups.drawn)}`);
-  // #4488: what became of the tables the sheets replaced. DRAFT.
+  // #4488: what became of the tables the sheets replaced. 
   if (r.swapped?.removed) parts.push(`${tables(r.swapped.removed)} in the earlier look replaced`);
   const [unsure, yours] = [true, false].map((x) => (r.swapped?.kept ?? []).filter((n) => n.endsWith(ASIDE.unsure) === x)), are = (n: number): string => `${n === 1 ? 'is' : 'are'} kept in Earlier docs, at the bottom of the page`;
   if (yours.length) parts.push(`${tables(yours.length)} you changed by hand ${are(yours.length)}: ${list(yours)}`);
@@ -3873,7 +3873,7 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
   const drawn = made.length + upd.length;
   const noun = r.misses.some((m) => / specimens? (is|are) not (bound|sized|drawn)/.test(m)) || r.noFont ? 'specimens' : 'swatches';
   // #6865: every table asked for is drawn and the only shortfall is unbound specimens: said in plain words, and no failure,
-  // so Update file goes on. A stopped run didn't draw them all, so it says nothing of the kind. DRAFT.
+  // so Update file goes on. A stopped run didn't draw them all, so it says nothing of the kind. 
   const short = r.unbound && drawn && !r.stopped && !failed.length && !skipped.length && !r.unmatched.length ? unboundWhy(r, noun) : undefined;
   if (short) parts.unshift(short);
   // A partial run is not a pass: a skipped table is a page the designer expected and does not have, and an
@@ -3892,7 +3892,7 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
   return { ok, headline: headline.length > 24 ? (ok ? '✓ style guide written' : '⚠ style guide partial') : headline, summary: items.join('. '), lines: items, ...(short ? { short } : {}) };
 };
 
-/** #6865: why specimens are unbound, in a sentence without its period. A font Figma couldn't load is named. DRAFT. */
+/** #6865: why specimens are unbound, in a sentence without its period. A font Figma couldn't load is named. */
 const unboundWhy = (r: StyleGuideResult, noun: 'specimens' | 'swatches'): string => {
   const n = r.unbound, one = n === 1, what = one ? noun.slice(0, -1) : noun;
   const unboundTo = `${n} ${what} ${one ? 'isn’t bound to its token' : 'aren’t bound to their tokens'}`;

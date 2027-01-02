@@ -68,7 +68,7 @@ export const MOTION_PREVIEW_COPY = {
     specimen: 'No pattern uses this preset yet, so it plays on a sample.',
     timeline: 'Timeline',
     play: 'Play', replay: 'Replay', slow: 'Slow motion', off: 'Off',
-    transport: 'Playback', loop: 'Loop',                               // DRAFT (#5484)
+    transport: 'Playback', loop: 'Loop',                               // (#5484)
     reduced: 'Reduced motion is on: playing once on request.',
     ms: (ms: number) => `${ms}ms`,
     delay: (ms: number) => `${ms}ms delay`,
@@ -77,11 +77,11 @@ export const MOTION_PREVIEW_COPY = {
      *  track reads the engine's own kind name, and a fade track reads "fades instead" (the owner's B). */
     reducedView: 'Reduced motion',
     phoneView: 'Phone',                                                 // DRAFT (#1756)
-    /** #5484 (Q-MO5 A): the choice and the Before side. DRAFT. "This brand" and "Default" are the approved words (#4680). */
+    /** #5484 (Q-MO5 A): the choice and the Before side. "This brand" and "Default" are the approved words (#4680). */
     compare: 'Compare', compareWith: { off: 'Off', before: 'Before', default: 'Default' },
     side: { before: ['Before', 'Now'], default: ['Default', 'This brand'] },
     changed: 'changed',
-    was: (ms: number) => `was ${ms}ms`,                                 // DRAFT (#5484)
+    was: (ms: number) => `was ${ms}ms`,                                 // (#5484)
     kind: { fade: 'fades instead', off: 'off' },
     /** #4693: approved by the owner (2026-12-04, decision A). */
     loops: 'Loops',

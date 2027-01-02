@@ -4,13 +4,13 @@
  * on screen, with an Undo; "Replace it" writes the brand on screen over it, after a saved version; Cancel does neither.
  *
  * LAYOUT AND DIALOG: the collision choice's (`collisions.ts`): modal, focus goes in as it opens, Escape and the scrim
- * cancel, Tab stays inside. Every string is DRAFT.
+ * cancel, Tab stays inside.
  */
 import { subscribe } from '../state/store';
 import type { BrandMoved } from '../write-adapter';
 import { focusables, glyph, h, hook, trapTab } from './dom';
 
-/** DRAFT copy (#6009). */
+/** (#6009). */
 export const BRAND_MOVED_COPY = {
   title: "The file’s brand changed",
   intro: "Someone, or an undo, changed this file’s brand after Prism3 last read it. Nothing was written.",

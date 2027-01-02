@@ -75,7 +75,7 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
   // #5345 step 4 (on #5291, owner decision Q5291.1 B2): in a file with an added brand the control is the segmented appearance
   // control alone (`data-fit="split"`), of the brand the top bar's menu picked: the brand is whichever the viewed mode belongs
   // to, so the bar's pick and the segments cannot disagree, and the head holds no brand select of its own. The radios and the
-  // select above are what a one-brand file keeps. DRAFT (#5291): the accessible name "Appearance".
+  // select above are what a one-brand file keeps. (#5291): the accessible name "Appearance".
   /** The line a held segment is described by (Q5291.2, owner-approved wording). Read by assistive technology and shown
    *  as the segment's tooltip; the mocks draw no visible line. */
   const heldLine = h('span', 'p3-modes-held-line', NO_HC_LINE);
@@ -125,7 +125,7 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
     if (need > room + 1) wrap.dataset.row = 'own';
   };
   group.setAttribute('role', 'radiogroup');
-  group.setAttribute('aria-label', 'Preview mode');   // "Appearance" in the split (paint), DRAFT (#5291)
+  group.setAttribute('aria-label', 'Preview mode');   // "Appearance" in the split (paint), (#5291)
   let radios: HTMLButtonElement[] = [];
   let shape = '';
   let why: string | null = null;
@@ -297,7 +297,7 @@ export const PRIVACY_OFFLINE = 'Offline: makes no network calls.';
 /** What this build is and what it sends where, read and never chosen, so a menu's arrow keys pass both by. They sat at
  *  the foot of the Inspect menu until #5095 S2 removed it; they now end the Appearance menu (`frame.ts`), on both hosts.
  *  THE PRIVACY NOTE (#3138, the owner's network model): a build with network loads a brand's fonts from Google Fonts;
- *  the offline plugin makes no calls. DRAFT (Q3138.8). THE BUILD STAMP (#474; owner decision C3 A, 2026-10-05), last:
+ *  the offline plugin makes no calls. (Q3138.8). THE BUILD STAMP (#474; owner decision C3 A, 2026-10-05), last:
  *  `engine <version>`, then the build chip (`build-identity.ts`, asserted in `test-build-identity.ts`), the full reading
  *  in its title. */
 export const aboutFoot = (): HTMLElement[] => {

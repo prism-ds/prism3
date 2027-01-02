@@ -16,13 +16,13 @@ import { palSection, type SgCtx } from './sections/kit';
 /** The preview's own copy. APPROVED (owner, 2026-10-04) unless marked DRAFT; the DRAFT strings are in the S9.2
  *  fragment's "Copy for owner approval" block. */
 export const DEPTH_PREVIEW_COPY = {
-  shadowsTitle: 'Shadows',                                            // DRAFT (concept v6's board title)
+  shadowsTitle: 'Shadows',                                            // (concept v6's board title)
   color: {
-    title: 'Shadow color',                                            // DRAFT
-    full: 'Full strength',                                            // DRAFT
-    painted: 'As painted, 12%',                                       // DRAFT
+    title: 'Shadow color',
+    full: 'Full strength',
+    painted: 'As painted, 12%',
     note: 'Shadows use this color at 10–14% opacity, so the hue looks subtler than the swatch.',
-    paintedDark: 'As painted, 30%',                                   // DRAFT (#5792)
+    paintedDark: 'As painted, 30%',                                   // (#5792)
     noteDark: 'In dark, shadows use this color at 25–35% opacity.',   // DRAFT (#5792)
   },
 } as const;

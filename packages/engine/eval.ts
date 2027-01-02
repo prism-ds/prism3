@@ -258,7 +258,7 @@ const primitiveHex = (path: string, theme: any): string | undefined => {
 };
 const minForKind = (kind?: string): number => (kind === 'ui' || kind === 'large-text' ? 3 : 4.5);
 
-/** Said after a pair whose background has no ground of its own (#5868). DRAFT wording. */
+/** Said after a pair whose background has no ground of its own (#5868). */
 const DEPENDS = ': see-through over content this check can\'t see, so measure it on the real content';
 
 /**

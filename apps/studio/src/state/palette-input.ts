@@ -88,7 +88,7 @@ export const addBrandColor = (): string => {
   arr.push({ name: nm, oklch: { l: 0.55, c: 0.116, h: 235 } });
   return nm;
 };
-/** #6145, DRAFT: why Studio refuses a brand color's name. The engine's own refusals keep its words. */
+/** #6145: why Studio refuses a brand color's name. The engine's own refusals keep its words. */
 export const COLOR_NAME_COPY = {
   color: (n: string): string => `The brand already has a color named '${n}'.`,
   reserved: (n: string): string => `'${n}' is a name Prism3 keeps for its own colors.`,

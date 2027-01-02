@@ -163,7 +163,7 @@ const CORE: ReadonlySet<string> = new Set(ICON_NAMES);
  * THE REMOVED ICON NAMES A BLOCK STILL USES (#5131), one message per entry, each naming the entry and the successor
  * (`REMOVED_ICON_NAMES`). All 23 stay refused as a brand's own icon names too: Update file reads `icon/<old>` in a file
  * as the Prism3 icon it was and renames it (`component-renames.ts`), so a brand icon under one would be renamed with it.
- * A `map` value the block also draws is reported once, on its `glyphs` entry. DRAFT wording.
+ * A `map` value the block also draws is reported once, on its `glyphs` entry.
  */
 const removedIconNameErrors = (icons: BrandIcons): string[] => {
   const out: string[] = [];

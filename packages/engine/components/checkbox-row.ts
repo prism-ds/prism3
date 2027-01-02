@@ -546,7 +546,7 @@ export const checkboxRow: ComponentDef = {
       // building (voice-standard §1 recessive). The `label` prop stays a node so a real consumer can still put
       // a link in a consent line — that capability is described on the prop, separate from this scaffold.
       label: { part: 'label', default: 'Checkbox label' },
-      // DRAFT copy (#3153): the helper text's placeholder, Dialog's.
+      // #3153: the helper text's placeholder, Dialog's.
       helpText: { part: 'description', default: 'Supporting text', figmaName: '↳ help text' },
     },
     // No `swaps` — the Row nests `checkbox-control` and exposes its selection/state (the def picks the

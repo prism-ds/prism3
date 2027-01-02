@@ -1,6 +1,6 @@
 # Export tokens
 
-<!-- DRAFT for owner review (#2637, lane 4; corrected to the Export area for #3264). -->
+<!-- History: (#2637, lane 4; corrected to the Export area for #3264). -->
 
 There are two ways to get token files out, and they start from different places:
 

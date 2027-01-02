@@ -13,7 +13,7 @@ import type { BrandInput } from './theme';
 /** A color the engine leaves out for a setting, or sets itself, and refuses an override on in words that say why. */
 const refusedElsewhere = (k: string): boolean => SUBTLE_INK.test(k) || /^(?:inverse\.)?interactive\.[^.]+\.(?:hover|subtle)-fill\./.test(k);
 
-/** One refusal for each override whose name is no color of this brand's, with the name it may have meant. DRAFT words. A
+/** One refusal for each override whose name is no color of this brand's, with the name it may have meant. A
  *  brand refused for another reason gives none: that refusal is `brandTheme`'s to make. */
 export const overrideNameErrors = (input: BrandInput): string[] => {
   const named = Object.entries(input.overrides ?? {}).filter(([, own]) => Object.keys(own ?? {}).length);

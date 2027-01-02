@@ -13,7 +13,7 @@
  *     has a match: writing one of several would let go of the rest.
  *   · NOTHING IS LOST UNSAID. A text style sets more than the scan matched it by: its case, its underline, its paragraph spacing.
  *     An effect style replaces the whole list, a hidden effect too. A layer that holds one the style would remove is left alone,
- *     with why (`losesText`, `losesEffect`; DRAFT, the owner's question on #6383).
+ *     with why (`losesText`, `losesEffect`, the owner's question on #6383).
  *   · ONE BAD LAYER ENDS NOTHING. A refused write is counted with its reason, and the run goes on.
  *   · PAUSES AND STOP, as the scan's (`scanTick`): between two layers, never inside one. The run holds the file (`run-guard.ts`)
  *     and is one undo step (`guarded`, `main.ts`).
@@ -173,7 +173,7 @@ export async function applyRemap(
   return res;
 }
 const runsOf = (n: Node, fields = ['fills', 'fillStyleId', 'fontName']): Paint[] => (n.getStyledTextSegments as (f: string[]) => Paint[])(fields);
-/** What a text style sets that the scan did not match it by: the value that means none, and its name. DRAFT words. */
+/** What a text style sets that the scan did not match it by: the value that means none, and its name. */
 const ALSO_SET: Record<string, [none: unknown, name: string]> = {
   textCase: ['ORIGINAL', 'Letter case'], textDecoration: ['NONE', 'Underline or strikethrough'], paragraphSpacing: [0, 'Paragraph spacing'], paragraphIndent: [0, 'Paragraph indent'], listSpacing: [0, 'List spacing'],
 };
@@ -194,7 +194,7 @@ const losesEffect = (n: Node): void => {
 const fontText = (f: unknown): string => { const { family, style } = f as Font; return `${family} ${style}`; };
 
 const count = (x: number): string => x.toLocaleString('en-US');
-/** DRAFT (#5563): why a value stayed, as History's receipt and the page say it: what happened, then the detail under it. */
+/** #5563: why a value stayed, as History's receipt and the page say it: what happened, then the detail under it. */
 const MISS_WORDS: Record<Why, (detail: string | null) => [string, string]> = {
   font: (d) => ['Font will not load', `${d} is not on this computer`],
   changed: () => ['Changed since the scan', 'Edited on the canvas after the scan'],

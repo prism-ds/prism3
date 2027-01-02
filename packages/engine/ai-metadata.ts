@@ -223,7 +223,7 @@ const floorClause = (ctx: Ctx, self: string, min: number): { floor_note?: string
 };
 
 /** #6001: a status tint is see-through in some modes, so its contrast holds on the surfaces the engine measures it over and
- *  nowhere else by promise. Names those, then each other surface where the text really falls short. DRAFT wording. */
+ *  nowhere else by promise. Names those, then each other surface where the text really falls short. */
 const backdropNote = (ctx: Ctx, tint: string, ink: string): string | undefined => {
   const modes = ctx.seeThrough(tint);
   if (!modes.length) return undefined;
@@ -739,7 +739,7 @@ export const AI_METADATA_SCHEMA = 'prism3-ai-metadata/0.14';
  *  4.5:1 in high contrast says so ("… in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."), naming each
  *  mode by its `tokens.json` id via `modeList`, so an agent never checks a
  *  high-contrast pair against the light floor. Where every mode holds one floor it says "in every mode", as
- *  before. Wording: DRAFT, the owner's call (#1779 OWNER DECISION). */
+ *  before. Wording, the owner's call (#1779 OWNER DECISION). */
 /** A contract minimum as the sentence states it — "4.5:1". Not `floorRatio` (`color.ts`, #3759): a min is exact, never measured. */
 const minText = (n: number) => `${n}:1`;
 /** Group `[mode, floor]` pairs by floor, in the order the floors first appear, modes in their own order. */

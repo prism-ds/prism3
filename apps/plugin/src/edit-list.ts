@@ -30,7 +30,7 @@ export type EditedVariant = { name: string; id: string; snap: SnapNode; baseline
   /** #7101: on a variant Prism3 adopted, the settings of each layer that are its person's. */ adopted?: ReadonlyMap<string, readonly string[]>;
   edits: readonly { path: string; layer?: 'added' | 'removed'; /** The update removes the layer, or builds it again. */ lost?: true }[] };
 
-/** DRAFT words: what a designer calls each setting, by the fields a record holds. The order is the list's. */
+/** (DRAFT only: "Blend mode", "Border dashes", "Scrolling", "Text truncation"): what a designer calls each setting, by the fields a record holds. The order is the list's. */
 const WORDS: readonly (readonly [string, readonly string[]])[] = [
   ['Text', ['characters']], ['Component', ['main']], ['Color', ['fills']], ['Border color', ['strokes']],
   ['Border width', ['strokeWeight', 'strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight']], ['Border position', ['strokeAlign']],

@@ -151,7 +151,7 @@ export const themeEditsHere = async (host: ThemeHost, tick?: () => Promise<void>
   return here && editedHere(host, here.moved);
 };
 
-/** DRAFT: a style's kind, where a mode's name stands for a variable. */
+/** a style's kind, where a mode's name stands for a variable. */
 const STYLE_WORD: Record<StyleKind, string> = { text: 'Text style', paint: 'Color style', effect: 'Effect style', grid: 'Grid style', animation: 'Animation style' };
 /** The list for one brand: each edited place Theme writes, beside what it would write there. */
 export const editsBeside = (edits: readonly EditedHere[], written: Written, styles: ReadonlySet<string>): ListedEdit[] => edits.flatMap((e): ListedEdit[] => {

@@ -619,7 +619,7 @@ export const keepUsedByKeptModes = (
 /**
  * Apply Theme's note for the styles this brand does not plan (#1737): `orphanStyles`'s set, counted per kind, in the
  * shape of the orphan-variable note beside it. Reported, never deleted: Prune is the delete path. Empty when there is
- * none. Copy DRAFT for the owner.
+ * none.
  */
 export const styleOrphanNote = (styles: PrunePlan['styles']): string => {
   const n = styles.reduce((t, g) => t + g.names.length, 0);
@@ -972,7 +972,7 @@ export const supersededBrandModesItem = (xs: readonly { collection: string; mode
  * Apply Theme's run-log line for the other leftover modes on `core` (#5642, owner decision Q4 A), and, since #4472, for the
  * `brand` modes of a brand removed or renamed: each mode an earlier
  * theme gave it that this one doesn't write and `supersededBrandModesItem` doesn't name. "Lists", not "offers to
- * remove": Clean up keeps a mode a layer pins, and names it. '' when there is none. Copy DRAFT for the owner.
+ * remove": Clean up keeps a mode a layer pins, and names it. '' when there is none.
  */
 export const leftoverCoreModesItem = (collection: string, modes: readonly string[]): string => {
   if (!modes.length) return '';
@@ -994,7 +994,7 @@ export const keptBrandModesNote = (p: Pick<PrunePlan, 'keptModes'>): string =>
   (p.keptModes ?? []).map((k) => ` Kept the old ${k.mode} mode on ${k.collection} — ${k.layers.length} layer${k.layers.length === 1 ? '' : 's'} still use${k.layers.length === 1 ? 's' : ''} it (${k.layers.slice(0, 3).join(', ')}${k.layers.length > 3 ? '…' : ''}).`).join('');
 
 /** #6010: the stale styles Clean up keeps because layers use them, named with how many. One line each for the tab
- *  (`PruneGroups.kept`), and the same words after a removal. DRAFT copy. */
+ *  (`PruneGroups.kept`), and the same words after a removal. */
 export const keptStyleLines = (p: Pick<PrunePlan, 'keptStyles'>): string[] =>
   (p.keptStyles ?? []).map((k) => k.layers === null ? `Kept the ${k.kind} style ${k.name} — Figma couldn’t say whether layers use it.`
     : `Kept the ${k.kind} style ${k.name} — ${k.layers.length} layer${k.layers.length === 1 ? '' : 's'} still use${k.layers.length === 1 ? 's' : ''} it (${k.layers.slice(0, 3).join(', ')}${k.layers.length > 3 ? '…' : ''}).`);
@@ -1041,7 +1041,7 @@ export const pruneAppliedSummary = (r: PruneResult): string => {
  * (D3709.1, as drafted, 2026-11-12): the decision named the behavior, and the owner approved these words on R6's PR.
  */
 export const PRUNE_COPY = {
-  /** #6140, DRAFT: what a confirm kept because it may be somebody's. */
+  /** #6140: what a confirm kept because it may be somebody's. */
   keptAsks: (names: readonly string[]): string => `Kept, as Prism3 can’t be sure of these: ${names.slice(0, 8).join(', ')}${names.length > 8 ? ` and ${names.length - 8} more` : ''}. To remove any, tick them in Update file › Clean up.`,
   /** #5262 (owner decision (b), 2026-12-11): Clean up judges against the brand the file holds, and this file holds none,
    *  so there is nothing to judge against. Approved by the owner (2026-12-11). */

@@ -109,7 +109,7 @@ export const weightsByFaceSection = (ty: Theme['typography'], mode: string, copy
   }
   st.append(sb); sscroll.append(st); stbl.append(sscroll); wsec.append(stbl);
   // #2942 — the link underline, as code draws it: each field a share of the font size in `em`, or `auto`. A body link
-  // at 14, 16 and 18px, so the same percent reads at three sizes. DRAFT words (owner Q2 A).
+  // at 14, 16 and 18px, so the same percent reads at three sizes. (owner Q2 A).
   wsec.append(subHead('Link underline'));
   const ul = hook(el('div', 'tpw-underline'), 'underline-preview');
   const body = (ty.familiesByMode?.[mode] ?? ty.families).find((f) => f.group === 'body')?.stack.join(', ');
@@ -130,7 +130,7 @@ export const applyUnderline = (n: HTMLElement, u: Theme['typography']['underline
   n.style.textDecorationThickness = u.thickness === 'auto' ? 'auto' : `${u.thickness / 100}em`;
   n.style.textUnderlineOffset = u.offset === 'auto' ? 'auto' : `${u.offset / 100}em`;
 };
-/** The underline in words. DRAFT (owner Q2 A). */
+/** The underline in words. (owner Q2 A). */
 export const underlineWords = (u: Theme['typography']['underline']): string =>
   u.thickness === 'auto' && u.offset === 'auto' ? 'Automatic · the font sets the underline.'
     : `Thickness ${u.thickness === 'auto' ? 'auto' : `${u.thickness}%`}, offset ${u.offset === 'auto' ? 'auto' : `${u.offset}%`} of the font size.`;

@@ -138,11 +138,11 @@ export const CAPABILITIES = {
 };
 
 /** #5170, #6007: what a client sees on connect, so it knows which call to make first: building UI, then authoring a brand,
- *  since most agents hold a brand already. DRAFT (#6007): the owner approves this wording on the PR. Served as `instructions` by `initialize` and `server/discover`, and as the body of the
+ *  since most agents hold a brand already. (#6007): the owner approves this wording on the PR. Served as `instructions` by `initialize` and `server/discover`, and as the body of the
  *  `start-here` prompt, so the three can never disagree. The names it uses are checked against `tools/list` and
  *  `skills/list` by `mcp-test.ts`. */
 export const INSTRUCTIONS = 'To build UI for a brand: read `skill://prism3-build-ui/SKILL.md`, then use `list_components`, `get_component` for each component you place and `get_tokens` for any other token, and check what you wrote with `score_consumption`. To author a brand: call `list_levers`, then `theme_brand` with a BrandInput or `theme_from_brief` with a design.md.';
-/** DRAFT (#5170): the prompt's name and description. */
+/** #5170: the prompt's name and description. */
 export const START_PROMPT = { name: 'start-here', description: 'Which calls to make to build UI for a brand, and which to make to author one.' } as const;
 
 /**
@@ -469,7 +469,7 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'list_levers',
     title: 'List brand controls',
-    // #4200 E (DRAFT): what it lists, without the history of why the non-lever fields were added.
+    // #4200 E: what it lists, without the history of why the non-lever fields were added.
     description: 'List every brand field theme_brand accepts: the levers (typed, with enums, defaults and ranges) and the non-lever fields (id, modes, per-mode overrides). Call it before you author a brand, not to build UI for one; pass `summary: true` for the compact form (about 7,000 characters: each field\'s key, control, range or options and default, without the prose). Pass `describe` with field names for those fields\' full schema descriptions instead.',
     inputSchema: {
       type: 'object',
@@ -529,7 +529,7 @@ export const toolDefs = (brandSchema: unknown) => [
         // NOT a second inline copy of the 52KB brand schema — that is what made tools/list 91,500
         // chars before, and adding this tool put it straight back to 95,907 until the size gate
         // caught it. One canonical copy lives on theme_brand; everything else points at it.
-        // #4637: or the reference brand's id, which has no BrandInput. DRAFT (#4637): the added sentence.
+        // #4637: or the reference brand's id, which has no BrandInput. (#4637): the added sentence.
         brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: `The BrandInput theme_brand takes: its schema is there. Or "${REFERENCE_BRAND}", the reference brand, which has no BrandInput: it is scored from its committed tokens.` },
         refs: { type: 'array', items: { type: 'string' }, description: 'Token refs the output used. It accepts brace syntax, root-qualified or root-relative paths, and CSS custom properties: --<root>-color-text-primary, the shipped --pds3-color-text-primary, or either inside var().' },
         pairs: {
@@ -669,7 +669,7 @@ export const toolDefs = (brandSchema: unknown) => [
       type: 'object',
       properties: {
         id: { type: 'string', description: 'A component id from list_components, such as "button".' },
-        // #4637: or the reference brand's id, which has no BrandInput. DRAFT (#4637): the added sentence.
+        // #4637: or the reference brand's id, which has no BrandInput. (#4637): the added sentence.
         variant: { type: 'object', additionalProperties: { type: 'string' }, description: 'Optional. One variant, such as { "size": "large", "state": "hover", "leading": "true" }. An axis you leave out takes its default, or the nearest value that goes with the rest; the answer\'s variant names them all.' },
         brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: `Optional. The BrandInput theme_brand takes: its schema is there. Or "${REFERENCE_BRAND}", the reference brand, which has no BrandInput: its names and values come from its committed tokens.` },
       },
@@ -750,7 +750,7 @@ export const COMPONENT_LIST_CHARS = 13_000;
 export const COMPONENT_RESULT_CEILING = 25_000;
 /** #6007: the ceiling one `get_tokens` answer keeps: names past it are listed in `omitted`, never cut in half. */
 export const TOKENS_RESULT_CEILING = 25_000;
-/** #4200 D (DRAFT): the two large payloads' size for a four-mode brand, one figure each, stated once. The description and
+/** #4200 D: the two large payloads' size for a four-mode brand, one figure each, stated once. The description and
  *  the withheld-section hint both read it, and test.ts holds it to ±15% of the measured size. */
 export const PAYLOAD_CHARS = { tokens: 440_000, aiMetadata: 565_000 } as const;
 
@@ -761,7 +761,7 @@ export const readThemeArgs = (args: any): { brand: any; include: string[] } =>
     ? { brand: args.brand, include: Array.isArray(args.include) ? args.include : [...DEFAULT_THEME_SECTIONS] }
     : { brand: args, include: [...DEFAULT_THEME_SECTIONS] };
 
-/** #4200 C (DRAFT): the two failure headers every brand-taking tool uses, one for the shape and one for a value the
+/** #4200 C: the two failure headers every brand-taking tool uses, one for the shape and one for a value the
  *  engine refuses, so an agent reads one phrase per kind across the surface. The shape header lives in `emit-dtcg.ts`
  *  beside the validator, because the CLI prints it too. */
 export { FAILS_SCHEMA };
@@ -770,10 +770,10 @@ export const REFUSED_BY_ENGINE = 'the engine refused the brand input';
  *  (validate_brand's old shape, which theme_brand also read) is still accepted for one release where `bare` is set. */
 const readBrandArg = (args: any, bare: boolean): unknown =>
   args && typeof args === 'object' && 'brand' in args ? args.brand : bare ? args : undefined;
-/** #4120: a missing or non-object `brand`, named, instead of the validator's `(root): expected object`. DRAFT wording. */
+/** #4120: a missing or non-object `brand`, named, instead of the validator's `(root): expected object`. */
 const missingBrand = (tool: string, brand: unknown, reference = false): ToolResult | undefined =>
   brand && typeof brand === 'object' && !Array.isArray(brand) ? undefined
-    : text({ error: `${tool} requires \`brand\`: a BrandInput object${reference ? ` or "${REFERENCE_BRAND}"` : ''}`, errors: [`brand is ${shapeOf(brand)}; it takes a BrandInput object, such as { "id": "acme", "primary": { "l": 0.55, "c": 0.18, "h": 265 }, "neutral": { "hue": "cool", "chroma": 0.01 } }${reference ? `, or the string "${REFERENCE_BRAND}" for the reference brand` : ''}`] }, true); // DRAFT (#4637): the reference clauses
+    : text({ error: `${tool} requires \`brand\`: a BrandInput object${reference ? ` or "${REFERENCE_BRAND}"` : ''}`, errors: [`brand is ${shapeOf(brand)}; it takes a BrandInput object, such as { "id": "acme", "primary": { "l": 0.55, "c": 0.18, "h": 265 }, "neutral": { "hue": "cool", "chroma": 0.01 } }${reference ? `, or the string "${REFERENCE_BRAND}" for the reference brand` : ''}`] }, true); // #4637: the reference clauses
 
 /** #4637 (owner decision B, 2026-12-16): the reference brand, named by its id where a BrandInput goes. It has no brief and
  *  no BrandInput (`refLegacyThemeFrom` builds it from its committed measurement), so `score_consumption` and
@@ -842,7 +842,7 @@ const withBrands = (brand: unknown, brands: readonly unknown[]): { input: unknow
   const added = new Map<string, AddedBrand>();
   for (const [i, b] of brands.entries()) {
     try {
-      // The same id twice would read as a re-import and replace the first one, with nothing said. DRAFT wording.
+      // The same id twice would read as a re-import and replace the first one, with nothing said. 
       if (added.has(brandModeSlug((b as BrandInput).id))) throw new Error(`'${(b as BrandInput).id}' is already in brands; each brand needs an id of its own.`);
       const r = addBrand(input, b as BrandInputAuthored, (x) => { try { buildTree(brandTheme(x)); return true; } catch { return false; } });
       input = r.input;
@@ -956,7 +956,7 @@ const themePayload = (brand: unknown, include: string[], brands: readonly unknow
   if (include.includes('aiMetadata')) out.aiMetadata = buildAiMetadata(theme, tree);
   if (include.includes('notes')) out.notes = theme.notes;
   // Say what was withheld and how to get it — a silently partial result is worse than a big one.
-  // #4200 D (DRAFT): true whether the caller passed `include` or not, with the sizes from the one constant.
+  // #4200 D: true whether the caller passed `include` or not, with the sizes from the one constant.
   if ((out.omitted as string[]).length) {
     const size = (k: string): string => (k in PAYLOAD_CHARS ? ` (~${PAYLOAD_CHARS[k as keyof typeof PAYLOAD_CHARS].toLocaleString('en-US')} characters for a four-mode brand)` : '');
     out.hint = `Not included: ${(out.omitted as string[]).map((k) => k + size(k)).join(', ')}. Add them with include: [...].`;
@@ -1038,7 +1038,7 @@ export const unsafeOutDir = (dir: string): string | undefined => {
  *  whose schema requires one (#4120): theme_brand and validate_brand read it as a bare BrandInput for one release,
  *  whose keys are the brand's and the schema validator's to judge, and export_theme and score_consumption name the
  *  missing `brand` (`missingBrand`) rather than the keys that were sent in its place.
- *  Wording is DRAFT; the include message is the one `export_theme` already used. */
+ * */
 let declaredInputs: Map<string, any> | undefined;
 export const argumentErrors = (name: string, args: unknown): string[] => {
   declaredInputs ??= new Map(toolDefs({}).map((t) => [t.name, t.inputSchema as any]));
@@ -1541,7 +1541,7 @@ if (isMain) {
       if (!line) continue;
       let parsed: unknown;
       try { parsed = JSON.parse(line); }
-      // #4200 A (DRAFT): the next action, not only the code.
+      // #4200 A: the next action, not only the code.
       catch { send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error: a line on stdin is not JSON; send one JSON-RPC object per line' } }); continue; }
       if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
         send({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'invalid request: a line on stdin is JSON but not an object; send one JSON-RPC object per line' } });
@@ -1550,7 +1550,7 @@ if (isMain) {
       const req = parsed as RpcRequest;
       let res: RpcResponse | null;
       try { res = handleRpc(req, brandSchema, fsIo, skills); }
-      // #4200 B (DRAFT): the backstop says the failure is the server's, so the caller does not rewrite a valid input.
+      // #4200 B: the backstop says the failure is the server's, so the caller does not rewrite a valid input.
       catch (e) { res = { jsonrpc: '2.0', id: req.id ?? null, error: { code: -32603, message: `${req.method ?? 'the request'} failed inside the server: ${(e as Error).message}. The input may be valid; report it with the request that caused it.` } }; }
       if (res) send(res);
     }

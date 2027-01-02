@@ -43,7 +43,7 @@ export type RowType = (typeof ROW_TYPES)[number];
  *  under a head of its own. A set apart from `_Docs-row`, so a file that has that one gets these without its being redrawn. */
 export const SPECIMEN_TYPES = ['style', 'bar', 'scripts', 'scripts-head'] as const;
 export type SpecimenType = (typeof SPECIMEN_TYPES)[number];
-/** What a text style is shown on, in Latin and in Arabic. DRAFT; a reader of Arabic should check the second. */
+/** What a text style is shown on, in Latin and in Arabic. A reader of Arabic should check the second. */
 export const SAMPLE = 'Harbor lights';
 export const SAMPLE_ARABIC = 'أضواء الميناء';
 

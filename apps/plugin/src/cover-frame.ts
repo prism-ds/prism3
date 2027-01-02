@@ -4,7 +4,7 @@
  *
  * WHAT (Q1 A, the reference as it is: simple, a good-looking start a team will change). A plain page ground; the
  * library's name centered in the brand's display face and color at a moderate size; a small subtitle under it
- * ("Design system", Q2 A, DRAFT wording); the version small at bottom-left (`v0.237.0`, Q3 A); and an empty logo slot
+ * ("Design system", Q2 A); the version small at bottom-left (`v0.237.0`, Q3 A); and an empty logo slot
  * top-right (Q4 A). The name is `BrandInput.name`, else the brand's id made readable (`prism3` → "Prism3", Q5 A), and
  * then the dry run and the result say no display name is set. The contract, the date and what changed are the About
  * frame's (#2858), which sits beside it.
@@ -87,7 +87,7 @@ export const LOGO_NAME = 'Logo';
 const NAME_STEPS = [96, 72, 56, 40] as const;
 /** The tallest the name stands: clear of the logo slot's band and the same below, its subtitle under it. */
 const NAME_TALLEST = COVER_HEIGHT - 2 * (EDGE_INSET + LOGO_HEIGHT) - NAME_GAP - 1.3 * SUBTITLE_SIZE;
-/** What the subtitle reads when drawn (Q2 A). DRAFT wording: it joins the wording pass. */
+/** What the subtitle reads when drawn (Q2 A). It joins the wording pass. */
 export const COVER_SUBTITLE = 'Design system';
 /** Space between the cover and what a non-empty Cover page already holds, in px (the About frame's gap). */
 export const COVER_GAP = 40;
@@ -416,7 +416,7 @@ export const coverIsWork = (d: CoverDue | undefined): boolean => (d?.state === '
 /**
  * WHEN THE COVER PAGE'S FURNITURE IS AN UPDATE'S ONLY WORK (owner decision Q498 B, which the approved wireframe extends to
  * the cover): no named version is saved, and the dry run (`done` false) and the run log say so. With the About frame
- * alone, its approved lines, unchanged. DRAFT wording where the cover is named.
+ * alone, its approved lines, unchanged.
  */
 export const coverPageOnlyLine = (o: { about: boolean; cover: boolean }, done: boolean): string => {
   if (!o.cover) return o.about ? (done ? ABOUT_ONLY_DONE : ABOUT_ONLY_CHECK) : '';
@@ -424,10 +424,10 @@ export const coverPageOnlyLine = (o: { about: boolean; cover: boolean }, done: b
   return done ? `No version saved first — only ${what} changed, no set.` : `No version is saved first — only ${what} change${o.about ? '' : 's'}, no set.`;
 };
 
-/** The sentence that says the name shown is the readable id (Q5 A). DRAFT wording. */
+/** The sentence that says the name shown is the readable id (Q5 A). */
 const unnamedNote = (shown: string | undefined): string => (shown === undefined ? '' : ` No display name is set, so it shows ${shown}, from the brand’s id.`);
 
-/** The dry run's line for the cover, or ''. DRAFT wording, the wireframe's where it has one; the `no-version` line is approved
+/** The dry run's line for the cover, or ''. The wireframe's wording where it has one; the `no-version` line is approved
  *  by the owner, 2027-01-01. */
 export const coverDueLine = (d: CoverDue | undefined, engine: string = ENGINE_VERSION): string => {
   if (!d) return '';
@@ -466,7 +466,7 @@ export type CoverOutcome = {
   fontMisses: string[];
 };
 
-/** The result's line for the cover, or ''. DRAFT wording, the wireframe's where it has one. */
+/** The result's line for the cover, or ''. The wireframe's wording where it has one. */
 export const coverLine = (o: CoverOutcome | undefined): string => {
   if (!o) return '';
   const fonts = o.fontMisses.length ? ` ${o.fontMisses.map((m) => m[0].toUpperCase() + m.slice(1)).join('. ')}.` : '';

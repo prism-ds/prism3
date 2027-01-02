@@ -21,7 +21,7 @@ import { BANNER_DESC } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
 import { choice, leverBlock, leverOf, keepFocus } from '../ui/lever-kit';
 
-/** The block's copy. DRAFT for the owner (Q2 on #2924, the wireframe's words), in Dialog options' pattern. */
+/** The block's copy. (Q2 on #2924, the wireframe's words), in Dialog options' pattern. */
 export const BANNER_OPTIONS_COPY = {
   title: 'Banner options',
   desc: BANNER_DESC,

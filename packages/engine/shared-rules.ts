@@ -4,7 +4,6 @@
  * show the same words. A rule only one component needs stays in that def. `test.ts` holds which pages show each rule.
  *
  * Each was built from its words alone and tried in Chromium by keyboard, at 320 CSS px and through the accessibility tree.
- * The wording is DRAFT.
  */
 
 /** HTML: a modal dialog makes the rest of the document inert, and inert content is not exposed to assistive technology. */

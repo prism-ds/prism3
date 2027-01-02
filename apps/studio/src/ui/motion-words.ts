@@ -1,6 +1,5 @@
 /**
- * Motion's words for a person who only wants to adjust the presets (#5484). DRAFT, every one, until the owner has read them on
- * the page; the table to approve is in the last PR of the arc.
+ * Motion's words for a person who only wants to adjust the presets (#5484).
  */
 import { MODE_NOTE } from '../state/mode-label';
 

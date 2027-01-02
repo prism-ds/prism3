@@ -1,6 +1,6 @@
 # Theme a brand
 
-<!-- DRAFT for owner review (#2637, lane 4; corrected to the rail's areas and Update file for #3264). -->
+<!-- DRAFT for owner review: only what was added or changed after 2026-12-31 (#2637, lane 4; corrected to the rail's areas and Update file for #3264). -->
 
 Studio is the same app on the web and inside the Figma plugin: the plugin's panel loads the web Studio whole and adds its Figma controls. <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#4eda6b39 --> <!-- src: apps/plugin/build.mjs@"const WEB_UI = resolve"#184e229f -->
 Everything in this guide works in both places. Writing the brand to a Figma file is covered in [Write the theme to a Figma file](apply-a-theme.md).

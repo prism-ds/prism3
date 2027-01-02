@@ -289,7 +289,7 @@ export const figmaTextSpacingRoleDescription = (kind: 'line height' | 'letter sp
 
 const msWithModes = (ms: number, byMode: Array<[string, number]>): string =>
   byMode.length ? `${ms}ms (${byMode.map(([m, v]) => `${v}ms in ${m}`).join('; ')})` : `${ms}ms`;
-/** A line that states a px, with each mode that holds another one (#5279, DRAFT): "Control row height — 44px; 36px in dark". */
+/** A line that states a px, with each mode that holds another one (#5279): "Control row height — 44px; 36px in dark". */
 export const figmaInModes = (line: string, byMode: Array<[string, number]>): string =>
   byMode.length ? `${line}${line.endsWith('.') ? '' : ';'} ${byMode.map(([m, px]) => `${px}px in ${m}`).join('; ')}${line.endsWith('.') ? '.' : ''}` : line;
 export const figmaDurationPrimitiveDescription = (ms: number): string => `${ms}ms — duration primitive`;
@@ -446,9 +446,9 @@ export const figmaTextStyleDescription = (s: { words: string; group: string; var
 export const figmaFluidSizeDescription = (words: string, byMode: Array<[string, number]>): string =>
   `${words} size — ${byMode.map(([m, px]) => `${px}px ${m}`).join(', ')}`;
 
-/** A `script/*` variable (#5510): the text it sets, whose value each script holds. DRAFT, as is the fluid line below. */
+/** A `script/*` variable (#5510): the text it sets, whose value each script holds. */
 export const figmaScriptDescription = (words: string): string => `${cap(words)} in each script`;
-/** A `core/font/script-style/*` variable (#5510): a script's cut that another brand or mode changes. DRAFT. */
+/** A `core/font/script-style/*` variable (#5510): a script's cut that another brand or mode changes. */
 export const figmaScriptCutDescription = (category: string, role: string, script: string): string =>
   `${cap(category)} ${role} font style in ${cap(script)}`;
 /** A `script-fluid/<script>/*` variable (#5510): one script's value where it changes with the screen size. */
