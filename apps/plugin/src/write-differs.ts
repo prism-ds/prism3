@@ -109,7 +109,7 @@ export const onlyWhatDiffers = (vars: VariablesApi, links: PlannedLinks, bindIn:
       setValueForMode: (modeId, value) => {
         const held = v.valuesByMode[modeId];
         if (same(held, value) || (!isLink(value) && linked(v, modeId, held as Held | undefined)) || hands?.theirs((id ??= v.id), modeId, held, () => v.name)) return;
-        if (hands?.places.size && isLink(value) && loops((id ??= v.id), value as Held)) return;
+        if (hands?.places.size && isLink(value) && loops((id ??= v.id), value as Held)) { hands.looped(v.name); return; }
         v.setValueForMode(modeId, value);
         hands?.wrote((id ??= v.id), modeId, v.valuesByMode[modeId]);
       },

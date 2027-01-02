@@ -217,9 +217,11 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       // #6009: what the file holds as the write starts, known only when it is the saved brand's (`fileAgrees`).
       if (!notes.started) {
         const { mark } = brandMark(host.root), now = await readValues(host, tick);
-        notes.start(now, (!mark && !!now?.bare) || await fileAgrees(host, mark, now, tick));
+        const here = await movedHere(host, now, tick).catch(() => null);
+        // #678: with each place the file's record can't vouch for marked as such, the rest is known.
+        notes.start(now, !!here || await fileAgrees(host, mark, now, tick));
         // #678: nobody was asked, so what the file's own record knows a person changed stays.
-        notes.hands = handValues(now, await movedHere(host, now, tick).catch(() => null) ?? []);
+        notes.hands = handValues(now, here?.moved ?? [], [...here?.moved ?? [], ...here?.doubt ?? []]);
       }
       // THE IN-PROGRESS MARK (#3697 M3): the print of what was written is cleared before the first write and stamped again
       // after the last. A run that throws part-way, or a plugin closed mid-run, leaves new variables under the old stored
@@ -359,14 +361,14 @@ export const runApplyTheme = async (input: BrandInput, file: ThemeHost, beforeWr
       // brand's. Never read back: another window's values could be in the file by now. Whole or not: a run that missed a
       // target still left these values with this brand.
       const held = notes.values();
-      await stampHeld(host.root, markOf(input), held, tick, notes.hands?.places);
+      await stampHeld(host.root, markOf(input), held, tick, notes.hands?.marks());
       // #7104: the name each mode was written under, so the next run knows one somebody renames.
       const ofTheme = new Set(planned.map((p) => p.collection)), given = new Set([...sought, ...moves.map((m) => m.to), ...handModes.map((m) => m.to)]);
       for (const c of cols) if (ofTheme.has(c.name)) { noteModeNames(c, given, modesBefore); await tick(); }
       const renamedModes: NamedMode[] = [];
       for (const c of await file.variables.getLocalVariableCollectionsAsync()) if (ofTheme.has(c.name)) { renamedModes.push(...renamedModesOf(c, wroteModes)); await tick(); }
       const modeNames = new Map(cols.flatMap((c) => c.modes.map((m) => [m.modeId, m.name] as const)));
-      return { held, handsKept: notes.hands?.kept((m) => modeNames.get(m) ?? m) ?? [], details, lostModes, renamedModes, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames: [...sr, ...tr], modeMoves: moves };
+      return { held, handsKept: notes.hands?.kept((m) => modeNames.get(m) ?? m) ?? [], looped: [...notes.hands?.loops ?? []], details, lostModes, renamedModes, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames: [...sr, ...tr], modeMoves: moves };
       // Stopped or whole: what was written is Prism3's.
       } finally { details.stamp(); }
     },

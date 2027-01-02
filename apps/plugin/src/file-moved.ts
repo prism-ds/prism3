@@ -182,6 +182,7 @@ export const writeNotes = (/** #678: where each value that moves is put down as 
     wrote(node, modeId) {
       const { id } = node as { id: string };
       themed.add(id);
+      if (!this.hands?.left(id, modeId ?? '')) this.hands?.settled(id, modeId ?? '');
       if (modeId === undefined) { const x = { '': styleValue(node as AnyStyle) }; set.set(id, x); styles.set(id, styleKey(node as AnyStyle)); put(id, x); return; }
       const v = node as { variableCollectionId: string; valuesByMode: Record<string, unknown> };
       collections.add(v.variableCollectionId);
@@ -293,8 +294,8 @@ export const heldAgrees = async (root: SharedDataPort, mark: string, now: FileVa
   return !!was && !(await moved(was, now, hash, tick, apart));
 };
 /** #678: the places in the file whose value is neither the stamp's nor one put down since, by variable and mode, or by style. Null when the stamp can't say: there is none, or
- *  it knows none of this file's variables. A place it doesn't name is a person's own, or nobody's, and isn't here. */
-export const movedFrom = async (root: SharedDataPort, mark: string, now: FileValues, tick?: () => Promise<void>): Promise<Moved[] | null> => {
+ *  it knows none of this file's variables. `knows`: whether either has the place at all. A place it doesn't name is a person's own, or nobody's, and isn't here. */
+export const movedFrom = async (root: SharedDataPort, mark: string, now: FileValues, tick?: () => Promise<void>): Promise<{ moved: Moved[]; knows(id: string, modeId: string): boolean } | null> => {
   const was = heldOf(root, mark);
   if (!was || ![...now.vars.keys()].some((id) => !now.styles.has(id) && was.vars.has(id))) return null;
   const since = new Map(readPutDown(root, HELD_KEY).entries.map(([id, text]) => [id, new Map(text.split('|').map((x) => x.split('=') as [string, string]))]));
@@ -306,5 +307,5 @@ export const movedFrom = async (root: SharedDataPort, mark: string, now: FileVal
     if (off.length) out.push({ id, modes: off, ...(off.every((m) => old?.[m] === KEPT && !late?.has(m)) ? { kept: true as const } : {}) });
     await tick?.();
   }
-  return out;
+  return { moved: out, knows: (id, m) => was.vars.get(at(id))?.[m] !== undefined || !!since.get(id)?.has(m) };
 };

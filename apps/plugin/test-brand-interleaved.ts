@@ -153,11 +153,12 @@ const play = async (op: Op, k: number, kind: Arrival | null, stop = -1): Promise
   lay(op.start, ALL);
   await open();
   await op.before?.();
-  let arrived = false;
+  let arrived = false, closed = false;
   points = []; writes = -1;
   at = (i) => {
     if (i === k && kind) { lay(theirs, ARRIVALS[kind]); arrived = true; }
-    if (i === stop) throw new Error('Prism3 closed');
+    // At that wait, or at the next host call: what arrived can shift the waits by a few, and a hand-back's throw is nobody's to catch.
+    if (stop >= 0 && i >= stop && !closed && points![i] !== 'hand-back') { closed = true; throw new Error('Prism3 closed'); }
   };
   const r = await op.run();
   const seen = { points, writes };

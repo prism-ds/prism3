@@ -7,7 +7,7 @@
  *
  * Mutations, each failing here by name: nothing counted as somebody's (`theirs` in `hand-values.ts` always false) → `kept/…`; what this run wrote not noted (`wrote`) → `kept/…`; the stamp without its mark
  * (`KEPT` in `stampHeld`) → `kept/…: they stand after two more`; `any` always false → `brand twin`; the loop's guard dropped (`write-differs.ts`) → `loop`; a list's silence taken for a word (`unseenIn` empty) →
- * `no line in the list`; a role's links not followed (`kept-contrast.ts`) → `through a link`; every color read in its first mode → `two brands`.
+ * `no line in the list`; the stamp marking only what a writer met (`marks` answering `places`) → `there and back/…`; a role's links not followed (`kept-contrast.ts`) → `through a link`; every color read in its first mode → `two brands`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
@@ -75,6 +75,30 @@ for (const [what, from, next] of [
   ok(EDITS.every((e) => stands(f, e)) && await list(f, next) === all, `kept/${what}: they stand after two more, and are still listed (${await list(f, next)})`);
 }
 
+console.log('\nAn edit an update has no reason to reach is still one when a later update does');
+{
+  // What the review of the PR found lost: a value no writer reached was put down as Prism3's. Every eighth variable, in every mode, over one change and its way back.
+  const SET: Any = { COLOR: RED, FLOAT: 987.5, TIMING: 98.5, STRING: 'by hand', EASING: { type: 'CUSTOM_SPRING', easingFunctionSpring: { bounce: 0.77 } } };
+  const night = { ...H, customModes: [{ name: 'night', base: 'dark' }] } as BrandInput, serif = { display: 'Other Face', title: 'Other Face', body: 'Other Face', label: 'Other Face', caption: 'Other Face', eyebrow: 'Other Face' };
+  for (const [what, here, away] of [
+    ['the same brand', H, H], ['another color', H, turned(H)], ['another density', H, { ...H, density: 'compact' }], ['a brand added', one, two], ['the second brand taken off', two, one],
+    ['a custom mode taken off', night, H], ['other fonts', H, { ...H, typography: { ...(H as Any).typography, families: serif } }], ['the second brand’s own fonts taken off', two, { ...two, modeLevers: undefined }],
+    ['another prefix', H, one],
+  ] as [string, BrandInput, BrandInput][]) {
+    const f = face(new FileShim(), H, two, here, away); await theme(f, here);
+    const edits = f.vars.filter((_: Any, i: number) => i % 8 === 3).flatMap((x: Any) => col(f, x).modes.map((m: Any) => { const was = JSON.stringify(x.valuesByMode[m.modeId]); x.valuesByMode[m.modeId] = structuredClone(SET[x.resolvedType]); return [x, m.modeId, was] as const; }));
+    const lost = (): string[] => edits.filter(([x, m]) => x.removed || !f.vars.includes(x) || JSON.stringify(x.valuesByMode[m]) !== JSON.stringify(SET[x.resolvedType])).map(([x]) => x.name);
+    await theme(f, away); const during = lost();
+    const back = await theme(f, here), after = lost(), named = new Set(back.handsKept.map((k: Any) => k.name)), silent = edits.filter(([x]) => !named.has(x.name)).length;
+    await theme(f, away); await theme(f, here);
+    ok(edits.length > 200 && !during.length && !after.length && !silent && !lost().length, `there and back/${what}: of ${edits.length} edits, ${during.length} lost on the way, ${after.length} after coming back, ${silent} not named then, ${lost().length} after a second time${after.length ? ` (${after.slice(0, 3)})` : ''}`);
+  }
+  // And nothing is taken for an edit in a file nobody touched, through the same.
+  const g = await themed(two);
+  for (const b of [one, two, { ...two, modeLevers: undefined }, two, H, two] as BrandInput[]) { const r = await theme(g, b); if (r.handsKept.length) ok(false, `there and back/untouched: ${r.handsKept.length} kept`); }
+  ok(await list(g, two) === '' && held(g) === held(await (async () => { const c = await themed(two); await theme(c, H); await theme(c, two); return c; })()), `there and back/untouched: nothing is listed (${(await list(g, two)).slice(0, 200)})`);
+}
+
 console.log('\nWhat a list of hand edits is not');
 {
   const f = await themed(H), x = v(f, 'color/text/primary'), light = mode(f, x, 'light'), next = turned(H);
@@ -115,13 +139,21 @@ console.log('\nWhat a list of hand edits is not');
   ok(step.valuesByMode[sm]?.id === from.id && plain === 8 && from.valuesByMode[fm]?.id === other.id, `loop: a link that would lead back through one of theirs isn't made, and any other is (${JSON.stringify([plain, from.valuesByMode[fm]])})`);
 }
 
+{
+  // A density of its own for Dark makes a mode on `size`, which stays when it goes. Theme no longer writes there, so an edit in it has no Prism3's to offer, and is offered again when the density is back.
+  const dense = { ...H, modeLevers: { dark: { density: 'compact' } } } as BrandInput, f = await themed(dense), x = v(f, 'size/sm/height'), dark = mode(f, x, 'dark');
+  x.valuesByMode[dark] = 3;
+  const on = await list(f, dense), off = await list(f, H); await theme(f, H); const after = await list(f, H), back = await list(f, dense);
+  ok(on === 'size/sm/height' && off === '' && after === '' && back === 'size/sm/height' && x.valuesByMode[dark] === 3, `a mode left behind: listed while Theme writes it, and not while it doesn't (${[on, off, after, back]})`);
+}
+
 console.log('\nNever removed');
 {
   const f = await themed(two), twin = f.vars.find((x: Any) => /\/brand\/light\/color\//.test(x.name) && col(f, x).modes.length > 1)!, last = col(f, twin).modes.at(-1).modeId, name = twin.name;
   twin.valuesByMode[last] = RED;
   const r = await theme(f, one);
   const still = f.vars.find((x: Any) => x.name === name);
-  ok(!still || isRed(still.valuesByMode[last]), `brand twin: one changed by hand isn't removed or written as its brand goes (${!!still}, ${name}; ${r.handsKept.length})`);
+  ok(!!still && isRed(still.valuesByMode[last]), `brand twin: one changed by hand isn't removed or written as its brand goes (${!!still}, ${name}; ${r.handsKept.length})`);
   const g = await themed(two), w = v(g, 'brand/core/font/style/title/max');
   w.valuesByMode[col(g, w).modes.at(-1).modeId] = 'Theirs';
   // The second brand with its own fonts and weights taken out: a twin no row reads any more, which Theme removes where it is as Prism3 left it.

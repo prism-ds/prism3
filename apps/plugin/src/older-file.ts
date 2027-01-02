@@ -131,20 +131,21 @@ const againstRecord = async (host: ThemeHost, rec: ThemeRecord, plans: ThemePlan
 };
 /** #678: the places whose value isn't the recorded one, in a file whose stamp can't say (`movedFrom`): one an older Prism3 or an agent's paste last wrote. Only what the record names, so a
  *  variable, mode or style a person added isn't one. Null with no whole record. `plansOf`: the saved brand's plans, asked for only then. */
-export const movedFromRecord = async (host: ThemeHost, plansOf: () => ThemePlans | null, tick?: () => Promise<void>): Promise<Moved[] | null> => {
+export const movedFromRecord = async (host: ThemeHost, plansOf: () => ThemePlans | null, tick?: () => Promise<void>): Promise<{ moved: Moved[]; knows(id: string, modeId: string): boolean } | null> => {
   const rec = readRecord(host.root), plans = rec && plansOf();
   if (!rec || !plans) return null;
-  const { values, styles } = await againstRecord(host, rec, plans, tick), by = new Map<string, string[]>();
+  const { file, values, styles } = await againstRecord(host, rec, plans, tick), by = new Map<string, string[]>();
   for (const [id, mode] of values.moved) by.set(id, [...by.get(id) ?? [], mode]);
-  return [...[...by].map(([id, modes]) => ({ id, modes })), ...styles.moved.map((id) => ({ id, modes: [''] }))];
+  const vars = new Map((await (file.variables as VariablesApi).getLocalVariablesAsync()).map((v) => [v.id, v]));
+  return { moved: [...[...by].map(([id, modes]) => ({ id, modes })), ...styles.moved.map((id) => ({ id, modes: [''] }))], knows: (id, m) => !vars.has(id) || values.vouched(vars.get(id)!, m) };
 };
 
 /** The places in the file that the record can't vouch for, each by the variable's id and its mode's, or the style's id: none when the
  *  file is as its last Theme left it, wherever this one writes. Every value and style the record names is compared, and so is every
  *  place `write` would change (`dry-run.ts`), whether the record names it or not. `plansOf` is asked only for a file this is
  *  about: the plans of its saved brand, for the shape of a style's row and the names Theme writes now. */
-export const unvouched = async (host: ThemeHost, plansOf: () => ThemePlans | null, write: (stand: ThemeHost) => Promise<unknown>, tick?: () => Promise<void>, /** #678 */ apart?: Apart): Promise<string[]> => {
-  const rec = beforeStamps(host.root) ? readRecord(host.root) : null, plans = rec && plansOf();
+export const unvouched = async (host: ThemeHost, plansOf: () => ThemePlans | null, write: (stand: ThemeHost) => Promise<unknown>, tick?: () => Promise<void>, /** #678 */ apart?: Apart, /** #678: in a file an agent's paste wrote since its stamp, too. */ pasted = false): Promise<string[]> => {
+  const rec = pasted || beforeStamps(host.root) ? readRecord(host.root) : null, plans = rec && plansOf();
   if (!rec || !plans) return ['no record'];
   const { file, values, styles } = await againstRecord(host, rec, plans, tick);
   const would = await dryRun(file, write), odd = [...values.odd, ...styles.odd];
