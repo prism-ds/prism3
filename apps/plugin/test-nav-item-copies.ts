@@ -110,7 +110,7 @@ console.log('What is set by hand on a placed Nav item goes with it (#6917)');
   i.type_('Orders');
   textOf(i).fills = RED;
   const r = await runOf(['icon', 'focus-ring', 'link', 'nav-item']);
-  ok(words(i) === 'Orders' && (r.lines as string[]).some((l) => l.includes("label's color could not be put back")) && !!setOf().getSharedPluginData('prism3', 'nestTextCarry'), `refused/named: a color Figma won’t take back is named, and kept for the next run (${lines(r)})`);
+  ok(words(i) === 'Orders' && (r.lines as string[]).some((l) => l.includes("label’s color could not be put back")) && !!setOf().getSharedPluginData('prism3', 'nestTextCarry'), `refused/named: a color Figma won’t take back is named, and kept for the next run (${lines(r)})`);
 }
 console.log('Nothing is dropped unsaid (review of #6920)');
 const GREEN = [{ type: 'SOLID', color: { r: 0, g: 1, b: 0 } }], ALL = ['icon', 'focus-ring', 'link', 'nav-item'];
