@@ -25,7 +25,7 @@
 import type { BrandInput, MatchTargets } from '@prism3/engine';
 import type { ComponentFacts } from './component-facts-model';
 import type { RecordFacts } from './component-records-model';
-import type { SheetPick, SheetPlan, TurnedSet } from './component-sheet-model';
+import type { SheetAsk, SheetPick, SheetPlan, TurnedSet } from './component-sheet-model';
 import type { AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
 import type { LinkState } from './agent-link';
 import type { WriteCmd } from './run-guard';
@@ -221,10 +221,11 @@ export type UiToMain =
   /** #4876: Update file's Specs step: every component Docs keeps a spec for whose spec is missing or behind. A write under
    *  the build's guard, as the agent's `draw-specs`; answered with one `component-update-result`. */
   | { type: 'draw-specs' }
-  /** #4365 PR 3: draw one sheet for the selected component, whoever made it. The main thread reads it and asks the panel for
-   *  the plan (`sheet-facts`), which the panel answers with `sheet-plan`; then it draws, and posts one `component-update-result`. */
-  | { type: 'draw-sheet' }
-  /** #4882 (PR 11): Docs' strip for the selected component is on screen, or has left it. A read; answered with `sheet-pick`
+  /** #4365 PR 3, #7131: draw one sheet for one component, whoever made it: the one Docs' dialog names, whatever is selected by now. The
+   *  main thread reads it and asks the panel for the plan (`sheet-facts`), which the panel answers with `sheet-plan`; then it draws, and
+   *  posts one `component-update-result`. */
+  | { type: 'draw-sheet'; of: SheetAsk }
+  /** #4882 (PR 11): Docs › Specs' part for the selected component is on screen, or has left it. A read; answered with `sheet-pick`
    *  now and as the selection moves, until it leaves. */
   | { type: 'sheet-watch'; on: boolean }
   | { type: 'sheet-plan'; id: number; plan: SheetPlan | null }
@@ -515,10 +516,11 @@ export type DocsEdited = { readonly layer: string; readonly name: string; readon
  * and specs, and `cover`. `drawn` are up to date (under None: drawn, and kept until Clean up); `toDraw` and `stale` are what
  * Update file draws. `unknown`: drawn, but only Update file's check can say whether they are behind. `off`: drawn on a
  * component whose updates are off, so left as they are. `waits`: of `toDraw` and `stale`, the usage sheets whose component is
- * due for a change of its own, which Updates makes and Docs' button doesn't. `edited` is absent until it has been read. `stays`: the cover row's, a cover under None that Clean up leaves (#4882).
+ * due for a change of its own, which Updates makes and Docs' button doesn't. `behind` (#7131), the specs' alone: of `drawn` under None, the
+ * ones out of date, which nothing redraws. `of`: how many of the row's components the file has. `edited` is absent until it has been read. `stays`: the cover row's, a cover under None that Clean up leaves (#4882).
  */
 export type DocsRow = { readonly choice?: 'none' | 'all' | 'chosen'; readonly drawn: string[]; readonly toDraw: string[]; readonly stale: DocsStale[];
-  readonly unknown?: string[]; readonly off?: string[]; readonly waits?: string[]; readonly failed?: DocsFailure[]; readonly edited?: DocsEdited[]; readonly stays?: true };
+  readonly unknown?: string[]; readonly off?: string[]; readonly waits?: string[]; readonly behind?: string[]; readonly of?: number; readonly failed?: DocsFailure[]; readonly edited?: DocsEdited[]; readonly stays?: true };
 export type DocsState = { readonly [K in DocsOutput]: DocsRow };
 /** One variable, or one text style, as the page's tree lists it. */
 export interface StyleGuideCatalogItem {
@@ -690,7 +692,7 @@ export type MainToUi =
    *  shape, its own kind for the one-kind-per-fact reason: "what would an update change" is not "did my build
    *  land", and must not overwrite the build's verdict on the Components page. The agent link sends the dry run
    *  and the capture; the panel's Update file › Due sends `update-sets`, whose verdict this kind carries too. */
-  | { type: 'component-update-result'; /** #6615: declined before anything was written. */ declined?: true; ok: boolean; headline: string; summary: string;
+  | { type: 'component-update-result'; /** #6615: declined before anything was written. */ declined?: true; /** #7131: the layer of the one sheet `draw-sheet` drew. */ sheet?: string; ok: boolean; headline: string; summary: string;
     /** #5866: the applied update left something to look at (edits kept over changes, changes that reach other files). */
     look?: true;
     /** The summary's items, one per line (#2177; see `apply-result`): one per set, then each closing line. */
@@ -950,7 +952,7 @@ export type MainToUi =
   | { type: 'component-manifest'; text: string | null; error?: string }
   /** #5410: every component a usage or a specs sheet can be drawn for, by def id, in the engine's order: Docs' lists. */
   | { type: 'docs-leads'; leads: readonly string[] }
-  /** #4882 (PR 11): the component selected now, and the sheets on this page (`sheet-watch`). */
+  /** #4882 (PR 11), #7131: what is selected now (`sheet-watch`). Sent again with `edited` once the component has been read. */
   | { type: 'sheet-pick'; pick: SheetPick }
   /** #4808: the answer to `saved-input-request`: the brand the file holds, or `null` when it holds none, with `error`
    *  when the stored blob could not be read (this build does not recognize it). */
@@ -1030,6 +1032,10 @@ export type MainToUi =
   | { type: 'docs-state'; seq: number; state: DocsState | null; busy?: true; error?: string }
   /** #4882: of the layers `select-layers` named, the ones the file no longer holds. Not sent when it holds them all. */
   | { type: 'layers-gone'; ids: string[] }
+  /** #678: the variables and styles somebody changed in the theme, beside what the next update writes (`theme-edits.ts`). `null`: nothing in the file says what Prism3 left there. */
+  | { type: 'theme-edits'; list: ListedEdit[] | null }
+  /** #7131: the layers `select-layers` named that are in view and selected now. Not sent where none could be, as while a run holds the file. */
+  | { type: 'layers-shown'; ids: string[] }
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */

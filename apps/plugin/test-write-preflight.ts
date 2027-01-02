@@ -63,6 +63,8 @@ const ok = (cond: boolean, label: string): void => {
 
 // ---- the file shim: variables + four style kinds + root plugin data, every write recorded -------------
 type VarType = 'COLOR' | 'FLOAT' | 'STRING' | 'BOOLEAN' | 'TIMING' | 'EASING';
+/** Figma gives every style an id, which the record of what Theme wrote is kept by (#678). */
+let styleIds = 0;
 class FileShim {
   writes: string[] = [];
   collections: any[] = [];
@@ -159,7 +161,7 @@ class FileShim {
   addStyle(kind: 'effect' | 'paint' | 'grid' | 'text', name: string, description = ''): any {
     const shim = this;
     const s = {
-      name, description, effects: [], paints: [], layoutGrids: [], bound: {} as Record<string, string>,
+      id: `S:${++styleIds}`, name, description, effects: [], paints: [], layoutGrids: [], bound: {} as Record<string, string>,
       data: new Map<string, string>(),
       setBoundVariable(field: string, v: { name: string; id?: string } | null): void { if (v) { this.bound[field] = v.name; this.boundIds[field] = v.id ?? ''; } },
       boundIds: {} as Record<string, string>,   // #1904: which variable, not only which name

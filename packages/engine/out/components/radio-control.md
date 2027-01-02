@@ -9,7 +9,7 @@
 
 ## Overview
 
-The atomic radio control — the painted circle with its inner selection dot and its focus ring, and nothing else. Nested by the labeled Radio.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. A constant-weight outlined ring (no fill) at both selections that recolors on select — a neutral edge when unchecked, the action color when checked — with an inner filled circle, half the ring's diameter unless the brand sets a larger radio dot, also appearing on select, never a filled disc. Carries the two-value selection axis (unchecked / checked) whose dot is a real part gated on the coordinate, and the 2px control border.
+The atomic radio control — the painted circle with its inner selection dot and its focus ring, and nothing else. Nested by the labeled Radio.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. A constant-weight outlined ring (no fill, except the gray one it takes when disabled) at both selections that recolors on select — a neutral edge when unchecked, the action color when checked — with an inner filled circle, half the ring's diameter unless the brand sets a larger radio dot, also appearing on select, never a filled disc. Carries the two-value selection axis (unchecked / checked) whose dot is a real part gated on the coordinate, and the 2px control border.
 
 - **Purpose:** Render the atomic radio control — the outlined circle, its inner selection dot and its focus ring — for a host row to nest.
 - **Use when:** Inside Radio.Row, the common case. On its own only with an external label and its own ARIA wiring.
@@ -93,6 +93,7 @@ The atom has no copy of its own; all label, helper and error text belongs to the
 - Nest this from Radio.Row rather than redrawing the circle per host
 - Let the host row expose selection and state and follow its size, so the nested control tracks the row
 - A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas
+- Fill the circle when it is disabled, selected or not: the disabled border can match the one at rest, so a border alone does not show that the radio is out of use
 - Let the inner circle and the ring recolor carry the selection; the ring border stays constant in weight across states, taking the action color (not a thicker stroke) on select
 
 ### Props
@@ -101,7 +102,7 @@ The atom has no copy of its own; all label, helper and error text belongs to the
 | --- | --- | --- | --- | --- |
 | `checked` | boolean | — | no | The selected appearance — the inner dot present. Driven by the host row from the group's scalar value — a bare Radio.Control is styled by the coordinate, not wired to state here, and never holds a boolean of its own (selection is group.value === option.value). |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the control circle (both axes from one key, round by construction) and the inner dot. Both read control.size.*, which moves a step with brand density; icon.size.* would resolve and measure the wrong thing (the icon sizes). The host row passes its own size through by follow, so the nested control tracks the row. |
-| `disabled` | boolean | `false` | no | The disabled skin — a contrast-exempt border/dot treatment. Set on the host, followed here. |
+| `disabled` | boolean | `false` | no | The disabled skin — a contrast-exempt fill/border/dot treatment. Set on the host, followed here. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The validation status, set by the Radio group and never by one radio alone: the group passes it to every option, so error draws the danger ring on all of them at once. default is neutral. |
 | `aria-label` | string | — | no | Required only for a genuinely standalone control with no host row to name it — the Row provides the accessible name, so a nested control must not double-label. |
 
@@ -178,7 +179,7 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | — | `color.disabled.border` | — | — |
+| `control` | `color.disabled.fill` | `color.disabled.border` | — | — |
 
 **selection=unchecked, status=error, state=rest**
 
@@ -208,7 +209,7 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | — | `color.disabled.border` | — | — |
+| `control` | `color.disabled.fill` | `color.disabled.border` | — | — |
 
 **selection=checked, status=default, state=rest**
 
@@ -242,7 +243,7 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | — | `color.disabled.border` | — | — |
+| `control` | `color.disabled.fill` | `color.disabled.border` | — | — |
 | `control/dot` | `color.disabled.on-fill` | — | — | — |
 
 **selection=checked, status=error, state=rest**
@@ -277,7 +278,7 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | — | `color.disabled.border` | — | — |
+| `control` | `color.disabled.fill` | `color.disabled.border` | — | — |
 | `control/dot` | `color.disabled.on-fill` | — | — | — |
 
 ### Nesting and properties

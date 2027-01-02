@@ -453,6 +453,30 @@ await reopen();
 const c3 = await send({ type: 'apply-theme', input: withHue(313) }, 'apply-result');
 ok(c3?.ok === false && c3?.brandMoved?.variables === true, `#6009 can't tell/no stamp: with a word for a brand and no stamp, a write may be part-way, so it asks (${c3?.ok}, ${JSON.stringify(c3?.brandMoved)})`);
 
+/* ── a duplicate of the file (#7174) ─ Figma gives a duplicate's styles new ids, and nothing else in it changed ──── */
+console.log('\nin a duplicate of the file');
+{
+  let copy = 0;
+  const duplicate = (): void => { copy++; for (const list of Object.values(file.styles) as any[][]) for (const s of list) s.id = `${s.id}~${copy}`; };
+  await settle(withHue(75));
+  duplicate();
+  await reopen();
+  await send({ type: 'saved-input-request' }, 'saved-input');
+  const d1 = await send({ type: 'apply-theme', input: withHue(76) }, 'apply-result');
+  ok(d1?.ok === true && hueIn(held()) === 76, `#7174 duplicate/written: Theme in an untouched duplicate asks nothing (${d1?.ok}, ${JSON.stringify(d1?.brandMoved)}, "${d1?.headline}")`);
+  for (const [kind, change] of [['effect', (s: any) => { s.effects = [{ ...s.effects[0], radius: 99 }]; }], ['text', (s: any) => { s.textCase = 'UPPER'; }]] as const) {
+    await settle(withHue(77));
+    duplicate();
+    const s = (file.styles as any)[kind].find((x: any) => (kind === 'text' ? true : x.effects.length));
+    if (!s) throw new Error(`premise: a ${kind} style of Theme's to change`);
+    change(s);
+    await reopen();
+    await send({ type: 'saved-input-request' }, 'saved-input');
+    const d2 = await send({ type: 'apply-theme', input: withHue(78) }, 'apply-result');
+    ok(d2?.ok === false && d2?.brandMoved?.variables === true && hueIn(held()) === 77, `#7174 duplicate/${kind} changed: and one whose ${kind} style a person changed still asks (${d2?.ok}, ${JSON.stringify(d2?.brandMoved)})`);
+  }
+}
+
 /* ── an agent's set-override, which writes the whole saved brand ── */
 console.log('\nan agent saves a color override');
 const override = async (confirm: boolean, previewHash?: string): Promise<any> => {

@@ -402,7 +402,7 @@ shared page.
 
 **Which components get a usage panel or a spec (#5410).** Docs keeps one choice for each: None, All components or Chosen
 components, by family lead (`src/output-choice.ts`, kept in the Docs record, `src/doc-settings.ts`). The panel, an agent's
-`docs-select` and every draw read it. A record from before the choice reads as Chosen with the specs the file holds, settled by
+`docs-select` and every draw read it. Specs words it as None, All and Only some, and Draw specs now draws one sheet whatever it says (#7131). A record from before the choice reads as Chosen with the specs the file holds, settled by
 the file's next in-place update or specs draw. A spec with no usage sheets under its set takes their place (#5412); a draw the choice leaves out is
 refused (#5416). `test-docs-choices.ts` holds it. Style guides have the same choice, by table key, and an agent's `style-guide`
 is refused whole if it asks for a table left out (`agentStyleGuide` in `src/main.ts`; `test-panel-actions-command.ts`).
@@ -711,9 +711,9 @@ those guards out. With seven areas the rail tightens its tiles below 466px (`rai
 - ✅ **The library's name** comes from the enabled-library list, by the key of a stamped collection that a layer or a
   Prism3 instance binds to. With no such collection, with two Prism3 libraries in use, or with a lookup that fails or
   outlasts the budget, the home says "Prism3 library". The name never changes which window opens.
-- ✅ **Docs on the library home** (#4882, PR 11; `library-docs.ts`) — Specs and a strip for the selected component, alone.
-  `sheet-watch` follows the selection while the home shows, and `src/sheet-pick.ts` answers with the component's name, its
-  stamp and this page's sheets. One placed copy gives the whole published set, so nothing is imported.
+- ✅ **Docs on the library home** (#4882, PR 11; `library-docs.ts`) — Specs' part for the component selected in Figma, alone
+  (#7131). `sheet-watch` follows the selection while the home shows, and `src/sheet-pick.ts` answers with what is selected and where
+  its sheet would go. One placed copy gives the whole published set, so nothing is imported.
 - ✅ **Measured in Figma** (#4365): a published component carries its stamp and records into a file that uses it.
 - ⏭ **Not measured in Figma** (#2979): whether a collection's and a style's stamps travel too, and how long the check takes
   on a large page. Where none does, a page with only variables or styles from the library opens Start.
