@@ -8,11 +8,11 @@
  * own, whose undo shows nothing on the canvas. So a step closes `CLOSE_MS` after its last write, and each later write
  * inside that time starts the wait again. A write that starts closes what is open at once.
  *
- * AND THE PANEL IS ASKED FIRST (#7256). The History row is the panel's to send, and it can take longer than `CLOSE_MS`. So
- * where the panel says it answers (`ui-ready`'s `answers`), `CLOSE_MS` ends in a question, and the step closes on the
- * answer. Messages arrive in the order they were posted, so a row posted for a result the panel already had is in by then,
- * and a write that gets no row closes just as soon. A row starts the wait again. A panel that never answers is not waited
- * for past `QUIET_MS`. Update file's runs don't ask: they say where they end.
+ * A LATE ROW IS HELD (#7256). The History row is the panel's to send, and can arrive after its run's step has closed.
+ * Written then, it would be that step of its own. So it waits, and goes in with Prism3's next write, or as the plugin
+ * closes. The step is not kept open for it: a person's edit made while it waited would be undone with the run.
+ * THE COST: until then the file lacks the row (the panel still lists it), and a plugin Figma ends without `close` loses it.
+ * The run's own writes are already saved.
  *
  * THE COST: an edit a person finishes within `CLOSE_MS` of the last write still joins it, as an edit made during a run does.
  * That one also splits the run: Figma closes the step with the edit, so the rest of the run is a second step.
@@ -31,8 +31,7 @@ export const CLOSE_MS = 300;
 /** How long a run may go with no word from the panel. Between two parts the panel only repaints and posts the next. */
 export const QUIET_MS = 10_000;
 
-/** `ask` puts question `n` to the panel, and says whether there is a panel that answers. */
-export const createUndoStep = <T = never>(commit: () => void, held: () => boolean, ask: (n: number) => boolean = () => false) => {
+export const createUndoStep = <T = never>(commit: () => void, held: () => boolean) => {
   let timer: ReturnType<typeof setTimeout> | null = null;
   /** Whether Prism3 has written, or started to, since its last commit. */
   let open = false;
@@ -42,40 +41,46 @@ export const createUndoStep = <T = never>(commit: () => void, held: () => boolea
   let about: T | null = null, memo: T | null = null;
   /** The run's reads out now: a check between two parts can take longer than `QUIET_MS`, and is no silence. */
   let reads = 0;
-  /** The question out, by its number; null when none is, or something was written since. */
-  let asked: number | null = null, asks = 0;
-  const stop = (): void => { if (timer !== null) clearTimeout(timer); timer = null; asked = null; };
+  /** Writes started whose History row may still be coming (`moved` says none is), and the rows held back, oldest first. */
+  let owed = 0;
+  const rows: (() => boolean)[] = [];
+  const drain = (): void => { for (const write of rows.splice(0)) if (write()) open = true; };
+  const stop = (): void => { if (timer !== null) clearTimeout(timer); timer = null; };
   const wait = (ms: number, then: () => void): void => { stop(); timer = setTimeout(then, ms); };
   const close = (): void => { stop(); open = mine = false; commit(); };
-  /** `CLOSE_MS` after the last write: close, or ask the panel first. */
-  const due = (): void => {
-    const n = ++asks;
-    if (!ask(n)) { close(); return; }
-    wait(QUIET_MS, () => wait(CLOSE_MS, close));
-    asked = n;
-  };
   /** A run is over with the file. While another holds it (a build lets go early, #3128), that one's end closes for both:
    *  a commit here would split it. */
   const end = (): void => {
     if (!open || held()) return;
-    if (!mine) wait(CLOSE_MS, due);
+    if (!mine) wait(CLOSE_MS, close);
     // Twice: a thread Figma held past `QUIET_MS` hears the panel's waiting messages before the second.
     else if (!reads) wait(QUIET_MS, () => wait(CLOSE_MS, () => { run = null; close(); }));
   };
   return {
     /** A write starts: what came before it is its own step (#4158), unless both are parts of one run (`part`: the panel's). */
     start: (part = false): void => {
-      if (part && mine) { stop(); return; }
+      if (part && mine) { stop(); drain(); return; }
       close();
       open = true;
+      owed++;
       mine = part && run !== null;
       memo = mine && about ? { ...about } : null;
+      drain();
     },
     end,
-    /** The panel answered question `n`. A hold taken since ends in its own close. */
-    answered: (n: number): void => { if (n !== asked) return; if (held()) stop(); else close(); },
+    /** The panel sent a preview, or an agent's command: both follow any result it has handled, so no run's row is still to
+     *  come, a write that has none (a queue's box) included. */
+    moved: (): void => { owed = 0; },
     /** Something was written outside a run, or after one. */
-    wrote: (): void => { open = true; end(); },
+    wrote: (): void => { open = true; drain(); end(); },
+    /** A run's History row, as `write` puts it in the file (false: it wrote nothing). Held where its run's step has
+     *  closed, and behind any row already held, so they stay in order. */
+    row: (write: () => boolean): void => {
+      const late = !open && (owed > 0 || rows.length > 0);
+      if (owed > 0) owed--;
+      if (late) { rows.push(write); return; }
+      if (write()) { open = true; end(); }
+    },
     /** Update file's run `n` starts. One whose end never came closes first. */
     begin: (n: number, what: T | null = null): void => { if (mine) close(); run = n; about = what; },
     /** Run `n` ended, its last record written. */
@@ -90,6 +95,6 @@ export const createUndoStep = <T = never>(commit: () => void, held: () => boolea
       read.then(over, over);
     },
     /** The plugin is closing: what is open closes now, a run still going included, since nothing can close it later. */
-    flush: (): void => { if (open) close(); },
+    flush: (): void => { drain(); if (open) close(); },
   };
 };

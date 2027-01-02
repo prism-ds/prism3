@@ -132,8 +132,6 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'brand-taken', 'agent-comma
   'agent-stop',
   // #6722: where Update file's run starts and ends, so all it writes is one undo step; no feature of its own.
   'update-run',
-  // #7256: the panel's answer before a write's undo step closes; no feature of its own.
-  'step-answer',
   // #2069: Report a problem's link, opened in the browser like `open-docs`; the report itself is panel chrome.
   'open-issue',
   // #6310: Start's agent steps' link to Figma's list of apps, opened in the browser the same way.

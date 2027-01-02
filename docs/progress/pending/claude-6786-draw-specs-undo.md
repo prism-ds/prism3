@@ -1,12 +1,15 @@
-## (2027-01-02) — A write's undo step waits for the panel's History row (#7256)
+## (2027-01-02) — A late History row waits for the next write (#7256)
 
-`Docs › Draw specs › window-before · 4` failed once in CI. The row was right. `undo-step.ts` closed a write's step 300 ms
+`Docs › Draw specs › window-before · 4` failed once in CI. The row was right. `undo-step.ts` closes a write's step 300 ms
 after its last write, and the run's History row is the panel's to send. When that took longer, the row became a step of its
 own, and the first Cmd+Z after Draw specs or Clean up's Remove changed nothing on the canvas. Nothing was lost.
 
-Now `CLOSE_MS` ends in a question (`step-ask`) where the panel says it answers, and the step closes on `step-answer`.
-Messages keep their order, so the row is in by then, and a write with no row closes as soon as before. A panel that never
-answers is not waited for past `QUIET_MS`. A longer `CLOSE_MS` was rejected: it moves the race and widens the time in which
-a person's own edit joins the step.
+Now a row that arrives after its run's step has closed is held, and written with Prism3's next write or as the plugin
+closes. The step still closes at 300 ms. The first try kept it open until the panel answered a question, and review showed
+that a person's edit made meanwhile was then undone with the whole run, which costs more than the bug did.
 
-The Draw specs and Remove rows also waited a fixed 900 ms after the result; they now wait for the History row (`settled`).
+The cost: until the next write the file's History lacks that row (the panel lists it), and a plugin Figma ends without
+`close` loses it. A preview, or an agent's command through the panel, says no row is still coming, since messages keep
+their order, so a write that sends no row does not hold a later one.
+
+The Draw specs and Remove rows also waited a fixed 900 ms after the result; they now wait for that run's History row.

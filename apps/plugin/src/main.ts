@@ -248,10 +248,15 @@ const sendHistory = (): void => { postToUi({ type: 'history-kept', runs: keptHis
 /** #5176: keep `run` at the head of the file's History, the oldest past 20 dropped. A file this person cannot write
  *  (view only) keeps nothing, and the panel's History still shows the run for this session. */
 const keepHistory = (run: unknown): void => {
-  try {
-    const next = keepRun(readRecord(figma.root, HISTORY_KEY), run, runner(), ENGINE_VERSION);
-    if (next !== null) { writeRecord(figma.root, HISTORY_KEY, next); undo.wrote(); }
-  } catch { /* not written: History keeps it for this session only */ }
+  // #7256: written now, or held for the next write, as `undo-step.ts` says.
+  undo.row(() => {
+    try {
+      const next = keepRun(readRecord(figma.root, HISTORY_KEY), run, runner(), ENGINE_VERSION);
+      if (next === null) return false;
+      writeRecord(figma.root, HISTORY_KEY, next);
+      return true;
+    } catch { return false; /* not written: History keeps it for this session only */ }
+  });
 };
 const DEFAULT_SIZE = { width: 1280, height: 900 };
 // Floor only. The shared UI's narrow tier (#144) is designed down to 480, and below ~380 the chrome
@@ -4082,13 +4087,11 @@ const newerRefusal = (cmd: WriteCmd, agent: boolean): (MainToUi & { type: 'refus
 /** #4158: close the undo step the plugin's earlier actions are in. A host without it (a Node shim) has nothing to close. */
 const commitUndo = (): void => { try { (figma as { commitUndo?: () => void }).commitUndo?.(); } catch { /* no undo history to close */ } };
 /** #6717: and the step a write leaves, so a person's next edit is its own (`undo-step.ts`). */
-/** #7256: whether this window's panel answers `step-ask`, as its `ui-ready` said. */
-let panelAnswers = false;
-const undo = createUndoStep<RunPress>(commitUndo, () => guard.busy(), (n) => { if (panelAnswers) postToUi({ type: 'step-ask', n }); return panelAnswers; });
+const undo = createUndoStep<RunPress>(commitUndo, () => guard.busy());
 onVersion.press = () => undo.kept(); // #6801: one press, one version
 const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<void>, confirm?: (...a: A) => boolean) =>
   (...a: A): Promise<void> => {
-    if (!writes(cmd, confirm ? confirm(...a) : undefined)) return fn(...a);
+    if (!writes(cmd, confirm ? confirm(...a) : undefined)) { undo.moved(); return fn(...a); }
     // The sink by its shape: a build's options and a renamed mode's earlier names (#5828) come after it.
     const to = a.find((x) => typeof (x as ActionSink | undefined)?.post === 'function') as ActionSink;
     const holder = guard.held();
@@ -4650,11 +4653,7 @@ figma.on('close', () => { brandWatch.close(); try { agentLink.setOn(false); } ca
 
 onUiMessage((msg: UiToMain) => {
   switch (msg.type) {
-    case 'step-answer':
-      undo.answered(msg.n);
-      return;
     case 'ui-ready':
-      panelAnswers = msg.answers === true;
       // UI's listener is attached — rehydrate the knobs, then run the boot read-back (seed summary).
       restoreToUi();
       brandWatch.open();
@@ -4956,6 +4955,7 @@ onUiMessage((msg: UiToMain) => {
     case 'agent-command':
       // Transport B: a command the desktop bridge delivered through the panel's socket. The same
       // dispatcher as the mailbox — and the same refusal when the owner has not switched the link on.
+      undo.moved();   // #7256: posted by the panel, so after any row it had to send
       if (!agentLink.state().on) {
         const id = typeof (msg.command as { id?: unknown })?.id === 'string' ? (msg.command as { id: string }).id : '';
         const cmd = typeof (msg.command as { cmd?: unknown })?.cmd === 'string' ? (msg.command as { cmd: string }).cmd : '';

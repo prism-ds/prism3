@@ -6,7 +6,7 @@
  *
  * INDEPENDENCE (docs/34): each row's words and due sets are typed here. The four checks are `flow-table.ts`'s.
  */
-import { bare, closeWorld, finish, go, ok, openUpdates, openWorld, row, runFlow, settled, shared, type Flow, type Press, type Row } from './flow-table';
+import { bare, closeWorld, finish, go, historyText, ok, openUpdates, openWorld, row, runFlow, settled, shared, type Flow, type Press, type Row } from './flow-table';
 import { dim, FOUR, QUIET } from './flow-files';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -48,12 +48,14 @@ const drawing: Flow = {
 };
 
 /* ── Docs' Draw specs for one component ────────────────────────────────────────────────────────────────────────── */
+/** How much the panel had sent when a press began: a row sent before it (a preview's) is not that run's. */
+let pressedAt = 0;
 const specs: Press = {
   // #7131: Draw specs now asks first, and the dialog's own button starts the run.
-  press: async (r) => { await r.panel.locator('[data-p3="docs-pick-draw"]').click(); await r.panel.locator('[data-p3="draw-go"]').click(); },
+  press: async (r) => { await r.panel.locator('[data-p3="docs-pick-draw"]').click(); pressedAt = r.asked.length; await r.panel.locator('[data-p3="draw-go"]').click(); },
   at: (r) => r.holdAfter((m) => m.type === 'version-saved'),
   // The run is over once the plugin has its History row (`settled`), which a slow machine makes late.
-  wait: async (r) => { await r.until((m) => /-result$/.test(m.type)); await settled(r); },
+  wait: async (r) => { await r.until((m) => /-result$/.test(m.type)); await settled(r, pressedAt); },
 };
 const sheet: Flow = {
   name: 'Docs › Draw specs',
@@ -75,9 +77,9 @@ const sheet: Flow = {
 
 /* ── Clean up's Remove ─────────────────────────────────────────────────────────────────────────────────────────── */
 const remove: Press = {
-  press: async (r) => { await r.panel.locator('[data-p3="clean-prune-confirm"]').click(); },
+  press: async (r) => { pressedAt = r.asked.length; await r.panel.locator('[data-p3="clean-prune-confirm"]').click(); },
   at: (r) => r.holdAfter((m) => m.type === 'version-saved'),
-  wait: async (r) => { await r.until((m) => m.type === 'prune-result' && (m as any).preview !== true); await settled(r); },
+  wait: async (r) => { await r.until((m) => m.type === 'prune-result' && (m as any).preview !== true); await settled(r, pressedAt); },
 };
 let pressable = true;
 const cleanReady = async (r: Row, tick: boolean): Promise<void> => {
@@ -106,7 +108,8 @@ await openWorld();
 for (const f of [adding, drawing, sheet, cleaning]) await runFlow(f);
 
 /* ── a slow panel (#7256) ──────────────────────────────────────────────────────────────────────────────────────── */
-// The History row is the panel's to send, and here it arrives well after `CLOSE_MS`. The two flows outside `update-run`.
+// The History row is the panel's to send, and here it arrives well after `CLOSE_MS`, with a person's edit before it. The
+// two flows outside `update-run`.
 if (!process.argv[2]) for (const [flow, press] of [[sheet, specs], [cleaning, remove]] as const) {
   const name = `${flow.name} › a slow panel`;
   console.log(`\n${name}`);
@@ -115,12 +118,22 @@ if (!process.argv[2]) for (const [flow, press] of [[sheet, specs], [cleaning, re
     r.undo.edit(() => { flow.edit(r); });
     await flow.ready(r);
     const before = r.read();
-    r.lag(1500);
+    r.lag(2500);
     await press.press(r);
-    await press.wait(r);
-    ok(bare(r.read()) !== bare(before), `premise: ${name}: the run wrote to the file`);
-    ok(bare(r.undo.after(1)) === bare(before), `${name} · #7256: one undo takes back the whole run, its History row with it`);
-    ok(r.asked.some((m) => m.type === 'step-answer'), `${name} · #7256: the panel answered the plugin before the step closed`);
+    await r.until((m) => /-result$/.test(m.type) && (m as any).preview !== true);
+    await r.page.waitForTimeout(800);
+    ok(!r.asked.slice(pressedAt).some((m) => m.type === 'history-keep'), `premise: ${name}: the History row is still on its way`);
+    const ran = r.read();
+    ok(bare(ran) !== bare(before), `premise: ${name}: the run wrote to the file`);
+    const page = r.pages[0] as { name: string };
+    r.undo.edit(() => { page.name = `${page.name}, by hand`; });
+    await settled(r, pressedAt);
+    ok(bare(r.undo.after(1)) === bare(ran), `${name} · #7256: one undo takes back the person's edit alone`);
+    ok(bare(r.undo.after(2)) === bare(before), `${name} · #7256: the second takes back the whole run, with no step for the row`);
+    // The panel's own History, read as `runFlow` reads it: a dialog that holds the result closed first, then the drawer.
+    for (const way of ['draw-done', 'draw-cancel']) { const b = r.panel.locator(`[data-p3="${way}"]`); if (await b.isVisible()) { await b.click(); break; } }
+    if (!(await r.panel.locator('#p3-upd-drawer').isVisible())) await r.panel.locator('[data-p3="update-file"]').click();
+    ok(/\| (Done|With problems) \|/.test(await historyText(r)), `${name} · #7256: the panel lists the run while the file doesn't yet`);
   } catch (e) { ok(false, `${name}: ${String(e).slice(0, 300)}`); } finally { await r.done(); }
 }
 await closeWorld();

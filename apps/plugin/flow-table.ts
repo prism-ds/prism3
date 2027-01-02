@@ -89,9 +89,9 @@ export const stop = (r: Row) => r.panel.locator('[data-p3="update-stop"]');
 export const untick = async (r: Row, key: string): Promise<void> => { await r.panel.locator(`[data-key="${key}"]`).first().click(); await r.page.waitForTimeout(200); };
 export const atProgress = (run: string, phase: string, done?: number) => (m: Msg): boolean => m.type === 'run-progress' && m.run === run && m.phase === phase && (done === undefined || m.done === done);
 /** The run over, as the panel sees it: its History row is drawn, and the drawer has its last words. */
-export const settled = async (r: Row): Promise<void> => {
+export const settled = async (r: Row, from = 0): Promise<void> => {
   // `history-keep` is the panel's own word to the plugin that it has drawn the run.
-  for (const end = Date.now() + 30_000; !r.asked.some((m) => m.type === 'history-keep'); await new Promise((q) => setTimeout(q, 20))) if (Date.now() > end) throw new Error('premise: the run never ended');
+  for (const end = Date.now() + 30_000; !r.asked.slice(from).some((m) => m.type === 'history-keep'); await new Promise((q) => setTimeout(q, 20))) if (Date.now() > end) throw new Error('premise: the run never ended');
   await r.page.waitForTimeout(600);
 };
 

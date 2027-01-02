@@ -1064,7 +1064,6 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'preview-lists': null,
   // #4864: the add notice's View updates: read by the plugin's UI entry, which opens Update file (`shell/update-file.ts`).
   'open-update-file': null,
-  'step-ask': null,   // #7256: read by the plugin's UI entry (`ui/entry.ts`), which answers it
   // #5176: the file's kept History: read by the plugin's UI entry, which hands it to History (`shell/activity.ts`), not here.
   'history-kept': null,
   // #4365 PR 3: the panel's own planner answers it (`apps/plugin/src/ui/component-sheet.ts`).
@@ -1334,7 +1333,7 @@ const figmaCommit = (): HostCommit => ({
       if (msg) cb(msg);
     });
     // Listener attached — signal the main thread it can post (and run the boot read-back, #109).
-    post({ type: 'ui-ready', answers: true });   // #7256: `ui/entry.ts` answers `step-ask`
+    post({ type: 'ui-ready' });
   },
   requestResize(width, height, commit) {
     post({ type: 'resize-ui', width, height, commit });

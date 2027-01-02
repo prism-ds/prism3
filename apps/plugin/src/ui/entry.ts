@@ -42,8 +42,6 @@ window.addEventListener('message', (e: MessageEvent) => {
   if (m && m.type === 'theme-pref') restoreFigmaTheme(m.pref);
   // #5484: the previews this person left on their full list, kept as the theme is.
   if (m && m.type === 'preview-lists') restoreSides((m as { pages?: unknown }).pages);
-  // #7256: answered here, after every earlier message was handled and so after its History row was posted.
-  if (m && m.type === 'step-ask') postMain({ type: 'step-answer', n: (m as unknown as { n: number }).n });
   // #4864: the add notice's View updates (`../add-notice.ts`): Update file, as its own button opens it.
   if (m && m.type === 'open-update-file') openUpdateFile();
   // #5176 (owner decision A): the file's kept History, read by the main thread at start.
