@@ -159,7 +159,7 @@ An update never turns them off. Where it can't work around an edit, such as a la
 In a file an earlier Prism3 updated, a set it had turned off by itself is on again.
 
 To turn a set's updates off, choose **Turn off updates** in its row's ⋯ menu under **Components**. <!-- src: apps/studio/src/state/update-file.ts@"turnOff: 'Turn off updates" -->
-A set whose updates are off is listed under **Updates off** in the drawer. <!-- src: apps/studio/src/state/update-file.ts@"off: 'Updates off',\n  /** DRAFT (#5510): a right-to-" -->
+A set whose updates are off is listed under **Updates off** in the drawer. <!-- src: apps/studio/src/state/update-file.ts@"off: 'Updates off',\n  /** #5510: a right-to-" -->
 Choose **Turn updates back on** to have Prism3 update it again. <!-- src: apps/studio/src/state/update-file.ts@"turnOn: 'Turn updates" --> That writes nothing to the set but the setting: the next Update file checks it as it checks any other set, and Keep still holds your edits until you choose otherwise. <!-- src: apps/plugin/src/main.ts@"writeUpdatesOff(set,"#c00ec9d7 -->
 
 The setting is kept in the file, on the set, so it holds when the file is opened again. <!-- src: apps/plugin/src/updates-off.ts@"export const UPDATES_OFF_KEY"#eb506b52 -->

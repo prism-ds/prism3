@@ -36,7 +36,7 @@ export const START_COPY = {
   // #5345 (the start dialog's sources, now Start's): the color, example and design.md cards. "Start from a color" and the
   // examples' line are the owner's list (comment 7795302498); the design.md card keeps the dialog's title.
   // Q-FR2 A (the owner, 2026-12-24; the drawing in "The first run and the Components page"): with no brand open the brand color
-  // leads and the other ways in are one quiet list. Every string here is  The web has no Figma file to add a brand to.
+  // leads and the other ways in are one quiet list. The web has no Figma file to add a brand to.
   lead: (host: 'figma' | 'web'): string => (host === 'figma' ? 'Make a brand, then add it to this file.' : 'Make a brand, then export it.'),
   fromColor: 'Start from your brand color',
   colorHint: 'Prism3 builds the shades, text colors and components from it. Everything can be changed later.',
